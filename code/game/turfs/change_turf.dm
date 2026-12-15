@@ -136,6 +136,9 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	if(new_materials)
 		W.apply_material(new_materials)
 
+	if(GLOB.world_save_tracking)
+		GLOB.world_save_dirty[W] = TRUE
+
 	if(flags_cavein & CAVEIN_AIR)
 		for(var/direction in list(NORTH, SOUTH, EAST, WEST))
 			var/turf/neighbor = get_step(src, direction)

@@ -74,6 +74,7 @@ SUBSYSTEM_DEF(persistence)
 	antag_rep = json_decode(json)
 
 /datum/controller/subsystem/persistence/proc/CollectData()
+	SSworld_save.save_world("round end")
 	CollectRoundtype()
 	CollectMaps()
 	CollectDamazEntries()

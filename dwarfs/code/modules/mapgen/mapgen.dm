@@ -21,7 +21,7 @@ GLOBAL_VAR(surface_z)
 	var/start_timeofday = REALTIMEOFDAY
 	#endif
 	if(!GLOB.temperature_seed)
-		GLOB.temperature_seed = rand(1, 2000)
+		GLOB.temperature_seed = world_seed() % 2000 + 1
 	var/list/height_values = fbm(world.maxx, world.maxy)
 	var/list/temp_values = fbm3d(world.maxx, world.maxy, z, GLOB.temperature_seed, frequency=0.006, lacunarity=0.4, persistence=0.4)
 	for(var/y in 1 to world.maxy)

@@ -127,5 +127,9 @@ BOMBCAP 20
 ## Uncomment this to enable world gen
 #ENABLE_GENERATION
 
+## Uncomment this to save what was dug, built and dropped in the caves and on the surface,
+## and restore it next round over the same generated levels. Needs ENABLE_GENERATION.
+#PERSISTENT_WORLD
+
 ## Uncomment this to enable chatter sound
 #ENABLE_CHATTER

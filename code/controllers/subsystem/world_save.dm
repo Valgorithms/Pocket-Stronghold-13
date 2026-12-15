@@ -1,0 +1,401 @@
+// Sparse world saving, in the style of Civ13's sparse levels.
+//
+// The caves and surface are generated from a seed, so a level doesn't need
+// saving in full: the same seed rebuilds it. Only cells changed since
+// generation are saved (dug, built, dropped, planted or picked up), plus tame
+// and fortress animals. On boot the levels are generated from the saved seed
+// and the saved cells are put back over them.
+//
+// Files (data/world_save/current/):
+//   meta.json      format, map, size, seed, levels, cell counts
+//   z<N>.json      cells: {"x,y": {turf, contents}}
+//   animals.json   animals worth keeping, with their place
+//   complete.txt   written last; a save without it is not loaded
+//
+// Off unless PERSISTENT_WORLD is set in game_options.txt. Player characters
+// and what they carry are not saved: rounds still start everyone fresh.
+
+#define WORLD_SAVE_FORMAT 1
+#define WORLD_SAVE_ROOT "data/world_save/"
+#define WORLD_SAVE_CURRENT "data/world_save/current/"
+#define WORLD_SAVE_PENDING "data/world_save/pending/"
+
+GLOBAL_VAR_INIT(world_save_tracking, FALSE)
+GLOBAL_LIST_EMPTY(world_save_dirty)
+GLOBAL_VAR(world_seed)
+
+/atom/movable
+	/// TRUE for things the world save stores and tracks moving: objects,
+	/// but not effects or projectiles.
+	var/world_save_tracked = FALSE
+
+/obj
+	world_save_tracked = TRUE
+
+/obj/effect
+	world_save_tracked = FALSE
+
+/obj/projectile
+	world_save_tracked = FALSE
+
+/// The seed the levels are generated from. Read from the save when there is
+/// one, so the same caves come back; otherwise picked now.
+/proc/world_seed()
+	if(isnull(GLOB.world_seed))
+		var/list/meta = world_save_read_meta(WORLD_SAVE_CURRENT)
+		if(CONFIG_GET(flag/persistent_world) && meta && world_save_meta_fits(meta))
+			GLOB.world_seed = meta["seed"]
+		else
+			GLOB.world_seed = rand(1, 999999)
+	return GLOB.world_seed
+
+/// The meta file of the save in folder, or null when it is absent or not
+/// marked complete.
+/proc/world_save_read_meta(folder)
+	if(!fexists("[folder]complete.txt") || !fexists("[folder]meta.json"))
+		return null
+	var/list/meta = json_decode(file2text("[folder]meta.json"))
+	if(!islist(meta) || meta["format"] != WORLD_SAVE_FORMAT)
+		return null
+	return meta
+
+/// TRUE when a save's meta matches the map loaded now.
+/proc/world_save_meta_fits(list/meta)
+	return meta["map"] == SSmapping.config?.map_name && meta["maxx"] == world.maxx && meta["maxy"] == world.maxy
+
+SUBSYSTEM_DEF(world_save)
+	name = "World Save"
+	init_order = INIT_ORDER_WORLD_SAVE
+	wait = 30 MINUTES
+	flags = SS_BACKGROUND | SS_KEEP_TIMING
+	runlevels = RUNLEVEL_GAME | RUNLEVEL_POSTGAME
+
+	/// Cells restored at boot.
+	var/loaded_cells = 0
+	/// Animals restored at boot.
+	var/loaded_animals = 0
+	/// Set by the wipe verb: nothing more is saved this round.
+	var/wiped = FALSE
+	/// TRUE while a save runs.
+	var/saving = FALSE
+	var/last_report = "off"
+
+	/// Vars never saved: positions, appearance internals, references and
+	/// flags that would break the restored atom.
+	var/static/list/skipped_vars = list(
+		"type", "parent_type", "vars", "verbs", "loc", "locs", "x", "y", "z",
+		"contents", "overlays", "underlays", "vis_contents", "vis_locs",
+		"appearance", "transform", "filters", "tag", "gc_destroyed",
+		"datum_flags", "flags_1", "opacity", "light_on", "smoothing_junction",
+		"materials", "reagents", "key", "ckey", "client", "move_stacks",
+		"render_target", "render_source", "world_save_tracked")
+
+/datum/controller/subsystem/world_save/Initialize(start_timeofday)
+	if(!CONFIG_GET(flag/persistent_world))
+		last_report = "off (PERSISTENT_WORLD not set)"
+		return ..()
+	load_world()
+	GLOB.world_save_tracking = TRUE
+	return ..()
+
+/datum/controller/subsystem/world_save/stat_entry(msg)
+	msg = last_report
+	return ..()
+
+/datum/controller/subsystem/world_save/fire(resumed)
+	if(GLOB.world_save_tracking)
+		save_world("autosave")
+
+/// The levels this saves: every fortress level (caves, surface and sky).
+/datum/controller/subsystem/world_save/proc/saved_levels()
+	return SSmapping.levels_by_trait(ZTRAIT_FORTRESS)
+
+// ---- Saving ----
+
+/// TRUE when movable A is stored with its cell.
+/datum/controller/subsystem/world_save/proc/saveable(atom/movable/A)
+	return isobj(A) && A.world_save_tracked && A.invisibility < INVISIBILITY_ABSTRACT && !QDELETED(A)
+
+/// TRUE for var names that hold world.time stamps, which mean nothing in the
+/// next round (world.time starts over), so they are never saved.
+/datum/controller/subsystem/world_save/proc/time_stamp_var(name)
+	return findtext(name, "time") || findtext(name, "cooldown") || copytext(name, 1, 6) == "last_" || copytext(name, 1, 6) == "next_" || copytext(name, -3) == "_cd"
+
+/// The plain vars of A that differ from its type's defaults.
+/datum/controller/subsystem/world_save/proc/save_vars(atom/A)
+	var/list/saved = list()
+	for(var/name in A.vars)
+		if(name in skipped_vars)
+			continue
+		if(!issaved(A.vars[name]) || time_stamp_var(name))
+			continue
+		var/value = A.vars[name]
+		if(value == initial(A.vars[name]))
+			continue
+		if(isnum(value))
+			if(value != value || value > 1e30 || value < -1e30)
+				continue
+		else if(!istext(value) && !ispath(value) && !isnull(value))
+			continue
+		saved[name] = value
+	return saved
+
+/// A storable record of A: type, changed vars, materials, reagents and
+/// contents.
+/datum/controller/subsystem/world_save/proc/save_atom(atom/A)
+	var/list/record = list("t" = A.type)
+	var/list/saved_vars = save_vars(A)
+	if(length(saved_vars))
+		record["v"] = saved_vars
+	if(A.materials)
+		record["m"] = A.materials
+	if(A.reagents && length(A.reagents.reagent_list))
+		var/list/reagents = list()
+		for(var/datum/reagent/R as anything in A.reagents.reagent_list)
+			reagents["[R.type]"] = R.volume
+		record["r"] = reagents
+	var/list/inside = list()
+	for(var/atom/movable/inner as anything in A.contents)
+		if(saveable(inner))
+			inside += list(save_atom(inner))
+	if(length(inside))
+		record["c"] = inside
+	return record
+
+/// TRUE when animal A is worth keeping: alive, nobody playing it, and tame or
+/// inside the fortress.
+/datum/controller/subsystem/world_save/proc/keep_animal(mob/living/simple_animal/A)
+	if(A.stat == DEAD || A.ckey || QDELETED(A))
+		return FALSE
+	var/turf/T = get_turf(A)
+	if(!T || !(T.z in saved_levels()))
+		return FALSE
+	return A.tame || istype(T.loc, /area/fortress)
+
+/// Writes the changed cells of every saved level, then swaps the new save in.
+/// Returns the number of cells written, or -1 when it didn't save.
+/datum/controller/subsystem/world_save/proc/save_world(reason)
+	if(wiped || saving || !CONFIG_GET(flag/persistent_world))
+		return -1
+	saving = TRUE
+	var/started = REALTIMEOFDAY
+	fdel(WORLD_SAVE_PENDING)
+	var/list/levels = saved_levels()
+	var/list/cells_by_z = list()
+	for(var/z in levels)
+		cells_by_z["[z]"] = list()
+	var/written = 0
+	for(var/turf/T as anything in GLOB.world_save_dirty)
+		if(QDELETED(T) || !("[T.z]" in cells_by_z))
+			continue
+		var/list/cell = list("turf" = save_atom_turf(T))
+		var/list/inside = list()
+		for(var/atom/movable/A as anything in T.contents)
+			if(saveable(A))
+				inside += list(save_atom(A))
+		if(length(inside))
+			cell["contents"] = inside
+		var/list/cells = cells_by_z["[T.z]"]
+		cells["[T.x],[T.y]"] = cell
+		written++
+		CHECK_TICK
+	var/list/counts = list()
+	for(var/z in levels)
+		var/list/cells = cells_by_z["[z]"]
+		counts["[z]"] = length(cells)
+		text2file(json_encode(list("z" = z, "cells" = cells)), "[WORLD_SAVE_PENDING]z[z].json")
+	var/list/animals = list()
+	for(var/mob/living/simple_animal/A in GLOB.mob_living_list)
+		if(keep_animal(A))
+			var/list/record = save_atom(A)
+			record["x"] = A.x
+			record["y"] = A.y
+			record["z"] = A.z
+			animals += list(record)
+	text2file(json_encode(animals), "[WORLD_SAVE_PENDING]animals.json")
+	var/list/meta = list(
+		"format" = WORLD_SAVE_FORMAT,
+		"map" = SSmapping.config.map_name,
+		"maxx" = world.maxx,
+		"maxy" = world.maxy,
+		"seed" = world_seed(),
+		"levels" = levels,
+		"cells" = counts,
+		"animals" = length(animals),
+		"reason" = reason,
+		"round_id" = GLOB.round_id,
+		"saved_at" = time_stamp("YYYY-MM-DD hh:mm:ss"))
+	text2file(json_encode(meta), "[WORLD_SAVE_PENDING]meta.json")
+	text2file("[time_stamp("YYYY-MM-DD hh:mm:ss")]", "[WORLD_SAVE_PENDING]complete.txt")
+	fdel(WORLD_SAVE_CURRENT)
+	fcopy(WORLD_SAVE_PENDING, WORLD_SAVE_CURRENT)
+	fdel(WORLD_SAVE_PENDING)
+	saving = FALSE
+	last_report = "saved [written] cell\s, [length(animals)] animal\s ([reason], [round((REALTIMEOFDAY - started) / 10, 0.1)] s)"
+	log_world("World save: [last_report]")
+	return written
+
+/// A storable record of turf T: its type, changed vars and materials. Turf
+/// contents are stored with the cell, not here.
+/datum/controller/subsystem/world_save/proc/save_atom_turf(turf/T)
+	var/list/record = list("t" = T.type)
+	var/list/saved_vars = save_vars(T)
+	if(length(saved_vars))
+		record["v"] = saved_vars
+	if(T.materials)
+		record["m"] = T.materials
+	return record
+
+// ---- Loading ----
+
+/// value as saved, with type paths turned back from text.
+/datum/controller/subsystem/world_save/proc/load_value(value)
+	if(istext(value) && copytext(value, 1, 2) == "/")
+		var/path = text2path(value)
+		if(path)
+			return path
+	if(islist(value))
+		var/list/out = list()
+		for(var/key in value)
+			var/loaded_key = load_value(key)
+			if(!isnum(key) && !isnull(value[key]))
+				out[loaded_key] = load_value(value[key])
+			else
+				out += loaded_key
+		return out
+	return value
+
+/// Sets the saved vars of record on A.
+/datum/controller/subsystem/world_save/proc/load_vars(atom/A, list/record)
+	if(record["m"])
+		A.apply_material(load_value(record["m"]))
+	var/list/saved_vars = record["v"]
+	for(var/name in saved_vars)
+		if(!(name in A.vars) || (name in skipped_vars))
+			continue
+		A.vars[name] = load_value(saved_vars[name])
+	var/list/reagents = record["r"]
+	if(A.reagents && length(reagents))
+		A.reagents.clear_reagents()
+		for(var/reagent in reagents)
+			var/reagent_type = text2path(reagent)
+			if(reagent_type)
+				A.reagents.add_reagent(reagent_type, reagents[reagent])
+
+/// Makes the atom in record inside or on where, with its contents. Returns it.
+/datum/controller/subsystem/world_save/proc/load_atom(list/record, atom/where)
+	var/path = text2path("[record["t"]]")
+	if(!ispath(path, /atom/movable))
+		return null
+	var/atom/movable/A = new path(where)
+	// Some things fill themselves on creation (closets, kits); the save
+	// already holds what was inside.
+	for(var/atom/movable/inner as anything in A.contents)
+		if(saveable(inner))
+			qdel(inner)
+	load_vars(A, record)
+	for(var/list/inner in record["c"])
+		load_atom(inner, A)
+	A.update_appearance()
+	return A
+
+/// Puts one saved cell back at T: clears what generation placed there,
+/// changes the turf and makes its contents.
+/datum/controller/subsystem/world_save/proc/load_cell(turf/T, list/cell)
+	for(var/atom/movable/A as anything in T.contents)
+		if(isobj(A))
+			qdel(A)
+		else if(isliving(A))
+			var/mob/living/L = A
+			if(!L.ckey)
+				qdel(L)
+	var/list/turf_record = cell["turf"]
+	var/turf_path = text2path("[turf_record["t"]]")
+	if(ispath(turf_path, /turf))
+		var/materials = turf_record["m"] ? load_value(turf_record["m"]) : null
+		if(T.type != turf_path)
+			T = T.ChangeTurf(turf_path, null, null, NONE, materials)
+		else if(materials)
+			T.apply_material(materials)
+		var/list/saved_vars = turf_record["v"]
+		for(var/name in saved_vars)
+			if((name in T.vars) && !(name in skipped_vars))
+				T.vars[name] = load_value(saved_vars[name])
+		T.update_appearance()
+	for(var/list/record in cell["contents"])
+		load_atom(record, T)
+	GLOB.world_save_dirty[T] = TRUE
+	return T
+
+/// Restores the current save over the freshly generated levels.
+/datum/controller/subsystem/world_save/proc/load_world()
+	var/list/meta = world_save_read_meta(WORLD_SAVE_CURRENT)
+	var/folder = WORLD_SAVE_CURRENT
+	if(!meta)
+		// A save that stopped between deleting and copying left its copy in pending.
+		meta = world_save_read_meta(WORLD_SAVE_PENDING)
+		folder = WORLD_SAVE_PENDING
+	if(!meta)
+		last_report = "no save yet (seed [world_seed()])"
+		return
+	if(!world_save_meta_fits(meta) || meta["seed"] != world_seed())
+		last_report = "save is for another map or seed; starting fresh (seed [world_seed()])"
+		log_world("World save: [last_report]")
+		return
+	var/list/levels = saved_levels()
+	for(var/z in meta["levels"])
+		if(!(z in levels) || !fexists("[folder]z[z].json"))
+			continue
+		var/list/level = json_decode(file2text("[folder]z[z].json"))
+		var/list/cells = level["cells"]
+		for(var/key in cells)
+			var/list/xy = splittext(key, ",")
+			var/turf/T = locate(text2num(xy[1]), text2num(xy[2]), z)
+			if(T)
+				load_cell(T, cells[key])
+				loaded_cells++
+			CHECK_TICK
+	if(fexists("[folder]animals.json"))
+		for(var/list/record in json_decode(file2text("[folder]animals.json")))
+			var/turf/T = locate(record["x"], record["y"], record["z"])
+			if(T && load_atom(record, T))
+				loaded_animals++
+	last_report = "loaded [loaded_cells] cell\s, [loaded_animals] animal\s from [meta["saved_at"]] (seed [world_seed()])"
+	log_world("World save: [last_report]")
+
+// ---- Admin verbs ----
+
+/client/proc/world_save_now()
+	set category = "Server"
+	set name = "Save World Now"
+	set desc = "Saves the changed cells of the caves and surface now."
+	if(!check_rights(R_SERVER))
+		return
+	if(!CONFIG_GET(flag/persistent_world))
+		to_chat(usr, span_warning("World saving is off. Set PERSISTENT_WORLD in game_options.txt to turn it on."))
+		return
+	var/written = SSworld_save.save_world("admin [key_name(usr)]")
+	if(written < 0)
+		to_chat(usr, span_warning("The world was not saved ([SSworld_save.wiped ? "the save was wiped this round" : "a save is already running"])."))
+		return
+	message_admins("[key_name_admin(usr)] saved the world: [SSworld_save.last_report].")
+	log_admin("[key_name(usr)] saved the world: [SSworld_save.last_report].")
+
+/client/proc/world_save_wipe()
+	set category = "Server"
+	set name = "Wipe World Save"
+	set desc = "Deletes the world save. The next round generates new caves and surface."
+	if(!check_rights(R_SERVER))
+		return
+	if(tgui_alert(usr, "Delete the world save? Everything dug and built is lost next round, and nothing more is saved this round.", "Wipe World Save", list("Wipe", "Cancel")) != "Wipe")
+		return
+	SSworld_save.wiped = TRUE
+	fdel(WORLD_SAVE_ROOT)
+	SSworld_save.last_report = "wiped by [key_name(usr)]"
+	message_admins("[key_name_admin(usr)] wiped the world save.")
+	log_admin("[key_name(usr)] wiped the world save.")
+
+#undef WORLD_SAVE_FORMAT
+#undef WORLD_SAVE_ROOT
+#undef WORLD_SAVE_CURRENT
+#undef WORLD_SAVE_PENDING

@@ -223,7 +223,13 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 			generator_type = text2path(generator_type)
 		var/datum/map_generator/gen = new generator_type(z)
 		map_generators["[z]"] = gen
-		gen.run_generation()
+		// Seeded and run one level at a time, so the same seed always gives
+		// the same levels: the world save stores only what changed since.
+		rand_seed(world_seed() + z * 7919)
+		gen.generate_turfs()
+		rand_seed(world_seed() + z * 7919 + 1)
+		gen.generate_rest()
+	rand_seed(rand(1, 999999) + world.realtime % 1000003)
 
 /datum/controller/subsystem/mapping/proc/run_map_generation_in_z(desired_z_level)
 	var/datum/map_generator/gen = map_generators[desired_z_level]
