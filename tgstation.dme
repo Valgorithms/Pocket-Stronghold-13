@@ -1278,6 +1278,7 @@
 #include "dwarfs\code\modules\fortress\fortress_state.dm"
 #include "dwarfs\code\modules\fortress\job_board.dm"
 #include "dwarfs\code\modules\fortress\migrant_wave.dm"
+#include "dwarfs\code\modules\fortress\moods.dm"
 #include "dwarfs\code\modules\fortress\murder_hole.dm"
 #include "dwarfs\code\modules\fortress\nobles.dm"
 #include "dwarfs\code\modules\fortress\wealth.dm"

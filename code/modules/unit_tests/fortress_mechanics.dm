@@ -211,3 +211,46 @@
 	TEST_ASSERT(findtext(entry["text"], "broken"), "A broken mandate should go into the chronicle")
 	TEST_ASSERT(length(fort.mandate_choices()) > 0, "There should be crafted things to ask for")
 	qdel(fort)
+
+/// A strange mood wants a workshop and materials, and makes a named artifact once they are brought.
+/datum/unit_test/strange_mood/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	dwarf.real_name = "Urist"
+	var/datum/strange_mood/mood = fort.start_mood(dwarf, "fey")
+	TEST_ASSERT(mood, "A dwarf should be struck by a mood")
+	TEST_ASSERT(!fort.start_mood(dwarf, "fey"), "Only one mood should run at a time")
+	var/obj/structure/crafter/workshop = allocate(mood.workshop_type, run_loc_floor_bottom_left)
+	TEST_ASSERT(fort.claim_mood_workshop(dwarf, workshop), "The dwarf should claim the workshop the mood wants")
+	for(var/path in mood.demands.Copy())
+		var/obj/item/I
+		if(ispath(path, /obj/item/stack))
+			I = allocate(path, run_loc_floor_bottom_left, mood.demands[path])
+		else
+			for(var/i in 1 to mood.demands[path])
+				I = allocate(path, run_loc_floor_bottom_left)
+				TEST_ASSERT(fort.give_mood_item(I), "A demanded item should be taken")
+			continue
+		TEST_ASSERT(fort.give_mood_item(I), "A demanded item should be taken")
+	TEST_ASSERT(fort.mood_demands_met(), "Every demand should be met")
+	var/obj/item/artifact = fort.make_artifact()
+	TEST_ASSERT(artifact, "Meeting the demands should make an artifact")
+	TEST_ASSERT_EQUAL(artifact.grade, 6, "An artifact should be a masterwork")
+	TEST_ASSERT(fort.artifact_makers[fortress_member_key(dwarf)], "A dwarf should make only one artifact")
+	TEST_ASSERT(!fort.mood, "The mood should end with the artifact")
+	TEST_ASSERT(!length(fort.mood_candidates() & list(dwarf)), "A dwarf who made an artifact should not be struck again")
+	qdel(artifact)
+	qdel(fort)
+
+/// A mood that runs out of time leaves the dwarf melancholic.
+/datum/unit_test/strange_mood_fails/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	var/datum/strange_mood/mood = fort.start_mood(dwarf, "secretive")
+	mood.deadline = world.time - 1
+	fort.check_mood()
+	TEST_ASSERT(!fort.mood, "A late mood should end")
+	var/datum/component/mood/mood_component = dwarf.GetComponent(/datum/component/mood)
+	if(mood_component)
+		TEST_ASSERT(mood_component.mood_events["strange_mood_failed"], "A failed mood should leave a lasting melancholy")
+	qdel(fort)

@@ -131,6 +131,10 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 		if(order.state == JOB_ORDER_DONE)
 			done++
 	parts += "[FOURSPACES]└ Job board orders finished: <b>[done]</b>"
+	if(artifacts.len)
+		parts += "<hr><b><font color=\"#60b6ff\">Artifacts</font></b>"
+		for(var/i in 1 to artifacts.len)
+			parts += "[FOURSPACES][i == artifacts.len ? "└" : "├"] [artifacts[i]]"
 	if(chronicle.len)
 		parts += "<hr><b><font color=\"#60b6ff\">Chronicle</font></b>"
 		for(var/i in 1 to chronicle.len)
@@ -139,7 +143,8 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 	return parts
 
 /// Every half minute: rechecks the title (population changes on its own),
-/// empties the positions of the dead, breaks late mandates and runs elections.
+/// empties the positions of the dead, breaks late mandates, runs elections
+/// and ends strange moods that ran out of time.
 SUBSYSTEM_DEF(fortress)
 	name = "Fortress"
 	wait = 30 SECONDS
@@ -151,6 +156,7 @@ SUBSYSTEM_DEF(fortress)
 	fort.update_title()
 	fort.check_positions()
 	fort.check_mandates()
+	fort.check_mood()
 	if(fort.election)
 		if(world.time >= fort.election.ends_at)
 			fort.finish_election()
