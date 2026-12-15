@@ -224,7 +224,8 @@
 	var/best = 0
 	var/list/leaders = list()
 	for(var/candidate_key in tally)
-		var/mob/living/M = election.candidates[candidate_key]?.resolve()
+		var/datum/weakref/ref = election.candidates[candidate_key]
+		var/mob/living/M = ref?.resolve()
 		if(!M || M.stat == DEAD)
 			continue
 		if(tally[candidate_key] > best)
@@ -257,7 +258,8 @@
 		return FALSE
 	var/list/choices = list()
 	for(var/key in fort.election.candidates)
-		var/mob/living/M = fort.election.candidates[key]?.resolve()
+		var/datum/weakref/ref = fort.election.candidates[key]
+		var/mob/living/M = ref?.resolve()
 		if(M && M.stat != DEAD)
 			choices[M.real_name] = M
 	var/pick = tgui_input_list(owner, "Who should be mayor?", "Mayor election", choices)
