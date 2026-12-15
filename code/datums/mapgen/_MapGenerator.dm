@@ -10,6 +10,13 @@
 
 	/// Controls mineral hardness for this cave generator across the whole z-level. See closed/mineral code to how exactly it works.
 	var/hardness_level = 1
+	/// One character per tile, row by row: "s" where dormant rock wakes into
+	/// sandstone. See dwarfs/code/turfs/dormant_rock.dm.
+	var/rock_mask
+	/// Ore in dormant rock, "x,y" = list(ore type, amount). Lazy.
+	var/list/buried_ore
+	/// Trolls in dormant rock, "x,y" = TRUE. Lazy.
+	var/list/buried_trolls
 
 /datum/map_generator/New(zlevel=null)
 	if(!zlevel)
