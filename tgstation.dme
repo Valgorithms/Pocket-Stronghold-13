@@ -1280,6 +1280,7 @@
 #include "dwarfs\code\modules\tailoring\tailor_table.dm"
 #include "dwarfs\code\modules\wandofmagic\magicstaffs.dm"
 #include "dwarfs\code\modules\wandofmagic\undeads.dm"
+#include "dwarfs\code\modules\wildlife\wildlife.dm"
 #include "dwarfs\code\structures\altar.dm"
 #include "dwarfs\code\structures\basecrafter.dm"
 #include "dwarfs\code\structures\beacon.dm"
