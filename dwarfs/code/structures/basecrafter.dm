@@ -126,6 +126,7 @@
 
 			O.grade = res_grade
 			O.update_stats()
+			record_created_wealth(O)
 
 		if(selected_recipe.affecting_skill)
 			if(selected_recipe.minigame)
