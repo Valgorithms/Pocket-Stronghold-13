@@ -24,32 +24,59 @@ GLOBAL_VAR(surface_z)
 		GLOB.temperature_seed = world_seed() % 2000 + 1
 	var/list/height_values = fbm(world.maxx, world.maxy)
 	var/list/temp_values = fbm3d(world.maxx, world.maxy, z, GLOB.temperature_seed, frequency=0.006, lacunarity=0.4, persistence=0.4)
+	var/width = world.maxx
+	var/cells = width * world.maxy
+	// Solid rock is height above -0.3. Rock with solid rock on all eight
+	// sides stays dormant (the world's default turf), see dormant_rock.dm.
+	var/list/solid = new /list(cells)
+	for(var/i in 1 to cells)
+		solid[i] = text2num(height_values[i]) > -0.3
+	var/list/mask = new /list(cells)
 	for(var/y in 1 to world.maxy)
-		for(var/x in 1 to world.maxx)
+		for(var/x in 1 to width)
+			var/i = width * (y-1) + x
+			mask[i] = "-"
 			var/turf/T = locate(x, y, z)
 			if(!(T.loc.type in allowed_areas))
 				continue
-			var/height = text2num(height_values[world.maxx * (y-1) + x])
-			var/temp = text2num(temp_values[world.maxx * (y-1) + x])
+			var/height = text2num(height_values[i])
+			var/temp = text2num(temp_values[i])
+			if(solid[i])
+				var/buried = TRUE
+				for(var/dy in -1 to 1)
+					var/ny = y + dy
+					if(ny < 1 || ny > world.maxy)
+						continue
+					for(var/dx in -1 to 1)
+						var/nx = x + dx
+						if(nx < 1 || nx > width)
+							continue
+						if(!solid[width * (ny-1) + nx])
+							buried = FALSE
+				if(buried)
+					if(temp > 0)
+						mask[i] = "s"
+					if(!istype(T, /turf/closed/rock_dormant))
+						T.ChangeTurfQuick(/turf/closed/rock_dormant, flags=CHANGETURF_DEFER_CHANGE)
+					continue
+				if(temp > 0)
+					T = T.ChangeTurfQuick(/turf/closed/mineral/sand, flags=CHANGETURF_DEFER_CHANGE)
+				else
+					T = T.ChangeTurfQuick(/turf/closed/mineral/stone, flags=CHANGETURF_DEFER_CHANGE)
+				T.set_hardness(hardness_level)
+				continue
 			switch(height)
 				if(-INFINITY to -0.7)
 					T.ChangeTurfQuick(/turf/open/water, flags=CHANGETURF_DEFER_CHANGE)
 				if(-0.7 to -0.45)
 					T.ChangeTurfQuick(/turf/open/floor/dirt, flags=CHANGETURF_DEFER_CHANGE)
-				if(-0.45 to -0.3)
+				else
 					if(temp > 0)
 						T = T.ChangeTurfQuick(/turf/open/floor/rock, /datum/material/sandstone, flags=CHANGETURF_DEFER_CHANGE)
-						T.set_hardness(hardness_level)
 					else
 						T = T.ChangeTurfQuick(/turf/open/floor/rock, /datum/material/stone, flags=CHANGETURF_DEFER_CHANGE)
-						T.set_hardness(hardness_level)
-				if(-0.3 to INFINITY)
-					if(temp > 0)
-						T = T.ChangeTurfQuick(/turf/closed/mineral/sand, flags=CHANGETURF_DEFER_CHANGE)
-						T.set_hardness(hardness_level)
-					else
-						T = T.ChangeTurfQuick(/turf/closed/mineral/stone, flags=CHANGETURF_DEFER_CHANGE)
-						T.set_hardness(hardness_level)
+					T.set_hardness(hardness_level)
+	rock_mask = jointext(mask, "")
 	#ifdef TESTING
 	var/time = (REALTIMEOFDAY - start_timeofday) / 10
 	to_chat(world, span_warn("[type].generate_turfs() at z[z]: [time]s"))
@@ -68,13 +95,18 @@ GLOBAL_VAR(surface_z)
 		generate_wild_plants(T, SSplants.cave_plants, 3, 7)
 
 	for(var/turf/T in grid_turfs(z, 30, 2))
-		generate_turf_fauna(T)
-
-	for(var/turf/T in grid_turfs(z, 30, 2))
 		generate_ore(T)
 
-	for(var/turf/closed/mineral/stone/T in grid_turfs(z, 30, troll_amount))
-		T.has_troll = TRUE
+	for(var/turf/T in grid_turfs(z, 30, troll_amount))
+		if(istype(T, /turf/closed/mineral/stone))
+			var/turf/closed/mineral/stone/stone = T
+			stone.has_troll = TRUE
+		else if(istype(T, /turf/closed/rock_dormant))
+			var/index = world.maxx * (T.y - 1) + T.x
+			if(copytext(rock_mask, index, index + 1) != "s")
+				LAZYSET(buried_trolls, "[T.x],[T.y]", TRUE)
+
+	wake_exposed_dormant_rock(z)
 
 	#ifdef TESTING
 	var/time = (REALTIMEOFDAY - start_timeofday) / 10
@@ -190,11 +222,6 @@ GLOBAL_VAR(surface_z)
 	for(var/turf/T in grid_turfs(z, 30, 4))
 		generate_wild_plants(T, SSplants.surface_plants, 3, 7)
 
-	// for(var/list/data in post_queue["mobs"])
-	// 	var/turf/T = data[1]
-	for(var/turf/T in grid_turfs(z, 30, 2))
-		generate_turf_fauna(T)
-
 	#ifdef TESTING
 	var/time = (REALTIMEOFDAY - start_timeofday) / 10
 	to_chat(world, span_warn("[type].generate_rest() at z[z]: [time]s"))
@@ -287,45 +314,11 @@ GLOBAL_VAR(surface_z)
 		TR.growthdelta += rand(-10 SECONDS, 1 MINUTES)
 		TR.update_appearance(UPDATE_ICON)
 
-/datum/map_generator/surface/generate_turf_fauna(turf/center)
-	var/list/possible_animals = list(
-		/mob/living/simple_animal/chicken=60,
-		/mob/living/simple_animal/goat=40,
-		/mob/living/simple_animal/hostile/bear=20
-	)
-	var/animal_type = pickweight(possible_animals)
-	//hostile mobs spawn alone; other mobs can spawn in a group
-	var/max_amount = ispath(animal_type, /mob/living/simple_animal/hostile) ? 1 : 3
-	for(var/i in 1 to rand(1, max_amount))
-		var/turf/T = locate(center.x + rand(-3, 3), center.y + rand(-3, 3), z)
-		if(!isopenturf(T) || T.is_blocked_turf())
-			continue
-		new animal_type(T)
-
-/datum/map_generator/caves/generate_turf_fauna(turf/center)
-	var/list/possible_animals = list(
-		/mob/living/simple_animal/hostile/giant_spider=20,
-		/mob/living/simple_animal/hostile/retaliate/caverncrab=30,
-		/mob/living/simple_animal/hostile/troll=50
-	)
-	var/animal_type = pickweight(possible_animals)
-	//hostile mobs spawn alone; other mobs can spawn in a group
-	var/max_amount = ispath(animal_type, /mob/living/simple_animal/hostile) ? 1 : 3
-	//we don't want hostile animals too close to each other
-	if((locate(/mob/living/simple_animal/hostile) in range(25, center)))
-		return
-	for(var/i in 1 to rand(1, max_amount))
-		var/turf/T = locate(center.x + rand(-3, 3), center.y + rand(-3, 3), z)
-		if(!isopenturf(T) || T.is_blocked_turf())
-			continue
-		new animal_type(T)
-
-/datum/map_generator/caves/proc/generate_ore(turf/closed/mineral/center)
+/datum/map_generator/caves/proc/generate_ore(turf/closed/center)
 	var/obj/item/stack/ore/O = pickweight(ores)
 	var/vein_type = initial(O.vein_type)
 	if(!vein_type)
-		center.mineralType = O
-		center.mineralAmt = rand(1, 5)
+		rock_set_ore(center, O, rand(1, 5))
 	else
 		var/datum/vein/V = new vein_type(center)
 		V.generate(O)

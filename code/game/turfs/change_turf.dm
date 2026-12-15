@@ -134,6 +134,9 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 			lighting_object.update()
 		W.lighting_reveal_around()
 
+	if(!W.opacity || istransparentturf(W))
+		W.wake_dormant_rock_around()
+
 	if(new_materials)
 		W.apply_material(new_materials)
 
