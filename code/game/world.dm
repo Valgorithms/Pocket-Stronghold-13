@@ -30,7 +30,8 @@ GLOBAL_VAR(restart_counter)
  */
 /world/New()
 
-	enable_debugger()
+	//enable_debugger()
+	init_debugger()
 
 	log_world("World loaded at [time_stamp()]!")
 
@@ -68,9 +69,14 @@ GLOBAL_VAR(restart_counter)
 
 	Master.Initialize(10, FALSE, TRUE)
 	#ifdef UNIT_TESTS
-	spawn(100)
-		HandleTestRun()
+	HandleTestRun()
 	#endif
+
+/world/Del()
+	var/dll = GetConfig("env", "AUXTOOLS_DEBUG_DLL")
+	if (dll)
+		LIBCALL(dll, "auxtools_shutdown")()
+	. = ..()
 
 /world/proc/HandleTestRun()
 	//trigger things to run the whole process
@@ -122,7 +128,6 @@ GLOBAL_VAR(restart_counter)
 	GLOB.world_job_debug_log = "[GLOB.log_directory]/job_debug.log"
 	GLOB.world_paper_log = "[GLOB.log_directory]/paper.log"
 	GLOB.tgui_log = "[GLOB.log_directory]/tgui.log"
-	GLOB.world_exrp_log = "[GLOB.log_directory]/exrp.log"
 
 #ifdef UNIT_TESTS
 	GLOB.test_log = "[GLOB.log_directory]/tests.log"
@@ -136,7 +141,6 @@ GLOBAL_VAR(restart_counter)
 	start_log(GLOB.world_runtime_log)
 	start_log(GLOB.world_job_debug_log)
 	start_log(GLOB.tgui_log)
-	start_log(GLOB.world_exrp_log)
 
 	GLOB.changelog_hash = md5('html/changelog.html') //for telling if the changelog has changed recently
 	if(fexists(GLOB.config_error_log))
@@ -218,25 +222,15 @@ GLOBAL_VAR(restart_counter)
 	log_world("World rebooted at [time_stamp()]")
 
 	shutdown_logging() // Past this point, no logging procs can be used, at risk of data loss.
-	if(CONFIG_GET(flag/this_shit_is_stable))
-		shelleo("curl -X POST http://localhost:3636/hard-reboot-dwarf")
 	..()
 
-GLOBAL_VAR_INIT(hub_mimic, FALSE)
-GLOBAL_VAR_INIT(hub_mimic_desc, "GO! GO! GO!")
 
 /world/proc/update_status()
 
 	var/s = ""
 
-	if(!GLOB.hub_mimic)
-		s += "<big><b>Pocket Stronghold 13</b></big>\] <a href=\"https://discord.gg/wP6cdD3trz\">DISCORD</a> <a href=\"https://github.com/VZGCoders/Pocket-Stronghold-13\">GITHUB</a>\n\n"
-		s += "<img src='https://assets.station13.ru/l/d1.gif'>\n\n"
-		s += "\[<big>GLORY TO OAKENSHIELD</big>"
-	else
-		s += "<big><b>[GLOB.hub_mimic]: RU</b></big>\] <a href=\"http://station13.ru\">SITE</a> | <a href=\"https://discord.gg/rVK4VgEYmz\">DISCORD</a>\n\n"
-		s += "<img src='https://assets.station13.ru/l/w[rand(4, 8)].gif'>\n\n"
-		s += "\[<big>[GLOB.hub_mimic_desc]</big>"
+	s += "<big><b>Pocket Stronghold 13</b></big>\] <a href=\"https://discord.gg/wP6cdD3trz\">DISCORD</a> <a href=\"https://github.com/Valgorithms/Pocket-Stronghold-13\">GITHUB</a>\n"
+	s += "\[<big>GLORY TO OAKENSHIELD</big>"
 
 	status = s
 
@@ -275,6 +269,11 @@ GLOBAL_VAR_INIT(hub_mimic_desc, "GO! GO! GO!")
 	tick_lag = new_value
 	on_tickrate_change()
 
+/world/proc/init_debugger()
+	var/dll = GetConfig("env", "AUXTOOLS_DEBUG_DLL")
+	if (dll)
+		LIBCALL(dll, "auxtools_init")()
+		enable_debugging()
 
 /world/proc/on_tickrate_change()
 	SStimer?.reset_buckets()

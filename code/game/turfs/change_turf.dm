@@ -13,7 +13,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 		qdel(thing, force=TRUE)
 
 	if(turf_type)
-		ChangeTurf(turf_type, baseturf_type, flags)
+		ChangeTurf(turf_type, baseturf_type, null, flags)
 
 /turf/proc/copyTurf(turf/T)
 	if(T.type != type)
@@ -39,11 +39,11 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 
 //wrapper for ChangeTurf()s that you want to prevent/affect without overriding ChangeTurf() itself
 /turf/proc/TerraformTurf(path, new_baseturf, flags)
-	return ChangeTurf(path, new_baseturf, flags)
+	return ChangeTurf(path, new_baseturf, null, flags)
 
 // Creates a new turf
 // new_baseturfs can be either a single type or list of types, formated the same as baseturfs. see turf.dm
-/turf/proc/ChangeTurf(path, list/new_baseturfs, flags)
+/turf/proc/ChangeTurf(path, list/new_baseturfs, list/new_baseturf_materials, flags, list/new_materials)
 	switch(path)
 		if(null)
 			return
@@ -73,7 +73,6 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	var/old_bp = blueprint_data
 	blueprint_data = null
 
-	var/list/old_baseturfs = baseturfs
 	var/old_type = type
 
 	var/list/post_change_callbacks = list()
@@ -99,9 +98,11 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 		callback.InvokeAsync(W)
 
 	if(new_baseturfs)
-		W.baseturfs = baseturfs_string_list(new_baseturfs, W)
-	else
-		W.baseturfs = baseturfs_string_list(old_baseturfs, W) //Just to be safe
+		W.baseturfs = new_baseturfs
+	if(new_baseturf_materials)
+		W.baseturf_materials = new_baseturf_materials
+
+	W.assemble_baseturfs()
 
 	W.explosion_id = old_exi
 	W.explosion_level = old_exl
@@ -132,12 +133,21 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 		if(lighting_object && !lighting_object.needs_update)
 			lighting_object.update()
 
-	for(var/turf/open/lava/lava_tile in RANGE_TURFS(1, src))
-		lava_tile.update_lava_effect()
+	if(new_materials)
+		W.apply_material(new_materials)
 
-	var/area/thisarea = get_area(W)
-	if(thisarea.lighting_effect)
-		W.add_overlay(thisarea.lighting_effect)
+	if(flags_cavein & CAVEIN_AIR)
+		for(var/direction in list(NORTH, SOUTH, EAST, WEST))
+			var/turf/neighbor = get_step(src, direction)
+			if(neighbor)
+				QUEUE_CAVEIN(neighbor)
+		for(var/atom/movable/A in src)
+			A.collapse()
+	// kinda crutchy but whatever
+	if(ispath(path, /turf/open))
+		var/turf/U = SSmapping.get_turf_above(src)
+		if(U)
+			QUEUE_CAVEIN(U)
 
 	QUEUE_SMOOTH_NEIGHBORS(src)
 	QUEUE_SMOOTH(src)
@@ -147,6 +157,21 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 
 	return W
 
+/// Quicker ChangeTurf used by mapgen.
+/// Since we don't really need all that functionality just to place turfs.
+/// Speeds up the turfgen part by ~2x compared to regular ChangeTurf.
+/turf/proc/ChangeTurfQuick(path, list/materials, flags = NONE)
+	changing_turf = TRUE
+	var/old_type = type
+	qdel(src)
+	var/turf/W = new path(src)
+	if(materials)
+		W.materials = materials
+		W.init_materials = TRUE
+	if(!(flags & CHANGETURF_DEFER_CHANGE))
+		W.AfterChange(flags, old_type)
+	return W
+
 /// Take off the top layer turf and replace it with the next baseturf down
 /turf/proc/ScrapeAway(amount=1, flags)
 	if(!amount)
@@ -154,91 +179,39 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	if(length(baseturfs))
 		var/list/new_baseturfs = baseturfs.Copy()
 		var/turf_type = new_baseturfs[max(1, new_baseturfs.len - amount + 1)]
+		var/list/new_materials = baseturf_materials[max(1, new_baseturfs.len - amount + 1)]
+		var/list/new_baseturf_materials = baseturf_materials.Copy()
 		while(ispath(turf_type, /turf/baseturf_skipover))
 			amount++
 			if(amount > new_baseturfs.len)
 				CRASH("The bottommost baseturf of a turf is a skipover [src]([type])")
 			turf_type = new_baseturfs[max(1, new_baseturfs.len - amount + 1)]
+			new_materials = baseturf_materials[max(1, new_baseturfs.len - amount + 1)]
 		new_baseturfs.len -= min(amount, new_baseturfs.len - 1) // No removing the very bottom
+		new_baseturf_materials.len -=  min(amount, new_baseturfs.len - 1)
 		if(new_baseturfs.len == 1)
 			new_baseturfs = new_baseturfs[1]
-		return ChangeTurf(turf_type, new_baseturfs, flags)
+			new_baseturf_materials = baseturf_materials[1]
+		return ChangeTurf(turf_type, new_baseturfs, new_baseturf_materials, flags, new_materials)
 
-	if(baseturfs == type)
-		return src
-
-	return ChangeTurf(baseturfs, baseturfs, flags) // The bottom baseturf will never go away
-
-// Take the input as baseturfs and put it underneath the current baseturfs
-// If fake_turf_type is provided and new_baseturfs is not the baseturfs list will be created identical to the turf type's
-// If both or just new_baseturfs is provided they will be inserted below the existing baseturfs
-/turf/proc/PlaceOnBottom(list/new_baseturfs, turf/fake_turf_type)
-	if(fake_turf_type)
-		if(!new_baseturfs)
-			if(!length(baseturfs))
-				baseturfs = list(baseturfs)
-			var/list/old_baseturfs = baseturfs.Copy()
-			assemble_baseturfs(fake_turf_type)
-			if(!length(baseturfs))
-				baseturfs = list(baseturfs)
-			baseturfs = baseturfs_string_list((baseturfs - (baseturfs & GLOB.blacklisted_automated_baseturfs)) + old_baseturfs, src)
-			return
-		else if(!length(new_baseturfs))
-			new_baseturfs = list(new_baseturfs, fake_turf_type)
-		else
-			new_baseturfs += fake_turf_type
-	if(!length(baseturfs))
-		baseturfs = list(baseturfs)
-	baseturfs = baseturfs_string_list(new_baseturfs + baseturfs, src)
+	else
+		return ChangeTurf(baseturfs, /turf/open/openspace, null, flags, baseturf_materials)
 
 // Make a new turf and put it on top
 // The args behave identical to PlaceOnBottom except they go on top
 // Things placed on top of closed turfs will ignore the topmost closed turf
 // Returns the new turf
-/turf/proc/PlaceOnTop(list/new_baseturfs, turf/fake_turf_type, flags)
-	var/area/turf_area = loc
-	if(new_baseturfs && !length(new_baseturfs))
-		new_baseturfs = list(new_baseturfs)
-	flags = turf_area.PlaceOnTopReact(new_baseturfs, fake_turf_type, flags) // A hook so areas can modify the incoming args
-
-	var/turf/newT
+/turf/proc/PlaceOnTop(turf/change_type, flags)
 	if(flags & CHANGETURF_SKIP) // We haven't been initialized
 		if(flags_1 & INITIALIZED_1)
 			stack_trace("CHANGETURF_SKIP was used in a PlaceOnTop call for a turf that's initialized. This is a mistake. [src]([type])")
-		assemble_baseturfs()
-	if(fake_turf_type)
-		if(!new_baseturfs) // If no baseturfs list then we want to create one from the turf type
-			if(!length(baseturfs))
-				baseturfs = list(baseturfs)
-			var/list/old_baseturfs = baseturfs.Copy()
-			if(!istype(src, /turf/closed))
-				old_baseturfs += type
-			newT = ChangeTurf(fake_turf_type, null, flags)
-			newT.assemble_baseturfs(initial(fake_turf_type.baseturfs)) // The baseturfs list is created like roundstart
-			if(!length(newT.baseturfs))
-				newT.baseturfs = list(baseturfs)
-			// The old baseturfs are put underneath, and we sort out the unwanted ones
-			newT.baseturfs = baseturfs_string_list(old_baseturfs + (newT.baseturfs - GLOB.blacklisted_automated_baseturfs), newT)
-			return newT
-		if(!length(baseturfs))
-			baseturfs = list(baseturfs)
-		if(!istype(src, /turf/closed))
-			new_baseturfs = list(type) + new_baseturfs
-		baseturfs = baseturfs_string_list(baseturfs + new_baseturfs, src)
-		return ChangeTurf(fake_turf_type, null, flags)
-	if(!length(baseturfs))
+	if(!islist(baseturfs))
 		baseturfs = list(baseturfs)
-	if(!istype(src, /turf/closed))
-		baseturfs = baseturfs_string_list(baseturfs + type, src)
-	var/turf/change_type
-	if(length(new_baseturfs))
-		change_type = new_baseturfs[new_baseturfs.len]
-		new_baseturfs.len--
-		if(new_baseturfs.len)
-			baseturfs = baseturfs_string_list(baseturfs + new_baseturfs, src)
-	else
-		change_type = new_baseturfs
-	return ChangeTurf(change_type, null, flags)
+	if(!islist(baseturf_materials))
+		baseturf_materials = list(baseturf_materials)
+	var/list/new_baseturfs = baseturfs + type
+	var/list/new_baseturf_materials = baseturf_materials + list(materials)
+	return ChangeTurf(change_type, new_baseturfs, new_baseturf_materials, flags, null)
 
 // Copy an existing turf and put it on top
 // Returns the new turf

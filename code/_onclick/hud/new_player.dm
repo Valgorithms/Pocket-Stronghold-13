@@ -1,4 +1,5 @@
 /datum/hud/new_player
+	var/atom/movable/screen/loadout_screen
 
 /datum/hud/new_player/New(mob/owner)
 	..()
@@ -7,8 +8,8 @@
 	var/list/buttons = subtypesof(/atom/movable/screen/lobby)
 	for(var/button_type in buttons)
 		var/atom/movable/screen/lobby/lobbyscreen = new button_type()
-		lobbyscreen.SlowInit()
 		lobbyscreen.hud = src
+		lobbyscreen.SlowInit()
 		static_inventory += lobbyscreen
 		if(istype(lobbyscreen, /atom/movable/screen/lobby/button))
 			var/atom/movable/screen/lobby/button/lobby_button = lobbyscreen
@@ -39,7 +40,7 @@
 
 	if(!enabled)
 		return
-	flick("[base_icon_state]_pressed", src)
+	// flick("[base_icon_state]_pressed", src)
 	update_appearance(UPDATE_ICON)
 	return TRUE
 
@@ -78,10 +79,10 @@
 
 ///Prefs menu
 /atom/movable/screen/lobby/button/character_setup
-	screen_loc = "EAST-4:26,TOP:-38"
-	icon = 'icons/hud/lobbyv2/character_setup.dmi'
-	icon_state = "character_setup"
-	base_icon_state = "character_setup"
+	screen_loc = "EAST-4,TOP:-232"
+	icon = 'dwarfs/icons/ui/lobbyv3/setup.dmi'
+	icon_state = "setup"
+	base_icon_state = "setup"
 
 /atom/movable/screen/lobby/button/character_setup/Click(location, control, params)
 	. = ..()
@@ -92,8 +93,8 @@
 
 ///Button that appears before the game has started
 /atom/movable/screen/lobby/button/ready
-	screen_loc = "EAST-4:26,TOP:-2"
-	icon = 'icons/hud/lobbyv2/ready.dmi'
+	screen_loc = "EAST-4,TOP:-118"
+	icon = 'dwarfs/icons/ui/lobbyv3/ready.dmi'
 	icon_state = "not_ready"
 	base_icon_state = "not_ready"
 	var/ready = FALSE
@@ -140,11 +141,12 @@
 
 ///Shown when the game has started
 /atom/movable/screen/lobby/button/join
-	screen_loc = "EAST-4:26,TOP:-2"
-	icon = 'icons/hud/lobbyv2/join.dmi'
+	screen_loc = "EAST-4,TOP:-118"
+	icon = 'dwarfs/icons/ui/lobbyv3/migrate.dmi'
 	icon_state = "" //Default to not visible
-	base_icon_state = "join_game"
+	base_icon_state = "migrate"
 	enabled = FALSE
+	var/ready = FALSE
 
 /atom/movable/screen/lobby/button/join/Initialize(mapload)
 	. = ..()
@@ -161,39 +163,14 @@
 	. = ..()
 	if(!.)
 		return
-	if(!SSticker?.IsRoundInProgress())
-		to_chat(hud.mymob, span_boldwarning("The round did not start yet or has already ended..."))
-		return
-
-	//Determines Relevent Population Cap
-	var/relevant_cap
-	var/hpc = CONFIG_GET(number/hard_popcap)
-	var/epc = CONFIG_GET(number/extreme_popcap)
-	if(hpc && epc)
-		relevant_cap = min(hpc, epc)
-	else
-		relevant_cap = max(hpc, epc)
-
 	var/mob/dead/new_player/new_player = hud.mymob
-
-	if(SSticker.queued_players.len || (relevant_cap && living_player_count() >= relevant_cap && !(ckey(new_player.key) in GLOB.admin_datums)))
-		to_chat(new_player, span_danger("[CONFIG_GET(string/hard_popcap_message)]"))
-
-		var/queue_position = SSticker.queued_players.Find(new_player)
-		if(queue_position == 1)
-			to_chat(new_player, span_notice("You are next in line to join the game. You will be notified when a slot opens up."))
-		else if(queue_position)
-			to_chat(new_player, span_notice("There are [queue_position-1] players in front of you in the queue to join the game."))
-		else
-			SSticker.queued_players += new_player
-			to_chat(new_player, span_notice("You have been added to the queue to join the game. Your position in queue is [SSticker.queued_players.len]."))
+	var/client/C = new_player.client
+	if(!C)
+		return
+	if(!SSrespawns.can_spawn_character(new_player, C.prefs.real_name))
+		alert(new_player, "This character already exists in the game!", "Use another character", "Confirm")
 		return
 	new_player.Try_Latejion()
-	// if(check_whitelist(new_player?.client?.ckey) || new_player?.client?.holder)
-	// 	new_player.Try_Latejion()
-	// else
-	// 	to_chat(hud.mymob, span_boldwarning("Disabled for testing."))
-	// 	return
 
 /atom/movable/screen/lobby/button/join/proc/show_join_button()
 	SIGNAL_HANDLER
@@ -208,8 +185,8 @@
 	RegisterSignal(SSticker, COMSIG_TICKER_ENTER_SETTING_UP, PROC_REF(show_join_button))
 
 /atom/movable/screen/lobby/button/observe
-	screen_loc = "EAST-4:26,TOP:-20"
-	icon = 'icons/hud/lobbyv2/observe.dmi'
+	screen_loc = "EAST-4,TOP:-175"
+	icon = 'dwarfs/icons/ui/lobbyv3/observe.dmi'
 	icon_state = "observe_disabled"
 	base_icon_state = "observe"
 	enabled = FALSE
@@ -237,3 +214,31 @@
 	flick("[base_icon_state]_enabled", src)
 	set_button_status(TRUE)
 	UnregisterSignal(SSticker, COMSIG_TICKER_ENTER_PREGAME, PROC_REF(enable_observing))
+
+/atom/movable/screen/lobby/chains
+	icon = 'dwarfs/icons/ui/lobbyv3/chains.dmi'
+	icon_state = "chains2"
+	screen_loc = "EAST-4:-4,TOP"//has to be 4 pixels to the left compared to the rest of the buttons
+
+/atom/movable/screen/lobby/loadouts
+	icon = 'dwarfs/icons/ui/lobbyv3/loadoutscreen.dmi'
+	icon_state = "bg"
+	screen_loc = "WEST+1,TOP-2:-6"
+	// maptext = "<font face='lilgard' size=3>Miner: 1\nLogger: 55</font>"
+	// maptext = "<span style='font-family:\"Lunchtime Doubly So\", Arial'>Miner: 3\nLogger: 56</span>"
+	maptext_x = 6
+	maptext_y = 4
+	maptext_width = 120
+	maptext_height = 300
+	var/font = 'html/fontloader/fonts/lilgard.ttf'
+
+/atom/movable/screen/lobby/loadouts/SlowInit()
+	hud:loadout_screen = src
+
+/atom/movable/screen/lobby/loadouts_chains
+	icon = 'dwarfs/icons/ui/lobbyv3/chains.dmi'
+	icon_state = "loadouts"
+	screen_loc = "WEST+1:-4,TOP"
+
+/datum/hud/new_player/proc/set_loadout_info(text)
+	loadout_screen.maptext = text

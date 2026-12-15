@@ -3,18 +3,31 @@
 	desc = "Plant produce it."
 	icon = 'dwarfs/icons/farming/growable.dmi'
 	w_class = WEIGHT_CLASS_SMALL
-	var/edible = FALSE // some types are edible; some seeds are edible
+	/// Whether it's edible. Will add edible component if TRUE
+	var/edible = FALSE
+	/// Food reagents and their amount in case it is edible
 	var/list/food_reagents
+	/// Food flags for edible component
 	var/food_flags
+	/// Food types for edible component
 	var/foodtypes
+	/// Volume for edible component
 	var/max_volume
+	/// Eat time for edible component
 	var/eat_time
+	/// Tastes for edible component
 	var/list/tastes
-	// var/list/eatverbs
+	/// Bite consumption for edible component
 	var/bite_consumption
+	/// Mood event type when eaten
 	var/mood_event_type = /datum/mood_event/ate_raw_food
+	/// Mood gain when eaten
 	var/mood_gain = -2
+	/// Mood duration when eaten
 	var/mood_duration = 2 MINUTES
+	/// Amount of biomass we get from composting this
+	var/biomass = 0
+
 
 /obj/item/growable/proc/MakePressable()
 	return
@@ -49,57 +62,48 @@
 	MakeGrindable()
 	MakePressable()
 	MakeProcessable()
-
-/obj/item/growable/pod
-	name = "pod"
-	desc = "Not edible structure containing seeds."
-
-/obj/item/growable/Initialize()
-	. = ..()
+	if(biomass)
+		AddElement(/datum/element/compostable, biomass)
 	pixel_x = base_pixel_x + rand(-8, 8)
 	pixel_y = base_pixel_y + rand(-8, 8)
-	START_PROCESSING(SSplants, src)
-	// TODO: fruits rot when not in storage
 
-/obj/item/growable/fruit/Destroy()
-	. = ..()
-	STOP_PROCESSING(SSplants, src)
-
-/obj/item/growable/leaf
-	name = "leaf"
-	desc = "Green stuff that comes from plants."
 
 /obj/item/growable/apple
 	name = "apple"
 	desc = "Red?"
 	icon_state = "apple"
 	edible = TRUE
-	bite_consumption = 100
 	foodtypes = FRUIT
-	max_volume = 100
-	bite_consumption = 1
-	food_reagents = list(/datum/reagent/consumable/nutriment/vitamin = 5)
+	food_reagents = list(/datum/reagent/consumable/nutriment = 4)
 	tastes = list("apple" = 1)
+	biomass = 3
+
+/obj/item/growable/apple/MakePressable()
+	AddComponent(/datum/component/pressable, /datum/reagent/consumable/juice/apple, 10)
 
 /obj/item/growable/cave_wheat
 	name = "cave wheat"
 	desc = "Grey wheat, growing in dark caves. Dwarfs favorirte beer component."
 	icon_state = "cave_wheat"
 	mood_gain = -3
-	food_reagents = list(/datum/reagent/consumable/nutriment=5)
+	food_reagents = list(/datum/reagent/consumable/nutriment=2)
+	food_flags = GRAIN
+	biomass = 5
 
 /obj/item/growable/cave_wheat/MakeGrindable()
-	AddComponent(/datum/component/grindable, /datum/reagent/grain/cave_wheat, 10)
+	AddElement(/datum/element/grindable, /datum/reagent/grain/cave_wheat, 10)
 
 /obj/item/growable/barley
 	name = "barley"
 	desc = "Grain growing on the surface, most common in the human cities."
 	icon_state = "barley"
 	mood_gain = -3
-	food_reagents = list(/datum/reagent/consumable/nutriment=5)
+	food_reagents = list(/datum/reagent/consumable/nutriment=2)
+	food_flags = GRAIN
+	biomass = 6
 
 /obj/item/growable/barley/MakeGrindable()
-	AddComponent(/datum/component/grindable, /datum/reagent/grain/barley, 10)
+	AddElement(/datum/element/grindable, /datum/reagent/grain/barley, 10)
 
 /obj/item/growable/turnip
 	name = "turnip"
@@ -107,7 +111,9 @@
 	icon_state = "turnip"
 	edible = TRUE
 	mood_gain = -1
-	food_reagents = list(/datum/reagent/consumable/nutriment=5)
+	food_reagents = list(/datum/reagent/consumable/nutriment=4)
+	tastes = list("turnip" = 1)
+	biomass = 4
 
 /obj/item/growable/carrot
 	name = "carrot"
@@ -116,17 +122,20 @@
 	edible = TRUE
 	mood_gain = -1
 	food_reagents = list(/datum/reagent/consumable/nutriment=5)
+	tastes = list("carrot" = 1)
+	biomass = 2
 
 /obj/item/growable/cotton
 	name = "cotton"
-	desc = "No animal was harmed during picking these. Cannot say it about other humanoid species."
+	desc = "A produce picked from cotton plant. Used for making fabric."
 	icon_state = "cotton"
+	biomass = 1
 
 /obj/item/growable/cotton/attack_self(mob/user, modifiers)
 	var/obj/item/stack/sheet/string/S = new(null, 2)
-	var/held_index = user.is_holding(src)
+	S.apply_material(/datum/material/cloth/cotton)
 	qdel(src)
-	user.put_in_hand(S, held_index)
+	user.put_in_hands(S)
 	to_chat(user, span_notice("You weave [src] into a string."))
 
 /obj/item/growable/sweet_pod
@@ -136,6 +145,8 @@
 	edible = TRUE
 	mood_gain = -1
 	food_reagents = list(/datum/reagent/consumable/nutriment=5)
+	tastes = list("sugar" = 1)
+	biomass = 3
 
 /obj/item/growable/sweet_pod/MakePressable()
 	AddComponent(/datum/component/pressable, /datum/reagent/consumable/juice/sweet_pod, 10)
@@ -144,12 +155,13 @@
 	name = "pig tail"
 	desc = "Despite of its name, it's fully vegan. Maybe except the worms."
 	icon_state = "pig_tail"
+	biomass = 1
 
 /obj/item/growable/pig_tail/attack_self(mob/user, modifiers)
 	var/obj/item/stack/sheet/string/S = new()
-	var/held_index = user.is_holding(src)
+	S.apply_material(/datum/material/cloth/pig_tail_cotton)
 	qdel(src)
-	user.put_in_hand(S, held_index)
+	user.put_in_hands(S)
 	to_chat(user, span_notice("You weave [src] into a string."))
 
 /obj/item/growable/plump_helmet
@@ -159,9 +171,31 @@
 	edible = TRUE
 	mood_gain = -2
 	food_reagents = list(/datum/reagent/consumable/nutriment=5)
+	tastes = list("mushroom" = 1)
+	biomass = 6
 
 /obj/item/growable/plump_helmet/MakePressable()
 	AddComponent(/datum/component/pressable, /datum/reagent/consumable/juice/plump, 10)
 
 /obj/item/growable/plump_helmet/MakeProcessable()
 	AddElement(/datum/element/processable, TOOL_KNIFE, /obj/item/food/slice/plump_helmet, 3, 2 SECONDS)
+
+/obj/item/growable/potato
+	name = "potato"
+	desc = "A starchy vegatable belowed for its versatility."
+	icon_state = "potato"
+	edible = TRUE
+	mood_gain = -2
+	food_reagents = list(/datum/reagent/consumable/nutriment=4)
+	tastes = list("potato" = 1)
+	biomass = 4
+
+/obj/item/growable/onion
+	name = "onion"
+	desc = "It has many layers."
+	icon_state = "onion"
+	edible = TRUE
+	mood_gain = -3
+	food_reagents = list(/datum/reagent/consumable/nutriment=3)
+	tastes = list("onion" = 1)
+	biomass = 5

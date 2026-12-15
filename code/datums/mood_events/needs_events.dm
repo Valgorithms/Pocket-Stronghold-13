@@ -1,11 +1,11 @@
 //nutrition
 /datum/mood_event/fat
 	description = "<span class='warning'><B>I'm so fat...</B></span>\n" //muh fatshaming
-	mood_change = -5
+	mood_change = -6
 
 /datum/mood_event/wellfed
 	description = "<span class='nicegreen'>I'm stuffed!</span>\n"
-	mood_change = 10
+	mood_change = 8
 
 /datum/mood_event/fed
 	description = "<span class='nicegreen'>I have recently had some food.</span>\n"
@@ -13,41 +13,46 @@
 
 /datum/mood_event/hungry
 	description = "<span class='warning'>I'm getting a bit hungry.</span>\n"
-	mood_change = -5
+	mood_change = -6
 
 /datum/mood_event/starving
 	description = "<span class='boldwarning'>I'm starving!</span>\n"
-	mood_change = -15
+	mood_change = -10
 
 /datum/mood_event/ate_raw_food
-	description = span_red("I ate raw food.")
+	description = span_warning("I ate raw food.\n")
 
 /datum/mood_event/ate_raw_food/severe
 
 /datum/mood_event/ate_raw_food/mild
 
 /datum/mood_event/ate_raw_food/meat
-	description = span_red("I ate raw meat!")
-	mood_change = -5
+	description = span_red("I ate raw meat!\n")
+	mood_change = -8
+	timeout = 5 MINUTES
+
+/datum/mood_event/ate_fertile_egg
+	description = span_red("What the fuck was in that egg...\n")
+	mood_change = -14
 	timeout = 5 MINUTES
 
 /datum/mood_event/ate_meal
-	description = span_green("I ate a meal.")
+	description = span_green("I ate a meal.\n")
 	mood_change = 10
-	timeout = 10 MINUTES
+	timeout = 4 MINUTES
 
 /datum/mood_event/ate_meal/decent
-	description = span_green("I ate a decent meal.")
+	description = span_green("I ate a decent meal.\n")
 	mood_change = 15
-	timeout = 20 MINUTES
+	timeout = 10 MINUTES
 
 /datum/mood_event/ate_meal/luxurious
-	description = span_green("I ate a luxurious meal!")
+	description = span_green("I ate a luxurious meal!\n")
 	mood_change = 20
-	timeout = 30 MINUTES
+	timeout = 20 MINUTES
 
 /datum/mood_event/ate_badfood
-	description = span_red("I ate a failed food!")
+	description = span_red("I ate a failed food!\n")
 	mood_change = -15
 	timeout = 4 MINUTES
 
@@ -127,14 +132,14 @@
 //thirst
 /datum/mood_event/overhydrated
 	description = "<span class='warning'><B>TOO MUCH WATER...</B></span>\n"
-	mood_change = -1
+	mood_change = -3
 
 /datum/mood_event/hydrated
 	description = "<span class='nicegreen'>I don't feel thirsty.</span>\n"
 	mood_change = 4
 
 /datum/mood_event/thirsty
-	description = "<span class='warning'>I feel thirs.</span>\n"
+	description = "<span class='warning'>I feel thirst.</span>\n"
 	mood_change = -4
 
 /datum/mood_event/dehydrated

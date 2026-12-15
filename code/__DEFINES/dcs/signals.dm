@@ -249,9 +249,6 @@
 ///from base of [/datum/reagent/proc/expose_atom]: (/turf, reac_volume)
 #define COMSIG_REAGENT_EXPOSE_TURF "reagent_expose_turf"
 
-///from base of [/datum/controller/subsystem/materials/proc/InitializeMaterial]: (/datum/material)
-#define COMSIG_MATERIALS_INIT_MAT "SSmaterials_init_mat"
-
 ///from base of [/datum/reagents/proc/add_reagent]: (/datum/reagent, amount, reagtemp, data, no_react)
 #define COMSIG_REAGENTS_NEW_REAGENT "reagents_new_reagent"
 ///from base of [/datum/reagents/proc/add_reagent]: (/datum/reagent, amount, reagtemp, data, no_react)
@@ -260,6 +257,10 @@
 #define COMSIG_REAGENTS_DEL_REAGENT "reagents_del_reagent"
 ///from base of [/datum/reagents/proc/remove_reagent]: (/datum/reagent, amount)
 #define COMSIG_REAGENTS_REM_REAGENT "reagents_rem_reagent"
+///from base of [/datum/reagents/proc/trans_to]: (/obj/target, amount, /mob/transfered_by, show_message)
+#define COMSIG_REAGENTS_TRANS_REAGENTS_TO "reagents_transfer_to"
+///from base of [/datum/reagents/proc/trans_to]: (/obj/target, amount, /mob/transfered_by, show_message)
+#define COMSIG_REAGENTS_TRANS_REAGENTS_FROM "reagents_transfer_from"
 ///from base of [/datum/reagents/proc/clear_reagents]: ()
 #define COMSIG_REAGENTS_CLEAR_REAGENTS "reagents_clear_reagents"
 ///from base of [/datum/reagents/proc/set_temperature]: (new_temp, old_temp)
@@ -447,14 +448,6 @@
 #define COMSIG_MOVABLE_SET_ANCHORED "movable_set_anchored"
 ///from base of atom/movable/setGrabState(): (newstate)
 #define COMSIG_MOVABLE_SET_GRAB_STATE "living_set_grab_state"
-///Called when the movable tries to change its dynamic light color setting, from base atom/movable/lighting_overlay_set_color(): (color)
-#define COMSIG_MOVABLE_LIGHT_OVERLAY_SET_RANGE "movable_light_overlay_set_color"
-///Called when the movable tries to change its dynamic light power setting, from base atom/movable/lighting_overlay_set_power(): (power)
-#define COMSIG_MOVABLE_LIGHT_OVERLAY_SET_POWER "movable_light_overlay_set_power"
-///Called when the movable tries to change its dynamic light range setting, from base atom/movable/lighting_overlay_set_range(): (range)
-#define COMSIG_MOVABLE_LIGHT_OVERLAY_SET_COLOR "movable_light_overlay_set_range"
-///Called when the movable tries to toggle its dynamic light LIGHTING_ON status, from base atom/movable/lighting_overlay_toggle_on(): (new_state)
-#define COMSIG_MOVABLE_LIGHT_OVERLAY_TOGGLE_ON "movable_light_overlay_toggle_on"
 ///called when the movable's glide size is updated: (new_glide_size)
 #define COMSIG_MOVABLE_UPDATE_GLIDE_SIZE "movable_glide_size"
 ///Called when a movable is hit by a plunger in layer mode, from /obj/item/plunger/attack_obj()
@@ -826,15 +819,20 @@
 ///Called when an object is turned into another item through grilling ontop of a griddle
 #define COMSIG_GRILL_COMPLETED "item_grill_completed"
 //Called when an item is squeezed in /obj/structure/press
-#define COSMIG_ITEM_SQUEEZED "item_squeezed"
+#define COMSIG_ITEM_SQUEEZED "item_squeezed"
+#define COMSIG_ITEM_CAN_SQUEEZE "item_can_squeeze"
 //Called when something is grinded in a quern
-#define COSMIG_ITEM_GRINDED "item_grinded"
-#define COSMIG_REAGENT_GRINDED "reagent_grinded"
+#define COMSIG_ITEM_GRINDED "item_grinded"
+#define COMSIG_REAGENT_GRINDED "reagent_grinded"
+#define COMSIG_CAN_GRIND "can_grind"
 //Called when a reagent is being fermented in a demijohn
-#define COSMIG_REAGENT_START_FERMENTING "reagent_start_fermenting"
-#define COSMIG_REAGENT_STOP_FERMENTING "reagent_stop_fermenting"
+#define COMSIG_REAGENT_START_FERMENTING "reagent_start_fermenting"
+#define COMSIG_REAGENT_STOP_FERMENTING "reagent_stop_fermenting"
 //Called for demijohn to stop fermentation
-#define COSMIG_DEMIJOHN_STOP "demijohn_stop"
+#define COMSIG_DEMIJOHN_STOP "demijohn_stop"
+///Called when an atom is added to a compost bin
+#define COMSIG_ATOM_COMPOSTED "item_composted"
+	#define COMPONENT_BLOCK_COMPOSTING (1<<0)
 //Called when an object is in an oven
 #define COMSIG_ITEM_BAKED "item_baked"
 	#define COMPONENT_HANDLED_BAKING (1<<0)
@@ -861,10 +859,6 @@
 #define COMSIG_TOOL_START_USE "tool_start_use"
 ///from [/obj/item/proc/disableEmbedding]:
 #define COMSIG_ITEM_DISABLE_EMBED "item_disable_embed"
-///from [/obj/effect/mine/proc/triggermine]:
-#define COMSIG_MINE_TRIGGERED "minegoboom"
-///from [/obj/structure/closet/supplypod/proc/preOpen]:
-#define COMSIG_SUPPLYPOD_LANDED "supplypodgoboom"
 
 ///from /obj/item/storage/book/bible/afterattack(): (mob/user, proximity)
 #define COMSIG_BIBLE_SMACKED "bible_smacked"
@@ -1080,13 +1074,13 @@
 
 //Plants / Plant Traits
 
-#define COSMIG_PLANT_ON_GROW "plant_on_grow"
+#define COMSIG_PLANT_ON_GROW "plant_on_grow"
 	#define COMPONENT_CANCEL_PLANT_GROW (1<<0)
-#define COSMIG_PLANT_ON_GROWN "plant_on_grown"
-#define COSMIG_PLANT_DAMAGE_TICK "plant_damage_tick"
-#define COSMIG_PLANT_EAT_TICK "plant_eat_tick"
-#define COSMIG_PLANT_PRODUCE_TICK "plant_produce_tick"
-#define COSMIG_PLANT_DIES "plant_dies"
+#define COMSIG_PLANT_ON_GROWN "plant_on_grown"
+#define COMSIG_PLANT_DAMAGE_TICK "plant_damage_tick"
+#define COMSIG_PLANT_EAT_TICK "plant_eat_tick"
+#define COMSIG_PLANT_PRODUCE_TICK "plant_produce_tick"
+#define COMSIG_PLANT_DIES "plant_dies"
 
 //Gibs
 
@@ -1284,18 +1278,6 @@
 ///from mob/living/carbon/human/UnarmedAttack(): (atom/target, proximity, modifiers)
 #define COMSIG_HUMAN_MELEE_UNARMED_ATTACK "human_melee_unarmed_attack"
 
-
-// Aquarium related signals
-#define COMSIG_AQUARIUM_BEFORE_INSERT_CHECK "aquarium_about_to_be_inserted"
-#define COMSIG_AQUARIUM_SURFACE_CHANGED "aquarium_surface_changed"
-#define COMSIG_AQUARIUM_FLUID_CHANGED "aquarium_fluid_changed"
-
-///from /obj/item/assembly/proc/pulsed()
-#define COMSIG_ASSEMBLY_PULSED "assembly_pulsed"
-
-///from base of /obj/item/mmi/set_brainmob(): (mob/living/brain/new_brainmob)
-#define COMSIG_MMI_SET_BRAINMOB "mmi_set_brainmob"
-
 /// Sent to an atom when a [/obj/item/usb_cable] attempts to connect to something. (/obj/item/usb_cable/usb_cable, /mob/user)
 #define COMSIG_ATOM_USB_CABLE_TRY_ATTACH "usb_cable_try_attach"
 	/// Attaches the USB cable to the atom. If the USB cables moves away, it will disconnect.
@@ -1374,3 +1356,30 @@
 #define COMSIG_ADDED_POINT_OF_INTEREST "added_point_of_interest"
 /// Sent from base of /datum/controller/subsystem/points_of_interest/proc/on_poi_element_removed : (atom/old_poi)
 #define COMSIG_REMOVED_POINT_OF_INTEREST "removed_point_of_interest"
+
+//Lock and key signals
+/// Sent when the key item it used on object : (atom/source, datum/key/key_obj, mob/user)
+#define COMSIG_KEY_USE "key_use"
+/// Sent when you want to check if the object is locked : (atom/source, mob/user)
+#define COMSIG_TRY_LOCKED_ACTION "try_locked_action"
+
+///From element/elevation/reset_elevation(): (list/values)
+#define COMSIG_TURF_RESET_ELEVATION "turf_reset_elevation"
+	#define ELEVATION_CURRENT_PIXEL_SHIFT 1
+	#define ELEVATION_MAX_PIXEL_SHIFT 2
+
+///from mind/transfer_to. Sent after the mind has been transferred: (mob/previous_body)
+#define COMSIG_MIND_TRANSFERRED "mind_transferred"
+
+/// Called on the mind when an antagonist is being gained, after the antagonist list has updated (datum/antagonist/antagonist)
+#define COMSIG_ANTAGONIST_GAINED "antagonist_gained"
+
+/// Called on the mind when an antagonist is being removed, after the antagonist list has updated (datum/antagonist/antagonist)
+#define COMSIG_ANTAGONIST_REMOVED "antagonist_removed"
+
+/// Called on the mob when losing an antagonist datum (datum/antagonist/antagonist)
+#define COMSIG_MOB_ANTAGONIST_REMOVED "mob_antagonist_removed"
+///from mind/transfer_to. Sent to the receiving mob.
+#define COMSIG_MOB_MIND_TRANSFERRED_INTO "mob_mind_transferred_into"
+///from mind/transfer_from. Sent to the mob the mind is being transferred out of.
+#define COMSIG_MOB_MIND_TRANSFERRED_OUT_OF "mob_mind_transferred_out_of"

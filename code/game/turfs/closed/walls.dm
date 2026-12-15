@@ -7,7 +7,7 @@
 	icon_state = "wall-0"
 	base_icon_state = "wall"
 	explosion_block = 1
-	baseturfs = /turf/open/floor/stone
+	baseturfs = /turf/open/genturf
 
 	flags_ricochet = RICOCHET_HARD
 
@@ -16,32 +16,27 @@
 	canSmoothWith = list(SMOOTH_GROUP_WALLS, SMOOTH_GROUP_WINDOW_FULLTILE, SMOOTH_GROUP_MINERAL_WALLS, SMOOTH_GROUP_MINERAL_DOOR)
 
 	///lower numbers are harder. Used to determine the probability of a hulk smashing through.
-	var/hardness = 40
+	hardness = 40
 	var/slicing_duration = 100  //default time taken to slice the wall
-	var/sheet_type
+	var/atom/sheet_type
 	var/sheet_amount = 2
-	var/girder_type
 
 	var/list/dent_decals
+
+	/// a list of tool behaviors and respective time how long will it take to mine src with said tool
+	var/list/digging_tools = null
 
 
 /turf/closed/wall/Initialize(mapload)
 	. = ..()
-	if(is_fortress_level(z))
-		GLOB.station_turfs += src
+	if(digging_tools)
+		digging_tools = string_list(digging_tools)
 	if(smoothing_flags & SMOOTH_DIAGONAL_CORNERS && fixed_underlay) //Set underlays for the diagonal walls.
 		var/mutable_appearance/underlay_appearance = mutable_appearance(layer = TURF_LAYER, plane = FLOOR_PLANE)
 		underlay_appearance.icon = fixed_underlay["icon"]
 		underlay_appearance.icon_state = fixed_underlay["icon_state"]
 		fixed_underlay = string_assoc_list(fixed_underlay)
 		underlays += underlay_appearance
-
-
-/turf/closed/wall/Destroy()
-	if(is_fortress_level(z))
-		GLOB.station_turfs -= src
-	return ..()
-
 
 /turf/closed/wall/examine(mob/user)
 	. += ..()
@@ -63,11 +58,12 @@
 	ScrapeAway()
 
 /turf/closed/wall/proc/break_wall()
-	new sheet_type(src, sheet_amount)
-	return new girder_type(src)
+	var/obj/O = new sheet_type(src, sheet_amount)
+	O.apply_material(initial(sheet_type.materials))
 
 /turf/closed/wall/proc/devastate_wall()
-	new sheet_type(src, sheet_amount)
+	var/obj/O = new sheet_type(src, sheet_amount)
+	O.apply_material(initial(sheet_type.materials))
 
 /turf/closed/wall/ex_act(severity, target, prikolist)
 	if(target == src)
@@ -103,6 +99,21 @@
 		dismantle_wall(1)
 		return
 
+/turf/closed/wall/attackby(obj/item/C, mob/user, params)
+	if(digging_tools && (C.tool_behaviour in digging_tools))
+		try_mine(C, user)
+		return
+	. = ..()
+
+/turf/closed/wall/proc/try_mine(obj/item/I, mob/user)
+	var/dig_time = digging_tools[I.tool_behaviour]
+	to_chat(user, span_notice("You start mining [src]..."))
+	if(I.use_tool(src, user, dig_time, volume=50))
+		mine(user)
+
+/turf/closed/wall/proc/mine(mob/user)
+	ScrapeAway()
+
 /turf/closed/wall/proc/try_clean(obj/item/W, mob/user, turf/T)
 	if((user.a_intent != INTENT_HELP) || !LAZYLEN(dent_decals))
 		return FALSE
@@ -116,7 +127,6 @@
 		if(F.try_build(src, user))
 			F.attach(src, user)
 		return TRUE
-
 	return FALSE
 
 /turf/closed/wall/proc/try_decon(obj/item/I, mob/user, turf/T)

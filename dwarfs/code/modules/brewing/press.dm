@@ -5,7 +5,7 @@
 	icon_state = "press_open"
 	density = 1
 	anchored = 1
-	layer = ABOVE_MOB_LAYER
+	materials = list(PART_PLANKS=/datum/material/wood/pine/treated, PART_INGOT=/datum/material/iron)
 	var/max_items = 10 // how much fruits it can hold
 	var/max_volume = 500 // sus
 	var/time_to_juice = 3 SECONDS
@@ -14,6 +14,9 @@
 /obj/structure/press/Initialize()
 	. = ..()
 	create_reagents(max_volume)
+
+/obj/structure/press/build_material_icon(_file, state)
+	return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_INGOT]))
 
 /obj/structure/press/examine(mob/user)
 	. = ..()
@@ -31,7 +34,7 @@
 /obj/structure/press/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/growable))
 		var/obj/item/growable/G = I
-		if(!G.GetComponent(/datum/component/pressable))
+		if(!SEND_SIGNAL(G, COMSIG_ITEM_CAN_SQUEEZE))
 			to_chat(user, span_warning("[G] cannot be juiced."))
 			return FALSE
 		if(length(contents) >= max_items)
@@ -41,9 +44,8 @@
 		to_chat(user, span_notice("You add [G] to [src]."))
 		icon_state = "press_open_item"
 		update_appearance()
-	else if(istype(I, /obj/item/reagent_containers))
-		var/obj/item/reagent_containers/C = I
-		var/transfered = reagents.trans_to(C, 10, transfered_by=user)
+	else if(I.is_refillable())
+		var/transfered = reagents.trans_to(I, 10, transfered_by=user)
 		if(!transfered)
 			return FALSE
 		to_chat(user, span_notice("You take [transfered]u from [src]."))
@@ -57,40 +59,79 @@
 	else
 		return ..()
 
+/obj/structure/press/attackby_secondary(obj/item/I, mob/user, params)
+	. = SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
+	if(I.is_refillable())
+		var/obj/item/reagent_containers/C = I
+		for(var/datum/reagent/R in I.reagents.reagent_list)
+			if(SEND_SIGNAL(R, COMSIG_ITEM_CAN_SQUEEZE, C.amount_per_transfer_from_this))
+				reagents.add_reagent(R.type, C.amount_per_transfer_from_this)
+				I.reagents.remove_reagent(R.type, C.amount_per_transfer_from_this)
+				update_appearance()
+
 /obj/structure/press/proc/squeeze()
-	if(!length(contents))
-		return
-	var/list/item_types = list()
-	var/types_amount = 0
-	for(var/obj/item/I in contents)
-		if(!(I.type in item_types))
-			item_types.Add(I.type)
-			types_amount++
-	var/obj/item/growable/G = contents[length(contents)]
-	SEND_SIGNAL(G, COSMIG_ITEM_SQUEEZED, src, types_amount)
+	if(contents.len)
+		var/list/item_types = list()
+		var/types_amount = 0
+		for(var/obj/item/I in contents)
+			if(!(I.type in item_types))
+				item_types.Add(I.type)
+				types_amount++
+		var/obj/item/growable/G = contents[contents.len]
+		if(!SEND_SIGNAL(G, COMSIG_ITEM_CAN_SQUEEZE))
+			return
+		SEND_SIGNAL(G, COMSIG_ITEM_SQUEEZED, src, types_amount)
+	else
+		for(var/datum/reagent/R in reagents.reagent_list)
+			if(!SEND_SIGNAL(R, COMSIG_ITEM_CAN_SQUEEZE, R.volume))
+				return
+			SEND_SIGNAL(R, COMSIG_ITEM_SQUEEZED, src, 1)
 
 /obj/structure/press/update_overlays()
 	. = ..()
 	switch(icon_state)
 		if("press_working")
+			var/pressable = get_pressable()
+			if(!pressable)
+				return
 			var/mutable_appearance/M = mutable_appearance('dwarfs/icons/structures/32x64.dmi', "working_overlay")
-			var/obj/item/growable/G = contents[length(contents)]
-			var/datum/component/pressable/C = G.GetComponent(/datum/component/pressable)
-			var/_color = initial(C.pressable_liquid_type.color)
-			M.color = _color
+			if(isitem(pressable))
+				var/obj/item/growable/G = contents[length(contents)]
+				var/datum/component/pressable/C = G.GetComponent(/datum/component/pressable)
+				var/_color = initial(C.liquid_result.color)
+				M.color = _color
+			else
+				var/datum/reagent/R = pressable
+				M.color = R.color
 			. += M
-		if("press_open_item")
+		if("press_open_item", "press_open")
+			var/pressable = get_pressable()
+			if(!pressable)
+				return
 			var/mutable_appearance/M = mutable_appearance('dwarfs/icons/structures/32x64.dmi', "item_overlay")
-			var/obj/item/growable/G = contents[length(contents)]
-			var/datum/component/pressable/C = G.GetComponent(/datum/component/pressable)
-			var/_color = initial(C.pressable_liquid_type.color)
-			M.color = _color
+			if(isitem(pressable))
+				var/obj/item/growable/G = contents[length(contents)]
+				var/datum/component/pressable/C = G.GetComponent(/datum/component/pressable)
+				var/_color = initial(C.liquid_result.color)
+				M.color = _color
+			else
+				var/datum/reagent/R = pressable
+				M.color = R.color
 			. += M
 		if("press_finished")
 			var/mutable_appearance/M = mutable_appearance('dwarfs/icons/structures/32x64.dmi', "finished_overlay")
 			var/_color = mix_color_from_reagents(reagents.reagent_list)
 			M.color = _color
 			. += M
+
+/obj/structure/press/proc/get_pressable()
+	. = FALSE
+	if(contents.len)
+		return contents[contents.len]
+	if(reagents.total_volume)
+		for(var/datum/reagent/R in reagents.reagent_list)
+			if(SEND_SIGNAL(R, COMSIG_ITEM_CAN_SQUEEZE, R.volume))
+				return R
 
 /obj/structure/press/attack_hand(mob/user)
 	var/list/choices = list("Juice"=icon('icons/hud/radial.dmi', "radial_juice"), "Eject"=icon('icons/hud/radial.dmi', "radial_eject"))
@@ -108,7 +149,7 @@
 		update_appearance()
 		to_chat(user, span_notice("You remove everything from [src]."))
 	else if(answer == "Juice")
-		if(!length(contents))
+		if(!get_pressable())
 			to_chat(user, span_warning("There is nothing to juice!"))
 			return
 		if(busy_juicing)
@@ -117,7 +158,7 @@
 		icon_state = "press_working"
 		update_appearance()
 		to_chat(user, span_notice("You start juicing [src]'s contents..."))
-		while(length(contents))
+		while(get_pressable())
 			if(!do_after(user, time_to_juice, src))
 				break
 			squeeze()

@@ -6,6 +6,7 @@
 	layer = TURF_LAYER
 	invisibility = INVISIBILITY_ABSTRACT
 	resistance_flags = INDESTRUCTIBLE | LAVA_PROOF | FIRE_PROOF | UNACIDABLE | ACID_PROOF
+	flags_cavein = CAVEIN_IGNORE
 
 INITIALIZE_IMMEDIATE(/obj/effect/landmark)
 
@@ -54,6 +55,19 @@ INITIALIZE_IMMEDIATE(/obj/effect/landmark)
 /obj/effect/landmark/start/dwarf/Destroy()
 	GLOB.dwarf_starts.Remove(src)
 	. = ..()
+
+/obj/effect/landmark/start/map_edge
+	name = "Map Edge"
+
+/obj/effect/landmark/start/map_edge/Initialize(mapload)
+	GLOB.start_landmarks_map_edge.Add(src)
+	. = ..()
+
+/obj/effect/landmark/start/map_edge/Destroy()
+	GLOB.start_landmarks_map_edge.Remove(src)
+	. = ..()
+
+INITIALIZE_IMMEDIATE(/obj/effect/landmark/start/map_edge)
 
 // Must be immediate because players will
 // join before SSatom initializes everything.

@@ -36,6 +36,11 @@ SUBSYSTEM_DEF(mapping)
 	var/datum/space_level/transit
 	var/datum/space_level/empty_space
 	var/num_of_res_levels = 1
+
+	/// List of map generator datums associated to z levels.
+	var/list/map_generators = list(
+	)
+
 	/// True when in the process of adding a new Z-level, global locking
 	var/adding_new_zlevel = FALSE
 
@@ -65,6 +70,8 @@ SUBSYSTEM_DEF(mapping)
 	repopulate_sorted_areas()
 	process_teleport_locs()			//Sets up the wizard teleport locations
 	preloadTemplates()
+	generate_station_area_list()
+	find_surface_z()
 	run_map_generation()
 
 	// Add the transit level
@@ -72,7 +79,6 @@ SUBSYSTEM_DEF(mapping)
 	repopulate_sorted_areas()
 	// Set up Z-level transitions.
 	setup_map_transitions()
-	generate_station_area_list()
 	return ..()
 
 /* Nuke threats, for making the blue tiles on the station go RED
@@ -209,13 +215,20 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 		log_world("ERROR: Station areas list failed to generate!")
 
 /datum/controller/subsystem/mapping/proc/run_map_generation()
-	for(var/area/A in world)
-		A.RunGeneration()
+	if(!CONFIG_GET(flag/enable_generation))
+		return
+	for(var/z in SSmapping.levels_by_trait(ZTRAIT_GENERATOR))
+		var/generator_type = SSmapping.level_trait(z, ZTRAIT_GENERATOR)
+		if(!ispath(generator_type))
+			generator_type = text2path(generator_type)
+		var/datum/map_generator/gen = new generator_type(z)
+		map_generators["[z]"] = gen
+		gen.run_generation()
 
 /datum/controller/subsystem/mapping/proc/run_map_generation_in_z(desired_z_level)
-	for(var/ar in SSmapping.areas_in_z["[desired_z_level]"])
-		var/area/A = ar
-		A.RunGeneration()
+	var/datum/map_generator/gen = map_generators[desired_z_level]
+	if(gen)
+		gen.run_generation()
 
 /datum/controller/subsystem/mapping/proc/maprotate()
 	if(map_voted || SSmapping.next_map_config) //If voted or set by other means.
@@ -306,6 +319,49 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 		GLOB.areas_by_type[world.area].contents += T
 		CHECK_TICK
 
+/datum/controller/subsystem/mapping/proc/RequestBlockReservation(width, height, z, type = /datum/turf_reservation, turf_type_override)
+	UNTIL((!z || reservation_ready["[z]"]) && !clearing_reserved_turfs)
+	var/datum/turf_reservation/reserve = new type
+	if(turf_type_override)
+		reserve.turf_type = turf_type_override
+	if(!z)
+		for(var/i in levels_by_trait(ZTRAIT_RESERVED))
+			if(reserve.Reserve(width, height, i))
+				return reserve
+		//If we didn't return at this point, theres a good chance we ran out of room on the exisiting reserved z levels, so lets try a new one
+		num_of_res_levels += 1
+		var/datum/space_level/newReserved = add_new_zlevel("Transit/Reserved [num_of_res_levels]", list(ZTRAIT_RESERVED = TRUE))
+		initialize_reserved_level(newReserved.z_value)
+		if(reserve.Reserve(width, height, newReserved.z_value))
+			return reserve
+	else
+		if(!level_trait(z, ZTRAIT_RESERVED))
+			qdel(reserve)
+			return
+		else
+			if(reserve.Reserve(width, height, z))
+				return reserve
+	QDEL_NULL(reserve)
+
+//This is not for wiping reserved levels, use wipe_reservations() for that.
+/datum/controller/subsystem/mapping/proc/initialize_reserved_level(z)
+	UNTIL(!clearing_reserved_turfs)				//regardless, lets add a check just in case.
+	clearing_reserved_turfs = TRUE			//This operation will likely clear any existing reservations, so lets make sure nothing tries to make one while we're doing it.
+	if(!level_trait(z, ZTRAIT_RESERVED))
+		clearing_reserved_turfs = FALSE
+		CRASH("Invalid z level prepared for reservations.")
+	var/turf/A = get_turf(locate(16, 16, z))
+	var/turf/B = get_turf(locate(world.maxx - 16, world.maxy - 16, z))
+	var/block = block(A, B)
+	for(var/t in block)
+		// No need to empty() these, because it's world init and they're
+		// already /turf/open/space/basic.
+		var/turf/T = t
+		T.turf_flags |= UNUSED_RESERVATION_TURF
+	unused_turfs["[z]"] = block
+	reservation_ready["[z]"] = TRUE
+	clearing_reserved_turfs = FALSE
+
 //DO NOT CALL THIS PROC DIRECTLY, CALL wipe_reservations().
 /datum/controller/subsystem/mapping/proc/do_wipe_turf_reservations()
 	PRIVATE_PROC(TRUE)
@@ -334,3 +390,14 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 	for(var/B in areas)
 		var/area/A = B
 		A.reg_in_areas_in_z()
+
+/datum/controller/subsystem/mapping/proc/find_surface_z()
+	var/list/zlevels = levels_by_trait(ZTRAIT_SURFACE)
+	if(LAZYLEN(zlevels) > 1)
+		GLOB.surface_z = zlevels[1]
+		log_world("Found multiple z-levels with ZTRAIT_SURFACE!")
+		return
+	if(LAZYLEN(zlevels) < 1)
+		log_world("Found no z-level with ZTRAIT_SURFACE!")
+		return
+	GLOB.surface_z = zlevels[1]

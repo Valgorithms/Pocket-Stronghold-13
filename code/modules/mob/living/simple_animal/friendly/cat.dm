@@ -13,7 +13,7 @@ GLOBAL_LIST_EMPTY(cats)
 	icon_dead = "cat_dead"
 	speak = list("Meow!", "Esp!", "Purr!", "HSSSSS")
 	speak_emote = list("purrs", "meows")
-	emote_hear = list("meows.", "mews.")
+	emote_hear = list("meows.")
 	emote_see = list("shakes its head.", "shivers.")
 	speak_chance = 1
 	turns_per_move = 5
@@ -56,6 +56,7 @@ GLOBAL_LIST_EMPTY(cats)
 							'sound/creatures/meow6.ogg',
 							'sound/creatures/meow7.ogg',
 							'sound/creatures/meow8.ogg')
+	var/fed = FALSE
 
 /mob/living/simple_animal/pet/cat/male
 /mob/living/simple_animal/pet/cat/male/Initialize(_gender=null)
@@ -74,11 +75,27 @@ GLOBAL_LIST_EMPTY(cats)
 	else
 		gender = pick(MALE, FEMALE)
 
-/mob/living/simple_animal/pet/cat/death(gibbed)
-	. = ..()
+/mob/living/simple_animal/pet/cat/Destroy()
+	remove_verb(src, /mob/living/proc/toggle_resting)
 	GLOB.cats.Remove(src)
+	. = ..()
+
+/mob/living/simple_animal/pet/cat/death(gibbed)
+	GLOB.cats.Remove(src)
+	. = ..()
+
+/mob/living/simple_animal/pet/cat/attackby(obj/item/O, mob/user, params)
+	if(istype(O, /obj/item/food/meat) || istype(O, /obj/item/food/slice/meat))
+		qdel(O)
+		to_chat(user, "You feed [src].")
+		playsound(src, playsound(src, 'sound/items/eatfood.ogg', rand(10,50), TRUE))
+		fed = TRUE
+	else
+		. = ..()
 
 /mob/living/simple_animal/pet/cat/make_babies()
+	if(!fed)
+		return
 	if(GLOB.cats.len >= MAX_CATS)
 		return
 
@@ -87,7 +104,7 @@ GLOBAL_LIST_EMPTY(cats)
 		if(cat_count >= MAX_CLOSE_CATS)
 			return
 		cat_count++
-		continue
+	fed = FALSE
 	. = ..()
 
 /mob/living/simple_animal/pet/cat/examine(mob/user)

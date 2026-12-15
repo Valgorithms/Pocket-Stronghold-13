@@ -15,6 +15,7 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	// In the case of a list it is sorted from bottom layer to top.
 	// This shouldn't be modified directly, use the helper procs.
 	var/list/baseturfs = /turf/baseturf_bottom
+	var/list/baseturf_materials = null
 
 	var/list/image/blueprint_data //for the station blueprints, images of objects eg: pipes
 
@@ -56,6 +57,17 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	var/list/atom/movable/opacity_sources
 
 
+	/// Border smoothing overlays
+	var/list/borders = null
+
+	///How 'hard' is this mineral. Use case differs from type to type. Minerals and some floors use it for mining, walls use it for breaking.
+	var/hardness = 1
+	collapse_sound = 'dwarfs/sounds/effects/collapse.ogg'
+
+	/// What turf type do we sample when making dynamic water/lava borders
+	var/liquid_border_material = null
+
+
 /turf/vv_edit_var(var_name, new_value)
 	var/static/list/banned_edits = list("x", "y", "z")
 	if(var_name in banned_edits)
@@ -77,8 +89,16 @@ GLOBAL_LIST_EMPTY(station_turfs)
 		stack_trace("Warning: [src]([type]) initialized multiple times!")
 	flags_1 |= INITIALIZED_1
 
+	if(SSicon_smooth.border_smooth)
+		borders = list()
+
+	if(init_materials && materials)
+		apply_material(materials)
+
 	// by default, vis_contents is inherited from the turf that was here before
-	vis_contents.Cut()
+	// don't cut it on first init
+	if(!mapload)
+		vis_contents.Cut()
 
 	assemble_baseturfs()
 
@@ -92,8 +112,8 @@ GLOBAL_LIST_EMPTY(station_turfs)
 		if(canSmoothWith[length(canSmoothWith)] > MAX_S_TURF) //If the last element is higher than the maximum turf-only value, then it must scan turf contents for smoothing targets.
 			smoothing_flags |= SMOOTH_OBJ
 		SET_BITFLAG_LIST(canSmoothWith)
-	// if (smoothing_flags & (SMOOTH_CORNERS|SMOOTH_BITMASK))
-	QUEUE_SMOOTH(src)
+	if (smoothing_flags & (SMOOTH_CORNERS|SMOOTH_BITMASK|SMOOTH_BITMASK_SIMPLE))
+		QUEUE_SMOOTH(src)
 
 	for(var/atom/movable/AM in src)
 		Entered(AM)
@@ -114,9 +134,6 @@ GLOBAL_LIST_EMPTY(station_turfs)
 
 	if (opacity)
 		directional_opacity = ALL_CARDINALS
-
-	// apply materials properly from the default custom_materials value
-	set_custom_materials(custom_materials)
 
 	ComponentInitialize()
 
@@ -328,53 +345,35 @@ GLOBAL_LIST_EMPTY(station_turfs)
 			return FALSE		//We were deleted.
 
 // A proc in case it needs to be recreated or badmins want to change the baseturfs
-/turf/proc/assemble_baseturfs(turf/fake_baseturf_type)
-	var/static/list/created_baseturf_lists = list()
-	var/turf/current_target
-	if(fake_baseturf_type)
-		if(length(fake_baseturf_type)) // We were given a list, just apply it and move on
-			baseturfs = baseturfs_string_list(fake_baseturf_type, src)
-			return
-		current_target = fake_baseturf_type
+/turf/proc/assemble_baseturfs()
+	// we already have valid baseturfs
+	if(islist(baseturfs))
+		if(baseturfs[1] != /turf/open/openspace)
+			baseturfs.Insert(1, /turf/open/openspace)
+			baseturf_materials.Insert(1, null)
+
+		var/extra_openspace_indx = baseturfs.Find(/turf/open/openspace, 2)
+		while(extra_openspace_indx)
+			baseturfs.Cut(extra_openspace_indx, extra_openspace_indx+1)
+			baseturf_materials.Cut(extra_openspace_indx, extra_openspace_indx+1)
+			extra_openspace_indx = baseturfs.Find(/turf/open/openspace, 2)
+
+		if(length(baseturfs) == 1)
+			baseturfs = baseturfs[1]
+
+		if(length(baseturf_materials) == 1)
+			baseturf_materials = baseturf_materials[1]
+
 	else
-		if(length(baseturfs))
-			return // No replacement baseturf has been given and the current baseturfs value is already a list/assembled
-		if(!baseturfs)
-			current_target = initial(baseturfs) || type // This should never happen but just in case...
-			stack_trace("baseturfs var was null for [type]. Failsafe activated and it has been given a new baseturfs value of [current_target].")
-		else
-			current_target = baseturfs
+		var/baseturf_to_use = baseturfs
 
-	// If we've made the output before we don't need to regenerate it
-	if(created_baseturf_lists[current_target])
-		var/list/premade_baseturfs = created_baseturf_lists[current_target]
-		if(length(premade_baseturfs))
-			baseturfs = baseturfs_string_list(premade_baseturfs.Copy(), src)
-		else
-			baseturfs = baseturfs_string_list(premade_baseturfs, src)
-		return baseturfs
+		if(ispath(baseturfs, /turf/baseturf_bottom) || ispath(baseturfs, /turf/baseturf_skipover) || !baseturfs)
+			baseturf_to_use = /turf/open/openspace
 
-	var/turf/next_target = initial(current_target.baseturfs)
-	//Most things only have 1 baseturf so this loop won't run in most cases
-	if(current_target == next_target)
-		baseturfs = current_target
-		created_baseturf_lists[current_target] = current_target
-		return current_target
-	var/list/new_baseturfs = list(current_target)
-	for(var/i=0;current_target != next_target;i++)
-		if(i > 100)
-			// A baseturfs list over 100 members long is silly
-			// Because of how this is all structured it will only runtime/message once per type
-			stack_trace("A turf <[type]> created a baseturfs list over 100 members long. This is most likely an infinite loop.")
-			message_admins("A turf <[type]> created a baseturfs list over 100 members long. This is most likely an infinite loop.")
-			break
-		new_baseturfs.Insert(1, next_target)
-		current_target = next_target
-		next_target = initial(current_target.baseturfs)
+		baseturfs = baseturf_to_use
 
-	baseturfs = baseturfs_string_list(new_baseturfs, src)
-	created_baseturf_lists[new_baseturfs[new_baseturfs.len]] = new_baseturfs.Copy()
-	return new_baseturfs
+	baseturfs = baseturfs_string_list(baseturfs, src)
+	baseturf_materials = baseturfs_string_list(baseturf_materials, src)
 
 /turf/proc/levelupdate()
 	for(var/obj/O in src)
@@ -605,3 +604,55 @@ GLOBAL_LIST_EMPTY(station_turfs)
 			if(rail.dir == test_dir || is_fulltile)
 				return FALSE
 	return TRUE
+
+/turf/proc/set_hardness(new_hardness)
+	hardness = new_hardness
+
+/// Proc to check whether the turf is connected to neighbors. Used to determine whether the turf should collapse.
+/turf/proc/check_stability()
+	if(flags_cavein & CAVEIN_IGNORE)
+		return
+	var/finished = FALSE
+	var/list/connected = list()
+	var/list/next = list(src)
+	while(!finished && connected.len < CAVEIN_MAX_SIZE)
+		for(var/turf/T in next)
+			next -= T
+			for(var/direction in GLOB.cardinals)
+				var/turf/N = get_step(T, direction)
+				if(!N)
+					continue
+				if((N.flags_cavein & CAVEIN_IGNORE) || (N.flags_cavein & CAVEIN_QUEUED))
+					continue
+				if((N in next) || (N in connected))
+					continue
+				next += N
+			var/turf/D = SSmapping.get_turf_below(T)
+			if(isclosedturf(D) && !((D in next) || (D in connected) || (D.flags_cavein & CAVEIN_IGNORE)))
+				next += D
+			var/turf/U = SSmapping.get_turf_above(T)
+			if(isclosedturf(T) && U && !((U in next) || (U in connected) || (U.flags_cavein & CAVEIN_IGNORE)))
+				next += U
+			T.flags_cavein |= CAVEIN_QUEUED
+			connected |= T
+		if(!next.len)
+			finished = TRUE
+	if(finished)
+		for(var/turf/T in connected)
+			T.collapse()
+	else
+		/// this feels like a terrible solution but idk how else to avoid dublicate checks with queue system
+		for(var/turf/T in connected)
+			T.flags_cavein &= ~CAVEIN_QUEUED
+
+/turf/collapse(force)
+	. = ..()
+	for(var/atom/movable/A in src)
+		A.collapse(force)
+	if(flags_cavein & CAVEIN_IGNORE)
+		return
+	ChangeTurf(/turf/open/openspace)
+
+/turf/apply_material(list/_materials)
+	. = ..()
+	QUEUE_SMOOTH_NEIGHBORS(src)

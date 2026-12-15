@@ -37,7 +37,7 @@
 	var/dense_when_open = FALSE //if it's dense when open or not
 	var/max_mob_size = MOB_SIZE_HUMAN //Biggest mob_size accepted by the container
 	var/mob_storage_capacity = 3 // how many human sized mob/living can fit together inside a closet.
-	var/storage_capacity = 30 //This is so that someone can't pack hundreds of items in a locker/crate then open it in a populated area to crash clients.
+	var/storage_capacity = 50 //This is so that someone can't pack hundreds of items in a locker/crate then open it in a populated area to crash clients.
 	var/open_sound = 'sound/machines/closet_open.ogg'
 	var/close_sound = 'sound/machines/closet_close.ogg'
 	var/open_sound_volume = 35
@@ -162,6 +162,8 @@
 	if(force)
 		return TRUE
 	if(locked)
+		return FALSE
+	if(SEND_SIGNAL(src,COMSIG_TRY_LOCKED_ACTION, user))
 		return FALSE
 	var/turf/T = get_turf(src)
 	for(var/mob/living/L in T)
@@ -460,7 +462,7 @@
 			if(iscarbon(user))
 				add_fingerprint(user)
 			if(locked)
-				INVOKE_ASYNC(src, TYPE_PROC_REF(/datum/, ui_interact), user)
+				INVOKE_ASYNC(src, TYPE_PROC_REF(/datum, ui_interact), user)
 			else
 				locked = !locked
 				playsound(src, 'sound/items/locker.ogg', 25, FALSE, SHORT_RANGE_SOUND_EXTRARANGE)

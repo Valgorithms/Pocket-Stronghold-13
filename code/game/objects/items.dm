@@ -9,6 +9,8 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 	icon = 'icons/obj/items_and_weapons.dmi'
 	blocks_emissive = EMISSIVE_BLOCK_GENERIC
 
+	impact_damage = 5
+
 	/*	!!!!!!!!!!!!!!! IMPORTANT !!!!!!!!!!!!!!
 
 		IF YOU ADD MORE ICON CRAP TO THIS
@@ -146,6 +148,8 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 	var/list/attack_verb_simple
 	///list() of species types, if a species cannot put items in a certain slot, but species type is in list, it will be able to wear that item
 	var/list/species_exception = null
+	///list() of species types that are not allowed to wear this item
+	var/list/blacklisted_species = null
 
 	///A weakref to the mob who threw the item
 	var/datum/weakref/thrownby = null //I cannot verbally describe how much I hate this var
@@ -172,29 +176,14 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 	///In tiles, how far this weapon can reach; 1 for adjacent, which is default
 	var/reach = 1
 
+	///How fast does the user recover after attacking with this item
+	var/melee_cd = CLICK_CD_MELEE
+
+	///Cooldown for parrying for items that have combat skills
+	var/parry_cooldown = 0.8 SECONDS
+
 	///The list of slots by priority. equip_to_appropriate_slot() uses this list. Doesn't matter if a mob type doesn't have a slot. For default list, see [/mob/proc/equip_to_appropriate_slot]
 	var/list/slot_equipment_priority = null
-
-	//Tooltip vars
-	///string form of an item's force. Edit this var only to set a custom force string
-	var/force_string
-	var/last_force_string_check = 0
-	var/tip_timer
-
-	///Determines who can shoot this
-	var/trigger_guard = TRIGGER_GUARD_NONE
-
-	///Used as the dye color source in the washing machine only (at the moment). Can be a hex color or a key corresponding to a registry entry, see washing_machine.dm
-	var/dye_color
-	///Whether the item is unaffected by standard dying.
-	var/undyeable = FALSE
-	///What dye registry should be looked at when dying this item; see washing_machine.dm
-	var/dying_key
-
-	///Grinder var:A reagent list containing the reagents this item produces when ground up in a grinder - this can be an empty list to allow for reagent transferring only
-	var/list/grind_results
-	//Grinder var:A reagent list containing blah blah... but when JUICED in a grinder!
-	var/list/juice_results
 
 	var/canMouseDown = FALSE
 
@@ -202,8 +191,10 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 	var/offensive_notes
 	/// Used in obj/item/examine to determines whether or not to detail an item's statistics even if it does not meet the force requirements
 	var/override_notes = FALSE
-	/// Used skill in combat; affects dodges and misses
-	var/datum/skill/combat/skill
+	/// Used skill in melee combat; affects dodges, damage, misses, etc.
+	var/datum/skill/melee_skill
+	/// Ranged skill used by this gun
+	var/datum/skill/ranged_skill
 
 /obj/item/Initialize()
 	if(isnum(armor_penetration))
@@ -219,14 +210,13 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 		attack_verb_simple = string_list(attack_verb_simple)
 	if(species_exception)
 		species_exception = string_list(species_exception)
+	if(blacklisted_species)
+		blacklisted_species = string_list(blacklisted_species)
 
 	. = ..()
 	for(var/path in actions_types)
 		new path(src)
 	actions_types = null
-
-	if(force_string)
-		item_flags |= FORCE_STRING_OVERRIDE
 
 	if(!hitsound)
 		if(damtype == BURN)
@@ -690,58 +680,17 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 		MO.desc = "Looks like this was <b>[src.name]</b> some time ago."
 		..()
 
-///Called BEFORE the object is ground up - use this to change grind results based on conditions. Use "return -1" to prevent the grinding from occurring
-/obj/item/proc/on_grind()
-	return SEND_SIGNAL(src, COMSIG_ITEM_ON_GRIND)
-
-/obj/item/proc/on_juice()
-	return SEND_SIGNAL(src, COMSIG_ITEM_ON_JUICE)
-
-/obj/item/proc/set_force_string()
-	switch(force)
-		if(0 to 4)
-			force_string = "very low"
-		if(4 to 7)
-			force_string = "low"
-		if(7 to 10)
-			force_string = "medium"
-		if(10 to 11)
-			force_string = "high"
-		if(11 to 20) //12 is the force of a toolbox
-			force_string = "robust"
-		if(20 to 25)
-			force_string = "very robust"
-		else
-			force_string = "exceptionally robust"
-	last_force_string_check = force
-
-/obj/item/proc/openTip(location, control, params, user)
-	if(last_force_string_check != force && !(item_flags & FORCE_STRING_OVERRIDE))
-		set_force_string()
-	if(!(item_flags & FORCE_STRING_OVERRIDE))
-		openToolTip(user,src,params,title = name,content = "[desc]<br>[force ? "<b>Force:</b> [force_string]" : ""]",theme = "")
-	else
-		openToolTip(user,src,params,title = name,content = "[desc]<br><b>Force:</b> [force_string]",theme = "")
-
-/obj/item/MouseEntered(location, control, params)
-	if((item_flags & IN_INVENTORY || item_flags & IN_STORAGE) && usr.client.prefs.enable_tips && !QDELETED(src))
-		var/timedelay = usr.client.prefs.tip_delay/100
-		var/user = usr
-		tip_timer = addtimer(CALLBACK(src, PROC_REF(openTip), location, control, params, user), timedelay, TIMER_STOPPABLE)//timer takes delay in deciseconds, but the pref is in milliseconds. dividing by 100 converts it.
-
-/obj/item/MouseExited()
-	deltimer(tip_timer)//delete any in-progress timer if the mouse is moved off the item before it finishes
-	closeToolTip(usr)
-
-
 /// Called when a mob tries to use the item as a tool. Handles most checks.
-/obj/item/proc/use_tool(atom/target, mob/living/user, delay, amount=0, volume=0, datum/callback/extra_checks)
+/obj/item/proc/use_tool(atom/target, mob/living/user, delay, amount=0, volume=0, datum/callback/extra_checks, used_skill=null)
 	// No delay means there is no start message, and no reason to call tool_start_check before use_tool.
 	// Run the start check here so we wouldn't have to call it manually.
 	if(!delay && !tool_start_check(user, amount))
 		return
 
 	var/skill_modifier = 1
+
+	if(used_skill)
+		skill_modifier = user.get_skill_modifier(used_skill, SKILL_SPEED_MODIFIER)
 
 	delay *= toolspeed * skill_modifier
 
@@ -943,24 +892,6 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 			return
 		source_item?.reagents?.add_reagent(/datum/reagent/blood, 2)
 
-	else if(custom_materials?.len) //if we've got materials, lets see whats in it
-		/// How many mats have we found? You can only be affected by two material datums by default
-		var/found_mats = 0
-		/// How much of each material is in it? Used to determine if the glass should break
-		var/total_material_amount = 0
-
-		for(var/mats in custom_materials)
-			total_material_amount += custom_materials[mats]
-			if(found_mats >= MAX_MATS_PER_BITE)
-				continue //continue instead of break so we can finish adding up all the mats to the total
-
-			var/datum/material/discovered_mat = mats
-			if(discovered_mat.on_accidental_mat_consumption(victim, source_item))
-				found_mats++
-		victim.adjust_disgust(33)
-		victim.visible_message(span_warning("[victim] looks like [victim.p_theyve()] just bitten into something hard.") , \
-						span_warning("Eugh! Did I just bite into something?"))
-
 	else if(w_class == WEIGHT_CLASS_TINY) //small items like soap or toys that don't have mat datums
 		/// victim's chest (for cavity implanting the item)
 		var/obj/item/bodypart/chest/victim_cavity = victim.get_bodypart(BODY_ZONE_CHEST)
@@ -1105,8 +1036,7 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 	if(visual_effect_icon)
 		attack_image = image('icons/effects/effects.dmi', attacked_atom, visual_effect_icon, attacked_atom.layer + 0.1)
 	else if(used_item)
-		attack_image = image(icon = used_item, loc = attacked_atom, layer = attacked_atom.layer + 0.1)
-		attack_image.plane = attacked_atom.plane
+		attack_image = image(icon = used_item, loc = attacked_atom)
 
 		// Scale the icon.
 		attack_image.transform *= 0.4
@@ -1132,9 +1062,13 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 	if(!attack_image)
 		return
 
+	var/icon/I = icon(attacked_atom.icon)
+	var/target_x = (I.Width() - world.icon_size) / 2
+	attack_image.pixel_x += target_x
+
 	flick_overlay(attack_image, GLOB.clients, 10)
 	// And animate the attack!
-	animate(attack_image, alpha = 175, transform = matrix() * 0.75, pixel_x = 0, pixel_y = 0, pixel_z = 0, time = 3)
+	animate(attack_image, alpha = 175, transform = matrix() * 0.75, pixel_x = target_x, pixel_y = 0, pixel_z = 0, time = 3)
 	animate(time = 1)
 	animate(alpha = 0, time = 3, easing = CIRCULAR_EASING|EASE_OUT)
 
@@ -1147,3 +1081,103 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 		actions.Add(action)
 	else
 		actions = list(action)
+
+/// Stats to examine for players to know which shovel should be better to fight with.
+/obj/item/examine_more(mob/user)
+	. = ..()
+
+	if(get_dist(user, src) > 3 && !isobserver(user))
+		. += span_italics("<font color='grey'>You need to be closer to analyze [src]...</font>")
+		return
+
+	if(grade_parts)
+		. += "It's made out of "
+		for(var/i in 1 to length(grade_parts))
+			var/obj/part_path = grade_parts[i]
+			var/part_grade = grade_parts[part_path] || 1
+			var/part_name = get_part_from_path(part_path)
+			var/part_material = materials[part_name] || materials[part_path]
+			. += "<font color='[get_grade_color(part_grade)]'>[get_grade_name(part_grade)]</font> <font color='[get_material_color(part_material)]'>[get_material_name(part_material)]</font> [part_path::name]"
+			if(i < length(materials))
+				. += ", "
+		. += ".<br>"
+
+	var/w_atcktype = "magical"
+	var/w_pentr = armor_penetration.GetRating(atck_type)
+
+	switch(atck_type)
+		if(BLUNT)
+			w_atcktype = "bludgeoning"
+		if(PIERCE)
+			w_atcktype = "piercing"
+		if(SHARP)
+			w_atcktype = "slashing"
+
+	. += "It's [statnumber_to_adj(force)] at [w_atcktype].<br>"
+	. += "It's [statnumber_to_adj(w_pentr)] at penetrating armor.<br>"
+	. += "It has [melee_cd_to_adj()] attack speed."
+
+/obj/item/proc/melee_cd_to_adj()
+	switch(melee_cd)
+		if(13 to INFINITY)
+			return "very slow"
+		if(10 to 12)
+			return "slow"
+		if(7 to 9)
+			return "normal"
+		if(4 to 6)
+			return "fast"
+		if(0 to 4)
+			return "very fast"
+	return "unknown"
+
+/// Basicly number to quality. Used in /obj/item/examine_more.
+/obj/item/proc/statnumber_to_adj(stat)
+	switch(stat)
+		if(0 to 0)
+			return "useless"
+		if(0 to 5)
+			return "miserable"
+		if(5 to 10)
+			return "poor"
+		if(10 to 15)
+			return "decent"
+		if(15 to 20)
+			return "fine"
+		if(20 to 25)
+			return "superior"
+		if(25 to 30)
+			return "exceptional"
+		if(30 to 35)
+			return "masterful"
+		if(35 to INFINITY)
+			return "terrifying"
+		else
+			return "strange"
+
+/// Whether this item is smeltable. By default controlled by ITEM_SMELTABLE item flag.
+/obj/item/proc/is_smeltable()
+	return (item_flags & ITEM_SMELTABLE)
+
+/// Returns TRUE if we are allowed to smelt this item
+/obj/item/proc/can_smelt()
+	return TRUE
+
+/obj/item/proc/smelt()
+	qdel(src)
+
+/// Returns a type path as a result of smelting
+/obj/item/proc/get_smelted_type()
+	return /obj/item/ingot
+
+/// Returns amount of ingots from smelting src. 1 ingot = 1
+/obj/item/proc/get_smelted_amount()
+	return 1
+
+/// Returns material type for the smelted item
+/obj/item/proc/get_smelted_materials()
+	if(PART_HEAD in materials)
+		return materials[PART_HEAD]
+	else if(!islist(materials))
+		return materials
+	return null

@@ -1,9 +1,11 @@
 /obj/item/growable/seeds
 	icon = 'dwarfs/icons/farming/seeds.dmi'
 	desc = "A bag of seeds."
+	icon_state = "seeds"
 	worn_icon_state = "seeds"
 	w_class = WEIGHT_CLASS_TINY
 	resistance_flags = FLAMMABLE
+	biomass = 1
 	var/obj/structure/plant/plant
 	var/fuel_value = 1
 
@@ -14,6 +16,9 @@
 	. = ..()
 	icon_state = initial(plant.species)
 	name = "[initial(plant.name)] seeds"
+
+/obj/item/growable/seeds/get_fuel()
+	return 5
 
 /obj/item/growable/seeds/plump_helmet
 	plant = /obj/structure/plant/garden/crop/plump_helmet
@@ -41,3 +46,15 @@
 
 /obj/item/growable/seeds/tree/towercap
 	plant = /obj/structure/plant/tree/towercap
+
+/obj/item/growable/seeds/tree/apple
+	plant = /obj/structure/plant/tree/apple
+
+/obj/item/growable/seeds/tree/pine
+	plant = /obj/structure/plant/tree/pine
+
+/obj/item/growable/seeds/potato
+	plant = /obj/structure/plant/garden/crop/potato
+
+/obj/item/growable/seeds/onion
+	plant = /obj/structure/plant/garden/crop/onion

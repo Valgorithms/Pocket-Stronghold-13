@@ -19,6 +19,7 @@ GLOBAL_DATUM_INIT(openspace_backdrop_one_for_all, /atom/movable/openspace_backdr
 	baseturfs = /turf/open/openspace
 	baseturfs = /turf/open/openspace
 	intact = FALSE //this means wires go on top
+	flags_cavein = CAVEIN_IGNORE | CAVEIN_AIR
 	//mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	var/can_cover_up = TRUE
 	var/can_build_on = TRUE
@@ -33,7 +34,7 @@ GLOBAL_DATUM_INIT(openspace_backdrop_one_for_all, /atom/movable/openspace_backdr
 	. = ..()
 	AddElement(/datum/element/turf_z_transparency, is_openspace = TRUE)
 
-/turf/open/openspace/ChangeTurf(path, list/new_baseturfs, flags)
+/turf/open/openspace/ChangeTurf(path, list/new_baseturfs, list/new_baseturf_materials, flags, list/new_materials)
 	UnregisterSignal(src, COMSIG_ATOM_CREATED)
 	return ..()
 
@@ -92,15 +93,19 @@ GLOBAL_DATUM_INIT(openspace_backdrop_one_for_all, /atom/movable/openspace_backdr
 	return FALSE
 
 /turf/open/openspace/zPassOut(atom/movable/A, direction, turf/destination)
-	if(A.anchored)
+	if(A.flags_cavein & CAVEIN_IGNORE)
 		return FALSE
 	if(direction == DOWN)
 		for(var/obj/O in contents)
+			if(O == A)
+				continue
 			if(O.obj_flags & BLOCK_Z_OUT_DOWN)
 				return FALSE
 		return TRUE
 	if(direction == UP)
 		for(var/obj/O in contents)
+			if(O == A)
+				continue
 			if(O.obj_flags & BLOCK_Z_OUT_UP)
 				return FALSE
 		return TRUE
@@ -118,13 +123,14 @@ GLOBAL_DATUM_INIT(openspace_backdrop_one_for_all, /atom/movable/openspace_backdr
 		return
 	var/turf/turf_below = SSmapping.get_turf_below(src)
 	if(isopenturf(turf_below))
-		if(do_after(user, 3 SECONDS, target = src))
+		if(do_after(user, 2 SECONDS * user.get_skill_modifier(/datum/skill/climbing, SKILL_SPEED_MODIFIER), target = src))
 			user.forceMove(turf_below)
 			to_chat(user, span_notice("You carefully climb down..."))
+			user.adjust_experience(/datum/skill/climbing, rand(15, 35))
 			if(!HAS_TRAIT(user, TRAIT_FREERUNNING))
 				if(ishuman(user))
 					var/mob/living/carbon/human/H = user
-					H.adjustStaminaLoss(60)
+					H.adjustStaminaLoss(rand(user.get_skill_modifier(/datum/skill/climbing, SKILL_AMOUNT_MIN_MODIFIER), user.get_skill_modifier(/datum/skill/climbing, SKILL_AMOUNT_MAX_MODIFIER)))
 
 /turf/open/openspace/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/stack/sheet/planks))
@@ -133,7 +139,8 @@ GLOBAL_DATUM_INIT(openspace_backdrop_one_for_all, /atom/movable/openspace_backdr
 			return
 		var/obj/item/stack/S = I
 		if(S.use(5))
-			new /obj/structure/lattice(src)
+			var/obj/L = new /obj/structure/lattice(src)
+			L.apply_material(S.materials)
 			to_chat(user, span_notice("You build wooden lattice above [src]."))
 		else
 			to_chat(user, span_warning("Not enough material to build wooden lattice."))

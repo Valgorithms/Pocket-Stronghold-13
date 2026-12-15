@@ -65,8 +65,6 @@ GLOBAL_LIST_INIT(name2reagent, build_name2reagent())
 	var/metabolizing = FALSE
 	/// is it bad for you? Currently only used for borghypo. C2s and Toxins have it TRUE by default.
 	var/harmful = FALSE
-	/// Are we from a material? We might wanna know that for special stuff. Like metalgen. Is replaced with a ref of the material on New()
-	var/datum/material/material
 	///A list of causes why this chem should skip being removed, if the length is 0 it will be removed from holder naturally, if this is >0 it will not be removed from the holder.
 	var/list/reagent_removal_skip_list = list()
 	///The set of exposure methods this penetrates skin with.
@@ -90,8 +88,6 @@ GLOBAL_LIST_INIT(name2reagent, build_name2reagent())
 	SHOULD_CALL_PARENT(TRUE)
 	. = ..()
 
-	if(material)
-		material = GET_MATERIAL_REF(material)
 	if(!mass)
 		mass = rand(10, 800)
 
@@ -117,7 +113,7 @@ GLOBAL_LIST_INIT(name2reagent, build_name2reagent())
 		if(amount >= 0.5)
 			exposed_mob.reagents.add_reagent(type, amount)
 	if(methods & INGEST)
-		exposed_mob.hydration += reac_volume * hydration_factor * 10
+		exposed_mob.adjust_hydration(reac_volume * hydration_factor * 10, type)
 
 /datum/reagent/proc/FINISHONMOBLIFE(mob/living/M)
 	current_cycle++

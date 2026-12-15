@@ -51,13 +51,6 @@
 		if(spec_return)
 			return spec_return
 
-	//MARTIAL ART STUFF
-	if(mind)
-		if(mind.martial_art && mind.martial_art.can_use(src)) //Some martial arts users can deflect projectiles!
-			var/martial_art_result = mind.martial_art.on_projectile_hit(src, P, def_zone)
-			if(!(martial_art_result == BULLET_ACT_HIT))
-				return martial_art_result
-
 	if(!(P.original == src && P.firer == src)) //can't block or reflect when shooting yourself
 		if(P.reflectable & REFLECT_NORMAL)
 			if(check_reflect(def_zone)) // Checks if you've passed a reflection% check
@@ -86,9 +79,9 @@
 
 				return BULLET_ACT_FORCE_PIERCE // complete projectile permutation
 
-		if(check_shields(P, P.damage, "[P.name]", PROJECTILE_ATTACK, P.armour_penetration))
+		if(check_shields(null, P, "[P.name]", used_case=PARRY_CASE_PROJECTILE))
 			P.on_hit(src, 100, def_zone, piercing_hit)
-			return BULLET_ACT_HIT
+			return BULLET_ACT_BLOCK
 
 	return ..()
 
@@ -105,36 +98,52 @@
 			return TRUE
 	return FALSE
 
-/mob/living/carbon/human/proc/check_shields(atom/AM, damage, attack_text = "the attack", attack_type = MELEE_ATTACK, armour_penetration = 0)
+/mob/living/carbon/human/proc/get_parry_cooldown()
+	return dna.species ? dna.species.melee_parry_cooldown : 0.8 SECONDS
+
+/mob/living/carbon/human/check_shields(mob/attacker, atom/AM, attack_text = null, chance_multiplier = 1, used_case = PARRY_CASE_WEAPON)
+	if(world.time < src.next_parry)
+		return FALSE
+	if(src == attacker) // we don't parry ourselves
+		return FALSE
+	if(stat >= SOFT_CRIT)
+		return FALSE
 	var/obj/item/to_parry = get_active_held_item()
 	var/obj/item/offhand = get_inactive_held_item()
 	if(offhand && istype(offhand, /obj/item/shield))
 		to_parry = offhand
-	if(to_parry && to_parry.skill)
-		if(prob(mind.get_skill_modifier(to_parry.skill, SKILL_PARRY_MODIFIER)+to_parry.block_chance))
-			visible_message(span_danger("<b>[src]</b> parries [attack_text]!"), span_danger("You parry [attack_text] attack!"))
-			if(to_parry.parrysound)
-				playsound(src, to_parry.parrysound, 60, TRUE, -1)
-			mind.adjust_experience(to_parry.skill, initial(to_parry.skill.exp_per_parry))
-			return TRUE
-	return FALSE
 
-/mob/living/carbon/human/proc/check_block()
-	if(mind)
-		var/obj/item/to_parry = get_active_held_item()
-		var/obj/item/offhand = get_inactive_held_item()
-		if(offhand && istype(offhand, /obj/item/shield))
-			to_parry = offhand
-		if(to_parry && to_parry.skill)
-			if(prob(mind.get_skill_modifier(to_parry.skill, SKILL_PARRY_MODIFIER)+to_parry.block_chance))
-				visible_message(span_danger("<b>[src]</b> parries the attack!"), span_danger("You parry the attack!"))
-				if(to_parry.parrysound)
-					playsound(src, to_parry.parrysound, 60, TRUE, -1)
-				mind.adjust_experience(to_parry.skill, initial(to_parry.skill.exp_per_parry))
-				return TRUE
-		if(mind.martial_art && prob(mind.martial_art.block_chance) && mind.martial_art.can_use(src) && throw_mode && !incapacitated(FALSE, TRUE))
-			playsound(src, 'sound/misc/block_hand.ogg', 100)
-			return TRUE
+	if(to_parry && !to_parry?.melee_skill) // we are blocking with something that isn't a weapon or a fist
+		return FALSE
+
+	var/datum/skill/used_skill = to_parry ? to_parry.melee_skill : /datum/skill/melee/martial
+	var/skill_level = get_skill_level(used_skill)
+	var/parry_chance = get_skill_modifier(used_skill, SKILL_PARRY_MODIFIER) * chance_multiplier + (to_parry ? to_parry.block_chance : 0)
+	var/parry_sound = to_parry ? to_parry.parrysound : 'sound/effects/hit_punch.ogg'
+	var/parry_cooldown = to_parry ? to_parry.parry_cooldown : get_parry_cooldown() // parry_cooldown is grabbed from datum/species
+	var/min_level
+
+	if(isobj(AM) && used_case == PARRY_CASE_WEAPON)
+		parry_chance *= initial(used_skill.weapon_parry_modifier)
+		min_level = initial(used_skill.weapon_parry_level)
+	else if(ismob(AM) && used_case == PARRY_CASE_HAND)
+		parry_chance *= initial(used_skill.hand_parry_modifier)
+		min_level = initial(used_skill.hand_parry_level)
+	else if(isprojectile(AM) && used_case == PARRY_CASE_PROJECTILE)
+		parry_chance *= initial(used_skill.projectile_parry_modifier)
+		min_level = initial(used_skill.projectile_parry_level)
+
+	// max out at 99% so we at least have a small chance at getting a hit in
+	parry_chance = min(parry_chance, 99)
+
+	if(skill_level >= min_level && prob(parry_chance))
+		src.next_parry = world.time + parry_cooldown
+		if(attack_text)
+			visible_message(span_danger("<b>[src]</b> parries [attack_text]!"), span_danger("You parry [attack_text]!"), span_hear("You hear a swoosh!"), COMBAT_MESSAGE_RANGE, AM)
+		if(parry_sound)
+			playsound(src, parry_sound, 60, TRUE, -1)
+		adjust_experience(used_skill, initial(used_skill.exp_per_parry))
+		return TRUE
 	return FALSE
 
 /mob/living/carbon/human/hitby(atom/movable/AM, skipcatch = FALSE, hitpush = TRUE, blocked = FALSE, datum/thrownthing/throwingdatum)
@@ -143,13 +152,11 @@
 		if(spec_return)
 			return spec_return
 	var/obj/item/I
-	var/throwpower = 30
 	if(istype(AM, /obj/item))
 		I = AM
-		throwpower = I.throwforce
 		if(I.thrownby == WEAKREF(src)) //No throwing stuff at yourself to trigger hit reactions
 			return ..()
-	if(check_shields(AM, throwpower, "[AM.name]", THROWN_PROJECTILE_ATTACK))
+	if(check_shields(null, AM, "[AM.name]"))
 		hitpush = FALSE
 		skipcatch = TRUE
 		blocked = TRUE
@@ -161,6 +168,11 @@
 		w_uniform.add_fingerprint(user)
 	..()
 
+/mob/living/carbon/human/attackby(obj/item/I, mob/user, params)
+	. = ..()
+	if(.)
+		return
+	return dna.species.spec_attackby(I, user, params, src)
 
 /mob/living/carbon/human/attacked_by(obj/item/I, mob/living/user)
 	if(!I || !user)
@@ -230,7 +242,7 @@
 			var/damage = rand(M.dna.species.punchdamagelow, M.dna.species.punchdamagehigh)
 			if(!damage)
 				return
-			if(check_shields(M, damage, "[M.name]"))
+			if(check_shields(M, M, "[M.name]"))
 				return FALSE
 			if(stat != DEAD)
 				apply_damage(damage, BRUTE, affecting, run_armor_check(affecting, PIERCE))
@@ -241,7 +253,7 @@
 	if(!.)
 		return
 	var/damage = rand(M.melee_damage_lower, M.melee_damage_upper)
-	if(check_shields(M, damage, "[M.name]", MELEE_ATTACK, M.armour_penetration))
+	if(check_shields(M, M, "[M.name]"))
 		return FALSE
 	var/dam_zone = dismembering_strike(M, pick(BODY_ZONE_CHEST, BODY_ZONE_PRECISE_L_HAND, BODY_ZONE_PRECISE_R_HAND, BODY_ZONE_L_LEG, BODY_ZONE_R_LEG))
 	if(!dam_zone) //Dismemberment successful
@@ -584,9 +596,9 @@
 
 		for(var/obj/item/I in body_part.embedded_objects)
 			if(I.isEmbedHarmless())
-				partmsg += "\[<a href='?src=[REF(src)];embedded_object=[REF(I)];embedded_limb=[REF(body_part)]' class='info'>[uppertext(I.name)]</a>\]"
+				partmsg += "\[<a href='byond://?src=[REF(src)];embedded_object=[REF(I)];embedded_limb=[REF(body_part)]' class='info'>[uppertext(I.name)]</a>\]"
 			else
-				partmsg += "\[<a href='?src=[REF(src)];embedded_object=[REF(I)];embedded_limb=[REF(body_part)]' class='red'>[uppertext(I.name)]</a>\]"
+				partmsg += "\[<a href='byond://?src=[REF(src)];embedded_object=[REF(I)];embedded_limb=[REF(body_part)]' class='red'>[uppertext(I.name)]</a>\]"
 
 		combined_msg += "[partmsg]</td></tr>"
 

@@ -65,7 +65,6 @@ GLOBAL_LIST_INIT(admin_verbs_fun, list(
 	/client/proc/invisimin,				/*allows our mob to go invisible/visible*/
 	/datum/admins/proc/show_lag_switch_panel,
 	/client/proc/game_panel,			/*game panel, allows to change game-mode etc*/
-	/client/proc/spawn_goblins,
 	/datum/admins/proc/announce,		/*priority announce something to all clients.*/
 	/datum/admins/proc/set_admin_notice, /*announcement all clients see when joining the server.*/
 	/client/proc/Getmob,				/*teleports a mob to our location*/
@@ -103,7 +102,6 @@ GLOBAL_PROTECT(admin_verbs_server)
 	/datum/admins/proc/delay,
 	/datum/admins/proc/toggleaban,
 	/client/proc/everyone_random,
-	/datum/admins/proc/toggleAI,
 	/client/proc/cmd_admin_delete,		/*delete an instance/object/mob/etc*/
 	/client/proc/cmd_debug_del_all_wrapper,
 	/client/proc/toggle_random_events,
@@ -154,7 +152,7 @@ GLOBAL_PROTECT(admin_verbs_debug)
 	/client/proc/check_timer_sources,
 	/client/proc/toggle_cdn,
 	)
-GLOBAL_LIST_INIT(admin_verbs_possess, list(/proc/possess, GLOBAL_PROC_REF(possess), GLOBAL_PROC_REF(release)))
+GLOBAL_LIST_INIT(admin_verbs_possess, list(/proc/possess, GLOBAL_PROC_REF(possess), /proc/release))
 GLOBAL_PROTECT(admin_verbs_possess)
 GLOBAL_LIST_INIT(admin_verbs_permissions, list(/client/proc/edit_admin_permissions))
 GLOBAL_PROTECT(admin_verbs_permissions)
@@ -201,7 +199,6 @@ GLOBAL_LIST_INIT(admin_verbs_hideable, list(
 	/datum/admins/proc/delay,
 	/datum/admins/proc/toggleaban,
 	/client/proc/everyone_random,
-	/datum/admins/proc/toggleAI,
 	/client/proc/restart_controller,
 	/client/proc/callproc,
 	/client/proc/callproc_datum,
@@ -381,12 +378,6 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 	if(holder)
 		holder.Game()
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Game Panel") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
-
-/client/proc/spawn_goblins()
-	set name = "Spawn Goblins"
-	set category = "Admin.Game"
-	if(holder)
-		holder.spawn_goblins()
 
 /client/proc/poll_panel()
 	set name = "Server Poll Management"
@@ -647,7 +638,7 @@ GLOBAL_PROTECT(admin_verbs_hideable)
 	set name = "Debug Stat Panel"
 	set category = "Debug"
 
-	src << output("", "statbrowser:create_debug")
+	src.stat_panel.send_message("create_debug")
 
 /client/proc/display_sendmaps()
 	set name = "Send Maps Profile"

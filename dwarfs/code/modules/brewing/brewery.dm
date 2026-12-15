@@ -5,6 +5,12 @@
 	density = 1
 	layer = ABOVE_MOB_LAYER
 	icon = 'dwarfs/icons/structures/32x64.dmi'
+	materials = list(PART_PLANKS=/datum/material/wood/pine/treated, PART_INGOT=/datum/material/iron, PART_STONE=/datum/material/stone)
+	light_range = 2
+	light_color = "#BB661E"
+
+/obj/structure/brewery/build_material_icon(_file, state)
+	return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_INGOT], materials[PART_STONE]))
 
 /obj/structure/brewery/spawner
 	icon = 'dwarfs/icons/structures/64x64.dmi'
@@ -14,13 +20,14 @@
 	. = ..()
 	var/turf/T = locate(x+1, y, z)
 	if(!istype(T, /turf/open))
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	var/obj/structure/brewery/l/L = new(get_turf(src))
 	var/obj/structure/brewery/r/R = new (T)
+	L.apply_material(materials)
+	R.apply_material(materials)
 	L.right = R
 	R.left = L
-	qdel(src)
+	return INITIALIZE_HINT_QDEL
 
 /obj/structure/brewery/l
 	icon_state = "brewery_l_closed_empty"
@@ -33,23 +40,31 @@
 /obj/structure/brewery/l/Destroy()
 	. = ..()
 	STOP_PROCESSING(SSprocessing, src)
-	if(right)
+	if(right && !QDELETED(right))
 		QDEL_NULL(right)
 
 /obj/structure/brewery/l/Initialize()
 	. = ..()
-	create_reagents(300)
+	create_reagents(1000, REFILLABLE | DRAINABLE)
 	START_PROCESSING(SSprocessing, src)
+	set_light_on(working)
+	update_light()
+
+/obj/structure/brewery/l/apply_material(list/_materials)
+	. = ..()
+	if(right && right.materials != materials)
+		right.apply_material(materials)
 
 /obj/structure/brewery/l/AltClick(mob/user)
-	if(in_range(user, src))
-		if(working)
-			to_chat(user, span_warning("Cannot open [src] while it's working."))
-			return
-		open = !open
-		update_appearance()
-		to_chat(user, span_notice("You [open?"open":"close"] [src]."))
-		playsound(src, 'dwarfs/sounds/structures/toggle_open.ogg', 50, TRUE)
+	if(!CanReach(user))
+		return
+	if(working)
+		to_chat(user, span_warning("Cannot open [src] while it's working."))
+		return
+	open = !open
+	update_appearance()
+	to_chat(user, span_notice("You [open?"open":"close"] [src]."))
+	playsound(src, 'dwarfs/sounds/structures/toggle_open.ogg', 50, TRUE)
 
 /obj/structure/brewery/l/attackby(obj/item/I, mob/user, params)
 	if(I.get_fuel())
@@ -60,12 +75,6 @@
 		user.visible_message(span_notice("[user] throws [I] into [src]."), span_notice("You throw [I] into [src]."))
 		qdel(I)
 		update_appearance()
-	else if(istype(I, /obj/item/reagent_containers))
-		var/obj/item/reagent_containers/C = I
-		var/vol = C.reagents.trans_to(src, C.amount_per_transfer_from_this, transfered_by=user)
-		if(!vol)
-			return TRUE
-		to_chat(user, span_notice("You transfer [vol]u from [C]."))
 	else if(I.get_temperature())
 		if(!fuel)
 			to_chat(user, span_warning("[src] has no fuel."))
@@ -77,20 +86,23 @@
 			to_chat(user, span_warning("[src] is already lit."))
 			return TRUE
 		working = TRUE
+		set_light_on(TRUE)
+		update_light()
 		update_appearance()
 		to_chat(user, span_notice("You light up [src]."))
 		playsound(src, 'dwarfs/sounds/effects/ignite.ogg', 50, TRUE)
+	else if(working && I.is_drainable())
+		if(!I.reagents.remove_reagent(/datum/reagent/water, rand(8, 15)))
+			to_chat(user, span_warning("\The [I] does not contain enough water to extinguish [src]."))
+			return
+		to_chat(user, span_notice("You extinguish \the [src]."))
+		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
+		working = FALSE
+		set_light_on(FALSE)
+		update_light()
+		update_appearance()
 	else
 		return ..()
-
-/obj/structure/brewery/l/attackby_secondary(obj/item/I, mob/user, params)
-	. = SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
-	if(istype(I, /obj/item/reagent_containers))
-		var/obj/item/reagent_containers/C = I
-		var/vol = reagents.trans_to(C, C.amount_per_transfer_from_this, transfered_by=user)
-		if(!vol)
-			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
-		to_chat(user, span_notice("You transfer [vol]u from [src]."))
 
 /obj/structure/brewery/l/update_icon_state()
 	. = ..()
@@ -116,6 +128,8 @@
 	fuel = max(fuel-1, 0)
 	if(!fuel)
 		working = FALSE
+		set_light_on(FALSE)
+		update_light()
 		update_appearance()
 		return
 	reagents.expose_temperature(temp)
@@ -131,14 +145,19 @@
 
 /obj/structure/brewery/r/Initialize()
 	. = ..()
-	create_reagents(300)
+	create_reagents(1000)
 	START_PROCESSING(SSprocessing, src)
 
 /obj/structure/brewery/r/Destroy()
 	. = ..()
 	STOP_PROCESSING(SSprocessing, src)
-	if(left)
+	if(left && !QDELETED(left))
 		QDEL_NULL(left)
+
+/obj/structure/brewery/r/apply_material(list/_materials)
+	. = ..()
+	if(left && left.materials != materials)
+		left.apply_material(materials)
 
 /obj/structure/brewery/r/update_icon_state()
 	. = ..()
@@ -162,7 +181,7 @@
 			return
 		if(contents.len)
 			to_chat(user, span_warning("There is aready a barrel here."))
-			return
+			return TRUE
 		var/mob/living/carbon/human/H = user
 		H.dropItemToGround(I)
 		L.parent.forceMove(src)

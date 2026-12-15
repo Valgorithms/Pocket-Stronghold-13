@@ -2,7 +2,11 @@
 	name = "weapon hilt"
 	desc = "Protects you from slide cutting your hands off."
 	icon = 'dwarfs/icons/items/components.dmi'
-	icon_state = "sword_handle"
+	icon_state = "weapon_hilt"
+	part_name = PART_HANDLE
+
+/obj/item/weapon_hilt/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
 
 /obj/item/weapon_hilt/get_fuel()
 	return 3
@@ -11,9 +15,13 @@
 	name = "stick"
 	desc = "Stick. That's just stick."
 	icon = 'dwarfs/icons/items/components.dmi'
-	icon_state = "tool_handle"
+	icon_state = "stick"
 	righthand_file = 'dwarfs/icons/mob/inhand/righthand.dmi'
 	lefthand_file = 'dwarfs/icons/mob/inhand/lefthand.dmi'
+	part_name = PART_HANDLE
+
+/obj/item/stick/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
 
 /obj/item/stick/get_fuel()
 	return 5
@@ -34,65 +42,34 @@
 		.+=M
 
 /obj/item/stick/attackby(obj/item/I, mob/user, params)
-	if(istype(I, /obj/item/growable/cave_wheat) || istype(I, /obj/item/growable/barley))
+	if(isgrowable(I))
+		var/obj/item/growable/G = I
+		if(!(G.food_flags & GRAIN))
+			return
 		var/mob/living/carbon/human/H = user
 		var/obj/item/flashlight/fueled/torch/T = new()
-		var/held_index = H.is_holding(src)
-		if(held_index)
-			qdel(src)
-			H.put_in_hand(T, held_index)
-		else
-			T.forceMove(loc)
-			qdel(src)
+		qdel(src)
 		qdel(I)
+		H.put_in_hands(T)
 	else if(I.get_temperature())
 		var/datum/cooking_recipe/R = find_recipe(subtypesof(/datum/cooking_recipe/stick), contents)
 		var/mob/living/carbon/human/H = user
-		if(!R)
-			var/held_index = H.is_holding(src)
-			if(held_index)
-				qdel(src)
-				var/obj/item/food/badrecipe/S = new
-				H.put_in_hand(S, held_index)
-			else
-				new /obj/item/food/badrecipe(loc)
-				qdel(src)
-			user.mind.adjust_experience(/datum/skill/cooking, 2)
-
-		var/obj/item/food/F = new R.result
-		user.mind.adjust_experience(/datum/skill/cooking, rand(5, 15))
-		var/held_index = H.is_holding(src)
-		if(held_index)
+		QDEL_LAZYLIST(contents)
+		update_appearance()
+		var/obj/item/food/dish/F = new R.result
+		F.apply_material(materials)
+		user.adjust_experience(/datum/skill/cooking, R.exp_gain)
+		if(R.consume_container)
 			qdel(src)
-			H.put_in_hand(F, held_index)
-		else
-			F.forceMove(loc)
-			qdel(src)
+		H.put_in_hands(F)
 	else
 		. = ..()
 		update_appearance()
 
-// /obj/item/stick/attack_obj(obj/O, mob/living/user, params) // removed fireplace - replace it later with bonefire
-// 	if(istype(O, /obj/structure/fireplace))
-// 		var/datum/cooking_recipe/R = find_recipe(subtypesof(/datum/cooking_recipe/stick), contents)
-// 		var/mob/living/carbon/human/H = user
-// 		if(!R)
-// 			var/held_index = H.is_holding(src)
-// 			if(held_index)
-// 				qdel(src)
-// 				var/obj/item/food/badrecipe/S = new
-// 				H.put_in_hand(S, held_index)
-// 			else
-// 				new /obj/item/food/badrecipe(loc)
-// 				qdel(src)
+/obj/item/stick/apply_part_grade(grade, obj/item/parent)
+	APPLY_GRADES_ADD(parent.melee_cd, 3, 2, 1, 0, -1, -2)
+	APPLY_GRADES_MUL(parent.toolspeed, 2.5, 2, 1, 0.9, 0.8, 0.6)
 
-// 		var/obj/item/food/F = new R.result
-// 		var/held_index = H.is_holding(src)
-// 		if(held_index)
-// 			qdel(src)
-// 			H.put_in_hand(F, held_index)
-// 		else
-// 			F.forceMove(loc)
-// 			qdel(src)
-// 	else
-// 		. = ..()
+/obj/item/weapon_hilt/apply_part_grade(grade, obj/item/parent)
+	APPLY_GRADES_ADD(parent.melee_cd, 3, 2, 1, 0, -1, -2)
+	APPLY_GRADES_MUL(parent.toolspeed, 2.5, 2, 1, 0.9, 0.8, 0.6)

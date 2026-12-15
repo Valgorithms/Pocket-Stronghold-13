@@ -17,7 +17,7 @@
 
 	. = list("")
 
-	. += "<span class='info'>This is <EM>[!obscure_name ? name : "Unknown"]</EM>!<hr>"
+	. += "<span class='info'>This is <EM>[!obscure_name ? name : "Unknown"]</EM>[is_face_visible() ? ", a [dna?.species?.name || "What!?"]" : ""]!<hr>"
 
 	if(user?.stat == CONSCIOUS && ishuman(user))
 		user.visible_message(span_small("<b>[user]</b> looks at <b>[!obscure_name ? name : "Unknown"]</b>.") , span_small("You look at <b>[!obscure_name ? name : "Unknown"]</b>.") , null, COMBAT_MESSAGE_RANGE)
@@ -51,9 +51,9 @@
 	//suit/armor
 	if(wear_suit && !(wear_suit.item_flags & EXAMINE_SKIP))
 		//suit/armor storage
-		. += "[t_He] [t_is] wearing [wear_suit.get_examine_string(user)]."
+		. += "[t_He] [t_is] wearing [wear_suit.get_examine_string(user)].\n"
 		if(s_store && !(obscured & ITEM_SLOT_SUITSTORE) && !(s_store.item_flags & EXAMINE_SKIP))
-			. += "[t_He] [t_is] carrying [s_store.get_examine_string(user)] on [t_his] [wear_suit.name]."
+			. += "[t_He] [t_is] carrying [s_store.get_examine_string(user)] on [t_his] [wear_suit.name].\n"
 
 	//uniform
 	if(w_uniform && !(obscured & ITEM_SLOT_ICLOTHING) && !(w_uniform.item_flags & EXAMINE_SKIP))
@@ -360,11 +360,11 @@
 		if(-INFINITY to 25)
 			age_text = "very young"
 		if(26 to 35)
-			age_text = "young"
+			age_text = "of adult age"
 		if(36 to 55)
 			age_text = "middle-aged"
 		if(56 to 75)
-			age_text = "old enough"
+			age_text = "rather old"
 		if(76 to 100)
 			age_text = "an elderly "
 			if(gender == FEMALE)

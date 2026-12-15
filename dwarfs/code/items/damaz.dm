@@ -3,6 +3,7 @@
 	desc = "A book of grudges."
 	icon = 'dwarfs/icons/items/weapons.dmi'
 	icon_state = "damaz"
+	w_class = WEIGHT_CLASS_NORMAL
 	lefthand_file = 'dwarfs/icons/mob/inhand/lefthand.dmi'
 	righthand_file = 'dwarfs/icons/mob/inhand/righthand.dmi'
 
@@ -28,9 +29,8 @@
 /obj/item/damaz/ui_data(mob/user)
 	var/list/data = list()
 	var/mob/current_king
-	for(var/obj/item/clothing/head/helmet/dwarf_crown/C in GLOB.dwarf_crowns)
-		if(C.assigned_count)
-			current_king = C.assigned_count
+	if(GLOB.king)
+		current_king = GLOB.king
 	data["king"] = (user == current_king)
 	data["entries"] = GLOB.damaz_entries
 	data["admin"] = user.client.holder
@@ -41,5 +41,5 @@
 		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "Damaz")
+		ui = new(user, src, "_Damaz")
 		ui.open()

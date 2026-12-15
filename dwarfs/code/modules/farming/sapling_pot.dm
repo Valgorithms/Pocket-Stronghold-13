@@ -21,12 +21,15 @@
 		QDEL_NULL(myplant)
 	. = ..()
 
-/obj/structure/sapling_pot/proc/on_damage(obj/structure/plant/source)
+/obj/structure/sapling_pot/proc/on_damage(obj/structure/plant/source, delta_time)
 	SIGNAL_HANDLER
 	if(!waterlevel)
-		source.health -= rand(1, 3)
+		source.adjust_damage(-rand(1, 3) * delta_time)
 	if(source.age >= 2)
-		source.health -= rand(1, 3)
+		source.adjust_damage(-rand(1, 3) * delta_time)
+	var/is_above_ground = SSmapping.level_trait(z, ZTRAIT_ABOVE_GROUND)
+	if((source.surface && !is_above_ground) || (!source.surface && is_above_ground))
+		source.adjust_damage(-rand(1,3) * delta_time)
 
 /obj/structure/sapling_pot/proc/on_grow(obj/structure/plant/source)
 	SIGNAL_HANDLER
@@ -41,7 +44,7 @@
 /obj/structure/sapling_pot/proc/on_death(obj/structure/plant/source)
 	SIGNAL_HANDLER
 	visible_message(span_warning("[myplant] withers away!"))
-	UnregisterSignal(myplant, list(COSMIG_PLANT_DAMAGE_TICK, COSMIG_PLANT_ON_GROW, COSMIG_PLANT_DIES))
+	UnregisterSignal(myplant, list(COMSIG_PLANT_DAMAGE_TICK, COMSIG_PLANT_ON_GROW, COMSIG_PLANT_DIES))
 	QDEL_NULL(myplant)
 	update_appearance()
 
@@ -86,15 +89,21 @@
 				to_chat(user, span_warning("[src] doens't have any soil inside!"))
 				return
 			var/obj/item/growable/seeds/S = O
+			var/obj/structure/plant/plant = S.plant
+			var/is_above_ground = SSmapping.level_trait(z, ZTRAIT_ABOVE_GROUND)
+			var/is_surface_plant = initial(plant.surface)
+			if((!is_surface_plant && is_above_ground) || (is_surface_plant && !is_above_ground))
+				to_chat(user, span_warning("This will not grow here!"))
+				return
 			to_chat(user, span_notice("You plant [S]."))
 			var/obj/structure/plant/P = new S.plant()
 			qdel(S)
 			myplant = P
 			P.plot = src
 			myplant.update_appearance()
-			RegisterSignal(P, COSMIG_PLANT_DAMAGE_TICK, PROC_REF(on_damage))
-			RegisterSignal(P, COSMIG_PLANT_ON_GROW, PROC_REF(on_grow))
-			RegisterSignal(P, COSMIG_PLANT_DIES, PROC_REF(on_death))
+			RegisterSignal(P, COMSIG_PLANT_DAMAGE_TICK, PROC_REF(on_damage))
+			RegisterSignal(P, COMSIG_PLANT_ON_GROW, PROC_REF(on_grow))
+			RegisterSignal(P, COMSIG_PLANT_DIES, PROC_REF(on_death))
 			update_appearance()
 			return
 		else
@@ -138,7 +147,8 @@
 		O.reagents.remove_reagent(/datum/reagent/water, to_trans)
 		waterlevel += to_trans
 		to_chat(user, span_notice("You water [src]."))
-		user.mind.adjust_experience(/datum/skill/farming, rand(1,5))
+		user.adjust_experience(/datum/skill/farming, rand(1,5))
+		playsound(src, 'sound/effects/slosh.ogg', 25, TRUE)
 		update_appearance()
 	else
 		return ..()
@@ -156,11 +166,11 @@
 			S.growthstage = myplant.growthstage
 			S.icon_state = "[myplant.species]_sapling"
 			START_PROCESSING(SSprocessing, S)
-			UnregisterSignal(myplant, list(COSMIG_PLANT_DAMAGE_TICK, COSMIG_PLANT_ON_GROW, COSMIG_PLANT_DIES))
+			UnregisterSignal(myplant, list(COMSIG_PLANT_DAMAGE_TICK, COMSIG_PLANT_ON_GROW, COMSIG_PLANT_DIES))
 			QDEL_NULL(myplant)
 			H.put_in_active_hand(S)
 			to_chat(user, span_notice("You remove [S] from [src]."))
-			user.mind.adjust_experience(/datum/skill/farming, rand(10, 25))
+			user.adjust_experience(/datum/skill/farming, rand(10, 25))
 			update_appearance()
 
 /obj/structure/sapling_pot/update_icon_state()

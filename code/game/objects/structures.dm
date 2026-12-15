@@ -1,27 +1,31 @@
 /// Inert structures, such as girders, machine frames, and crates/lockers.
 /obj/structure
 	icon = 'icons/obj/structures.dmi'
-	max_integrity = 300
+	max_integrity = 150
 	interaction_flags_atom = INTERACT_ATOM_ATTACK_HAND | INTERACT_ATOM_UI_INTERACT
+	obj_flags = parent_type::obj_flags | IGNORES_GRADES
 	layer = BELOW_OBJ_LAYER
 	flags_ricochet = RICOCHET_HARD
 	receive_ricochet_chance_mod = 0.6
 	pass_flags_self = PASSSTRUCTURE
 	blocks_emissive = EMISSIVE_BLOCK_GENERIC
+	impact_damage = 30
 	var/broken = 0 //similar to machinery's stat BROKEN
+	var/del_on_zimpact = TRUE
+	hit_sound = 'dwarfs/sounds/structures/generic_hit.ogg'
 
-/obj/structure/Initialize()
+/obj/structure/Initialize(mapload)
 	if (!armor)
 		armor = list(SHARP = 0, PIERCE = 0, BLUNT = 0, FIRE = 50, ACID = 50)
 	. = ..()
-	if(smoothing_flags & (SMOOTH_CORNERS|SMOOTH_BITMASK))
+	if(smoothing_flags & (SMOOTH_CORNERS|SMOOTH_BITMASK|SMOOTH_BITMASK_SIMPLE))
 		QUEUE_SMOOTH(src)
 		QUEUE_SMOOTH_NEIGHBORS(src)
 		if(smoothing_flags & SMOOTH_CORNERS)
 			icon_state = ""
 
 /obj/structure/Destroy()
-	if(smoothing_flags & (SMOOTH_CORNERS|SMOOTH_BITMASK))
+	if(smoothing_flags & (SMOOTH_CORNERS|SMOOTH_BITMASK|SMOOTH_BITMASK_SIMPLE))
 		QUEUE_SMOOTH_NEIGHBORS(src)
 	return ..()
 
@@ -62,3 +66,23 @@
 		take_damage(power/8000, BURN, "energy")
 	power -= power/2000 //walls take a lot out of ya
 	. = ..()
+
+/obj/structure/onZImpact(turf/impacted_turf, levels, message)
+	. = ..()
+	if(QDELETED(src))
+		return
+	if(del_on_zimpact)
+		addtimer(CALLBACK(src, PROC_REF(obj_destruction)), 0.5 SECONDS)
+
+/obj/structure/proc/spawn_debris()
+	var/obj/structure/debris/structure/debris = new(get_turf(src))
+	var/list/mats = materials2mats(materials)
+	var/image/debris_icon = mats2debris(mats)
+	debris.add_overlay(debris_icon)
+	debris.materials = materials
+
+/obj/structure/obj_destruction(damage_flag)
+	if(QDELETED(src))
+		return
+	spawn_debris()
+	qdel(src)

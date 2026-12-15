@@ -12,6 +12,10 @@ fuck jannies
 #define ZTRAIT_FORTRESS "Fortress"
 #define ZTRAIT_RESERVED "Transit/Reserved"
 #define ZTRAIT_AWAY "Away Mission"
+/// Controls whether there's reverb on this zlevel, surface/cave plants behavior etc.
+#define ZTRAIT_ABOVE_GROUND "Above Ground"
+/// Sets the surface zlevel that is used for spawns etc. (GLOB.surface_z)
+#define ZTRAIT_SURFACE "Surface"
 
 // boolean - weather types that occur on the level
 #define ZTRAIT_SNOWSTORM "Weather_Snowstorm"
@@ -39,6 +43,9 @@ fuck jannies
 
 // string - type path of the z-level's baseturf (defaults to space)
 #define ZTRAIT_BASETURF "Baseturf"
+
+/// string - type path for a generator for select z-level
+#define ZTRAIT_GENERATOR "Generator"
 
 // default trait definitions, used by SSmapping
 #define ZTRAITS_MARX list(ZTRAIT_MARX = TRUE)

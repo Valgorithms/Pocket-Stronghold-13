@@ -1,7 +1,6 @@
 /obj/item/restraints
 	breakoutchance = 100
 	breakouttime = 60 SECONDS
-	dye_color = DYE_PRISONER
 
 /obj/item/restraints/suicide_act(mob/living/carbon/user)
 	user.visible_message(span_suicide("[user] is strangling [user.p_them()]self with [src]! It looks like [user.p_theyre()] trying to commit suicide!"))
@@ -49,12 +48,18 @@
 	w_class = WEIGHT_CLASS_SMALL
 	throw_speed = 3
 	throw_range = 5
-	custom_materials = list(/datum/material/iron=500)
 	breakouttime = 30 SECONDS
 	breakoutchance = 50
 	custom_price = PAYCHECK_HARD * 0.35
+	materials = /datum/material/iron
 	var/cuffsound = 'sound/weapons/handcuffs.ogg'
 	var/trashtype = null //for disposable cuffs
+
+/obj/item/restraints/handcuffs/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+/obj/item/restraints/handcuffs/get_smelted_amount()
+	return 0.34
 
 /obj/item/restraints/handcuffs/attack(mob/living/carbon/C, mob/living/user)
 	if(!istype(C))

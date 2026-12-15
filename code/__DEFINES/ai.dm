@@ -10,7 +10,10 @@
 #define IS_DEAD_OR_INCAP(source) (HAS_TRAIT(source, TRAIT_INCAPACITATED) || HAS_TRAIT(source, TRAIT_HANDS_BLOCKED) || source.stat)
 
 ///For JPS pathing, the maximum length of a path we'll try to generate. Should be modularized depending on what we're doing later on
-#define AI_MAX_PATH_LENGTH 30 // 30 is possibly overkill since by default we lose interest after 14 tiles of distance, but this gives wiggle room for weaving around obstacles
+#define AI_MAX_PATH_LENGTH 200
+// made it 200 cause goblin raids need to pathfind form map edge to map center
+// hopefully it won't lag too much
+// 30 is possibly overkill since by default we lose interest after 14 tiles of distance, but this gives wiggle room for weaving around obstacles
 
 ///Cooldown on planning if planning failed last time
 
@@ -54,6 +57,13 @@
 #define BB_MONKEY_RECRUIT_COOLDOWN "BB_monkey_recruit_cooldown"
 #define BB_MONKEY_NEXT_HUNGRY "BB_monkey_next_hungry"
 
+
+///Goblin stuff
+
+#define BB_GOBLIN_DESTINATION_REACHED "BB_golbin_destination_reached"
+#define BB_GOBLIN_ATTACK_TARGET "BB_goblin_attack_target"
+#define BB_GOBLIN_ENEMIES "BB_goblin_enemies"
+#define GOBLIN_RETALIATE_PROB 70
 
 ///Haunted item controller defines
 
@@ -108,6 +118,7 @@
 #define BB_FOLLOW_TARGET "BB_FOLLOW_TARGET"
 #define BB_ATTACK_TARGET "BB_ATTACK_TARGET"
 #define BB_VISION_RANGE "BB_VISION_RANGE"
+#define BB_HAS_WEAPONS "BB_HAS_WEAPONS"
 
 /// Basically, what is our vision/hearing range.
 #define BB_HOSTILE_VISION_RANGE 10

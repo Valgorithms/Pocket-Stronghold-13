@@ -10,7 +10,7 @@
 	var/active = FALSE
 	var/resources = 0
 	var/list/available_rituals = list(/datum/ritual/summon_tools,/datum/ritual/summon_frog,/datum/ritual/summon_dwarf,/datum/ritual/summon_seeds)
-	var/list/allowed_resources = list(/obj/item/ingot/gold=25,
+	var/list/allowed_resources = list(/obj/item/ingot=25,
 									/obj/item/stack/sheet/mineral/gem/diamond=50,
 									/obj/item/stack/sheet/mineral/gem/ruby=40,
 									/obj/item/stack/sheet/mineral/gem/sapphire=30)
@@ -81,6 +81,8 @@
 		to_chat(M, span_notice("You become a dwarf."))
 
 /obj/structure/dwarf_altar/proc/perform_rite(rite, mob/user)
+	if(!ispath(text2path(rite), /datum/ritual))
+		return
 	var/datum/ritual/R = new rite
 	if(busy)
 		return
@@ -126,7 +128,7 @@
 /obj/structure/dwarf_altar/ui_interact(mob/user, datum/tgui/ui)
   ui = SStgui.try_update_ui(user, src, ui)
   if(!ui)
-    ui = new(user, src, "DwarfAltar")
+    ui = new(user, src, "_DwarfAltar")
     ui.open()
 
 /obj/structure/dwarf_altar/ui_data(mob/user)

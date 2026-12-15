@@ -15,16 +15,6 @@
 /datum/config_entry/flag/auto_deadmin_antagonists
 	protection = CONFIG_ENTRY_LOCKED
 
-/datum/config_entry/flag/auto_deadmin_heads
-	protection = CONFIG_ENTRY_LOCKED
-
-/datum/config_entry/flag/auto_deadmin_silicons
-	protection = CONFIG_ENTRY_LOCKED
-
-/datum/config_entry/flag/auto_deadmin_security
-	protection = CONFIG_ENTRY_LOCKED
-
-
 /datum/config_entry/string/servername	// server name (the name of the game window)
 
 /datum/config_entry/string/servertype	// server type
@@ -65,8 +55,6 @@
 
 /datum/config_entry/flag/log_game	// log game events
 
-/datum/config_entry/flag/log_virus	// log virology data
-
 /datum/config_entry/flag/log_vote	// log voting
 
 /datum/config_entry/flag/log_whisper	// log client whisper
@@ -78,15 +66,9 @@
 /datum/config_entry/flag/log_adminchat	// log admin chat messages
 	protection = CONFIG_ENTRY_LOCKED
 
-/datum/config_entry/flag/log_twitter	// log certain expliotable parrots and other such fun things in a JSON file of twitter valid phrases.
-
 /datum/config_entry/flag/log_world_topic	// log all world.Topic() calls
 
 /datum/config_entry/flag/log_manifest	// log crew manifest to seperate file
-
-/datum/config_entry/flag/log_job_debug	// log roundstart divide occupations debug information to a file
-
-/datum/config_entry/flag/log_exrp // :^)
 
 /datum/config_entry/flag/log_timers_on_bucket_reset // logs all timers in buckets on automatic bucket reset (Useful for timer debugging)
 
@@ -184,17 +166,6 @@
 
 /datum/config_entry/flag/use_exp_tracking
 
-/datum/config_entry/flag/use_exp_restrictions_heads
-
-/datum/config_entry/number/use_exp_restrictions_heads_hours
-	config_entry_value = 0
-	integer = FALSE
-	min_val = 0
-
-/datum/config_entry/flag/use_exp_restrictions_heads_department
-
-/datum/config_entry/flag/use_exp_restrictions_other
-
 /datum/config_entry/flag/use_exp_restrictions_admin_bypass
 
 /datum/config_entry/string/server
@@ -244,8 +215,6 @@
 
 /datum/config_entry/flag/kick_inactive	//force disconnect for inactive players
 
-/datum/config_entry/flag/load_jobs_from_txt
-
 /datum/config_entry/flag/forbid_singulo_possession
 
 /datum/config_entry/flag/automute_on	//enables automuting/spam prevention
@@ -283,11 +252,6 @@
 	config_entry_value = null
 	min_val = 0
 
-
-/datum/config_entry/number/panic_bunker_cap
-	config_entry_value = 75
-	min_val = 0
-
 /datum/config_entry/number/soft_popcap
 	config_entry_value = null
 	min_val = 0
@@ -317,6 +281,8 @@
 
 /// Flag for requiring players who would otherwise be denied access by the panic bunker to complete a written interview
 /datum/config_entry/flag/panic_bunker_interview
+
+/datum/config_entry/number/panic_bunker_min_age
 
 /datum/config_entry/string/panic_bunker_message
 	config_entry_value = "Sorry but the server is currently not accepting connections from never before seen players."
@@ -404,10 +370,6 @@
 	config_entry_value = 50
 	integer = FALSE
 
-/datum/config_entry/number/spp
-	config_entry_value = 20
-	min_val = 0
-
 /datum/config_entry/flag/irc_announce_new_game
 	deprecated_by = /datum/config_entry/string/chat_announce_new_game
 
@@ -451,42 +413,17 @@
 	if(. && Master.current_runlevel)
 		world.sleep_offline = !config_entry_value
 
-/datum/config_entry/number/rounds_until_hard_restart
-	config_entry_value = -1
-	min_val = 0
-
 /datum/config_entry/string/default_view
 	config_entry_value = "15x15"
 
 /datum/config_entry/string/default_view_square
 	config_entry_value = "15x15"
 
-/datum/config_entry/flag/log_pictures
-
-/datum/config_entry/flag/picture_logging_camera
-
-
-/datum/config_entry/flag/reopen_roundstart_suicide_roles
-
-/datum/config_entry/flag/reopen_roundstart_suicide_roles_command_positions
-
-/datum/config_entry/number/reopen_roundstart_suicide_roles_delay
-	min_val = 30
-
-/datum/config_entry/flag/reopen_roundstart_suicide_roles_command_report
-
 /datum/config_entry/flag/auto_profile
-
-/datum/config_entry/string/metacurrency_name
-	config_entry_value = "MetaCoin"
 
 /datum/config_entry/string/centcom_ban_db	// URL for the CentCom Galactic Ban DB API
 
 /datum/config_entry/string/centcom_source_whitelist
-
-/datum/config_entry/flag/this_shit_is_stable
-
-/datum/config_entry/flag/df_enabled
 
 /datum/config_entry/number/urgent_ahelp_cooldown
 	default = 300
@@ -502,3 +439,12 @@
 /datum/config_entry/string/adminhelp_webhook_pfp
 
 /datum/config_entry/string/adminhelp_webhook_name
+
+/datum/config_entry/flag/cache_assets
+	default = TRUE
+
+/datum/config_entry/flag/smart_cache_assets
+	default = TRUE
+
+/datum/config_entry/flag/save_spritesheets
+	default = FALSE

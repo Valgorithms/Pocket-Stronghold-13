@@ -15,6 +15,9 @@
 	///If non-null, overrides a/an/some in all cases
 	var/article
 
+	///Flags for cavein behaviour and processing
+	var/flags_cavein = 0
+
 	///First atom flags var
 	var/flags_1 = NONE
 	///Intearaction flags
@@ -63,8 +66,6 @@
 	///Last fingerprints to touch this atom
 	var/fingerprintslast
 
-	var/list/filter_data //For handling persistent filters
-
 	///Price of an item in a vending machine, overriding the base vending machine price. Define in terms of paycheck defines as opposed to raw numbers.
 	var/custom_price
 	///Price of an item in a vending machine, overriding the premium vending machine price. Define in terms of paycheck defines as opposed to raw numbers.
@@ -74,14 +75,6 @@
 
 	//List of datums orbiting this atom
 	var/datum/component/orbiter/orbiters
-
-	///The custom materials this atom is made of, used by a lot of things like furniture, walls, and floors (if I finish the functionality, that is.)
-	///The list referenced by this var can be shared by multiple objects and should not be directly modified. Instead, use [set_custom_materials][/atom/proc/set_custom_materials].
-	var/list/datum/material/custom_materials
-	///Bitfield for how the atom handles materials.
-	var/material_flags = NONE
-	///Modifier that raises/lowers the effect of the amount of a material, prevents small and easy to get items from being death machines.
-	var/material_modifier = 1
 
 	var/list/alternate_appearances
 
@@ -139,6 +132,17 @@
 	var/atom/orbit_target
 	///AI controller that controls this atom. type on init, then turned into an instance during runtime
 	var/datum/ai_controller/ai_controller
+
+	///Materials this atom is made of
+	var/list/materials = null
+	///Whether to apply default material when spawned
+	var/init_materials = FALSE
+
+	///Collapse sound that is sometimes played in /collapse proc
+	var/collapse_sound = null
+
+	///Type of debree that spawns when src is collapsed
+	var/debris_type = null
 
 /**
  * Called when an atom is created in byond (built in engine proc)
@@ -216,6 +220,9 @@
 	if(color)
 		add_atom_colour(color, FIXED_COLOUR_PRIORITY)
 
+	if(init_materials && materials)
+		apply_material(materials)
+
 	if (light_system == STATIC_LIGHT && light_power && light_range)
 		update_light()
 
@@ -227,9 +234,6 @@
 		if(canSmoothWith[length(canSmoothWith)] > MAX_S_TURF) //If the last element is higher than the maximum turf-only value, then it must scan turf contents for smoothing targets.
 			smoothing_flags |= SMOOTH_OBJ
 		SET_BITFLAG_LIST(canSmoothWith)
-
-	// apply materials properly from the default custom_materials value
-	set_custom_materials(custom_materials)
 
 	ComponentInitialize()
 	InitializeAIController()
@@ -522,20 +526,13 @@
  * Produces a signal [COMSIG_PARENT_EXAMINE]
  */
 /atom/proc/examine(mob/user)
-	. = list("[get_examine_string(user, TRUE)].")
+	. = list()
 
 	. += get_name_chaser(user)
 	if(desc)
 		. += "<hr>"
-		. += span_small("[desc]")
+		. += ("[desc]")
 
-	if(custom_materials)
-		. += "<hr>"
-		var/list/materials_list = list()
-		for(var/i in custom_materials)
-			var/datum/material/M = i
-			materials_list += "<font color='[M.color]'>[M.name]</font>"
-		. += span_small("It's made out of <u>[english_list(materials_list)]</u>.")
 	if(reagents)
 		. += "<hr>"
 		if(reagents.flags & TRANSPARENT)
@@ -546,12 +543,10 @@
 						. += "\n[round(R.volume, 0.01)] units [R.name]"
 					if(reagents.is_reacting)
 						. += "\n<span class='warning'>Is reacting!</span>"
-					. += "\n<span class='notice'>its temperature is [reagents.chem_temp]K.</span>"
+					// don't show the temperature
+					// . += "\n<span class='notice'>its temperature is [reagents.chem_temp]K.</span>"
 				else //Otherwise, just show the total volume
-					var/total_volume = 0
-					for(var/datum/reagent/R in reagents.reagent_list)
-						total_volume += R.volume
-					. += "[total_volume] units various reagents."
+					. += "[reagents.total_volume] units various reagents."
 			else
 				. += "Nothing."
 		else if(reagents.flags & AMOUNT_VISIBLE)
@@ -577,8 +572,6 @@
 /atom/proc/examine_more(mob/user)
 	. = list()
 	SEND_SIGNAL(src, COMSIG_PARENT_EXAMINE_MORE, user, .)
-	if(!LAZYLEN(.)) // lol ..length
-		return list(span_notice("<i>You examine <b>[src]</b> closer, but find nothing of interest...</i>"))
 
 /**
  * Updates the appearence of the icon
@@ -1056,6 +1049,8 @@
 		if(curturf)
 			. += "<option value='?_src_=holder;[HrefToken()];adminplayerobservecoodjump=1;X=[curturf.x];Y=[curturf.y];Z=[curturf.z]'>Jump To</option>"
 	VV_DROPDOWN_OPTION(VV_HK_MODIFY_TRANSFORM, "Modify Transform")
+	VV_DROPDOWN_OPTION(VV_HK_UPDATE_APPEARANCE, "Update Appearance")
+	VV_DROPDOWN_OPTION(VV_HK_APPLY_MATERIAL, "Apply Material")
 	VV_DROPDOWN_OPTION(VV_HK_SHOW_HIDDENPRINTS, "Show Hiddenprint log")
 	VV_DROPDOWN_OPTION(VV_HK_ADD_REAGENT, "Add Reagent")
 	VV_DROPDOWN_OPTION(VV_HK_TRIGGER_EMP, "EMP Pulse")
@@ -1136,6 +1131,16 @@
 				if(!isnull(angle))
 					transform = M.Turn(angle)
 
+	if(href_list[VV_HK_UPDATE_APPEARANCE] && check_rights(R_VAREDIT))
+		update_appearance()
+
+	if(href_list[VV_HK_APPLY_MATERIAL] && check_rights(R_VAREDIT))
+		// assuming we have some default materials preset, should always be the case
+		if(!materials)
+			to_chat(usr, span_warning("This atom doesn't have a preset material, if this is not supposed to happen, contact the coders."))
+			return
+		var/datum/browser/modal/material_menu/popup = new(usr, "material_menu", "Material Menu", 500, 200, src, Timeout=0)
+		popup.open()
 	if(href_list[VV_HK_AUTO_RENAME] && check_rights(R_VAREDIT))
 		var/newname = input(usr, "What do you want to rename this to?", "Automatic Rename") as null|text
 		// Check the new name against the chat filter. If it triggers the IC chat filter, give an option to confirm.
@@ -1150,7 +1155,7 @@
 	. = ..()
 	var/refid = REF(src)
 	. += "[VV_HREF_TARGETREF(refid, VV_HK_AUTO_RENAME, "<b id='name'>[capitalize(src.name)]</b>")]"
-	. += "<br><font size='1'><a href='?_src_=vars;[HrefToken()];rotatedatum=[refid];rotatedir=left'><<</a> <a href='?_src_=vars;[HrefToken()];datumedit=[refid];varnameedit=dir' id='dir'>[dir2text(dir) || dir]</a> <a href='?_src_=vars;[HrefToken()];rotatedatum=[refid];rotatedir=right'>>></a></font>"
+	. += "<br><font size='1'><a href='byond://?_src_=vars;[HrefToken()];rotatedatum=[refid];rotatedir=left'><<</a> <a href='byond://?_src_=vars;[HrefToken()];datumedit=[refid];varnameedit=dir' id='dir'>[dir2text(dir) || dir]</a> <a href='byond://?_src_=vars;[HrefToken()];rotatedatum=[refid];rotatedir=right'>>></a></font>"
 
 ///Where atoms should drop if taken from this atom
 /atom/proc/drop_location()
@@ -1274,8 +1279,6 @@
 		var/list/atom/created_atoms = list()
 		for(var/i = 1 to chosen_option[TOOL_PROCESSING_AMOUNT])
 			var/atom/created_atom = new atom_to_create(drop_location())
-			if(custom_materials)
-				created_atom.set_custom_materials(custom_materials, 1 / chosen_option[TOOL_PROCESSING_AMOUNT])
 			created_atom.pixel_x = pixel_x
 			created_atom.pixel_y = pixel_y
 			if(i > 1)
@@ -1420,192 +1423,8 @@
 		var/reverse_message = "has been [what_done] by [ssource][postfix]"
 		target.log_message(reverse_message, LOG_ATTACK, color="orange", log_globally=FALSE)
 
-/atom/proc/add_filter(name,priority,list/params)
-	LAZYINITLIST(filter_data)
-	var/list/copied_parameters = params.Copy()
-	copied_parameters["priority"] = priority
-	filter_data[name] = copied_parameters
-	update_filters()
-
-/atom/proc/update_filters()
-	filters = null
-	filter_data = sortTim(filter_data, GLOBAL_PROC_REF(cmp_filter_data_priority), TRUE)
-	for(var/f in filter_data)
-		var/list/data = filter_data[f]
-		var/list/arguments = data.Copy()
-		arguments -= "priority"
-		filters += filter(arglist(arguments))
-	UNSETEMPTY(filter_data)
-
-/atom/proc/transition_filter(name, time, list/new_params, easing, loop)
-	var/filter = get_filter(name)
-	if(!filter)
-		return
-
-	var/list/old_filter_data = filter_data[name]
-
-	var/list/params = old_filter_data.Copy()
-	for(var/thing in new_params)
-		params[thing] = new_params[thing]
-
-	animate(filter, new_params, time = time, easing = easing, loop = loop)
-	for(var/param in params)
-		filter_data[name][param] = params[param]
-
-/atom/proc/change_filter_priority(name, new_priority)
-	if(!filter_data || !filter_data[name])
-		return
-
-	filter_data[name]["priority"] = new_priority
-	update_filters()
-
-/obj/item/update_filters()
-	. = ..()
-	update_action_buttons()
-
-/atom/proc/get_filter(name)
-	if(filter_data && filter_data[name])
-		return filters[filter_data.Find(name)]
-
-/atom/proc/remove_filter(name_or_names)
-	if(!filter_data)
-		return
-
-	var/list/names = islist(name_or_names) ? name_or_names : list(name_or_names)
-
-	for(var/name in names)
-		if(filter_data[name])
-			filter_data -= name
-	update_filters()
-
-/atom/proc/clear_filters()
-	filter_data = null
-	filters = null
-
 /atom/proc/intercept_zImpact(list/falling_movables, levels = 1)
 	. |= SEND_SIGNAL(src, COMSIG_ATOM_INTERCEPT_Z_FALL, falling_movables, levels)
-
-/// Sets the custom materials for an item.
-/atom/proc/set_custom_materials(list/materials, multiplier = 1)
-	if(custom_materials) //Only runs if custom materials existed at first. Should usually be the case but check anyways
-		for(var/i in custom_materials)
-			var/datum/material/custom_material = GET_MATERIAL_REF(i)
-			custom_material.on_removed(src, custom_materials[i] * material_modifier, material_flags) //Remove the current materials
-
-	if(!length(materials))
-		custom_materials = null
-		return
-
-	if(!(material_flags & MATERIAL_NO_EFFECTS))
-		for(var/x in materials)
-			var/datum/material/custom_material = GET_MATERIAL_REF(x)
-			custom_material.on_applied(src, materials[x] * multiplier * material_modifier, material_flags)
-
-	custom_materials = SSmaterials.FindOrCreateMaterialCombo(materials, multiplier)
-
-/**
- * Returns the material composition of the atom.
- *
- * Used when recycling items, specifically to turn alloys back into their component mats.
- *
- * Exists because I'd need to add a way to un-alloy alloys or otherwise deal
- * with people converting the entire stations material supply into alloys.
- *
- * Arguments:
- * - flags: A set of flags determining how exactly the materials are broken down.
- */
-/atom/proc/get_material_composition(breakdown_flags=NONE)
-	. = list()
-	if(!(breakdown_flags & BREAKDOWN_INCLUDE_ALCHEMY) && HAS_TRAIT(src, TRAIT_MAT_TRANSMUTED))
-		return
-
-	var/list/cached_materials = custom_materials
-	for(var/mat in cached_materials)
-		var/datum/material/material = GET_MATERIAL_REF(mat)
-		var/list/material_comp = material.return_composition(cached_materials[mat], breakdown_flags)
-		for(var/comp_mat in material_comp)
-			.[comp_mat] += material_comp[comp_mat]
-
-/**
- * Fetches a list of all of the materials this object has of the desired type. Returns null if there is no valid materials of the type
- *
- * Arguments:
- * - [mat_type][/datum/material]: The type of material we are checking for
- * - exact: Whether to search for the _exact_ material type
- * - mat_amount: The minimum required amount of material
- */
-/atom/proc/has_material_type(datum/material/mat_type, exact=FALSE, mat_amount=0)
-	var/list/cached_materials = custom_materials
-	if(!length(cached_materials))
-		return null
-
-	var/materials_of_type
-	for(var/m in cached_materials)
-		if(cached_materials[m] < mat_amount)
-			continue
-		var/datum/material/material = GET_MATERIAL_REF(m)
-		if(exact ? material.type != m : !istype(material, mat_type))
-			continue
-		LAZYSET(materials_of_type, material, cached_materials[m])
-
-	return materials_of_type
-
-/**
- * Fetches a list of all of the materials this object has with the desired material category.
- *
- * Arguments:
- * - category: The category to check for
- * - any_flags: Any bitflags that must be present for the category
- * - all_flags: All bitflags that must be present for the category
- * - no_flags: Any bitflags that must not be present for the category
- * - mat_amount: The minimum amount of materials that must be present
- */
-/atom/proc/has_material_category(category, any_flags=0, all_flags=0, no_flags=0, mat_amount=0)
-	var/list/cached_materials = custom_materials
-	if(!length(cached_materials))
-		return null
-
-	var/materials_of_category
-	for(var/m in cached_materials)
-		if(cached_materials[m] < mat_amount)
-			continue
-		var/datum/material/material = GET_MATERIAL_REF(m)
-		var/category_flags = material?.categories[category]
-		if(isnull(category_flags))
-			continue
-		if(any_flags && !(category_flags & any_flags))
-			continue
-		if(all_flags && (all_flags != (category_flags & all_flags)))
-			continue
-		if(no_flags && (category_flags & no_flags))
-			continue
-		LAZYSET(materials_of_category, material, cached_materials[m])
-	return materials_of_category
-
-/**
- * Gets the most common material in the object.
- */
-/atom/proc/get_master_material()
-	var/list/cached_materials = custom_materials
-	if(!length(cached_materials))
-		return null
-
-	var/most_common_material = null
-	var/max_amount = 0
-	for(var/m in cached_materials)
-		if(cached_materials[m] > max_amount)
-			most_common_material = m
-			max_amount = cached_materials[m]
-
-	if(most_common_material)
-		return GET_MATERIAL_REF(most_common_material)
-
-/**
- * Gets the total amount of materials in this atom.
- */
-/atom/proc/get_custom_material_amount()
-	return isnull(custom_materials) ? 0 : counterlist_sum(custom_materials)
-
 
 ///Setter for the `density` variable to append behavior related to its changing.
 /atom/proc/set_density(new_value)
@@ -1692,6 +1511,8 @@
 		var/mouseparams = list2params(paramslist)
 		usr_client.Click(src, loc, null, mouseparams)
 		return TRUE
+	if(href_list["examine_more"])
+		usr.run_examinate(src, TRUE)
 
 /**
  * Recursive getter method to return a list of all ghosts orbitting this atom
@@ -1722,27 +1543,6 @@
 	if(ispath(ai_controller))
 		ai_controller = new ai_controller(src)
 
-/**
- * Point at an atom
- *
- * Intended to enable and standardise the pointing animation for all atoms
- *
- * Not intended as a replacement for the mob verb
- */
-/atom/movable/proc/point_at(atom/A)
-	if(!isturf(loc))
-		return FALSE
-
-	var/turf/tile = get_turf(A)
-	if (!tile)
-		return FALSE
-
-	var/turf/our_tile = get_turf(src)
-	var/obj/visual = new /obj/effect/temp_visual/point(our_tile, invisibility)
-
-	animate(visual, pixel_x = (tile.x - our_tile.x) * world.icon_size + A.pixel_x, pixel_y = (tile.y - our_tile.y) * world.icon_size + A.pixel_y, time = 1.7, easing = EASE_OUT)
-
-	return TRUE
 
 /*
 //Update the screentip to reflect what we're hoverin over
@@ -1776,3 +1576,48 @@
 	flick_overlay_view(I, src, 8)
 	I.alpha = 0
 	animate(I, pixel_z = 32, alpha = 255, time = 5, easing = ELASTIC_EASING)
+
+/// Apply new materials to this atom or if used in Initialize, apply preset materials
+/atom/proc/apply_material(list/_materials=null)
+	if(_materials)
+		materials = _materials
+		icon = get_material_icon(initial(icon))
+
+/// Apply material stats to this atom
+/atom/proc/apply_material_stats()
+	if(!materials)//sanity check
+		return
+	if(islist(materials))
+		for(var/part in materials)
+			var/datum/material/M = get_material(materials[part])
+			M.apply_stats(src, part)
+	else
+		var/datum/material/M = get_material(materials)
+		M.apply_stats(src)
+
+/atom/proc/get_material_icon(_file=null, state=null)
+	var/icon_key = MATERIAL_ICON_KEY
+	if(SSmaterials.material_icons[icon_key])
+		return SSmaterials.material_icons[icon_key]
+	var/icon/I = build_material_icon(_file, state)
+	SSmaterials.material_icons[icon_key] = I
+	return I
+
+/// Apply materials to this atom's icon
+/atom/proc/build_material_icon(_file=null, state=null)
+	return icon(_file, state)
+
+/**
+ * Collapse proc. This atom falls down a z-level. Return TRUE if collapse successfull, otherwise FALSE
+ */
+/atom/proc/collapse(force=FALSE)
+	flags_cavein &= ~CAVEIN_QUEUED
+	if((flags_cavein & CAVEIN_IGNORE) && !force)
+		return FALSE
+	if(collapse_sound && prob(80))
+		playsound(src, collapse_sound, rand(50, 60), TRUE)
+	if(debris_type)
+		var/obj/debris = new debris_type(get_turf(src))
+		if(materials)
+			debris.apply_material(materials)
+	return TRUE

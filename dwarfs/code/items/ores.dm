@@ -1,32 +1,48 @@
-/datum/material/stone
-	name = "stone"
-	desc = "Oldfag."
-	color = "#878687"
-	sheet_type = /obj/item/stack/sheet/stone
-
 /obj/item/stack/ore/stone
 	name = "rock"
 	icon = 'dwarfs/icons/items/ores_gems.dmi'
 	icon_state = "rock"
 	singular_name = "Rock piece"
 	max_amount = 1
-	merge_type = /obj/item/stack/ore/stone
+
+/obj/item/stack/ore/stone/apply_material(list/_materials)
+	. = ..()
+	RemoveElement(/datum/element/grindable)
+	if(ispath(materials, /datum/material/stone))
+		desc = "A rock. Can be chiseled into a brick or ground into flux."
+		AddElement(/datum/element/grindable, item_type=/obj/item/stack/sheet/flux)
+	else
+		desc = "A rock. Can be chiseled into a brick or ground into sand."
+		AddElement(/datum/element/grindable, item_type=/obj/item/stack/ore/smeltable/sand)
+
+/obj/item/stack/ore/stone/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+//double stone. base type is just a rock, no materials
+/obj/item/stack/ore/stone/stone
+	desc = "A rock. Can be chiseled into a brick or ground into flux."
+	materials = /datum/material/stone
+
+/obj/item/stack/ore/stone/sand
+	desc = "A rock. Can be chiseled into a brick or ground into sand."
+	materials = /datum/material/sandstone
 
 /obj/item/stack/ore/stone/attackby(obj/item/I, mob/living/user, params)
 	if(I.tool_behaviour == TOOL_CHISEL)
-		if(I.use_tool(src, user, 1 SECONDS, volume=50))
-			if(prob(25))
+		if(I.use_tool(src, user, 1 SECONDS, volume=50, used_skill=/datum/skill/masonry))
+			if(prob(user.get_skill_modifier(/datum/skill/masonry, SKILL_PROBS_MODIFIER)))
 				to_chat(user, span_warning("You process \the [src]."))
 				return
-			new /obj/item/stack/sheet/stone(user.loc)
-			user.mind.adjust_experience(/datum/skill/mining, 1)
+			var/obj/O = new /obj/item/stack/sheet/stone(user.loc)
+			O.apply_material(materials)
+			user.adjust_experience(/datum/skill/masonry, rand(1,4))
 			to_chat(user, span_notice("You process \the [src]."))
 			use(1)
 	else
 	 . = ..()
 
 /obj/item/stack/sheet/stone
-	name = "stone"
+	name = "brick"
 	desc = "Used in building."
 	singular_name = "Brick"
 	icon = 'dwarfs/icons/items/components.dmi'
@@ -36,17 +52,9 @@
 	throwforce = 10
 	resistance_flags = FIRE_PROOF
 	w_class = WEIGHT_CLASS_TINY
+	part_name = PART_STONE
 	merge_type = /obj/item/stack/sheet/stone
-	material_type = /datum/material/stone
+	materials = /datum/material/stone
 
-GLOBAL_LIST_INIT(stone_recipes, list(
-	new/datum/stack_recipe("Pot", /obj/structure/sapling_pot, 20, time=10 SECONDS, tools=TOOL_CHISEL),
-	new/datum/stack_recipe("Stone Table", /obj/structure/table/stone, 8, time=10 SECONDS, tools=TOOL_CHISEL),
-	new/datum/stack_recipe("Stone Chair", /obj/structure/chair/comfy/stone, 5, time=15 SECONDS, tools=TOOL_CHISEL),
-	new/datum/stack_recipe("Sarcophagus", /obj/structure/closet/crate/sarcophagus, 5, time=10 SECONDS),
-	new/datum/stack_recipe("Sign", /obj/structure/sign, 5, time = 10 SECONDS, tools=TOOL_CHISEL),
-))
-
-/obj/item/stack/sheet/stone/get_main_recipes()
-	. = ..()
-	. += GLOB.stone_recipes
+/obj/item/stack/sheet/stone/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)

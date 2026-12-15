@@ -15,8 +15,6 @@
 
 	var/area_flags = VALID_TERRITORY | BLOBS_ALLOWED | UNIQUE_AREA | CULT_PERMITTED
 
-	var/lightswitch = TRUE
-
 	/// All beauty in this area combined, only includes indoor area.
 	var/totalbeauty = 0
 	/// Beauty average per open turf in the area
@@ -35,16 +33,13 @@
 	var/mood_trait
 
 	var/ambience_volume = 15
-	var/ambience_index = AMBIENCE_GENERIC
+	var/ambience_index = AMBIENCE_NONE
 	var/list/ambientsounds
 	var/list/ambigensounds
 	flags_1 = CAN_BE_DIRTY_1
 
 	///Typepath to limit the areas (subtypes included) that atoms in this area can smooth with. Used for shuttles.
 	var/area/area_limited_icon_smoothing
-
-	///This datum, if set, allows terrain generation behavior to be ran on Initialize()
-	var/datum/map_generator/map_generator
 
 	///Used to decide what kind of reverb the area makes sound have
 	var/sound_environment = SOUND_ENVIRONMENT_HANGAR
@@ -53,12 +48,6 @@
 	var/min_ambience_cooldown = 30 SECONDS
 	///Used to decide what the maximum time between ambience is
 	var/max_ambience_cooldown = 90 SECONDS
-
-	//Lighting overlay
-	var/obj/effect/lighting_overlay
-
-	var/list/air_vent_info = list()
-	var/list/air_scrub_info = list()
 
 /**
  * A list of teleport locations
@@ -118,9 +107,6 @@ GLOBAL_LIST_EMPTY(teleportlocs)
 	if(!ambigensounds)
 		ambigensounds = GLOB.ambience_assoc[ambience_index]
 
-	if(area_flags & AREA_USES_STARLIGHT)
-		static_lighting = CONFIG_GET(flag/starlight)
-
 	if(static_lighting)
 		luminosity = 0
 
@@ -140,22 +126,6 @@ GLOBAL_LIST_EMPTY(teleportlocs)
  */
 /area/LateInitialize()
 	update_beauty()
-
-/area/proc/RunGeneration()
-	if(map_generator)
-		map_generator = new map_generator()
-		var/list/turfs = list()
-		for(var/turf/T in contents)
-			turfs += T
-		map_generator.generate_terrain(turfs)
-
-/area/proc/test_gen()
-	if(map_generator)
-		var/list/turfs = list()
-		for(var/turf/T in contents)
-			turfs += T
-		map_generator.generate_terrain(turfs)
-
 
 /**
  * Register this area as belonging to a z level
@@ -263,7 +233,7 @@ GLOBAL_LIST_EMPTY(teleportlocs)
 					if(found.file == S.file)
 						soundLen = found.len
 
-				addtimer(CALLBACK(src, TYPE_PROC_REF(/area/, reset_ambience_played), C), soundLen * 10)
+				addtimer(CALLBACK(src, TYPE_PROC_REF(/area, reset_ambience_played), C), soundLen * 10)
 
 /area/proc/reset_ambience_played(client/C)
 	C?.played = FALSE
@@ -324,11 +294,6 @@ GLOBAL_LIST_EMPTY(teleportlocs)
 /area/drop_location()
 	CRASH("Bad op: area/drop_location() called")
 
-/// A hook so areas can modify the incoming args (of what??)
-/area/proc/PlaceOnTopReact(list/new_baseturfs, turf/fake_turf_type, flags)
-	return flags
-
-
 /// Called when a living mob that spawned here, joining the round, receives the player client.
 /area/proc/on_joining_game(mob/living/boarder)
 	return
@@ -338,3 +303,10 @@ GLOBAL_LIST_EMPTY(teleportlocs)
 
 /area/get_virtual_z_level()
 	return get_virtual_z(get_turf(src))
+
+/// Returns a random turf in this area. We are assuming that each area is responsible for one z-level
+/area/proc/random_turf()
+	while(TRUE)
+		var/turf/T = locate(rand(1, world.maxx), rand(1, world.maxy), z)
+		if(T.loc == src)
+			return T

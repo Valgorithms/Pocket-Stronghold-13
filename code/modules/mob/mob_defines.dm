@@ -21,6 +21,8 @@
 	///when this be added to vis_contents of something it inherit something.plane, important for visualisation of mob in openspace.
 	vis_flags = VIS_INHERIT_PLANE
 
+	impact_damage = 10
+
 	var/lighting_alpha = LIGHTING_PLANE_ALPHA_VISIBLE
 	var/datum/mind/mind
 	var/static/next_mob_id = 0
@@ -46,20 +48,6 @@
 
 	/// Whether a mob is alive or dead. TODO: Move this to living - Nodrak (2019, still here)
 	var/stat = CONSCIOUS
-
-		/**
-	 * Whether and how a mob is incapacitated
-	 *
-	 * Normally being restrained, agressively grabbed, or in stasis counts as incapacitated
-	 * unless there is a flag being used to check if it's ignored
-	 *
-	 * * bitflags: (see code/__DEFINES/status_effects.dm)
-	 * * INCAPABLE_RESTRAINTS - if our mob is in a restraint (handcuffs)
-	 * * INCAPABLE_STASIS - if our mob is in stasis (stasis bed, etc.)
-	 * * INCAPABLE_GRAB - if our mob is being agressively grabbed
-	 *
-	**/
-	VAR_FINAL/incapacitated = NONE
 
 	/* A bunch of this stuff really needs to go under their own defines instead of being globally attached to mob.
 	A variable should only be globally attached to turfs/objects/whatever, when it is in fact needed as such.
@@ -243,3 +231,13 @@
 
 	/// A mock client, provided by tests and friends
 	var/datum/client_interface/mock_client
+
+	///Alist of skill datums
+	var/list/known_skills = list()
+	///Skill multiplier, adjusts how much xp you get/loose from adjust_xp. Dont override it directly, add your reason to experience_multiplier_reasons and use that as a key to put your value in there.
+	var/experience_multiplier = 1
+	///Skill multiplier list, just slap your multiplier change onto this with the type it is coming from as key.
+	var/list/experience_multiplier_reasons = list()
+
+	/// Next time the mob can parry
+	var/next_parry = 0

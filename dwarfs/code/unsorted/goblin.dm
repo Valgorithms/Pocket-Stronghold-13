@@ -1,8 +1,7 @@
-// To make dwarven only jumpsuits, add this species' path to the clothing's species_exception list. By default jumpsuits don't fit dwarven since they're big boned
 /datum/species/goblin
 	name = "Goblin"
 	id = "goblin"
-	species_traits = list(NO_UNDERWEAR)
+	species_traits = list(NO_UNDERWEAR, EYECOLOR)
 	mutant_bodyparts = list("mcolor" = "FFF", "wings" = "None")
 	use_skintones = 0
 	sexes = FALSE
@@ -10,6 +9,7 @@
 	mutantlungs = /obj/item/organ/lungs/goblin
 	mutanttongue = /obj/item/organ/tongue/goblin
 	mutantliver = /obj/item/organ/liver/goblin
+	mutanteyes = /obj/item/organ/eyes/goblin
 	species_language_holder = /datum/language_holder/goblin
 	exotic_bloodtype = "G"
 	exotic_blood = /datum/reagent/goblin_blood
@@ -21,15 +21,23 @@
 		BODY_ZONE_R_LEG = /obj/item/bodypart/r_leg/goblin,\
 		BODY_ZONE_CHEST = /obj/item/bodypart/chest/goblin)
 
+	back_icon = 'dwarfs/icons/mob/clothing/back/goblin.dmi'
+
 
 /datum/species/goblin/check_roundstart_eligible()
 	return TRUE
 
 /datum/species/goblin/on_species_gain(mob/living/carbon/human/C, datum/species/old_species, pref_load)
 	GLOB.goblin_list += C
+	C.faction += "goblin"
 	. = ..()
 
 /datum/species/goblin/on_species_loss(mob/living/carbon/human/C, datum/species/new_species, pref_load)
+	GLOB.goblin_list -= C
+	C.faction -= "goblin"
+	. = ..()
+
+/datum/species/on_species_destroy(mob/living/carbon/human/C)
 	GLOB.goblin_list -= C
 	. = ..()
 
@@ -58,6 +66,9 @@
 	desc = "Looks like something rotten"
 	alcohol_tolerance = 50
 	color = "#99e65f"
+
+/obj/item/organ/eyes/goblin
+	eye_icon_state = "eyes_goblin"
 
 /obj/item/bodypart/l_arm/goblin
 
@@ -94,15 +105,3 @@
 /datum/language_holder/goblin
 	understood_languages = list(/datum/language/goblin = list(LANGUAGE_ATOM))
 	spoken_languages = list(/datum/language/goblin = list(LANGUAGE_ATOM))
-
-/datum/outfit/goblin
-	name = "Goblin"
-	uniform = /obj/item/clothing/under/loincloth
-	r_hand = /obj/item/club
-	back = /obj/item/pickaxe
-
-/datum/outfit/goblin_leader
-	name = "Goblin Leader"
-	uniform = /obj/item/clothing/under/loincloth
-	r_hand = /obj/item/dagger
-	back = /obj/item/pickaxe

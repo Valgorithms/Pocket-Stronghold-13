@@ -28,18 +28,19 @@
 	var/framestackamount = 2
 	var/deconstruction_ready = 1
 	var/bashsound = 'sound/effects/tablebash.ogg'
-	custom_materials = list(/datum/material/iron = 2000)
 	max_integrity = 100
 	integrity_failure = 0.33
 	smoothing_flags = SMOOTH_BITMASK
 	smoothing_groups = list(SMOOTH_GROUP_TABLES)
 	canSmoothWith = list(SMOOTH_GROUP_TABLES)
+	obj_flags = parent_type::obj_flags | BLOCK_Z_OUT_DOWN
 
 /obj/structure/table/Initialize(mapload, _buildstack)
 	. = ..()
 	if(_buildstack)
 		buildstack = _buildstack
 	AddElement(/datum/element/climbable)
+	AddElement(/datum/element/elevation, pixel_shift=12)
 
 /obj/structure/table/examine(mob/user)
 	. = ..()
@@ -90,7 +91,7 @@
 		user.changeNext_move(CLICK_CD_MELEE)
 		user.visible_message(span_warning("[user] smashes \the [src]!") , span_warning("You smash \the [src]!") ,
 			span_danger("You hear a loud sound."))
-		playsound(src, bashsound, 80, TRUE)
+		playsound(src, bashsound, 45, TRUE)
 		if(ishuman(user))
 			var/mob/living/carbon/human/H = user
 			if(!H.get_item_by_slot(ITEM_SLOT_GLOVES) && prob(25))
@@ -138,8 +139,6 @@
 	pushed_mob.Knockdown(30)
 	pushed_mob.apply_damage(10, BRUTE)
 	pushed_mob.apply_damage(40, STAMINA)
-	if(user.mind?.martial_art.smashes_tables && user.mind?.martial_art.can_use(user))
-		deconstruct(FALSE)
 	playsound(pushed_mob, 'sound/effects/tableslam.ogg', 90, TRUE)
 	pushed_mob.visible_message(span_danger("<b>[user]</b> slams <b>[pushed_mob]</b> onto <b>[src]</b>!") , \
 								span_userdanger("<b>[user]</b> slams you onto <b>[src]</b>!"))
@@ -152,8 +151,6 @@
 	banged_limb?.receive_damage(30)
 	pushed_mob.apply_damage(60, STAMINA)
 	take_damage(50)
-	if(user.mind?.martial_art.smashes_tables && user.mind?.martial_art.can_use(user))
-		deconstruct(FALSE)
 	playsound(pushed_mob, "sound/effects/bang.ogg", 90, TRUE)
 	pushed_mob.visible_message(span_danger("<b>[user]</b> smashes [pushed_mob]'s head againts \the <b>[src]</b>!") ,
 								span_userdanger("<b>[user]</b> smashes your head against \the <b>[src]</b>!"))
@@ -225,10 +222,6 @@
 		var/turf/T = get_turf(src)
 		if(buildstack)
 			new buildstack(T, buildstackamount)
-		else
-			for(var/i in custom_materials)
-				var/datum/material/M = i
-				new M.sheet_type(T, FLOOR(custom_materials[M] / MINERAL_MATERIAL_AMOUNT, 1))
 	qdel(src)
 
 /*

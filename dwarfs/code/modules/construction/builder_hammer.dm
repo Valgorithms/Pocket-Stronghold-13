@@ -8,53 +8,58 @@
 	usesound = 'dwarfs/sounds/tools/hammer/hammer_hit.ogg'
 	tool_behaviour = TOOL_BUILDER_HAMMER
 	atck_type = BLUNT
+	item_flags = parent_type::item_flags | ITEM_SMELTABLE
+	slot_flags = ITEM_SLOT_BELT | ITEM_SLOT_POCKETS
+	grade_parts = list(/obj/item/stick=1,/obj/item/partial/builder_hammer=1)
+	materials = list(PART_HANDLE=/datum/material/wood/towercap/treated, PART_HEAD=/datum/material/copper)
 	//What do we want to build -> selected in gui
 	var/obj/structure/blueprint/selected_blueprint
 
-/obj/item/builder_hammer/proc/generate_blueprints(user)
-    var/list/buildable = subtypesof(/obj/structure/blueprint) - /obj/structure/blueprint/large
-    var/list/blueprints = list()
-    var/list/cats = list()
-    //init categories
-    for(var/s in buildable)
-        var/obj/structure/blueprint/S = s
-        var/category = initial(S.cat)
-        if(!cats[category])
-            cats[category] = list()
-    //build recipes data for categories
-    for(var/s in buildable)
-        var/obj/structure/blueprint/S = new s
-        var/obj/structure/original = S.target_structure
-        var/category = S.cat
-        var/list/blueprint = list()
-        var/list/reqs = S.reqs
-        var/list/resources = list() // list of lists where each list is a resource data
-        for(var/i in reqs)
-            var/amt = reqs[i]
-            var/obj/O = i
-            var/icon_path = icon2path(initial(O.icon), user, initial(O.icon_state))
-            var/list/resource = list("name"=initial(O.name),"amount"=amt,"icon"=icon_path)
-            resources += list(resource)
+/obj/item/builder_hammer/build_material_icon(_file, state)
+	return apply_palettes(..(), list(materials[PART_HANDLE], materials[PART_HEAD]))
 
-        blueprint["name"] = initial(original.name)
-        blueprint["desc"] = initial(original.desc)
-        blueprint["icon"] = icon2path(initial(original.icon), user, initial(original.icon_state))
-        blueprint["path"] = S.type
-        blueprint["reqs"] = resources
-        cats[category]+=list(blueprint)
-        qdel(S)
-        //add all categories to blueprints
-    for(var/cat in cats)
-        blueprints += list(list("name"=cat, "blueprints"=cats[cat]))
-    return blueprints
+/obj/item/builder_hammer/proc/generate_blueprints(user)
+	var/list/buildable = subtypesof(/obj/structure/blueprint) - /obj/structure/blueprint/large - /obj/structure/blueprint/floor
+	var/list/blueprints = list()
+	var/list/cats = list()
+	//init categories
+	for(var/s in buildable)
+		var/obj/structure/blueprint/S = s
+		var/category = initial(S.cat)
+		if(!cats[category])
+			cats[category] = list()
+	//build recipes data for categories
+	for(var/s in buildable)
+		var/obj/structure/blueprint/S = new s
+		var/atom/original
+		if(ispath(S.display_structure, /turf))
+			original = new S.display_structure(locate(world.maxx, world.maxy, world.maxz))
+		else
+			original = new S.display_structure
+		var/category = S.cat
+		var/list/blueprint = list()
+		var/list/resources = S.build_ui_resources(user)
+		blueprint["name"] = initial(original.name)
+		blueprint["desc"] = initial(original.desc)
+		blueprint["icon"] = icon2path(original.get_material_icon(initial(original.icon), initial(original.icon_state)), user)
+		blueprint["path"] = S.type
+		blueprint["reqs"] = resources
+		cats[category]+=list(blueprint)
+		qdel(S)
+		if(!isturf(original))
+			qdel(original)
+		//add all categories to blueprints
+	for(var/cat in cats)
+		blueprints += list(list("name"=cat, "blueprints"=cats[cat]))
+	return blueprints
 
 /obj/item/builder_hammer/ui_interact(mob/user, datum/tgui/ui)
   ui = SStgui.try_update_ui(user, src, ui)
   if(!ui)
-    ui = new(user, src, "BuilderHammer")
+    ui = new(user, src, "_BuilderHammer")
     ui.open()
 
-/obj/item/builder_hammer/ui_data(mob/user)
+/obj/item/builder_hammer/ui_static_data(mob/user)
 	var/list/data = list()
 	var/list/blueprints = generate_blueprints(user)
 	data["blueprints"] = blueprints
@@ -67,3 +72,23 @@
 	to_chat(usr, span_notice("Selected [initial(B.name)] for building."))
 	selected_blueprint = B
 	ui.close()
+
+/obj/item/builder_hammer/afterattack(atom/target, mob/user, proximity_flag, click_parameters)
+	. = ..()
+	if(isopenturf(target) && proximity_flag)
+		var/turf/O = target
+		if(isopenspace(O) && !(locate(/obj/structure/lattice) in O))
+			return
+		if(!selected_blueprint)
+			to_chat(user, span_warning("[src] doesn't have a blueprint selected!"))
+			return
+		var/target_structure = initial(selected_blueprint.target_structure)
+		if(!ispath(target_structure, /turf/open))
+			var/list/turfs = block(O.x, O.y, O.z, O.x+initial(selected_blueprint.x_size)-1, O.y+initial(selected_blueprint.y_size)-1, O.z)
+			for(var/turf/T in turfs)
+				if(T.is_blocked_turf())
+					to_chat(user, span_warning("You have to free the space required to place the blueprint first!"))
+					return
+		var/obj/structure/blueprint/new_blueprint = new selected_blueprint(O)
+		new_blueprint.dir = user.dir
+		new_blueprint.update_appearance()

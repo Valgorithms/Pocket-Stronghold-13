@@ -9,7 +9,8 @@
 			"Gravity": true,
 			"Linkage": null,
 			"Up": 1,
-			"Baseturf": "/turf/open/floor/stone/raw"
+			"Baseturf": "/turf/open/floor/rock",
+			"Generator": "/datum/map_generator/caves/bottom"
 		},
 		{
 			"Mining": true,
@@ -17,14 +18,63 @@
 			"Linkage": null,
 			"Up": 1,
 			"Down": -1,
-			"Baseturf": "/turf/open/openspace"
+			"Baseturf": "/turf/open/openspace",
+			"Generator": "/datum/map_generator/caves/middle_bottom"
+		},
+		{
+			"Mining": true,
+			"Gravity": true,
+			"Linkage": null,
+			"Up": 1,
+			"Down": -1,
+			"Baseturf": "/turf/open/openspace",
+			"Generator": "/datum/map_generator/caves/middle"
+		},
+		{
+			"Mining": true,
+			"Gravity": true,
+			"Linkage": null,
+			"Up": 1,
+			"Down": -1,
+			"Baseturf": "/turf/open/openspace",
+			"Generator": "/datum/map_generator/caves/middle_upper"
+		},
+		{
+			"Mining": true,
+			"Gravity": true,
+			"Linkage": null,
+			"Up": 1,
+			"Down": -1,
+			"Baseturf": "/turf/open/openspace",
+			"Generator": "/datum/map_generator/caves/upper"
+		},
+		{
+			"Mining": true,
+			"Gravity": true,
+			"Linkage": null,
+			"Up": 1,
+			"Down": -1,
+			"Baseturf": "/turf/open/openspace",
+			"Generator": "/datum/map_generator/surface",
+			"Above Ground": true,
+			"Surface": true
+		},
+		{
+			"Mining": true,
+			"Gravity": true,
+			"Linkage": null,
+			"Up": 1,
+			"Down": -1,
+			"Baseturf": "/turf/open/openspace",
+			"Above Ground": true
 		},
 		{
 			"Mining": true,
 			"Gravity": true,
 			"Linkage": null,
 			"Down": -1,
-			"Baseturf": "/turf/open/openspace"
+			"Baseturf": "/turf/open/openspace",
+			"Above Ground": true
 		}
 	]
 }

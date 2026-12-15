@@ -5,44 +5,41 @@
 	icon_state = "oven_empty"
 	anchored = TRUE
 	density = TRUE
-	layer = BELOW_OBJ_LAYER
+	light_range = 2
+	light_color = "#BB661E"
+	materials = list(PART_STONE=/datum/material/stone, PART_INGOT=/datum/material/pig_iron)
 	var/fuel = 0
 	var/fuel_consumption = 0.5
 	var/working = FALSE
 	var/cooking_time = 10 SECONDS
 	var/timerid
+	particles = new/particles/smoke/oven
 
 /obj/structure/oven/Initialize()
 	. = ..()
 	START_PROCESSING(SSprocessing, src)
 	update_appearance()
+	set_light_on(working)
+	update_light()
 
 /obj/structure/oven/Destroy()
 	. = ..()
 	STOP_PROCESSING(SSprocessing, src)
 
+/obj/structure/oven/build_material_icon(_file, state)
+	return apply_palettes(..(), list(materials[PART_INGOT], materials[PART_STONE]))
+
 /obj/structure/oven/update_icon_state()
 	. = ..()
 	if(working)
-		icon_state = "oven_on_lower"
+		icon_state = "oven_on"
 	else if(fuel)
-		icon_state = "oven_fueled_lower"
+		icon_state = "oven_fueled"
 	else
-		icon_state = "oven_empty_lower"
-
-/obj/structure/oven/update_overlays()
-	. = ..()
-	var/mutable_appearance/M = mutable_appearance(initial(icon), layer=ABOVE_MOB_LAYER)
-	if(working)
-		M.icon_state = "oven_on_upper"
-	else if(fuel)
-		M.icon_state = "oven_fueled_upper"
-	else
-		M.icon_state = "oven_empty_upper"
-	. += M
+		icon_state = "oven_empty"
 
 /obj/structure/oven/attackby(obj/item/I, mob/user, params)
-	if(istype(I, /obj/item/reagent_containers/glass/plate))
+	if(istype(I, /obj/item/reagent_containers/glass/baking_sheet) || istype(I, /obj/item/reagent_containers/glass/cake_pan))
 		if(contents.len)
 			to_chat(user, span_warning("There is already something cooking inside."))
 			return
@@ -60,6 +57,9 @@
 		to_chat(user, span_notice("You light up [src]."))
 		playsound(src, 'dwarfs/sounds/effects/ignite.ogg', 50, TRUE)
 		working = TRUE
+		particles.spawning = 0.3
+		set_light_on(TRUE)
+		update_light()
 		if(contents.len)
 			timerid = addtimer(CALLBACK(src, PROC_REF(try_cook), contents[1], user), cooking_time, TIMER_STOPPABLE)
 		update_appearance()
@@ -68,24 +68,43 @@
 		qdel(I)
 		user.visible_message(span_notice("[user] throws [I] into [src]."), span_notice("You throw [I] into [src]."))
 		update_appearance()
+	else if(working && I.is_drainable())
+		if(!I.reagents.remove_reagent(/datum/reagent/water, rand(8, 15)))
+			to_chat(user, span_warning("\The [I] does not contain enough water to extinguish [src]."))
+			return
+		to_chat(user, span_notice("You extinguish \the [src]."))
+		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
+		working = FALSE
+		particles.spawning = 0
+		set_light_on(FALSE)
+		update_light()
+		update_appearance()
+		remove_timer()
+	else
+		. = ..()
 
 /obj/structure/oven/proc/try_cook(obj/item/I, mob/user)
 	var/list/possible_recipes = list()
-	if(istype(I, /obj/item/reagent_containers/glass/plate/regular))
-		possible_recipes = subtypesof(/datum/cooking_recipe/oven/plate)
-	else if(istype(I, /obj/item/reagent_containers/glass/plate/flat))
-		possible_recipes = subtypesof(/datum/cooking_recipe/oven/flat_plate)
-	else if(istype(I, /obj/item/reagent_containers/glass/plate/bowl))
-		possible_recipes = subtypesof(/datum/cooking_recipe/oven/bowl)
+	if(istype(I, /obj/item/reagent_containers/glass/baking_sheet))
+		possible_recipes = subtypesof(/datum/cooking_recipe/oven/sheet)
+	else if(istype(I, /obj/item/reagent_containers/glass/cake_pan))
+		possible_recipes = subtypesof(/datum/cooking_recipe/oven/cake)
 	var/datum/cooking_recipe/R = find_recipe(possible_recipes, I.contents, I.reagents.reagent_list)
-	if(!R)
+	QDEL_LAZYLIST(I.contents)
+	I.reagents.clear_reagents()
+	I.update_appearance()
+	var/obj/O = new R.result(get_turf(src))
+	O.apply_material(I.materials)
+	user.adjust_experience(/datum/skill/cooking, R.exp_gain)
+	if(R.consume_container)
 		qdel(I)
-		new /obj/item/food/badrecipe(get_turf(src))
-		user.mind.adjust_experience(/datum/skill/cooking, 2)
-		return
-	user.mind.adjust_experience(/datum/skill/cooking, rand(10, 30))
-	new R.result(get_turf(src))
-	qdel(I)
+	else
+		I.forceMove(get_turf(src))
+
+/obj/structure/oven/proc/remove_timer()
+	if(active_timers)
+		deltimer(timerid)
+		timerid = null
 
 /obj/structure/oven/process(delta_time)
 	if(!working)
@@ -94,5 +113,9 @@
 		playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
 	if(fuel<1)
 		working = FALSE
+		particles.spawning = 0
+		set_light_on(FALSE)
+		update_light()
 		update_appearance()
+		remove_timer()
 	fuel = max(fuel-fuel_consumption, 0)

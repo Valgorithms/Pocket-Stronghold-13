@@ -9,6 +9,8 @@
 
 #define isweakref(D) (istype(D, /datum/weakref))
 
+#define isimage(thing) (istype(thing, /image))
+
 //Turfs
 //#define isturf(A) (istype(A, /turf)) This is actually a byond built-in. Added here for completeness sake.
 
@@ -54,52 +56,16 @@ GLOBAL_LIST_INIT(turfs_without_ground, typecacheof(list(
 #define ishuman(A) (istype(A, /mob/living/carbon/human))
 
 //Human sub-species
-#define isabductor(A) (is_species(A, /datum/species/abductor))
-#define isgolem(A) (is_species(A, /datum/species/golem))
-#define islizard(A) (is_species(A, /datum/species/lizard))
-#define ispodperson(A) (is_species(A, /datum/species/pod))
-#define isflyperson(A) (is_species(A, /datum/species/fly))
-#define iszombie(A) (is_species(A, /datum/species/zombie))
-#define isskeleton(A) (is_species(A, /datum/species/skeleton))
-#define ismoth(A) (is_species(A, /datum/species/moth))
+#define isgoblin(A) (is_species(A, /datum/species/goblin))
 #define ishumanbasic(A) (is_species(A, /datum/species/human))
-#define isfelinid(A) (is_species(A, /datum/species/human/felinid))
-#define isdullahan(A) (is_species(A, /datum/species/dullahan))
-#define ismonkey(A) (is_species(A, /datum/species/monkey))
 #define isdwarf(A) (is_species(A, /datum/species/dwarf))
 
 //Simple animals
 #define isanimal(A) (istype(A, /mob/living/simple_animal))
 
-#define isrevenant(A) (istype(A, /mob/living/simple_animal/revenant))
-
-#define isbot(A) (istype(A, /mob/living/simple_animal/bot))
-
-#define isshade(A) (istype(A, /mob/living/simple_animal/shade))
-
-#define ismouse(A) (istype(A, /mob/living/simple_animal/mouse))
-
-#define iscow(A) (istype(A, /mob/living/simple_animal/cow))
-
 #define iscat(A) (istype(A, /mob/living/simple_animal/pet/cat))
 
-#define isdog(A) (istype(A, /mob/living/simple_animal/pet/dog))
-
-#define iscorgi(A) (istype(A, /mob/living/simple_animal/pet/dog/corgi))
-
 #define ishostile(A) (istype(A, /mob/living/simple_animal/hostile))
-
-#define israt(A) (istype(A, /mob/living/simple_animal/hostile/rat))
-
-#define isregalrat(A) (istype(A, /mob/living/simple_animal/hostile/regalrat))
-
-#define isswarmer(A) (istype(A, /mob/living/simple_animal/hostile/swarmer))
-
-#define isguardian(A) (istype(A, /mob/living/simple_animal/hostile/guardian))
-
-#define ismegafauna(A) (istype(A, /mob/living/simple_animal/hostile/megafauna))
-
-#define isclown(A) (istype(A, /mob/living/simple_animal/hostile/clown))
 
 //Misc mobs
 #define isobserver(A) (istype(A, /mob/dead/observer))
@@ -107,10 +73,6 @@ GLOBAL_LIST_INIT(turfs_without_ground, typecacheof(list(
 #define isdead(A) (istype(A, /mob/dead))
 
 #define isnewplayer(A) (istype(A, /mob/dead/new_player))
-
-#define isovermind(A) (istype(A, /mob/camera/blob))
-
-#define iskeeper(A) (istype(A, /mob/camera/dungeon_keeper))
 
 #define iscameramob(A) (istype(A, /mob/camera))
 
@@ -121,13 +83,7 @@ GLOBAL_LIST_INIT(turfs_without_ground, typecacheof(list(
 
 #define isstack(A) (istype(A, /obj/item/stack))
 
-#define islandmine(A) (istype(A, /obj/effect/mine))
-
-#define issupplypod(A) (istype(A, /obj/structure/closet/supplypod))
-
 #define isammocasing(A) (istype(A, /obj/item/ammo_casing))
-
-#define isidcard(I) (istype(I, /obj/item/card/id))
 
 #define isstructure(A) (istype(A, /obj/structure))
 
@@ -137,8 +93,6 @@ GLOBAL_LIST_INIT(turfs_without_ground, typecacheof(list(
 
 #define isclothing(A) (istype(A, /obj/item/clothing))
 
-#define iscash(A) (istype(A, /obj/item/coin) || istype(A, /obj/item/stack/spacecash) || istype(A, /obj/item/holochip))
-
 #define isbodypart(A) (istype(A, /obj/item/bodypart))
 
 #define isprojectile(A) (istype(A, /obj/projectile))
@@ -147,36 +101,10 @@ GLOBAL_LIST_INIT(turfs_without_ground, typecacheof(list(
 
 #define is_reagent_container(O) (istype(O, /obj/item/reagent_containers))
 
-//Assemblies
-#define isassembly(O) (istype(O, /obj/item/assembly))
-
-#define isigniter(O) (istype(O, /obj/item/assembly/igniter))
-
-#define isprox(O) (istype(O, /obj/item/assembly/prox_sensor))
-
-#define issignaler(O) (istype(O, /obj/item/assembly/signaler))
-
-GLOBAL_LIST_INIT(glass_sheet_types, typecacheof(list()))
-
-#define is_glass_sheet(O) (is_type_in_typecache(O, GLOB.glass_sheet_types))
+#define isgrowable(O) (istype(O, /obj/item/growable))
 
 #define iseffect(O) (istype(O, /obj/effect))
 
-#define isholoeffect(O) (istype(O, /obj/effect/holodeck_effect))
-
-#define isblobmonster(O) (istype(O, /mob/living/simple_animal/hostile/blob))
-
-#define isshuttleturf(T) (length(T.baseturfs) && (/turf/baseturf_skipover/shuttle in T.baseturfs))
-
 #define isProbablyWallMounted(O) (O.pixel_x > 20 || O.pixel_x < -20 || O.pixel_y > 20 || O.pixel_y < -20)
-#define isbook(O) (is_type_in_typecache(O, GLOB.book_types))
 
-GLOBAL_LIST_INIT(book_types, typecacheof(list()))
-
-#define is_thrall(M) (istype(M, /mob/living) && M.mind?.has_antag_datum(/datum/antagonist/thrall))
-#define is_shadow(M) (istype(M, /mob/living) && M.mind?.has_antag_datum(/datum/antagonist/shadowling))
-#define is_shadow_or_thrall(M) (is_thrall(M) || is_shadow(M))
-
-#define isIPC(A) (is_species(A, /datum/species/ipc))
-
-#define isspacepod(A) (istype(A, /obj/spacepod))
+#define isvehicle(O) (istype(O, /obj/vehicle))

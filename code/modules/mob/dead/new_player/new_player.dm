@@ -49,32 +49,6 @@
 	if(client.interviewee)
 		return FALSE
 
-	if(href_list["SelectedJob"])
-		if(!SSticker?.IsRoundInProgress())
-			to_chat(usr, span_danger("The round is either not ready or has already finished..."))
-			return
-
-		if(SSlag_switch.measures[DISABLE_NON_OBSJOBS])
-			to_chat(usr, span_notice("Not allowed!"))
-			return
-
-		//Determines Relevent Population Cap
-		var/relevant_cap
-		var/hpc = CONFIG_GET(number/hard_popcap)
-		var/epc = CONFIG_GET(number/extreme_popcap)
-		if(hpc && epc)
-			relevant_cap = min(hpc, epc)
-		else
-			relevant_cap = max(hpc, epc)
-
-		if(SSticker.queued_players.len && !(ckey(key) in GLOB.admin_datums))
-			if((living_player_count() >= relevant_cap) || (src != SSticker.queued_players[1]))
-				to_chat(usr, span_warning("Already full."))
-				return
-
-		AttemptLateSpawn(href_list["SelectedJob"])
-		return
-
 	if(href_list["viewpoll"])
 		var/datum/poll_question/poll = locate(href_list["viewpoll"]) in GLOB.polls
 		poll_player(poll)
@@ -84,7 +58,7 @@
 		vote_on_poll_handler(poll, href_list)
 
 /mob/dead/new_player/proc/Try_Latejion()
-	var/answer = tgui_alert(src, "Confirm latejoin", "Latejoin", list("Yes", "No"))
+	var/answer = tgui_alert(src, "Confirm Migrate", "Migrate", list("Yes", "No"))
 
 	if(answer != "Yes" || QDELETED(src) || !src.client)
 		return
@@ -139,14 +113,11 @@
 	return TRUE
 
 /proc/send_to_latejoin(mob/character, buckle=FALSE)
-	var/atom/destination = pick(GLOB.latejoin_landmarks)
-	character.forceMove(get_turf(destination))
+	var/obj/landmark = pick(GLOB.start_landmarks_map_edge)
+	var/turf/T = get_turf(landmark)
+	character.forceMove(T)
 
 /mob/dead/new_player/proc/AttemptLateSpawn()
-	//Remove the player from the join queue if he was in one and reset the timer
-	SSticker.queued_players -= src
-	SSticker.queue_delay = 4
-
 	mind.assigned_role = "Dwarf" // SSjob removed so we assing it manually
 
 	var/mob/living/character = create_character(TRUE) //creates the human and transfers vars and mind
@@ -158,13 +129,16 @@
 	var/mob/living/carbon/human/humanc
 	if(ishuman(character))
 		humanc = character	//Let's retypecast the var to be human,
-
-	if(humanc)	//These procs all expect humans
-		humanc.equipOutfit(humanc.client.prefs.loadout ? humanc.client.prefs.loadout : /datum/outfit/dwarf/miner)// if for SOME reason the pref is null
+		humanc.throw_alert("migrantsense", /atom/movable/screen/alert/migrant)
 
 	GLOB.joined_player_list += character.ckey
 
+	to_chat(character, span_italics("You have set out on a journey to join a nearby fortress. May fortune smile upon you and guide you safely to your destination."))
 	log_manifest(character.mind.key,character.mind,character,latejoin = TRUE)
+	character.log_message("has migrated.", LOG_GAME)
+	deadchat_broadcast("[character] has migrated.", follow_target=character, message_type=DEADCHAT_ARRIVALRATTLE)
+	SSblackbox.record_feedback("amount", "migrated", 1)
+	SSrespawns.character_spawned(character, character.real_name)
 
 /mob/dead/new_player/proc/create_character(transfer_after)
 	spawning = 1
@@ -260,14 +234,12 @@
 	// First we detain them by removing all the verbs they have on client
 	for (var/v in client.verbs)
 		var/procpath/verb_path = v
-		if (!(verb_path in GLOB.stat_panel_verbs))
-			remove_verb(client, verb_path)
+		remove_verb(client, verb_path)
 
 	// Then remove those on their mob as well
 	for (var/v in verbs)
 		var/procpath/verb_path = v
-		if (!(verb_path in GLOB.stat_panel_verbs))
-			remove_verb(src, verb_path)
+		remove_verb(src, verb_path)
 
 	// Then we create the interview form and show it to the client
 	var/datum/interview/I = GLOB.interviews.interview_for_client(client)
