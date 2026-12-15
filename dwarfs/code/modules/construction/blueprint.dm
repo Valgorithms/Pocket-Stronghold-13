@@ -262,6 +262,7 @@
 	O.apply_material(_materials)
 	on_built(O)
 	O.update_stats()
+	record_created_wealth(O)
 
 /obj/structure/blueprint/large //2x1 size
 	name = "large blueprint"

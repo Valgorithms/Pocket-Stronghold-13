@@ -7,6 +7,15 @@
 	delay = 20 MINUTES
 	min_players = 10
 
+/// Goblins only take notice of a fortress worth raiding.
+#define GOBLIN_RAID_MIN_WEALTH 500
+
+/datum/round_event_control/goblin_raid/canSpawnEvent(players_amt, gamemode)
+	. = ..()
+	if(!.)
+		return FALSE
+	return GLOB.fortress_created_wealth >= GOBLIN_RAID_MIN_WEALTH
+
 /datum/round_event/ghost_role/goblin_raid
 	announceChance = 0
 	minimum_required = 1
@@ -24,16 +33,19 @@
 		if(H.stat == DEAD)
 			continue
 		live_dwarves++
-	spawns = 2 + round(live_dwarves / 8)
+	// Bigger fortresses and richer ones draw bigger raids.
+	spawns = 2 + round(live_dwarves / 8) + min(round(GLOB.fortress_created_wealth / 2500), 6)
 
-	switch(control.occurrences)
-		if(0 to 2)
+	// Gear follows the fortress's wealth, or the number of raids so far, whichever is higher.
+	var/tier = max(control.occurrences > 4 ? 3 : (control.occurrences > 2 ? 2 : 1), GLOB.fortress_created_wealth >= 8000 ? 3 : (GLOB.fortress_created_wealth >= 3000 ? 2 : 1))
+	switch(tier)
+		if(1)
 			leader_outfit = /datum/outfit/goblin_raid_leader
 			warrior_outfit = /datum/outfit/goblin_raid_warrior
-		if(2 to 4)
+		if(2)
 			leader_outfit = /datum/outfit/goblin_raid_leader/middle
 			warrior_outfit = /datum/outfit/goblin_raid_warrior/middle
-		if(4 to INFINITY)
+		if(3)
 			leader_outfit = /datum/outfit/goblin_raid_leader/hard
 			warrior_outfit = /datum/outfit/goblin_raid_warrior/hard
 
@@ -80,3 +92,5 @@
 			if(goblin_controller)
 				goblin_controller.add_teammate(other_goblin)
 	return SUCCESSFUL_SPAWN
+
+#undef GOBLIN_RAID_MIN_WEALTH

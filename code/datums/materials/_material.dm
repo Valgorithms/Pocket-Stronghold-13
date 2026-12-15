@@ -10,6 +10,8 @@
 	var/list/palettes = list("template1")
 	/// Material color for text etc.
 	var/color = "#FFF"
+	/// Worth of one item of this material before quality, for fortress wealth (Dwarf Fortress material values)
+	var/value = 1
 	/// What material type this is
 	var/mat
 	/// What default raw resource type does this material have

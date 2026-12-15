@@ -208,6 +208,7 @@
 				else
 					O.apply_material(ingot.materials)
 				O.update_stats(ingot.grade)
+				record_created_wealth(O)
 			var/obj/item/tongs/T = ingot.loc
 			qdel(ingot)
 			if(T)

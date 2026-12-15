@@ -5,19 +5,23 @@
 	antagpanel_category = "Expedition Leader"
 	antag_memory = "You are the Expedition Leader. Your job is to organize the dwarves and help build the Fortress."
 	var/datum/action/message_action
+	var/datum/action/wealth_action
 
 /datum/antagonist/expedition_leader/New()
 	. = ..()
 	message_action = new /datum/action/send_message_to_dwarves()
+	wealth_action = new /datum/action/check_fortress_wealth()
 
 /datum/antagonist/expedition_leader/greet()
 	to_chat(owner, span_warningplain("You are the Expedition Leader. Your job is to organize the dwarves and help build the Fortress."))
 
 /datum/antagonist/expedition_leader/apply_innate_effects(mob/living/mob_override)
 	message_action.Grant(owner.current)
+	wealth_action.Grant(owner.current)
 
 /datum/antagonist/expedition_leader/remove_innate_effects(mob/living/mob_override)
 	message_action.Remove(owner.current)
+	wealth_action.Remove(owner.current)
 
 /datum/action/send_message_to_dwarves
 	name = "Send message to dwarves"

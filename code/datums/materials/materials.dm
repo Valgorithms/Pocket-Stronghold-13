@@ -5,6 +5,7 @@
 /// Iron is a baseline material, Everything is balanced around it
 /datum/material/iron
 	name = "iron"
+	value = 10
 	palettes = list("iron")
 	color = "#828da4"
 	mat = MATERIAL_METAL
@@ -15,6 +16,7 @@
 
 /datum/material/pig_iron
 	name = "pig iron"
+	value = 10
 	palettes = list("black_iron")
 	color = "#484F71"
 	mat = MATERIAL_METAL
@@ -39,6 +41,7 @@
 
 /datum/material/steel
 	name = "steel"
+	value = 30
 	palettes = list("steel")
 	color = "#8280AD"
 	mat = MATERIAL_METAL
@@ -63,6 +66,7 @@
 
 /datum/material/silver
 	name = "silver"
+	value = 10
 	palettes = list("silver")
 	color = "#989DA4"
 	mat = MATERIAL_METAL
@@ -83,6 +87,7 @@
 
 /datum/material/lead
 	name = "lead"
+	value = 4
 	palettes = list("lead")
 	color = "#666E82"
 	mat = MATERIAL_METAL
@@ -106,6 +111,7 @@
 
 /datum/material/platinum
 	name = "platinum"
+	value = 40
 	palettes = list("platinum")
 	color = "#A3A4A4"
 	mat = MATERIAL_METAL
@@ -131,6 +137,7 @@
 
 /datum/material/tin
 	name = "tin"
+	value = 3
 	palettes = list("tin")
 	color = "#ADA4A0"
 	mat = MATERIAL_METAL
@@ -154,6 +161,7 @@
 
 /datum/material/aluminum
 	name = "aluminum"
+	value = 40
 	palettes = list("aluminum")
 	color = "#8F8E80"
 	mat = MATERIAL_METAL
@@ -184,6 +192,7 @@
 
 /datum/material/adamantine
 	name = "adamantine"
+	value = 300
 	palettes = list("adamantine")
 	color = "#77A9A6"
 	mat = MATERIAL_METAL
@@ -216,6 +225,7 @@
 
 /datum/material/bronze
 	name = "bronze"
+	value = 5
 	palettes = list("bronze")
 	color = "#B67B42"
 	mat = MATERIAL_METAL
@@ -236,6 +246,7 @@
 
 /datum/material/copper
 	name = "copper"
+	value = 2
 	palettes = list("copper")
 	color = "#C26949"
 	mat = MATERIAL_METAL
@@ -260,6 +271,7 @@
 
 /datum/material/gold
 	name = "gold"
+	value = 30
 	palettes = list("gold")
 	color = "#FFC825"
 	mat = MATERIAL_METAL
@@ -461,6 +473,7 @@
 
 /datum/material/cloth/silk
 	name = "spider silk"
+	value = 2
 
 /datum/material/cloth/cotton
 	name = "cotton"
@@ -470,6 +483,7 @@
 
 /datum/material/leather
 	name = "leather"
+	value = 1
 	palettes = list("leather")
 	color = "#8a401e"
 	// nothing else, it's just a cosmetic material

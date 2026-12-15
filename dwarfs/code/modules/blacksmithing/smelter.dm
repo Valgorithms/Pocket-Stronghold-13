@@ -85,6 +85,7 @@
 				var/obj/O = new smelted_type(src)
 				O.apply_material(smelted_material)
 				O.update_stats()
+				record_created_wealth(O)
 				(*smelted_amount)--
 
 /obj/structure/smelter/attackby(obj/item/I, mob/living/user, params)
