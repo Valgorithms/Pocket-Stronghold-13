@@ -97,3 +97,20 @@
 	qdel(control)
 	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten)
 	TEST_ASSERT(findtext(beast.name, " the Forgotten Beast"), "A forgotten beast should get a name of its own")
+
+/// A murder hole drops what is let go through it on whoever stands under it, and pours containers on them.
+/datum/unit_test/murder_hole/Run()
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/under = locate(base.x + 3, base.y + 3, base.z)
+	var/obj/structure/murder_hole/hole = allocate(/obj/structure/murder_hole, base)
+	var/mob/living/carbon/human/defender = allocate(/mob/living/carbon/human, base)
+	var/mob/living/carbon/human/raider = allocate(/mob/living/carbon/human, under)
+	var/obj/item/stone = allocate(/obj/item/stack/sheet/stone, base)
+	defender.put_in_active_hand(stone)
+	hole.drop(stone, defender, under)
+	TEST_ASSERT_EQUAL(get_turf(stone), under, "A dropped stone should land under the hole")
+	TEST_ASSERT(raider.getBruteLoss() > 0, "A dropped stone should hurt whoever stands under the hole")
+	var/obj/item/reagent_containers/glass/bucket = allocate(/obj/item/reagent_containers/glass/bucket, base)
+	bucket.reagents.add_reagent(/datum/reagent/water, 50)
+	hole.pour(bucket, defender, under)
+	TEST_ASSERT_EQUAL(bucket.reagents.total_volume, 20, "A pour should empty 30 units through the hole")
