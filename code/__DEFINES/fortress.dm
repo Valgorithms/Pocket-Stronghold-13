@@ -6,3 +6,9 @@
 #define FORTRESS_TITLE_CITY 5
 #define FORTRESS_TITLE_METROPOLIS 6
 
+
+// Job board order states.
+#define JOB_ORDER_OPEN "open"
+#define JOB_ORDER_CLAIMED "claimed"
+#define JOB_ORDER_CHECK "awaiting check"
+#define JOB_ORDER_DONE "done"

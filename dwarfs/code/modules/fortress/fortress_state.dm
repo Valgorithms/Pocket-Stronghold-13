@@ -1,4 +1,5 @@
-// The fortress as a whole: its wealth, its title and its chronicle. Everything a later fortress save needs to store lives in this
+// The fortress as a whole: its wealth, its title, its job board and its
+// chronicle. Everything a later fortress save needs to store lives in this
 // one datum, GLOB.fortress.
 //
 // The title follows Dwarf Fortress's ladder of fortress ranks (outpost to
@@ -18,6 +19,10 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 	var/next_migrant_wealth = 400
 	/// TRUE once the fortress can trade, so exported wealth counts toward titles.
 	var/trade_enabled = FALSE
+	/// Job board orders by id.
+	var/list/orders = list()
+	/// The id the next order gets.
+	var/next_order_id = 1
 	/// Most dwarves alive at once.
 	var/peak_population = 0
 	/// Current title, one of the FORTRESS_TITLE_* defines.
@@ -75,11 +80,17 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 /// Checks the population and wealth, and raises the title when it is earned.
 /datum/fortress_state/proc/update_title()
 	peak_population = max(peak_population, population())
-	var/rank = earned_title(peak_population, created_wealth, exported_wealth)
+	return grant_title(earned_title(peak_population, created_wealth, exported_wealth))
+
+/// Raises the fortress to a title, for example when the home civilization's
+/// liaison makes it a barony. Does nothing if the fortress already has it.
+/// The reason, if given, is added to the announcement and the chronicle.
+/datum/fortress_state/proc/grant_title(rank, reason)
+	rank = clamp(rank, FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	if(rank <= title)
 		return FALSE
 	title = rank
-	var/text = "The fortress is now a [title_name()]."
+	var/text = reason ? "[reason] The fortress is now a [title_name()]." : "The fortress is now a [title_name()]."
 	add_chronicle(text)
 	for(var/mob/M in GLOB.dwarf_list)
 		to_chat(M, span_boldnotice("[text] [title_unlock_text(rank)]"))
@@ -113,7 +124,13 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 	var/list/parts = list()
 	parts += "<hr><b><font color=\"#60b6ff\">Fortress</font></b>"
 	parts += "[FOURSPACES]├ Title: <b>[capitalize(title_name())]</b>"
-	parts += "[FOURSPACES]└ Created wealth: <b>[round(created_wealth)]</b>"
+	parts += "[FOURSPACES]├ Created wealth: <b>[round(created_wealth)]</b>"
+	var/done = 0
+	for(var/id in orders)
+		var/datum/job_order/order = orders[id]
+		if(order.state == JOB_ORDER_DONE)
+			done++
+	parts += "[FOURSPACES]└ Job board orders finished: <b>[done]</b>"
 	if(chronicle.len)
 		parts += "<hr><b><font color=\"#60b6ff\">Chronicle</font></b>"
 		for(var/i in 1 to chronicle.len)

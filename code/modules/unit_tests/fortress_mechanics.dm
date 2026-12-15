@@ -142,3 +142,24 @@
 	TEST_ASSERT(control.canSpawnEvent(10), "Goblins should raid a hamlet")
 	GLOB.fortress.title = old_title
 	qdel(control)
+
+/// An order goes from posted to claimed to done, and the one who did it is named in the chronicle.
+/datum/unit_test/job_board_orders/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/poster = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/worker = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human)
+	worker.real_name = "Urist"
+	var/datum/job_order/order = fort.post_order(poster, "10 iron bars")
+	TEST_ASSERT(order, "With no leader alive, any dwarf should be able to post an order")
+	TEST_ASSERT(fort.claim_order(worker, order), "An open order should be claimable")
+	TEST_ASSERT(!fort.claim_order(other, order), "A claimed order should not be claimed twice")
+	TEST_ASSERT(!fort.finish_order(other, order), "Only the claimant should mark an order done")
+	TEST_ASSERT(fort.finish_order(worker, order), "The claimant should mark the order done")
+	TEST_ASSERT(!fort.confirm_order(other, order), "Only the poster or leader should check an order off")
+	TEST_ASSERT(fort.confirm_order(poster, order), "The poster should check the order off")
+	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_DONE, "A checked order should be done")
+	var/list/entry = fort.chronicle[fort.chronicle.len]
+	TEST_ASSERT(findtext(entry["text"], "Urist"), "The chronicle should name who finished the order")
+	TEST_ASSERT(!fort.post_order(poster, "<>"), "An order with no text should not be posted")
+	qdel(fort)
