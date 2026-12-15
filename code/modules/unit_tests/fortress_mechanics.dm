@@ -51,10 +51,10 @@
 	TEST_ASSERT_EQUAL(fortress_item_value(iron), 10, "A plain iron ingot should be worth 10")
 	iron.grade = 6
 	TEST_ASSERT_EQUAL(fortress_item_value(iron), 120, "A top-grade iron ingot should be worth 12 times as much")
-	var/before = GLOB.fortress_created_wealth
+	var/before = GLOB.fortress.created_wealth
 	record_created_wealth(iron)
-	TEST_ASSERT_EQUAL(GLOB.fortress_created_wealth, before + 120, "Recording a made item should add its worth")
-	GLOB.fortress_created_wealth = before
+	TEST_ASSERT_EQUAL(GLOB.fortress.created_wealth, before + 120, "Recording a made item should add its worth")
+	GLOB.fortress.created_wealth = before
 
 /// An arrow slit lets a shot from right behind it through, while the wall still stops people.
 /datum/unit_test/fortification/Run()
@@ -83,9 +83,9 @@
 /// No forgotten beast wakes before dwarves dig on the deepest level.
 /datum/unit_test/forgotten_beast_needs_breach/Run()
 	var/old_breach = GLOB.deep_breach_turf
-	var/old_wealth = GLOB.fortress_created_wealth
+	var/old_wealth = GLOB.fortress.created_wealth
 	GLOB.deep_breach_turf = null
-	GLOB.fortress_created_wealth = 100000
+	GLOB.fortress.created_wealth = 100000
 	var/datum/round_event_control/forgotten_beast/control = new
 	control.earliest_start = -INFINITY
 	control.min_players = 0
@@ -93,7 +93,7 @@
 	GLOB.deep_breach_turf = run_loc_floor_bottom_left
 	TEST_ASSERT(control.canSpawnEvent(10), "A forgotten beast should wake once the deep caverns are breached and the fortress is rich")
 	GLOB.deep_breach_turf = old_breach
-	GLOB.fortress_created_wealth = old_wealth
+	GLOB.fortress.created_wealth = old_wealth
 	qdel(control)
 	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten)
 	TEST_ASSERT(findtext(beast.name, " the Forgotten Beast"), "A forgotten beast should get a name of its own")
@@ -114,3 +114,143 @@
 	bucket.reagents.add_reagent(/datum/reagent/water, 50)
 	hole.pour(bucket, defender, under)
 	TEST_ASSERT_EQUAL(bucket.reagents.total_volume, 20, "A pour should empty 30 units through the hole")
+
+/// The fortress title follows population and created wealth, and only counts exports once there is trade.
+/datum/unit_test/fortress_titles/Run()
+	var/datum/fortress_state/fort = new
+	TEST_ASSERT_EQUAL(fort.earned_title(10, 5000, 0), FORTRESS_TITLE_HAMLET, "10 dwarves and 5000 wealth should make a hamlet")
+	TEST_ASSERT_EQUAL(fort.earned_title(9, 5000, 0), FORTRESS_TITLE_OUTPOST, "9 dwarves should stay an outpost")
+	TEST_ASSERT_EQUAL(fort.earned_title(30, 5000, 0), FORTRESS_TITLE_HAMLET, "Population alone should not raise the title past what the wealth allows")
+	TEST_ASSERT_EQUAL(fort.earned_title(20, 100000, 0), FORTRESS_TITLE_TOWN, "20 dwarves and 100000 wealth should make a town")
+	fort.trade_enabled = TRUE
+	TEST_ASSERT_EQUAL(fort.earned_title(20, 100000, 0), FORTRESS_TITLE_OUTPOST, "Once trade exists, exports should count too")
+	fort.trade_enabled = FALSE
+	fort.title = FORTRESS_TITLE_VILLAGE
+	TEST_ASSERT(!fort.update_title(), "A title should never drop")
+	TEST_ASSERT_EQUAL(fort.title, FORTRESS_TITLE_VILLAGE, "A title should never drop")
+	qdel(fort)
+
+/// Goblins leave outposts alone and raid from hamlet on.
+/datum/unit_test/goblin_raid_needs_hamlet/Run()
+	var/old_title = GLOB.fortress.title
+	var/datum/round_event_control/goblin_raid/control = new
+	control.earliest_start = -INFINITY
+	control.min_players = 0
+	GLOB.fortress.title = FORTRESS_TITLE_OUTPOST
+	TEST_ASSERT(!control.canSpawnEvent(10), "Goblins should not raid an outpost")
+	GLOB.fortress.title = FORTRESS_TITLE_HAMLET
+	TEST_ASSERT(control.canSpawnEvent(10), "Goblins should raid a hamlet")
+	GLOB.fortress.title = old_title
+	qdel(control)
+
+/// An order goes from posted to claimed to done, and the one who did it is named in the chronicle.
+/datum/unit_test/job_board_orders/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/poster = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/worker = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human)
+	worker.real_name = "Urist"
+	var/datum/job_order/order = fort.post_order(poster, "10 iron bars")
+	TEST_ASSERT(order, "With no leader alive, any dwarf should be able to post an order")
+	TEST_ASSERT(fort.claim_order(worker, order), "An open order should be claimable")
+	TEST_ASSERT(!fort.claim_order(other, order), "A claimed order should not be claimed twice")
+	TEST_ASSERT(!fort.finish_order(other, order), "Only the claimant should mark an order done")
+	TEST_ASSERT(fort.finish_order(worker, order), "The claimant should mark the order done")
+	TEST_ASSERT(!fort.confirm_order(other, order), "Only the poster or leader should check an order off")
+	TEST_ASSERT(fort.confirm_order(poster, order), "The poster should check the order off")
+	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_DONE, "A checked order should be done")
+	var/list/entry = fort.chronicle[fort.chronicle.len]
+	TEST_ASSERT(findtext(entry["text"], "Urist"), "The chronicle should name who finished the order")
+	TEST_ASSERT(!fort.post_order(poster, "<>"), "An order with no text should not be posted")
+	qdel(fort)
+
+/// The mayor is elected by vote, leads the fortress and can appoint a manager who posts orders.
+/datum/unit_test/fortress_nobles/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/alice = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/bob = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/cara = allocate(/mob/living/carbon/human)
+	alice.real_name = "Alice"
+	bob.real_name = "Bob"
+	fort.title = FORTRESS_TITLE_VILLAGE
+	TEST_ASSERT(fort.needs_election(), "A village without a mayor should hold an election")
+	fort.election = new
+	for(var/mob/M in list(alice, bob, cara))
+		fort.election.candidates[fortress_member_key(M)] = WEAKREF(M)
+	fort.cast_vote(alice, bob)
+	fort.cast_vote(cara, bob)
+	fort.cast_vote(bob, alice)
+	TEST_ASSERT_EQUAL(fort.finish_election(), bob, "The dwarf with the most votes should be elected")
+	TEST_ASSERT(fort.holds_position(bob, FORTRESS_POSITION_MAYOR), "The winner should be mayor")
+	TEST_ASSERT(fort.is_leader(bob), "The mayor should lead the fortress")
+	TEST_ASSERT(!fort.needs_election(), "No election should follow right after one")
+	TEST_ASSERT(!fort.can_post_orders(alice), "An ordinary dwarf should not post orders while the fortress has a leader")
+	fort.set_position(FORTRESS_POSITION_MANAGER, alice)
+	TEST_ASSERT(fort.can_post_orders(alice), "The manager should post orders")
+	fort.set_position(FORTRESS_POSITION_MANAGER, null)
+	TEST_ASSERT(!fort.holds_position(alice, FORTRESS_POSITION_MANAGER), "An emptied position should have no holder")
+	fort.set_position(FORTRESS_POSITION_MAYOR, null)
+	fort.set_position(FORTRESS_POSITION_MANAGER, null)
+	qdel(fort)
+
+/// A mandate counts the items made toward it, and is broken when time runs out.
+/datum/unit_test/fortress_mandates/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/mayor = allocate(/mob/living/carbon/human)
+	var/datum/fortress_mandate/met = fort.issue_mandate(mayor, "stone", /obj/item/stack/sheet/stone, 3)
+	var/obj/item/stack/sheet/stone/stone = allocate(/obj/item/stack/sheet/stone, run_loc_floor_bottom_left, 2)
+	fort.on_item_made(stone)
+	TEST_ASSERT_EQUAL(met.made, 2, "A stack should count each sheet toward the mandate")
+	fort.on_item_made(stone)
+	TEST_ASSERT(!(met in fort.mandates), "A mandate should end once it is met")
+	var/datum/fortress_mandate/late = fort.issue_mandate(mayor, "stone", /obj/item/stack/sheet/stone, 3)
+	late.deadline = world.time - 1
+	fort.check_mandates()
+	TEST_ASSERT(!(late in fort.mandates), "A mandate past its time should be broken")
+	var/list/entry = fort.chronicle[fort.chronicle.len]
+	TEST_ASSERT(findtext(entry["text"], "broken"), "A broken mandate should go into the chronicle")
+	TEST_ASSERT(length(fort.mandate_choices()) > 0, "There should be crafted things to ask for")
+	qdel(fort)
+
+/// A strange mood wants a workshop and materials, and makes a named artifact once they are brought.
+/datum/unit_test/strange_mood/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	dwarf.real_name = "Urist"
+	var/datum/strange_mood/mood = fort.start_mood(dwarf, "fey")
+	TEST_ASSERT(mood, "A dwarf should be struck by a mood")
+	TEST_ASSERT(!fort.start_mood(dwarf, "fey"), "Only one mood should run at a time")
+	var/obj/structure/crafter/workshop = allocate(mood.workshop_type, run_loc_floor_bottom_left)
+	TEST_ASSERT(fort.claim_mood_workshop(dwarf, workshop), "The dwarf should claim the workshop the mood wants")
+	for(var/path in mood.demands.Copy())
+		var/obj/item/I
+		if(ispath(path, /obj/item/stack))
+			I = allocate(path, run_loc_floor_bottom_left, mood.demands[path])
+		else
+			for(var/i in 1 to mood.demands[path])
+				I = allocate(path, run_loc_floor_bottom_left)
+				TEST_ASSERT(fort.give_mood_item(I), "A demanded item should be taken")
+			continue
+		TEST_ASSERT(fort.give_mood_item(I), "A demanded item should be taken")
+	TEST_ASSERT(fort.mood_demands_met(), "Every demand should be met")
+	var/obj/item/artifact = fort.make_artifact()
+	TEST_ASSERT(artifact, "Meeting the demands should make an artifact")
+	TEST_ASSERT_EQUAL(artifact.grade, 6, "An artifact should be a masterwork")
+	TEST_ASSERT(fort.artifact_makers[fortress_member_key(dwarf)], "A dwarf should make only one artifact")
+	TEST_ASSERT(!fort.mood, "The mood should end with the artifact")
+	TEST_ASSERT(!length(fort.mood_candidates() & list(dwarf)), "A dwarf who made an artifact should not be struck again")
+	qdel(artifact)
+	qdel(fort)
+
+/// A mood that runs out of time leaves the dwarf melancholic.
+/datum/unit_test/strange_mood_fails/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	var/datum/strange_mood/mood = fort.start_mood(dwarf, "secretive")
+	mood.deadline = world.time - 1
+	fort.check_mood()
+	TEST_ASSERT(!fort.mood, "A late mood should end")
+	var/datum/component/mood/mood_component = dwarf.GetComponent(/datum/component/mood)
+	if(mood_component)
+		TEST_ASSERT(mood_component.mood_events["strange_mood_failed"], "A failed mood should leave a lasting melancholy")
+	qdel(fort)

@@ -1,0 +1,375 @@
+// Fortress positions, after Dwarf Fortress's nobles and administrators.
+//
+// Positions are player roles, never run by the game. A position nobody holds
+// stays empty.
+// - Manager (from hamlet): appointed by the fortress's leader. Posts job board
+//   orders and checks them off.
+// - Mayor (from village): elected by the living dwarves, and re-elected every
+//   hour or when the mayor dies. The mayor leads the fortress in place of the
+//   expedition leader: appoints the manager, messages every dwarf and issues
+//   mandates.
+// - Mandates: the mayor demands a number of one kind of crafted item within a
+//   time limit. Items made count toward it. A mandate met or broken goes into
+//   the chronicle.
+
+/// How long a mayor election lasts.
+#define MAYOR_ELECTION_TIME (3 MINUTES)
+/// How long a mayor serves before the next election.
+#define MAYOR_TERM (60 MINUTES)
+/// How long to wait before trying again after an election nobody voted in.
+#define MAYOR_RETRY_TIME (10 MINUTES)
+/// How long the fortress has to meet a mandate.
+#define MANDATE_TIME (20 MINUTES)
+/// Most mandates in force at once.
+#define MANDATE_MAX_ACTIVE 3
+
+/datum/fortress_position
+	/// One of the FORTRESS_POSITION_* defines.
+	var/id
+	var/datum/weakref/holder
+	var/holder_key
+	var/holder_name
+	/// Actions the holder gets while in office.
+	var/list/datum/action/actions = list()
+
+/datum/fortress_position/proc/holder_mob()
+	var/mob/living/M = holder?.resolve()
+	return (M && M.stat != DEAD) ? M : null
+
+/datum/mayor_election
+	var/ends_at
+	/// Voter key to candidate key.
+	var/list/votes = list()
+	/// Candidate key to weakref.
+	var/list/candidates = list()
+	var/list/datum/action/vote_actions = list()
+
+/datum/fortress_mandate
+	var/item_name
+	var/item_path
+	var/needed
+	var/made = 0
+	var/issuer_name
+	var/deadline
+
+/datum/fortress_state
+	/// Position id to /datum/fortress_position.
+	var/list/positions = list()
+	var/datum/mayor_election/election
+	/// When the next mayor election may start.
+	var/next_election_time = 0
+	/// Mandates in force.
+	var/list/datum/fortress_mandate/mandates = list()
+
+/// Which title each position needs.
+/datum/fortress_state/proc/position_titles()
+	return list(FORTRESS_POSITION_MANAGER = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_MAYOR = FORTRESS_TITLE_VILLAGE)
+
+/datum/fortress_state/proc/position_holder(id)
+	var/datum/fortress_position/P = positions[id]
+	return P?.holder_mob()
+
+/datum/fortress_state/proc/holds_position(mob/M, id)
+	var/datum/fortress_position/P = positions[id]
+	return P && P.holder_key == fortress_member_key(M) && P.holder_mob()
+
+/// Who leads the fortress: a living mayor, or else the expedition leader.
+/datum/fortress_state/proc/is_leader(mob/M)
+	if(position_holder(FORTRESS_POSITION_MAYOR))
+		return holds_position(M, FORTRESS_POSITION_MAYOR)
+	return is_expedition_leader(M)
+
+/// TRUE when the fortress has a living leader.
+/datum/fortress_state/proc/leader_alive()
+	return position_holder(FORTRESS_POSITION_MAYOR) || expedition_leader_alive()
+
+/// Gives a position to a dwarf, or empties it when M is null.
+/datum/fortress_state/proc/set_position(id, mob/living/M)
+	var/datum/fortress_position/P = positions[id]
+	if(!P)
+		P = new
+		P.id = id
+		positions[id] = P
+	var/mob/living/old = P.holder?.resolve()
+	if(old)
+		UnregisterSignal(old, COMSIG_PARENT_EXAMINE)
+		for(var/datum/action/A as anything in P.actions)
+			A.Remove(old)
+	QDEL_LIST(P.actions)
+	P.holder = null
+	P.holder_key = null
+	P.holder_name = null
+	if(!M)
+		return
+	if(id == FORTRESS_POSITION_MAYOR)
+		var/datum/fortress_position/manager = positions[FORTRESS_POSITION_MANAGER]
+		if(manager?.holder_key == fortress_member_key(M))
+			set_position(FORTRESS_POSITION_MANAGER, null)
+	P.holder = WEAKREF(M)
+	P.holder_key = fortress_member_key(M)
+	P.holder_name = M.real_name
+	RegisterSignal(M, COMSIG_PARENT_EXAMINE, PROC_REF(on_holder_examine))
+	if(id == FORTRESS_POSITION_MAYOR)
+		P.actions += new /datum/action/send_message_to_dwarves
+		P.actions += new /datum/action/fortress_appoint
+		P.actions += new /datum/action/fortress_mandate
+	for(var/datum/action/A as anything in P.actions)
+		A.Grant(M)
+	add_chronicle("[M.real_name] became the fortress's [id].")
+	to_chat(M, span_boldnotice("You are now the fortress's [id]. [position_duties(id)]"))
+
+/datum/fortress_state/proc/position_duties(id)
+	switch(id)
+		if(FORTRESS_POSITION_MANAGER)
+			return "Post work orders on the job board and check them off when they are done."
+		if(FORTRESS_POSITION_MAYOR)
+			return "You lead the fortress: appoint its manager, speak to every dwarf and issue mandates."
+	return ""
+
+/datum/fortress_state/proc/on_holder_examine(mob/living/source, mob/user, list/examine_list)
+	SIGNAL_HANDLER
+	var/list/held = list()
+	for(var/id in positions)
+		if(holds_position(source, id))
+			held += id
+	if(held.len)
+		examine_list += span_notice("[source.p_they(TRUE)] [source.p_are()] the fortress's [english_list(held)].")
+
+// ---- appointing --------------------------------------------------------------
+
+/// Positions the leader may appoint now.
+/datum/fortress_state/proc/appointable_positions()
+	. = list()
+	var/list/needs = position_titles()
+	for(var/id in needs)
+		if(id != FORTRESS_POSITION_MAYOR && title >= needs[id])
+			. += id
+
+/datum/action/fortress_appoint
+	name = "Appoint fortress positions"
+	button_icon_state = "message"
+
+/datum/action/fortress_appoint/Trigger()
+	. = ..()
+	if(!.)
+		return FALSE
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort.is_leader(owner))
+		return FALSE
+	var/list/ids = fort.appointable_positions()
+	if(!ids.len)
+		to_chat(owner, span_warning("The fortress must be a hamlet before it has positions to fill."))
+		return FALSE
+	var/id = tgui_input_list(owner, "Which position?", "Appoint", ids)
+	if(!id)
+		return FALSE
+	var/list/choices = list("Nobody" = null)
+	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
+		if(H.stat != DEAD && H.client)
+			choices[H.real_name] = H
+	var/pick = tgui_input_list(owner, "Who should be the fortress's [id]?", "Appoint", choices)
+	if(!pick || !fort.is_leader(owner))
+		return FALSE
+	fort.set_position(id, choices[pick])
+	return TRUE
+
+// ---- mayor elections ---------------------------------------------------------
+
+/datum/fortress_state/proc/needs_election()
+	if(election || title < FORTRESS_TITLE_VILLAGE || world.time < next_election_time)
+		return FALSE
+	return TRUE
+
+/// Empties the positions of dwarves who have died. A dead mayor calls an election.
+/datum/fortress_state/proc/check_positions()
+	for(var/id in positions)
+		var/datum/fortress_position/P = positions[id]
+		if(P.holder_key && !P.holder_mob())
+			add_chronicle("[P.holder_name] is no longer the fortress's [id].")
+			set_position(id, null)
+			if(id == FORTRESS_POSITION_MAYOR)
+				next_election_time = world.time
+
+/datum/fortress_state/proc/start_election()
+	election = new
+	election.ends_at = world.time + MAYOR_ELECTION_TIME
+	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
+		if(H.stat == DEAD)
+			continue
+		election.candidates[fortress_member_key(H)] = WEAKREF(H)
+		if(H.client)
+			var/datum/action/fortress_vote/A = new
+			A.Grant(H)
+			election.vote_actions += A
+			to_chat(H, span_boldnotice("The fortress is electing a mayor. Use Vote for mayor within [DisplayTimeText(MAYOR_ELECTION_TIME)]."))
+
+/// Records a vote. Each voter has one vote and may change it.
+/datum/fortress_state/proc/cast_vote(mob/voter, mob/candidate)
+	if(!election || voter.stat == DEAD)
+		return FALSE
+	var/candidate_key = fortress_member_key(candidate)
+	if(!election.candidates[candidate_key])
+		return FALSE
+	election.votes[fortress_member_key(voter)] = candidate_key
+	return TRUE
+
+/// Counts the votes and seats the winner. A tie is settled by lot.
+/datum/fortress_state/proc/finish_election()
+	if(!election)
+		return null
+	var/list/tally = list()
+	for(var/voter in election.votes)
+		var/candidate_key = election.votes[voter]
+		tally[candidate_key] = (tally[candidate_key] || 0) + 1
+	var/best = 0
+	var/list/leaders = list()
+	for(var/candidate_key in tally)
+		var/datum/weakref/ref = election.candidates[candidate_key]
+		var/mob/living/M = ref?.resolve()
+		if(!M || M.stat == DEAD)
+			continue
+		if(tally[candidate_key] > best)
+			best = tally[candidate_key]
+			leaders = list(M)
+		else if(tally[candidate_key] == best)
+			leaders += M
+	QDEL_LIST(election.vote_actions)
+	QDEL_NULL(election)
+	if(!leaders.len)
+		next_election_time = world.time + MAYOR_RETRY_TIME
+		return null
+	var/mob/living/winner = pick(leaders)
+	set_position(FORTRESS_POSITION_MAYOR, winner)
+	next_election_time = world.time + MAYOR_TERM
+	for(var/mob/M in GLOB.dwarf_list)
+		to_chat(M, span_boldnotice("[winner.real_name] has been elected mayor with [best] vote[best == 1 ? "" : "s"]."))
+	return winner
+
+/datum/action/fortress_vote
+	name = "Vote for mayor"
+	button_icon_state = "message"
+
+/datum/action/fortress_vote/Trigger()
+	. = ..()
+	if(!.)
+		return FALSE
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort.election)
+		return FALSE
+	var/list/choices = list()
+	for(var/key in fort.election.candidates)
+		var/datum/weakref/ref = fort.election.candidates[key]
+		var/mob/living/M = ref?.resolve()
+		if(M && M.stat != DEAD)
+			choices[M.real_name] = M
+	var/pick = tgui_input_list(owner, "Who should be mayor?", "Mayor election", choices)
+	if(pick && fort.cast_vote(owner, choices[pick]))
+		to_chat(owner, span_notice("You vote for [pick]."))
+	return TRUE
+
+// ---- mandates ----------------------------------------------------------------
+
+/// Crafted things a mandate can ask for: name to result path.
+/datum/fortress_state/proc/mandate_choices()
+	var/static/list/choices
+	if(!choices)
+		choices = list()
+		for(var/datum/crafter_recipe/R as anything in subtypesof(/datum/crafter_recipe))
+			var/result = initial(R.result)
+			var/recipe_name = initial(R.name)
+			if(result && recipe_name && !choices[recipe_name])
+				choices[recipe_name] = result
+		sortTim(choices, GLOBAL_PROC_REF(cmp_text_asc))
+	return choices
+
+/datum/fortress_state/proc/issue_mandate(mob/issuer, item_name, item_path, needed)
+	if(mandates.len >= MANDATE_MAX_ACTIVE || !item_path || needed < 1)
+		return null
+	var/datum/fortress_mandate/mandate = new
+	mandate.item_name = item_name
+	mandate.item_path = item_path
+	mandate.needed = needed
+	mandate.issuer_name = issuer.real_name
+	mandate.deadline = world.time + MANDATE_TIME
+	mandates += mandate
+	var/text = "[issuer.real_name] has issued a mandate: make [needed] [item_name] within [DisplayTimeText(MANDATE_TIME)]."
+	for(var/mob/M in GLOB.dwarf_list)
+		to_chat(M, span_boldnotice(text))
+	return mandate
+
+/// Counts a newly made item toward any mandate that asks for it.
+/datum/fortress_state/proc/on_item_made(obj/O)
+	for(var/datum/fortress_mandate/mandate as anything in mandates)
+		if(!istype(O, mandate.item_path))
+			continue
+		var/amount = 1
+		if(isstack(O))
+			var/obj/item/stack/S = O
+			amount = S.amount
+		mandate.made += amount
+		if(mandate.made >= mandate.needed)
+			mandates -= mandate
+			add_chronicle("The mandate for [mandate.needed] [mandate.item_name] from [mandate.issuer_name] was met.")
+			for(var/mob/M in GLOB.dwarf_list)
+				to_chat(M, span_notice("The mandate for [mandate.needed] [mandate.item_name] has been met."))
+			on_mandate_met(mandate)
+		return
+
+/// Breaks the mandates whose time has run out.
+/datum/fortress_state/proc/check_mandates()
+	for(var/datum/fortress_mandate/mandate as anything in mandates)
+		if(world.time < mandate.deadline)
+			continue
+		mandates -= mandate
+		add_chronicle("The mandate for [mandate.needed] [mandate.item_name] from [mandate.issuer_name] was broken, with [mandate.made] made.")
+		for(var/mob/M in GLOB.dwarf_list)
+			to_chat(M, span_warning("The mandate for [mandate.needed] [mandate.item_name] was not met in time."))
+		on_mandate_broken(mandate)
+
+/// Called when a mandate is met. Later systems hook in here.
+/datum/fortress_state/proc/on_mandate_met(datum/fortress_mandate/mandate)
+	return
+
+/// Called when a mandate is broken. Later systems hook in here.
+/datum/fortress_state/proc/on_mandate_broken(datum/fortress_mandate/mandate)
+	return
+
+/datum/action/fortress_mandate
+	name = "Issue a mandate"
+	button_icon_state = "message"
+
+/datum/action/fortress_mandate/Trigger()
+	. = ..()
+	if(!.)
+		return FALSE
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort.holds_position(owner, FORTRESS_POSITION_MAYOR))
+		return FALSE
+	if(fort.mandates.len >= MANDATE_MAX_ACTIVE)
+		to_chat(owner, span_warning("There are already [MANDATE_MAX_ACTIVE] mandates in force."))
+		return FALSE
+	var/list/choices = fort.mandate_choices()
+	var/item_name = tgui_input_list(owner, "What must the fortress make?", "Mandate", choices)
+	if(!item_name)
+		return FALSE
+	var/needed = tgui_input_number(owner, "How many?", "Mandate", 3, 10, 1)
+	if(!needed || !fort.holds_position(owner, FORTRESS_POSITION_MAYOR))
+		return FALSE
+	return !!fort.issue_mandate(owner, item_name, choices[item_name], needed)
+
+/// Lines about positions and mandates, for the Appraise action.
+/datum/fortress_state/proc/positions_words()
+	var/list/parts = list()
+	for(var/id in positions)
+		var/datum/fortress_position/P = positions[id]
+		if(P.holder_mob())
+			parts += "[P.holder_name] is the [id]."
+	for(var/datum/fortress_mandate/mandate as anything in mandates)
+		parts += "Mandate: [mandate.made] of [mandate.needed] [mandate.item_name], [DisplayTimeText(max(mandate.deadline - world.time, 0))] left."
+	return parts.Join(" ")
+
+#undef MAYOR_ELECTION_TIME
+#undef MAYOR_TERM
+#undef MAYOR_RETRY_TIME
+#undef MANDATE_TIME
+#undef MANDATE_MAX_ACTIVE

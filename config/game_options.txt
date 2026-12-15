@@ -131,5 +131,9 @@ BOMBCAP 20
 ## and restore it next round over the same generated levels. Needs ENABLE_GENERATION.
 #PERSISTENT_WORLD
 
+## Scales the population and created wealth each fortress title (hamlet, village, town,
+## city, metropolis) needs, in percent. 50 halves every need, for small servers.
+FORTRESS_TITLE_SCALE 100
+
 ## Uncomment this to enable chatter sound
 #ENABLE_CHATTER

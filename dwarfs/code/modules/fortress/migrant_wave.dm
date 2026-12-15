@@ -14,7 +14,7 @@
 	. = ..()
 	if(!.)
 		return FALSE
-	return GLOB.fortress_created_wealth >= GLOB.next_migrant_wealth
+	return GLOB.fortress.created_wealth >= GLOB.fortress.next_migrant_wealth
 
 /datum/round_event/ghost_role/migrant_wave
 	announceChance = 0
@@ -24,9 +24,9 @@
 	var/turf/spawn_turf
 
 /datum/round_event/ghost_role/migrant_wave/pre_start()
-	spawns = clamp(2 + round(GLOB.fortress_created_wealth / 3000), 2, 6)
+	spawns = clamp(2 + round(GLOB.fortress.created_wealth / 3000), 2, 6)
 	// The next wave waits for the fortress to grow by half again, and at least 1000.
-	GLOB.next_migrant_wealth = GLOB.fortress_created_wealth + max(1000, round(GLOB.fortress_created_wealth / 2))
+	GLOB.fortress.next_migrant_wealth = GLOB.fortress.created_wealth + max(1000, round(GLOB.fortress.created_wealth / 2))
 	var/obj/landmark = pick(GLOB.start_landmarks_map_edge)
 	spawn_turf = get_turf(landmark)
 
@@ -58,4 +58,5 @@
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.stat != DEAD && !(H in spawned_mobs))
 			to_chat(H, span_notice("A band of [arrived] migrant[arrived == 1 ? "" : "s"] has been seen heading for the fortress."))
+	GLOB.fortress.add_chronicle("[arrived] migrant[arrived == 1 ? "" : "s"] arrived.")
 	return SUCCESSFUL_SPAWN
