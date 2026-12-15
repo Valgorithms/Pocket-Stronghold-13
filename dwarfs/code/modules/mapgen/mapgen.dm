@@ -95,9 +95,6 @@ GLOBAL_VAR(surface_z)
 		generate_wild_plants(T, SSplants.cave_plants, 3, 7)
 
 	for(var/turf/T in grid_turfs(z, 30, 2))
-		generate_turf_fauna(T)
-
-	for(var/turf/T in grid_turfs(z, 30, 2))
 		generate_ore(T)
 
 	for(var/turf/T in grid_turfs(z, 30, troll_amount))
@@ -225,11 +222,6 @@ GLOBAL_VAR(surface_z)
 	for(var/turf/T in grid_turfs(z, 30, 4))
 		generate_wild_plants(T, SSplants.surface_plants, 3, 7)
 
-	// for(var/list/data in post_queue["mobs"])
-	// 	var/turf/T = data[1]
-	for(var/turf/T in grid_turfs(z, 30, 2))
-		generate_turf_fauna(T)
-
 	#ifdef TESTING
 	var/time = (REALTIMEOFDAY - start_timeofday) / 10
 	to_chat(world, span_warn("[type].generate_rest() at z[z]: [time]s"))
@@ -321,39 +313,6 @@ GLOBAL_VAR(surface_z)
 		TR.set_growthstage(rand(1, 7))
 		TR.growthdelta += rand(-10 SECONDS, 1 MINUTES)
 		TR.update_appearance(UPDATE_ICON)
-
-/datum/map_generator/surface/generate_turf_fauna(turf/center)
-	var/list/possible_animals = list(
-		/mob/living/simple_animal/chicken=60,
-		/mob/living/simple_animal/goat=40,
-		/mob/living/simple_animal/hostile/bear=20
-	)
-	var/animal_type = pickweight(possible_animals)
-	//hostile mobs spawn alone; other mobs can spawn in a group
-	var/max_amount = ispath(animal_type, /mob/living/simple_animal/hostile) ? 1 : 3
-	for(var/i in 1 to rand(1, max_amount))
-		var/turf/T = locate(center.x + rand(-3, 3), center.y + rand(-3, 3), z)
-		if(!isopenturf(T) || T.is_blocked_turf())
-			continue
-		new animal_type(T)
-
-/datum/map_generator/caves/generate_turf_fauna(turf/center)
-	var/list/possible_animals = list(
-		/mob/living/simple_animal/hostile/giant_spider=20,
-		/mob/living/simple_animal/hostile/retaliate/caverncrab=30,
-		/mob/living/simple_animal/hostile/troll=50
-	)
-	var/animal_type = pickweight(possible_animals)
-	//hostile mobs spawn alone; other mobs can spawn in a group
-	var/max_amount = ispath(animal_type, /mob/living/simple_animal/hostile) ? 1 : 3
-	//we don't want hostile animals too close to each other
-	if((locate(/mob/living/simple_animal/hostile) in range(25, center)))
-		return
-	for(var/i in 1 to rand(1, max_amount))
-		var/turf/T = locate(center.x + rand(-3, 3), center.y + rand(-3, 3), z)
-		if(!isopenturf(T) || T.is_blocked_turf())
-			continue
-		new animal_type(T)
 
 /datum/map_generator/caves/proc/generate_ore(turf/closed/center)
 	var/obj/item/stack/ore/O = pickweight(ores)
