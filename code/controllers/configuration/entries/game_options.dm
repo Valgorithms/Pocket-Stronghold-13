@@ -99,6 +99,9 @@
 
 /datum/config_entry/flag/enable_generation
 
+/// Save the cells changed since generation and restore them next round
+/datum/config_entry/flag/persistent_world
+
 /datum/config_entry/keyed_list/multiplicative_movespeed
 	key_mode = KEY_MODE_TYPE
 	value_mode = VALUE_MODE_NUM

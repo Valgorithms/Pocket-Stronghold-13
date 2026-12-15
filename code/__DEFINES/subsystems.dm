@@ -140,6 +140,7 @@
 #define INIT_ORDER_OUTPUTS			35
 #define INIT_ORDER_RESTAURANT 		34
 #define INIT_ORDER_ATOMS			30
+#define INIT_ORDER_WORLD_SAVE		29 //After atoms (restored things initialize at once), before lighting
 #define INIT_ORDER_LANGUAGE			25
 #define INIT_ORDER_MACHINES			20
 #define INIT_ORDER_SKILLS			15

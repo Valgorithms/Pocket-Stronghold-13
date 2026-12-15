@@ -90,6 +90,10 @@
 
 /atom/movable/Initialize(mapload)
 	. = ..()
+	if(GLOB.world_save_tracking && world_save_tracked)
+		var/turf/our_turf = get_turf(src)
+		if(our_turf)
+			GLOB.world_save_dirty[our_turf] = TRUE
 	switch(blocks_emissive)
 		if(EMISSIVE_BLOCK_GENERIC)
 			var/mutable_appearance/gen_emissive_blocker = mutable_appearance(icon, icon_state, plane = EMISSIVE_PLANE)
@@ -111,6 +115,10 @@
 
 
 /atom/movable/Destroy(force)
+	if(GLOB.world_save_tracking && world_save_tracked)
+		var/turf/our_turf = get_turf(src)
+		if(our_turf)
+			GLOB.world_save_dirty[our_turf] = TRUE
 	QDEL_NULL(proximity_monitor)
 	QDEL_NULL(language_holder)
 	QDEL_NULL(em_block)
@@ -662,6 +670,14 @@
 		move_stacks = 0 //setting it to 0 so that we dont get every movable with negative move_stacks runtiming on every movement
 
 	SEND_SIGNAL(src, COMSIG_MOVABLE_MOVED, old_loc, movement_dir, forced, old_locs)
+
+	if(GLOB.world_save_tracking && world_save_tracked)
+		var/turf/old_turf = get_turf(old_loc)
+		if(old_turf)
+			GLOB.world_save_dirty[old_turf] = TRUE
+		var/turf/new_turf = get_turf(src)
+		if(new_turf)
+			GLOB.world_save_dirty[new_turf] = TRUE
 
 	return TRUE
 
