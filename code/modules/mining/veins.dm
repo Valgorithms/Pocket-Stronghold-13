@@ -10,8 +10,8 @@
 	if(!ore_type)
 		CRASH("Tried to generate a vein withour ore type.")
 	if(ore_check)
-		for(var/turf/closed/mineral/M in RANGE_TURFS(12, my_turf))
-			if(M.mineralType)
+		for(var/turf/closed/M in RANGE_TURFS(12, my_turf))
+			if(rock_has_ore(M))
 				return FALSE
 	SSblackbox.record_feedback("tally", "veins_generated", 1, ore_type)
 	SSblackbox.record_feedback("tally", "veins_generated", 1, "total")
@@ -35,19 +35,12 @@
 		return
 	var/list/core = circlerangeturfs(my_turf, core_radius)
 	var/list/outer = circlerangeturfs(my_turf, outer_radius) - core
-	var/obj/item/stack/ore/O = ore_type
-	for(var/turf/closed/mineral/M in core)
-		if(prob(core_spread_chance))
-			M.mineralType = ore_type
-			M.mineralAmt = rand(1, 5)
-			M.draw_ore(M.smoothing_junction)
-			M.name = initial(O.name)
-	for(var/turf/closed/mineral/M in outer)
-		if(prob(outer_spread_chance))
-			M.mineralType = ore_type
-			M.mineralAmt = rand(1, 5)
-			M.draw_ore(M.smoothing_junction)
-			M.name = initial(O.name)
+	for(var/turf/closed/M in core)
+		if((istype(M, /turf/closed/mineral) || istype(M, /turf/closed/rock_dormant)) && prob(core_spread_chance))
+			rock_set_ore(M, ore_type, rand(1, 5))
+	for(var/turf/closed/M in outer)
+		if((istype(M, /turf/closed/mineral) || istype(M, /turf/closed/rock_dormant)) && prob(outer_spread_chance))
+			rock_set_ore(M, ore_type, rand(1, 5))
 
 /datum/vein/line
 	var/direction
@@ -73,16 +66,9 @@
 		return
 	var/list/core = RECT_TURFS((direction ? core_length : core_width), (direction ? core_width : core_length), my_turf)
 	var/list/outer = RECT_TURFS((direction ? outer_length : outer_width), (direction ? outer_width : outer_length), my_turf) - core
-	var/obj/item/stack/ore/O = ore_type
-	for(var/turf/closed/mineral/M in core)
-		if(prob(core_spread_chance))
-			M.mineralType = ore_type
-			M.mineralAmt = rand(1, 5)
-			M.draw_ore(M.smoothing_junction)
-			M.name = initial(O.name)
-	for(var/turf/closed/mineral/M in outer)
-		if(prob(outer_spread_chance))
-			M.mineralType = ore_type
-			M.mineralAmt = rand(1, 5)
-			M.draw_ore(M.smoothing_junction)
-			M.name = initial(O.name)
+	for(var/turf/closed/M in core)
+		if((istype(M, /turf/closed/mineral) || istype(M, /turf/closed/rock_dormant)) && prob(core_spread_chance))
+			rock_set_ore(M, ore_type, rand(1, 5))
+	for(var/turf/closed/M in outer)
+		if((istype(M, /turf/closed/mineral) || istype(M, /turf/closed/rock_dormant)) && prob(outer_spread_chance))
+			rock_set_ore(M, ore_type, rand(1, 5))

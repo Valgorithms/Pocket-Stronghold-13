@@ -1295,6 +1295,7 @@
 #include "dwarfs\code\structures\stonecutter_table.dm"
 #include "dwarfs\code\structures\tables.dm"
 #include "dwarfs\code\turfs\closed.dm"
+#include "dwarfs\code\turfs\dormant_rock.dm"
 #include "dwarfs\code\turfs\open.dm"
 #include "dwarfs\code\unsorted\_minigame.dm"
 #include "dwarfs\code\unsorted\carpenter_minigame.dm"
