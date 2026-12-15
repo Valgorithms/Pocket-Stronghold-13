@@ -61,7 +61,7 @@ GLOBAL_VAR(world_seed)
 
 /// TRUE when a save's meta matches the map loaded now.
 /proc/world_save_meta_fits(list/meta)
-	return meta["map"] == SSmapping.config?.map_name && meta["maxx"] == world.maxx && meta["maxy"] == world.maxy
+	return meta["map"] == SSmapping.config?.map_name && meta["maxx"] == world.maxx && meta["maxy"] == world.maxy && meta["mapgen"] == MAPGEN_VERSION
 
 SUBSYSTEM_DEF(world_save)
 	name = "World Save"
@@ -218,6 +218,7 @@ SUBSYSTEM_DEF(world_save)
 		"map" = SSmapping.config.map_name,
 		"maxx" = world.maxx,
 		"maxy" = world.maxy,
+		"mapgen" = MAPGEN_VERSION,
 		"seed" = world_seed(),
 		"levels" = levels,
 		"cells" = counts,

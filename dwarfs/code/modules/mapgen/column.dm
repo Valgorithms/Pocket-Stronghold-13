@@ -17,10 +17,6 @@
 // Same seed, same column, so the world save (#40) still only stores what
 // changed since generation.
 
-/// Bump when the same seed would generate a different world, so old world
-/// saves are not laid over a map they don't fit.
-#define MAPGEN_VERSION 2
-
 #define MAPGEN_WATER_NONE 0
 #define MAPGEN_WATER_RIVER 1
 #define MAPGEN_WATER_LAKE 2
@@ -371,3 +367,7 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 			if(water[(ny - 1) * width + nx])
 				return TRUE
 	return FALSE
+
+#undef MAPGEN_WATER_NONE
+#undef MAPGEN_WATER_RIVER
+#undef MAPGEN_WATER_LAKE

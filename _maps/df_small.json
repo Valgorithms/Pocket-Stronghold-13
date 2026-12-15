@@ -65,6 +65,7 @@
 			"Linkage": null,
 			"Down": -1,
 			"Baseturf": "/turf/open/openspace",
+			"Generator": "/datum/map_generator/surface/sky",
 			"Above Ground": true
 		}
 	]
