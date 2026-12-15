@@ -1,13 +1,9 @@
 // Fortress wealth, after Dwarf Fortress's created wealth.
 //
 // Each thing the fortress makes adds its worth: its material's value times a
-// quality multiplier. The total decides how hard goblin raids hit and when
-// migrant waves come. It only ever grows; losing things does not lower it.
-
-/// Total worth of everything made this round.
-GLOBAL_VAR_INIT(fortress_created_wealth, 0)
-/// The wealth at which the next migrant wave is drawn to the fortress.
-GLOBAL_VAR_INIT(next_migrant_wealth, 400)
+// quality multiplier. The total, kept on GLOB.fortress, counts toward the
+// fortress's title and decides when migrant waves come. It only ever grows;
+// losing things does not lower it.
 
 /// Quality multipliers for grades 1 to 6, as Dwarf Fortress values quality levels.
 #define FORTRESS_GRADE_MULTIPLIERS list(1, 2, 3, 4, 5, 12)
@@ -34,11 +30,11 @@ GLOBAL_VAR_INIT(next_migrant_wealth, 400)
 /proc/record_created_wealth(obj/O)
 	if(QDELETED(O))
 		return
-	GLOB.fortress_created_wealth += fortress_item_value(O)
+	GLOB.fortress.add_created_wealth(fortress_item_value(O))
 
 /// A word for how rich the fortress is, for players.
 /proc/fortress_wealth_words()
-	switch(GLOB.fortress_created_wealth)
+	switch(GLOB.fortress.created_wealth)
 		if(0 to 399)
 			return "a poor camp"
 		if(400 to 1499)
@@ -58,6 +54,7 @@ GLOBAL_VAR_INIT(next_migrant_wealth, 400)
 	. = ..()
 	if(!.)
 		return FALSE
-	to_chat(owner, span_notice("By the work done so far this is [fortress_wealth_words()], worth about [round(GLOB.fortress_created_wealth)]. Wealth draws migrants, and goblins."))
+	var/datum/fortress_state/fort = GLOB.fortress
+	to_chat(owner, span_notice("By the work done so far this is [fortress_wealth_words()], worth about [round(fort.created_wealth)]. It is a [fort.title_name()] of [fort.population()] dwarves. Wealth draws migrants, and goblins."))
 
 #undef FORTRESS_GRADE_MULTIPLIERS

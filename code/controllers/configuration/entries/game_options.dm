@@ -211,3 +211,8 @@
 		config_entry_value *= 10 //convert it to seconds
 
 /datum/config_entry/flag/enable_chatter
+
+/// Scales the population and wealth each fortress title needs, in percent
+/datum/config_entry/number/fortress_title_scale
+	config_entry_value = 100
+	min_val = 1

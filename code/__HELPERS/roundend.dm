@@ -308,6 +308,7 @@
 	else
 		parts += "[FOURSPACES]└ <i><span class='redtext'>No players</span>?</i>"
 
+	parts += GLOB.fortress.roundend_lines()
 	return parts.Join("<br>")
 
 /client/proc/roundend_report_file()

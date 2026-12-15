@@ -51,10 +51,10 @@
 	TEST_ASSERT_EQUAL(fortress_item_value(iron), 10, "A plain iron ingot should be worth 10")
 	iron.grade = 6
 	TEST_ASSERT_EQUAL(fortress_item_value(iron), 120, "A top-grade iron ingot should be worth 12 times as much")
-	var/before = GLOB.fortress_created_wealth
+	var/before = GLOB.fortress.created_wealth
 	record_created_wealth(iron)
-	TEST_ASSERT_EQUAL(GLOB.fortress_created_wealth, before + 120, "Recording a made item should add its worth")
-	GLOB.fortress_created_wealth = before
+	TEST_ASSERT_EQUAL(GLOB.fortress.created_wealth, before + 120, "Recording a made item should add its worth")
+	GLOB.fortress.created_wealth = before
 
 /// An arrow slit lets a shot from right behind it through, while the wall still stops people.
 /datum/unit_test/fortification/Run()
@@ -83,9 +83,9 @@
 /// No forgotten beast wakes before dwarves dig on the deepest level.
 /datum/unit_test/forgotten_beast_needs_breach/Run()
 	var/old_breach = GLOB.deep_breach_turf
-	var/old_wealth = GLOB.fortress_created_wealth
+	var/old_wealth = GLOB.fortress.created_wealth
 	GLOB.deep_breach_turf = null
-	GLOB.fortress_created_wealth = 100000
+	GLOB.fortress.created_wealth = 100000
 	var/datum/round_event_control/forgotten_beast/control = new
 	control.earliest_start = -INFINITY
 	control.min_players = 0
@@ -93,7 +93,7 @@
 	GLOB.deep_breach_turf = run_loc_floor_bottom_left
 	TEST_ASSERT(control.canSpawnEvent(10), "A forgotten beast should wake once the deep caverns are breached and the fortress is rich")
 	GLOB.deep_breach_turf = old_breach
-	GLOB.fortress_created_wealth = old_wealth
+	GLOB.fortress.created_wealth = old_wealth
 	qdel(control)
 	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten)
 	TEST_ASSERT(findtext(beast.name, " the Forgotten Beast"), "A forgotten beast should get a name of its own")
@@ -114,3 +114,31 @@
 	bucket.reagents.add_reagent(/datum/reagent/water, 50)
 	hole.pour(bucket, defender, under)
 	TEST_ASSERT_EQUAL(bucket.reagents.total_volume, 20, "A pour should empty 30 units through the hole")
+
+/// The fortress title follows population and created wealth, and only counts exports once there is trade.
+/datum/unit_test/fortress_titles/Run()
+	var/datum/fortress_state/fort = new
+	TEST_ASSERT_EQUAL(fort.earned_title(10, 5000, 0), FORTRESS_TITLE_HAMLET, "10 dwarves and 5000 wealth should make a hamlet")
+	TEST_ASSERT_EQUAL(fort.earned_title(9, 5000, 0), FORTRESS_TITLE_OUTPOST, "9 dwarves should stay an outpost")
+	TEST_ASSERT_EQUAL(fort.earned_title(30, 5000, 0), FORTRESS_TITLE_HAMLET, "Population alone should not raise the title past what the wealth allows")
+	TEST_ASSERT_EQUAL(fort.earned_title(20, 100000, 0), FORTRESS_TITLE_TOWN, "20 dwarves and 100000 wealth should make a town")
+	fort.trade_enabled = TRUE
+	TEST_ASSERT_EQUAL(fort.earned_title(20, 100000, 0), FORTRESS_TITLE_OUTPOST, "Once trade exists, exports should count too")
+	fort.trade_enabled = FALSE
+	fort.title = FORTRESS_TITLE_VILLAGE
+	TEST_ASSERT(!fort.update_title(), "A title should never drop")
+	TEST_ASSERT_EQUAL(fort.title, FORTRESS_TITLE_VILLAGE, "A title should never drop")
+	qdel(fort)
+
+/// Goblins leave outposts alone and raid from hamlet on.
+/datum/unit_test/goblin_raid_needs_hamlet/Run()
+	var/old_title = GLOB.fortress.title
+	var/datum/round_event_control/goblin_raid/control = new
+	control.earliest_start = -INFINITY
+	control.min_players = 0
+	GLOB.fortress.title = FORTRESS_TITLE_OUTPOST
+	TEST_ASSERT(!control.canSpawnEvent(10), "Goblins should not raid an outpost")
+	GLOB.fortress.title = FORTRESS_TITLE_HAMLET
+	TEST_ASSERT(control.canSpawnEvent(10), "Goblins should raid a hamlet")
+	GLOB.fortress.title = old_title
+	qdel(control)
