@@ -115,6 +115,7 @@ GLOBAL_VAR(surface_z)
 	#endif
 
 /datum/map_generator/caves/bottom/generate_rest()
+	GLOB.bottom_cave_z = z
 	spawn_rivers(z, 6)
 	. = ..()
 

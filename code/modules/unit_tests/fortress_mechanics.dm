@@ -55,3 +55,45 @@
 	record_created_wealth(iron)
 	TEST_ASSERT_EQUAL(GLOB.fortress_created_wealth, before + 120, "Recording a made item should add its worth")
 	GLOB.fortress_created_wealth = before
+
+/// An arrow slit lets a shot from right behind it through, while the wall still stops people.
+/datum/unit_test/fortification/Run()
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/wall_spot = locate(base.x + 2, base.y + 2, base.z)
+	var/turf/closed/wall/stone/wall = wall_spot.ChangeTurf(/turf/closed/wall/stone)
+	var/obj/projectile/shot = allocate(/obj/projectile, locate(base.x + 2, base.y + 1, base.z))
+	shot.starting = get_turf(shot)
+	TEST_ASSERT(!wall.CanPass(shot, NORTH), "A plain wall should stop a shot")
+	wall.set_fortified(NORTH)
+	TEST_ASSERT(!wall.opacity, "A wall with an arrow slit should be seen through")
+	TEST_ASSERT(wall.CanPass(shot, NORTH), "A shot from right behind the slit should pass")
+	var/mob/living/carbon/human/archer = allocate(/mob/living/carbon/human, locate(base.x + 2, base.y + 1, base.z))
+	TEST_ASSERT(!wall.CanPass(archer, NORTH), "A wall with an arrow slit should still stop people")
+	wall.ChangeTurf(test_turf_type)
+
+/// A mined tile with no wall or rock near it is unsupported; a wall nearby holds the ceiling up.
+/datum/unit_test/cave_in_support/Run()
+	var/turf/center = locate(run_loc_floor_bottom_left.x + 2, run_loc_floor_bottom_left.y + 2, run_loc_floor_bottom_left.z)
+	TEST_ASSERT(cave_in_unsupported(center, 1), "An open 3x3 should be unsupported")
+	var/turf/side = locate(center.x + 1, center.y, center.z)
+	side.ChangeTurf(/turf/closed/wall/stone)
+	TEST_ASSERT(!cave_in_unsupported(center, 1), "A wall beside the tile should hold the ceiling up")
+	side.ChangeTurf(test_turf_type)
+
+/// No forgotten beast wakes before dwarves dig on the deepest level.
+/datum/unit_test/forgotten_beast_needs_breach/Run()
+	var/old_breach = GLOB.deep_breach_turf
+	var/old_wealth = GLOB.fortress_created_wealth
+	GLOB.deep_breach_turf = null
+	GLOB.fortress_created_wealth = 100000
+	var/datum/round_event_control/forgotten_beast/control = new
+	control.earliest_start = -INFINITY
+	control.min_players = 0
+	TEST_ASSERT(!control.canSpawnEvent(10), "A forgotten beast should not wake before the deep caverns are breached")
+	GLOB.deep_breach_turf = run_loc_floor_bottom_left
+	TEST_ASSERT(control.canSpawnEvent(10), "A forgotten beast should wake once the deep caverns are breached and the fortress is rich")
+	GLOB.deep_breach_turf = old_breach
+	GLOB.fortress_created_wealth = old_wealth
+	qdel(control)
+	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten)
+	TEST_ASSERT(findtext(beast.name, " the Forgotten Beast"), "A forgotten beast should get a name of its own")
