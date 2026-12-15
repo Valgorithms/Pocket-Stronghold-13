@@ -63,9 +63,10 @@ DEFINE_BITFIELD(smoothing_junction, list(
 			}; \
 		}; \
 		else { \
-			if(!isnull(neighbor.smoothing_groups)) { \
+			var/list/neighbor_groups = istype(neighbor, /turf/closed/rock_dormant) ? dormant_rock_smoothing_groups() : neighbor.smoothing_groups; \
+			if(!isnull(neighbor_groups)) { \
 				for(var/target in source.canSmoothWith) { \
-					if(!(source.canSmoothWith[target] & neighbor.smoothing_groups[target])) { \
+					if(!(source.canSmoothWith[target] & neighbor_groups[target])) { \
 						continue; \
 					}; \
 					junction |= direction_flag; \
@@ -442,9 +443,10 @@ DEFINE_BITFIELD(smoothing_junction, list(
 		var/atom/matching_obj = locate(type) in target_turf
 		return (matching_obj && matching_obj.type == type) ? ADJ_FOUND : NO_ADJ_FOUND
 
-	if(!isnull(target_turf.smoothing_groups))
+	var/list/target_groups = istype(target_turf, /turf/closed/rock_dormant) ? dormant_rock_smoothing_groups() : target_turf.smoothing_groups
+	if(!isnull(target_groups))
 		for(var/target in canSmoothWith)
-			if(!(canSmoothWith[target] & target_turf.smoothing_groups[target]))
+			if(!(canSmoothWith[target] & target_groups[target]))
 				continue
 			return ADJ_FOUND
 

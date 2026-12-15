@@ -12,7 +12,7 @@
  */
 /world
 	mob = /mob/dead/new_player
-	turf = /turf/open/genturf
+	turf = /turf/closed/rock_dormant
 	area = /area/fortress
 	map_format = SIDE_MAP
 	view = "15x15"

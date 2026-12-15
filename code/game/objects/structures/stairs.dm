@@ -105,7 +105,7 @@
 	return apply_palettes(..(), materials)
 
 /obj/structure/stairs/proc/stair_ascend(atom/movable/climber)
-	var/turf/checking = get_step_multiz(get_turf(src), UP)
+	var/turf/checking = wake_if_dormant(get_step_multiz(get_turf(src), UP))
 	if(!istype(checking))
 		return
 	if(!checking.zPassIn(climber, UP, get_turf(src)))
@@ -133,7 +133,7 @@
 				if(tool.use_tool(H, H, time, used_skill=/datum/skill/mining))
 					checking.ChangeTurf(/turf/open/openspace)
 		return
-	var/turf/target = get_step_multiz(get_turf(src), (dir|UP))
+	var/turf/target = wake_if_dormant(get_step_multiz(get_turf(src), (dir|UP)))
 	if(istype(target) && !climber.can_z_move(DOWN, target, z_move_flags = ZMOVE_FALL_FLAGS)) //Don't throw them into a tile that will just dump them back down.
 		if(isclosedturf(target))
 			if(ismineralturf(target))

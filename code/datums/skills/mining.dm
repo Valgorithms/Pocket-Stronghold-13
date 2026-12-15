@@ -33,8 +33,8 @@
 		return PROCESS_KILL
 	if(!owner.client) //if player left, just return in case they will return at some point
 		return
-	for(var/turf/closed/mineral/M in orange(8, owner))
-		if(M.mineralType)
+	for(var/turf/closed/M in orange(8, owner))
+		if(rock_has_ore(M))
 			if(!sense_active)
 				sense_active = TRUE
 				owner.client.images += ore_sense
