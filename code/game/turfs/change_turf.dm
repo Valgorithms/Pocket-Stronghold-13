@@ -132,6 +132,7 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 
 		if(lighting_object && !lighting_object.needs_update)
 			lighting_object.update()
+		W.lighting_reveal_around()
 
 	if(new_materials)
 		W.apply_material(new_materials)
@@ -173,6 +174,8 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 		W.init_materials = TRUE
 	if(!(flags & CHANGETURF_DEFER_CHANGE))
 		W.AfterChange(flags, old_type)
+	if(SSlighting.initialized)
+		W.lighting_reveal_around()
 	return W
 
 /// Take off the top layer turf and replace it with the next baseturf down
