@@ -15,6 +15,8 @@
 #define BLOCK_Z_IN_DOWN (1<<11) // Should this object block z falling from above?
 #define BLOCK_Z_IN_UP (1<<12) // Should this object block z uprise from below?
 #define NO_BUILD (1<<13) // Can we build on this object?
+#define USES_GRADES (1<<14) // Does this show grade in examine
+#define IGNORES_GRADES (1<<15) // Same as above but we don't show grade regardless
 
 // If you add new ones, be sure to add them to /obj/Initialize as well for complete mapping support
 
@@ -25,7 +27,7 @@
 #define FORCE_STRING_OVERRIDE (1<<2) // used for tooltips
 ///Used by security bots to determine if this item is safe for public use.
 #define NEEDS_PERMIT (1<<3)
-#define SLOWS_WHILE_IN_HAND (1<<4)
+#define NOT_SLOWS_WHILE_IN_HAND (1<<4)
 #define NO_MAT_REDEMPTION (1<<5) // Stops you from putting things like an RCD or other items into an ORM or protolathe for materials.
 #define DROPDEL (1<<6) // When dropped, it calls qdel on itself
 #define NOBLUDGEON (1<<7) // when an item has this it produces no "X has been hit by Y with Z" message in the default attackby()
@@ -37,6 +39,8 @@
 #define EXAMINE_SKIP (1<<15) // Makes the Examine proc not read out this item.
 #define XENOMORPH_HOLDABLE (1<<16) // A Xenomorph can hold this item.
 #define NO_PIXEL_RANDOM_DROP (1<<17) //if dropped, it wont have a randomized pixel_x/pixel_y
+/// Whether this item is smeltable
+#define ITEM_SMELTABLE (1<<18)
 
 // Flags for the clothing_flags var on /obj/item/clothing
 

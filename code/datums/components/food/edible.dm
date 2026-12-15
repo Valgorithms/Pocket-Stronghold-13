@@ -48,11 +48,11 @@ Behavior that's still missing from this component that original food items had t
 	list/initial_reagents,
 	food_flags = NONE,
 	foodtypes = NONE,
-	volume = 50,
+	volume = 1000,
 	eat_time = 10,
 	list/tastes,
 	list/eatverbs = list("bite","chew","nibble","gnaw","gobble","chomp"),
-	bite_consumption = 50,
+	bite_consumption = 7,
 	junkiness,
 	datum/callback/after_eat,
 	datum/callback/on_consume,
@@ -75,10 +75,6 @@ Behavior that's still missing from this component that original food items had t
 		RegisterSignal(parent, COMSIG_ITEM_ATTACK, PROC_REF(UseFromHand))
 		RegisterSignal(parent, COMSIG_ITEM_FRIED, PROC_REF(OnFried))
 		RegisterSignal(parent, COMSIG_ITEM_USED_AS_INGREDIENT, PROC_REF(used_to_customize))
-
-		var/obj/item/item = parent
-		if (!item.grind_results)
-			item.grind_results = list() //If this doesn't already exist, add it as an empty list. This is needed for the grinder to accept it.
 
 	else if(isturf(parent) || isstructure(parent))
 		RegisterSignal(parent, COMSIG_ATOM_ATTACK_HAND, PROC_REF(TryToEatIt))
@@ -249,20 +245,20 @@ Behavior that's still missing from this component that original food items had t
 			return
 		else if(fullness <= 50)
 			eater.visible_message(span_notice("[eater] hungrily [eatverb]s \the [parent], gobbing it down!") , span_notice("You hungrily [eatverb] \the [parent], gobbing it down!"))
-		else if(fullness > 50 && fullness < 200)
+		else if(fullness > 50 && fullness < 150)
 			eater.visible_message(span_notice("[eater] hungrily [eatverb]s \the [parent].") , span_notice("You hungrily [eatverb] \the [parent]."))
-		else if(fullness > 150 && fullness < 600)
-			eater.visible_message(span_notice("[eater] [eatverb] [parent].") , span_notice("You [eatverb] \the [parent]."))
-		else if(fullness > 500 && fullness < 700)
+		else if(fullness > 150 && fullness < 500)
+			eater.visible_message(span_notice("[eater] [eatverb]s [parent].") , span_notice("You [eatverb] \the [parent]."))
+		else if(fullness > 500 && fullness < 600)
 			eater.visible_message(span_notice("[eater] unwillingly [eatverb]s a bit of \the [parent].") , span_notice("You unwillingly [eatverb] a bit of \the [parent]."))
-		else if(fullness > (800 * (1 + eater.overeatduration / (4000 SECONDS))))	// The more you eat - the more you can eat
+		else if(fullness > (600 * (1 + eater.overeatduration / (4000 SECONDS))))	// The more you eat - the more you can eat
 			eater.visible_message(span_warning("[eater] cannot force any more of \the [parent] to go down [eater.p_their()] throat!") , span_warning("You cannot force any more of \the [parent] to go down your throat!"))
 			return
 	else //If you're feeding it to someone else.
 		if(isbrain(eater))
 			to_chat(feeder, span_warning("[eater] doesn't seem to have a mouth!"))
 			return
-		if(fullness <= (800 * (1 + eater.overeatduration / (2000 SECONDS))))
+		if(fullness <= (600 * (1 + eater.overeatduration / (2000 SECONDS))))
 			eater.visible_message(span_danger("[feeder] attempts to feed [eater] [parent].") , \
 									span_userdanger("[feeder] attempts to feed you [parent]."))
 		else

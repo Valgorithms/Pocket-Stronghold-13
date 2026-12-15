@@ -1,134 +1,24 @@
-/obj/structure/workbench
+/obj/structure/crafter/workbench
 	name = "workbench"
 	desc = "A place to assemble all your wonderful creations."
 	icon = 'dwarfs/icons/structures/64x32.dmi'
 	icon_state = "workshop"
+	bound_width = 64
 	density = TRUE
 	anchored = TRUE
-	layer = TABLE_LAYER
-	var/datum/workbench_recipe/recipe
-	var/ready = FALSE
-	var/busy = FALSE
+	materials = list(PART_PLANKS=/datum/material/wood/pine/treated, PART_INGOT=/datum/material/iron)
+	used_recipe_type = /datum/crafter_recipe/workbench_recipe
+	craft_sound = 'dwarfs/sounds/structures/crafters/workbench.ogg'
 
-/obj/structure/workbench/Initialize()
+/obj/structure/crafter/workbench/build_material_icon(_file, state)
+	return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_INGOT]))
+
+/obj/structure/crafter/workbench/update_overlays()
 	. = ..()
-	var/turf/T = locate(x+1,y,z)
-	T.density = TRUE
-
-/obj/structure/workbench/Destroy()
-	var/turf/T = locate(x+1,y,z)
-	if(istype(T, /turf/open))
-		T.density = FALSE
-	..()
-
-/obj/structure/workbench/attack_hand(mob/user)
-	. = ..()
-	if(busy)
-		to_chat(user, span_notice("Currently busy."))
-		return
-	if(recipe && contents.len && !ready)
-		var/answer = tgui_alert(user, "Cancel current assembly?", "Workbench", list("Yes", "No"))
-		if(answer != "Yes" || !answer)
-			return
-		for(var/I in contents)
-			var/atom/movable/M = I
-			M.forceMove(drop_location())
-		qdel(recipe)
-		recipe = null
-		to_chat(user, span_notice("You cancel the assembly of [recipe]."))
-		return
-	if(ready)
-		busy = TRUE
-		to_chat(user, span_notice("You start assembling [recipe]..."))
-		if(!do_after(user, 10 SECONDS, target = src))
-			busy = FALSE
-			return
-		busy = FALSE
-		playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, TRUE)
-		var/obj/O = new recipe.result(loc)
-		O.apply_grade(get_highest_grade())
-		to_chat(user, span_notice("You assemble [O]."))
-		qdel(recipe)
-		contents.Cut()
-		recipe = null
-		ready = FALSE
-	else
-		var/list/recipes = list()
-		var/list/recipe_names = list()
-		for(var/t in subtypesof(/datum/workbench_recipe))
-			var/datum/workbench_recipe/r = new t
-			recipes[r.name] = r
-			recipe_names+=r.name
-		var/answer = tgui_input_list(user, "What to assemble?", "Workbench", recipe_names)
-		if(!answer)
-			return
-		if(contents.len)
-			for(var/obj/I in contents)
-				I.forceMove(get_turf(src))
-		recipe = recipes[answer]
-		to_chat(user, span_notice("You select [recipe.name] for assembly."))
-
-/obj/structure/workbench/examine(mob/user)
-	. = ..()
-	if(recipe)
-		.+="<br>Currenly [recipe.name] is assembled."
-		if(!ready)
-			var/text = "<br>Required:"
-			for(var/type in recipe.reqs)
-				var/obj/O = type
-				var/amount = recipe.reqs[O]
-				if(amount - src.amount(O))
-					text += "<br>[amount - src.amount(O)] [initial(O.name)]"
-			.+=text
-		else
-			.+="<hr>[recipe] is ready to be assembled."
-	else
-		.+="<br>[src] is empty!"
-
-/obj/structure/workbench/proc/is_required(obj/item/I)
-	. = FALSE
-	for(var/O in recipe.reqs)
-		if(istype(I, O))
-			return TRUE
-
-/obj/structure/workbench/proc/get_highest_grade()
-	. = 1
-	for(var/obj/I in contents)
-		if(I.grade > .)
-			. = I.grade
-
-/obj/structure/workbench/proc/check_ready()
-	var/r = TRUE
-	for(var/type in recipe.reqs)
-		if((recipe.reqs[type] - amount(type)) > 0)
-			r = FALSE
-			break
-	ready = r
-	return r
-
-/obj/structure/workbench/proc/amount(type)
-	. = 0
-	for(var/obj/item/I in contents)
-		if(istype(I, type))
-			if(istype(I, /obj/item/stack))
-				var/obj/item/stack/S = I
-				.+=S.amount
-			else
-				.++
-
-/obj/structure/workbench/attackby(obj/item/I, mob/user, params)
-	if(!recipe)
-		return ..()
-	else if(is_required(I))
-		if((recipe.reqs[I.type]-amount(I.type))>0)
-			if(istype(I, /obj/item/stack))
-				var/obj/item/stack/S = I
-				I = new S.type()
-				S.use(1)
-			I.forceMove(src)
-			visible_message(span_notice("[user] places [I] on \the [src].") ,span_notice("You place [I] on \the [src]."))
-			check_ready()
-		else
-			to_chat(user, span_warning("There is enough [I]."))
-	else
-		return ..()
+	for(var/i in 1 to contents.len)
+		var/obj/O = contents[i]
+		var/mutable_appearance/item = new(O)
+		item.pixel_y = -16 + 17
+		item.pixel_x = -16 + 18 + (i-1) * 8
+		item.transform *= 0.7
+		. += item

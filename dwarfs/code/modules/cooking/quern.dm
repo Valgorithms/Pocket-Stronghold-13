@@ -5,6 +5,7 @@
 	icon_state = "millstone"
 	density = TRUE
 	anchored = TRUE
+	materials = list(PART_PLANKS=/datum/material/wood/pine/treated, PART_STONE=/datum/material/stone)
 	var/max_volume = 150
 	var/work_time = 3 SECONDS
 	var/open = FALSE
@@ -13,6 +14,9 @@
 /obj/structure/quern/Initialize()
 	. = ..()
 	create_reagents(max_volume)
+
+/obj/structure/quern/build_material_icon(_file, state)
+	return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_STONE]))
 
 /obj/structure/quern/examine(mob/user)
 	. = ..()
@@ -28,17 +32,14 @@
 		.+="<br>It's empty."
 
 /obj/structure/quern/attackby(obj/item/I, mob/user, params)
-	if(istype(I, /obj/item/growable))
-		var/obj/item/growable/G = I
-		if(!G.GetComponent(/datum/component/grindable))
-			return TRUE
+	if(SEND_SIGNAL(I, COMSIG_CAN_GRIND))
 		if(!open)
 			to_chat(user, span_warning("[src] has to be opened first."))
 			return TRUE
 		if(contents.len > 3)
 			to_chat(user, span_warning("[src] is already full."))
 			return TRUE
-		G.forceMove(src)
+		I.forceMove(src)
 	else if(istype(I, /obj/item/reagent_containers/glass/sack))
 		if(!reagents.total_volume)
 			to_chat(user, span_warning("[src] is empty."))
@@ -86,10 +87,10 @@
 	if(do_after(user, work_time, src))
 		if(contents.len)
 			var/obj/item/growable/G = contents[1]
-			SEND_SIGNAL(G, COSMIG_ITEM_GRINDED, src)
+			SEND_SIGNAL(G, COMSIG_ITEM_GRINDED, src)
 		else // has grain reagents
 			var/datum/reagent/grain/G =  reagents.has_reagent_subtype(/datum/reagent/grain)
-			SEND_SIGNAL(G, COSMIG_REAGENT_GRINDED, src)
+			SEND_SIGNAL(G, COMSIG_REAGENT_GRINDED, src)
 	else
 		stop_sound_channel_nearby(src, channel)
 	busy_operating = FALSE
@@ -97,16 +98,18 @@
 	to_chat(user, span_notice("You finish working at [src]."))
 
 /obj/structure/quern/AltClick(mob/user)
-	if(in_range(user, src))
-		if(busy_operating)
-			to_chat(user, span_warning("Cannot open [src] while it's rotating."))
-			return
-		open = !open
-		to_chat(user, span_notice("You [open?"open":"close"] [src]."))
-		update_appearance()
+	if(!CanReach(user))
+		return
+	if(busy_operating)
+		to_chat(user, span_warning("Cannot open [src] while it's rotating."))
+		return
+	open = !open
+	to_chat(user, span_notice("You [open?"open":"close"] [src]."))
+	update_appearance()
 
 /obj/structure/quern/CtrlClick(mob/user)
-	. = ..()
+	if(!CanReach(user))
+		return
 	if(!contents.len)
 		to_chat(user, span_warning("[src] is empty."))
 		return

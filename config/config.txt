@@ -3,7 +3,6 @@
 $include game_options.txt
 $include dbconfig.txt
 $include comms.txt
-$include antag_rep.txt
 $include resources.txt
 $include interviews.txt
 
@@ -16,15 +15,10 @@ $include interviews.txt
 # There are various options which are hard-locked for security reasons.
 
 ## Server name: This appears at the top of the screen in-game and in the BYOND hub. Uncomment and replace 'tgstation' with the name of your choice.
-SERVERNAME Gay Dream
-
-SERVERTYPE Fuck
+SERVERNAME Dwarf Fortress 13
 
 ## Server SQL name: This is the name used to identify the server to the SQL DB, distinct from SERVERNAME as it must be at most 32 characters.
-SERVERSQLNAME shit
-
-## Station name: The name of the station as it is referred to in-game. If commented out, the game will generate a random name instead.
-STATIONNAME Testbox
+SERVERSQLNAME dwarf
 
 ## Put on byond hub: Uncomment this to put your server on the byond hub.
 #HUB
@@ -53,27 +47,8 @@ ADMIN_LEGACY_SYSTEM
 ## Comment this out to stop locally connected clients from being given the almost full access !localhost! admin rank
 ENABLE_LOCALHOST_RANK
 
-## Uncomment this entry to have certain jobs require your account to be at least a certain number of days old to select. You can configure the exact age requirement for different jobs by editing
-## the minimal_player_age variable in the files in folder /code/game/jobs/job/.. for the job you want to edit. Set minimal_player_age to 0 to disable age requirement for that job.
-## REQUIRES the database set up to work. Keep it hashed if you don't have a database set up.
-## NOTE: If you have just set-up the database keep this DISABLED, as player age is determined from the first time they connect to the server with the database up. If you just set it up, it means
-## you have noone older than 0 days, since noone has been logged yet. Only turn this on once you have had the database up for 30 days.
-USE_AGE_RESTRICTION_FOR_JOBS
-
-## Uncomment this to have the job system use the player's account creation date, rather than the when they first joined the server for job timers.
-#USE_ACCOUNT_AGE_FOR_JOBS
-
 ## Unhash this to track player playtime in the database. Requires database to be enabled.
-#USE_EXP_TRACKING
-## Unhash this to enable playtime requirements for head jobs.
-#USE_EXP_RESTRICTIONS_HEADS
-## Unhash this to override head jobs' playtime requirements with this number of hours.
-## Leave this commented out to use the values defined in the job datums. Values in the datums are stored as minutes.
-#USE_EXP_RESTRICTIONS_HEADS_HOURS 3
-## Unhash this to change head jobs' playtime requirements so that they're based on department playtime, rather than crew playtime.
-#USE_EXP_RESTRICTIONS_HEADS_DEPARTMENT
-## Unhash this to enable playtime requirements for certain non-head jobs, like Engineer and Scientist.
-#USE_EXP_RESTRICTIONS_OTHER
+USE_EXP_TRACKING
 ## Allows admins to bypass job playtime requirements.
 USE_EXP_RESTRICTIONS_ADMIN_BYPASS
 
@@ -107,48 +82,17 @@ LOG_EMOTE
 ## log attack messages
 LOG_ATTACK
 
-## log telecomms messages
-LOG_TELECOMMS
-
 ## log prayers
 LOG_PRAYER
-
-## log economy actions
-LOG_ECON
 
 ## log crew manifest to seperate file
 LOG_MANIFEST
 
-## log job divide debugging information
-#LOG_JOB_DEBUG
-
 ## log all world.Topic() calls
 LOG_WORLD_TOPIC
 
-## enables use of the proc twitterize() that lets you take a large list of strings and turn it into a JSON file of tweet sized strings.
-## As an example of how this could be """useful""" look towards Poly (https://twitter.com/Poly_the_Parrot)
-# LOG_TWITTER
-
-## Enable logging pictures
-# LOG_PICTURES
-
-## log mecha actions
-# LOG_MECHA
-
-## log virus and actions
-LOG_VIRUS
-
-## log cloning actions
-LOG_CLONING
-
-## log shuttle actions
-LOG_SHUTTLE
-
 ## Log all timers on timer auto reset
 # LOG_TIMERS_ON_BUCKET_RESET
-
-##Log camera pictures - Must have picture logging enabled
-PICTURE_LOGGING_CAMERA
 
 ## period of time in seconds for players to be considered inactive
 # INACTIVITY_PERIOD 300
@@ -166,7 +110,7 @@ ALLOW_ADMIN_OOCCOLOR
 ALLOW_ADMIN_ASAYCOLOR
 
 ## allow players to initiate a restart vote
-#ALLOW_VOTE_RESTART
+ALLOW_VOTE_RESTART
 
 ## allow players to initiate a mode-change vote
 #ALLOW_VOTE_MODE
@@ -217,38 +161,38 @@ CHECK_RANDOMIZER
 #WEBCLIENT_ONLY_BYOND_MEMBERS
 
 ## Set to prevent anyone but those ckeys listed in config/whitelist.txt and config/admins.txt from joining your server
-#USEWHITELIST
+USEWHITELIST
 
 ## set a server location for world reboot. Don't include the byond://, just give the address and port.
 ## Don't set this to the same server, BYOND will automatically restart players to the server when it has restarted.
-#SERVER s1.station13.ru:2019
+#SERVER 127.0.0.1:2023
 
 ## forum address
-FORUMURL https://discord.gg/9uJ7dmM
+#FORUMURL YOURURLHERE
 
 ## Wiki address
-WIKIURL https://wiki.station13.ru
+#WIKIURL YOURURLHERE
 
 ## Rules address
-RULESURL https://discord.gg/tSaNvvG
+#RULESURL YOURURLHERE
 
 ## Github address
-GITHUBURL https://github.com/daxsc/YTgstation/
+#GITHUBURL YOURURLHERE
 
 ## Round specific stats address
 ## Link to round specific parsed logs; IE statbus. It is appended with the RoundID automatically by ticker/Reboot()
 ## This will take priority over the game logs address during reboot.
 ## Example: https://atlantaned.space/statbus/round.php?round=
-# ROUNDSTATSURL https://hub.station13.ru/rounds/
+# ROUNDSTATSURL YOURURLHERE
 
 ## Game Logs address
 ## Incase you don't have a fancy parsing system, but still want players to be able to find where you keep your server's logs.
 ## Example: https://tgstation13.org/parsed-logs/basil/data/logs/
-# GAMELOGURL https://hub.station13.ru/logs/
+# GAMELOGURL YOURURLHERE
 
 
 ## Ban appeals URL - usually for a forum or wherever people should go to contact your admins.
-# BANAPPEALS https://discord.gg/tSaNvvG
+# BANAPPEALS YOURURLHERE
 
 ## System command that invokes youtube-dl, used by Play Internet Sound.
 ## You can install youtube-dl with
@@ -258,10 +202,6 @@ GITHUBURL https://github.com/daxsc/YTgstation/
 ## The default value assumes youtube-dl is in your system PATH
 # INVOKE_YOUTUBEDL youtube-dl
 
-## In-game features
-##Toggle for having jobs load up from the .txt
-# LOAD_JOBS_FROM_TXT
-
 ## Uncomment this to forbid admins from possessing the singularity.
 #FORBID_SINGULO_POSSESSION
 
@@ -270,7 +210,7 @@ GITHUBURL https://github.com/daxsc/YTgstation/
 #POPUP_ADMIN_PM
 
 ## Uncomment to allow special 'Easter-egg' events on special holidays such as seasonal holidays and stuff like 'Talk Like a Pirate Day' :3 YAARRR
-ALLOW_HOLIDAYS
+#ALLOW_HOLIDAYS
 
 ## Uncomment to show the names of the admin sending a pm from IRC instead of showing as a stealthmin.
 #SHOW_IRC_NAME
@@ -294,9 +234,9 @@ FPS 20
 
 ### Comment these two out to prevent notes fading out over time for admins.
 ## Notes older then this will start fading out.
-NOTE_FRESH_DAYS 91.31055
+#NOTE_FRESH_DAYS 91.31055
 ## Notes older then this will be completely faded out.
-NOTE_STALE_DAYS 365.2422
+#NOTE_STALE_DAYS 365.2422
 
 ##Note: all population caps can be used with each other if desired.
 
@@ -337,25 +277,29 @@ NOTIFY_NEW_PLAYER_ACCOUNT_AGE 1
 ##	Requires database
 #PANIC_BUNKER
 
-#PANIC_BUNKER_CAP 75
+## Deny all new connections by ckeys with player account age below this number in days
+## Requires Panic Bunker
+#PANIC_BUNKER_MIN_AGE 10
 
 ## Uncomment to enable the interview system for players who are below the living hour requirement instead of explicitly blocking them from the server
 ## Note this requires the PANIC_BUNKER to be enabled to do anything.
 #PANIC_BUNKER_INTERVIEW
 
 ## If a player connects during a bunker with less then or this amount of living time (Minutes), we deny the connection
-PANIC_BUNKER_LIVING 90
+#PANIC_BUNKER_LIVING 90
 
 ## The message the Panic Bunker gives when someone is rejected by it
 ## %minutes% is replaced with PANIC_BUNKER_LIVING on runtime, remove it if you don't want this
-PANIC_BUNKER_MESSAGE Sorry, but the server is currently not accepting connections from players with less than %minutes% minutes of living time.
+## %age% is replaced with PANIC_BUNKER_MIN_AGE on runtime, remove it if you don't want this
+#PANIC_BUNKER_MESSAGE Sorry, but the server is currently not accepting connections from players with less than %minutes% minutes of living time.
+#PANIC_BUNKER_MESSAGE Sorry, but the server is currently not accepting connections from players with less than %age% days of account age.
 
 ## If panic bunker is on and a player is rejected (see above), attempt to send them to this connected server (see below) instead.
 ##	You probably want this to be the same as CROSS_SERVER_ADDRESS
-PANIC_SERVER_ADDRESS byond://s1.station13.ru:1986
+#PANIC_SERVER_ADDRESS YOURADDRESSHERE
 
 ##Name of the place to send people rejected by the bunker
-PANIC_SERVER_NAME [Put the name here]
+#PANIC_SERVER_NAME [Put the name here]
 
 ## Uncomment to have the changelog file automatically open when a user connects and hasn't seen the latest changelog
 #AGGRESSIVE_CHANGELOG
@@ -380,23 +324,16 @@ PREFERENCE_MAP_VOTING 1
 
 ## AUTOADMIN
 ## The default admin rank
-AUTOADMIN_RANK LV-I
+AUTOADMIN_RANK Game Master
 
 ## Uncomment to automatically give that admin rank to all players
 #AUTOADMIN
-
 
 ## Uncomment to automatically deadmin players when the game starts.
 #AUTO_DEADMIN_PLAYERS
 
 ## Uncomment to automatically deadmin antagonists when they gain the role.
 AUTO_DEADMIN_ANTAGONISTS
-
-## Uncomment to automatically deadmin specific role sets when a player joins the game.
-AUTO_DEADMIN_HEADS
-AUTO_DEADMIN_SECURITY
-AUTO_DEADMIN_SILICONS
-
 
 
 ## CLIENT VERSION CONTROL
@@ -417,9 +354,9 @@ CLIENT_ERROR_BUILD 1421
 ## Admins are exempt from these limits.
 ## Hitting the minute limit notifies admins.
 ## Set to 0 or comment out to disable.
-SECOND_TOPIC_LIMIT 10
+SECOND_TOPIC_LIMIT 20
 
-MINUTE_TOPIC_LIMIT 60
+MINUTE_TOPIC_LIMIT 300
 
 
 ## CLICK RATE LIMITING
@@ -430,7 +367,7 @@ MINUTE_TOPIC_LIMIT 60
 ## Set to 0 to disable.
 SECOND_CLICK_LIMIT 10
 
-MINUTE_CLICK_LIMIT 60
+MINUTE_CLICK_LIMIT 800
 
 ##Error handling related options
 ## The "cooldown" time for each occurence of a unique error
@@ -481,10 +418,6 @@ DISABLE_HIGH_POP_MC_MODE_AMOUNT 125
 ## Uncomment to prevent the world from sleeping while no players are connected after initializations
 #RESUME_AFTER_INITIALIZATIONS
 
-## Uncomment to set the number of /world/Reboot()s before the DreamDaemon restarts itself. 0 means restart every round. Requires tgstation server tools.
-#ROUNDS_UNTIL_HARD_RESTART 10
-
-
 ##Default view size, in tiles.
 ##	By default, this is 15x15, which gets simplified to 7 by byond
 ##  15x15 would be the standard square view. 21x15 is what goonstation uses for widescreen.
@@ -507,16 +440,6 @@ CENTCOM_BAN_DB https://centcom.melonmesa.com/ban/search
 ## Uncomment to enable source whitelisting, a comma-separated list (no spaces) of CentCom sources (sourceName).
 ## If enabled, only bans from these servers will be shown to admins using CentCom. The default sources list is an example.
 #CENTCOM_SOURCE_WHITELIST Beestation MRP,TGMC,FTL13
-
-## STABLE?
-
-# THIS_SHIT_IS_STABLE
-
-## How long in seconds after which a hard delete is treated as causing lag. This can be a float and supports a precision as low as nanoseconds.
-HARD_DELETES_OVERRUN_THRESHOLD 2
-
-## Once a typepath causes overrun from hard deletes this many times, stop hard deleting it on garbage collection failures. (set to 0 to disable)
-HARD_DELETES_OVERRUN_LIMIT 5
 
 ## The URL to the webhook for adminhelps to relay the urgent ahelp message to
 ## If not set, will disable urgent ahelps.

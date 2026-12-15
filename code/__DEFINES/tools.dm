@@ -9,6 +9,7 @@
 #define TOOL_AXE "axe"
 #define TOOL_HOE "hoe"
 #define TOOL_BUILDER_HAMMER "builder_hammer"
+#define TOOL_SMITHING_HAMMER "smithing_hammer"
 #define TOOL_RETRACTOR "retractor"
 #define TOOL_HEMOSTAT "hemostat"
 #define TOOL_CAUTERY "cautery"
@@ -34,7 +35,3 @@
 
 /// When [TOOL_ACT_TOOLTYPE_SUCCESS] or [TOOL_ACT_SIGNAL_BLOCKING] are set
 #define TOOL_ACT_MELEE_CHAIN_BLOCKING (TOOL_ACT_TOOLTYPE_SUCCESS | TOOL_ACT_SIGNAL_BLOCKING)
-
-
-//redfoks
-#define TOOL_MECHCOMP "mechcomp"

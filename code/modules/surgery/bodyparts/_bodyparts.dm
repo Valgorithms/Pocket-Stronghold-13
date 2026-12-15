@@ -9,7 +9,6 @@
 	icon = 'icons/mob/human_parts.dmi'
 	icon_state = ""
 	layer = BELOW_MOB_LAYER //so it isn't hidden behind objects when on the floor
-	grind_results = list(/datum/reagent/liquidgibs = 5) // robotic bodyparts and chests/heads cannot be ground
 	var/mob/living/carbon/owner = null
 	var/datum/weakref/original_owner = null
 	var/status = BODYPART_ORGANIC
@@ -85,14 +84,17 @@
 	/// If something is currently grasping this bodypart and trying to staunch bleeding (see [/obj/item/self_grasp])
 	var/obj/item/self_grasp/grasped_by
 
+	/// Amount of biomass we get from composting this
+	var/biomass = 0
+
 
 /obj/item/bodypart/Initialize(mapload)
 	. = ..()
 	if(can_be_disabled)
 		RegisterSignal(src, SIGNAL_ADDTRAIT(TRAIT_PARALYSIS), PROC_REF(on_paralysis_trait_gain))
 		RegisterSignal(src, SIGNAL_REMOVETRAIT(TRAIT_PARALYSIS), PROC_REF(on_paralysis_trait_loss))
-	if(status != BODYPART_ORGANIC)
-		grind_results = null
+	if(biomass)
+		AddElement(/datum/element/compostable, biomass)
 
 /obj/item/bodypart/Destroy()
 	if(owner)
@@ -216,7 +218,7 @@
 	var/wounding_dmg = max(brute, burn)
 
 	// now we have our wounding_type and are ready to carry on with wounds and dealing the actual damage
-	if(owner && wounding_dmg >= WOUND_MINIMUM_DAMAGE && wound_bonus != CANT_WOUND)
+	if(owner && wounding_dmg >= WOUND_MINIMUM_DAMAGE && wound_bonus != CANT_WOUND && blocked < 40)
 		check_wounding(wounding_type, wounding_dmg, wound_bonus, bare_wound_bonus, attack_direction, attack_type)
 
 	/*
@@ -273,6 +275,10 @@
  */
 /obj/item/bodypart/proc/check_wounding(woundtype, damage, wound_bonus, bare_wound_bonus, attack_direction, attack_type)
 	if(HAS_TRAIT(owner, TRAIT_NEVER_WOUNDED))
+		return
+
+	// don't dismember non-damaged bodyparts
+	if(get_damage() == 0)
 		return
 
 	// note that these are fed into an exponent, so these are magnified

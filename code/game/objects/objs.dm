@@ -20,6 +20,7 @@
 	var/integrity_failure = 0 //0 if we have no special broken behavior, otherwise is a percentage of at what point the obj breaks. 0.5 being 50%
 	///Damage under this value will be completely ignored
 	var/damage_deflection = 0
+	var/list/hit_sound //used by structures
 
 	var/resistance_flags = NONE // INDESTRUCTIBLE | LAVA_PROOF | FIRE_PROOF | ON_FIRE | UNACIDABLE | ACID_PROOF
 
@@ -32,12 +33,26 @@
 
 	vis_flags = VIS_INHERIT_PLANE //when this be added to vis_contents of something it inherit something.plane, important for visualisation of obj in openspace.
 
-	var/grade = 1 // object grade value. Defaults to 1
+
+	/// Object grade (1-6)
+	var/grade = 1
+	/// Object parts used for stats before material modifiers are applied
+	/// TODO: unify this with material parts
+	var/list/grade_parts = null
+	/// Whether we should call update_stats in init
+	var/init_grade = FALSE
+	/// Part name used for materials
+	var/part_name = PART_NONE
+	/// Obj hardness, works with materials
+	var/hardness = 1
 
 /obj/vv_edit_var(vname, vval)
 	if(vname == NAMEOF(src, obj_flags))
 		if ((obj_flags & DANGEROUS_POSSESSION) && !(vval & DANGEROUS_POSSESSION))
 			return FALSE
+	switch(vname)
+		if("grade")
+			update_stats(vval)
 	return ..()
 
 /obj/Initialize(mapload)
@@ -48,6 +63,9 @@
 	else if (!istype(armor, /datum/armor))
 		stack_trace("Invalid type [armor.type] found in .armor during /obj Initialize()")
 	obj_integrity = max_integrity
+
+	if(init_grade)
+		update_stats(grade)
 
 	. = ..() //Do this after, else mat datums is mad.
 
@@ -287,3 +305,21 @@
 	for(var/reagent in reagents)
 		var/datum/reagent/R = reagent
 		. |= R.expose_obj(src, reagents[R])
+
+/obj/examine(mob/user)
+	. = ..()
+	if(materials)
+		var/line_break = "<br>"
+		if(LAZYLEN(.) && .[LAZYLEN(.)] == "<hr>")
+			line_break = ""
+		if(islist(materials) && materials.len)
+			var/list/l = list()
+			for(var/m in materials)
+				if(istext(m)) // m is a part key
+					m = materials[m]
+				l.Add(get_material_name(m))
+			. += "[line_break]It's made out of [l.Join(", ")]."
+		else if(!islist(materials)) // re-check if this is not an emtpy list
+			. += "[line_break]It's made out of [get_material_name(materials)]."
+	if(grade && (obj_flags & USES_GRADES) && !(obj_flags & IGNORES_GRADES))
+		. += "<br>\The [src] is [get_grade_name(grade)]."

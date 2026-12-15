@@ -5,29 +5,44 @@
 	icon_state = "smelter"
 	density = TRUE
 	anchored = TRUE
-	light_range = 0
+	light_range = 3
 	light_color = "#BB661E"
+	materials = /datum/material/stone
+	particles = new/particles/smoke/smelter
+	/// Alist of smelted item type containing a list of materials and amount of smelted ingots
+	var/list/smelting_buffer = list()
+	/// Whether the smelter is turned on
 	var/working = FALSE
+	/// How much fuel do we have
 	var/fuel = 0
+	/// How much fuel do we consume per second
 	var/fuel_consumption = 0.5
+	/// How long does it take to smelt 1 ingot
 	var/smelting_time = 30 SECONDS
+	/// Max items you can put in queue
 	var/max_items = 5
+	/// Internal timerid for smelting
 	var/timerid
 
 /obj/structure/smelter/Initialize()
 	. = ..()
 	START_PROCESSING(SSprocessing, src)
+	set_light_on(working)
+	update_light()
 
 /obj/structure/smelter/Destroy()
 	. = ..()
 	STOP_PROCESSING(SSprocessing, src)
 
+/obj/structure/smelter/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
 /obj/structure/smelter/examine(mob/user)
 	. = ..()
 	if(contents.len)
-		. += "<br> \The [src] is smelting \a [contents[1]]."
+		. += "<br>\The [src] is smelting \a [contents[1]]."
 	else
-		. += "<br> \The [src] is empty!"
+		. += "<br>\The [src] is empty!"
 
 /obj/structure/smelter/update_icon_state()
 	. = ..()
@@ -38,42 +53,58 @@
 	else
 		icon_state = "smelter"
 
-/obj/structure/smelter/proc/_update_light()
-	if(working)
-		light_range = 3
-	else
-		light_range = 0
-
-/obj/structure/smelter/update_appearance(updates)
-	. = ..()
-	_update_light()
-
 /obj/structure/smelter/proc/smelted_thing()
 	var/obj/item/I = contents[1]
 	I.forceMove(get_turf(src))
 	if(contents.len)
-		start_smelting()
+		start_timer()
+	else
+		timerid = null
 
-/obj/structure/smelter/proc/start_smelting()
+/obj/structure/smelter/proc/start_timer()
+	// Sanity check. We never should have more than one timer running
+	if(timerid)
+		return
 	timerid = addtimer(CALLBACK(src, PROC_REF(smelted_thing)), smelting_time, TIMER_STOPPABLE)
 
 /obj/structure/smelter/proc/remove_timer()
 	if(active_timers)
 		deltimer(timerid)
+		timerid = null
+
+/obj/structure/smelter/proc/add_smeted_amount(smelted_type, smelted_material, smelted_amount)
+	if(!(smelted_type in smelting_buffer))
+		smelting_buffer[smelted_type] = list()
+	smelting_buffer[smelted_type][smelted_material] += smelted_amount
+
+/obj/structure/smelter/proc/check_smelting_buffer()
+	for(var/smelted_type in smelting_buffer)
+		for(var/smelted_material in smelting_buffer[smelted_type])
+			var/smelted_amount = &smelting_buffer[smelted_type][smelted_material]
+			while((*smelted_amount) >= 1)
+				var/obj/O = new smelted_type(src)
+				O.apply_material(smelted_material)
+				O.update_stats()
+				(*smelted_amount)--
 
 /obj/structure/smelter/attackby(obj/item/I, mob/living/user, params)
-	if(istype(I, /obj/item/stack/ore/smeltable))
-		var/obj/item/stack/ore/smeltable/S = I
+	if(user.a_intent == INTENT_HARM)
+		return ..()
+	if(I.is_smeltable())
 		if(contents.len == max_items)
 			to_chat(user, span_warning("[src] is full!"))
 			return
-		if(!S.use(5))
-			to_chat(user, span_warning("You need at leat 5 pieces."))
+		if(!I.can_smelt())
+			to_chat(user, span_warning("Cannot smelt [I]."))
 			return
-		to_chat(user, span_notice("[src] you place [S] into [src]."))
-		if(working && !contents.len)
-			start_smelting()
-		new S.refined_type(src)
+		to_chat(user, span_notice("You place [I] into [src]."))
+		var/is_smelting = contents.len // if there's an ingot inside, we already have a timer running
+		add_smeted_amount(I.get_smelted_type(), I.get_smelted_materials(), I.get_smelted_amount())
+		check_smelting_buffer()
+		I.smelt()
+		// if smelter is turned on and we didn't have an ingot inside but we do now, start a timer
+		if(working && contents.len && !is_smelting)
+			start_timer()
 	else if(I.get_temperature())
 		if(!fuel)
 			to_chat(user, span_warning("[src] has no fuel."))
@@ -81,17 +112,32 @@
 		if(working)
 			to_chat(user, span_warning("[src] is already lit."))
 			return
+		set_light_on(TRUE)
+		update_light()
 		to_chat(user, span_notice("You light up [src]."))
 		playsound(src, 'dwarfs/sounds/effects/ignite.ogg', 50, TRUE)
 		working = TRUE
+		particles.spawning = 0.3
 		if(contents.len)
-			start_smelting()
+			start_timer()
 		update_appearance()
 	else if(I.get_fuel())
 		fuel += I.get_fuel()
 		qdel(I)
 		user.visible_message(span_notice("[user] throws [I] into [src]."), span_notice("You throw [I] into [src]."))
 		update_appearance()
+	else if(working && I.is_drainable())
+		if(!I.reagents.remove_reagent(/datum/reagent/water, rand(8, 15)))
+			to_chat(user, span_warning("\The [I] does not contain enough water to extinguish [src]."))
+			return
+		to_chat(user, span_notice("You extinguish \the [src]."))
+		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
+		working = FALSE
+		particles.spawning = 0
+		set_light_on(FALSE)
+		update_light()
+		update_appearance()
+		remove_timer()
 	else
 		. = ..()
 
@@ -102,7 +148,10 @@
 		playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
 	if(!fuel)
 		working = FALSE
+		set_light_on(FALSE)
+		update_light()
 		update_appearance()
 		remove_timer()
+		particles.spawning = 0
 		return
 	fuel = max(fuel-fuel_consumption, 0)

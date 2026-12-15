@@ -18,8 +18,11 @@
 
 //Damage flag defines //
 /// Involves a melee attack or a thrown object.
+/// Melee slashing attack, used for butchering and dismembering
 #define SHARP "sharp"
+/// Melee heavy blunt attack, causes concussions
 #define BLUNT "blunt"
+/// Melee piercing attack, causes bleeding etc.
 #define PIERCE "pierce"
 /// Involves fire or temperature extremes.
 #define FIRE "fire"
@@ -181,10 +184,6 @@ GLOBAL_LIST_INIT(shove_disarming_types, typecacheof(list(
 #define WEAPON_LIGHT 1
 #define WEAPON_MEDIUM 2
 #define WEAPON_HEAVY 3
-//Gun trigger guards
-#define TRIGGER_GUARD_ALLOW_ALL -1
-#define TRIGGER_GUARD_NONE 0
-#define TRIGGER_GUARD_NORMAL 1
 //Gun bolt types
 ///Gun has a bolt, it stays closed while not cycling. The gun must be racked to have a bullet chambered when a mag is inserted.
 ///  Example: c20, shotguns, m90

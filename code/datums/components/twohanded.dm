@@ -52,6 +52,10 @@
 	if(require_twohands)
 		ADD_TRAIT(parent, TRAIT_NEEDS_TWO_HANDS, ABSTRACT_ITEM_TRAIT)
 
+	if(src.force_unwielded)
+		var/obj/item/P = parent
+		P.force = src.force_unwielded
+
 // Inherit the new values passed to the component
 /datum/component/two_handed/InheritComponent(datum/component/two_handed/new_comp, original, require_twohands, wieldsound, unwieldsound, \
 											force_multiplier, force_wielded, force_unwielded, icon_wielded, use_grades, inhand_icon_wielded)
@@ -85,9 +89,10 @@
 	RegisterSignal(parent, COMSIG_ITEM_ATTACK_SELF, PROC_REF(on_attack_self))
 	RegisterSignal(parent, COMSIG_ITEM_ATTACK, PROC_REF(on_attack))
 	RegisterSignal(parent, COMSIG_ATOM_UPDATE_ICON, PROC_REF(on_update_icon))
-	RegisterSignal(parent, COMSIG_MOVABLE_MOVED, PROC_REF(on_moved))
+	// RegisterSignal(parent, COMSIG_MOVABLE_MOVED, PROC_REF(on_moved))
 	RegisterSignal(parent, COMSIG_ITEM_SHARPEN_ACT, PROC_REF(on_sharpen))
 	RegisterSignal(parent, COMSIG_ITEM_CAN_PUT_IN_HAND, PROC_REF(can_wield))
+	ADD_TRAIT(parent, TRAIT_CAN_WIELD, src)
 
 // Remove all siginals registered to the parent item
 /datum/component/two_handed/UnregisterFromParent()
@@ -99,6 +104,7 @@
 								COMSIG_MOVABLE_MOVED,
 								COMSIG_ITEM_SHARPEN_ACT,
 								COMSIG_ITEM_CAN_PUT_IN_HAND))
+	REMOVE_TRAIT(parent, TRAIT_CAN_WIELD, src)
 
 /// Triggered on equip of the item containing the component
 /datum/component/two_handed/proc/on_equip(datum/source, mob/user, slot)
@@ -106,7 +112,7 @@
 
 	if(require_twohands && slot == ITEM_SLOT_HANDS) // force equip the item
 		return wield(user)
-	if(!user.is_holding(parent) && wielded && !require_twohands)
+	if(!user.is_holding(parent) && wielded)
 		unwield(user)
 
 /// Triggered on drop of item containing the component
@@ -155,6 +161,8 @@
 	// wield update status
 	if(SEND_SIGNAL(parent, COMSIG_TWOHANDED_WIELD, user) & COMPONENT_TWOHANDED_BLOCK_WIELD)
 		return // blocked wield from item
+	if(user.get_inactive_held_item())
+		return
 	wielded = TRUE
 	ADD_TRAIT(parent,TRAIT_WIELDED,src)
 	RegisterSignal(user, COMSIG_MOB_SWAP_HANDS, PROC_REF(on_swap_hands))
@@ -162,7 +170,7 @@
 	// update item stats and name
 	var/obj/item/parent_item = parent
 	if(use_grades)
-		parent_item.apply_grade(parent_item.grade)
+		parent_item.update_stats(parent_item.grade)
 	else
 		if(force_multiplier)
 			parent_item.force *= force_multiplier
@@ -201,6 +209,7 @@
 
 	// wield update status
 	wielded = FALSE
+	var/equipped_to_slot = FALSE
 	UnregisterSignal(user, COMSIG_MOB_SWAP_HANDS)
 	SEND_SIGNAL(parent, COMSIG_TWOHANDED_UNWIELD, user)
 	REMOVE_TRAIT(parent,TRAIT_WIELDED,src)
@@ -225,13 +234,15 @@
 	parent_item.update_icon()
 
 	if(istype(user)) // tk showed that we might not have a mob here
-		if(user.get_item_by_slot(ITEM_SLOT_BACK) == parent)
+		if(user.get_item_by_slot(ITEM_SLOT_BACK) == parent || user.get_item_by_slot(ITEM_SLOT_SUITSTORE) == parent)
+			equipped_to_slot = TRUE
+			show_message = FALSE
 			user.update_inv_back()
 		else
 			user.update_inv_hands()
 
 		// if the item requires two handed drop the item on unwield
-		if(require_twohands && can_drop)
+		if(require_twohands && can_drop && !equipped_to_slot)
 			user.dropItemToGround(parent, force=TRUE)
 
 		// Show message if requested
@@ -282,7 +293,7 @@
 			source.icon_state = initial(source.icon_state)
 		if(inhand_icon_wielded)
 			source.inhand_icon_state = initial(source.inhand_icon_state)
-	return COMSIG_ATOM_NO_UPDATE_ICON_STATE
+	return icon_wielded ? COMSIG_ATOM_NO_UPDATE_ICON_STATE : NONE
 
 /**
  * on_moved Triggers on item moved

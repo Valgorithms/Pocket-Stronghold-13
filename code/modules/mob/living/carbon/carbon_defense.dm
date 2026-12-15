@@ -75,9 +75,12 @@
 		affecting = bodyparts[1]
 	SEND_SIGNAL(I, COMSIG_ITEM_ATTACK_ZONE, src, user, affecting)
 	send_item_attack_message(I, user, affecting.name, affecting)
-	if(I.force)
+	var/tempforce = I.force
+	if(I.melee_skill)
+		tempforce += user.get_skill_modifier(I.melee_skill, SKILL_DAMAGE_MODIFIER)
+	if(tempforce)
 		var/attack_direction = get_dir(user, src)
-		apply_damage(I.force, I.damtype, affecting, wound_bonus = I.wound_bonus, bare_wound_bonus = I.bare_wound_bonus, attack_type = I.atck_type, attack_direction = attack_direction)
+		apply_damage(tempforce, I.damtype, affecting, wound_bonus = I.wound_bonus, bare_wound_bonus = I.bare_wound_bonus, attack_type = I.atck_type, attack_direction = attack_direction)
 		if(I.damtype == BRUTE && affecting.status == BODYPART_ORGANIC)
 			if(prob(33))
 				I.add_mob_blood(src)
@@ -144,11 +147,11 @@
 				if(S.next_step(user, user.a_intent))
 					return TRUE
 
-	if (user.apply_martial_art(src))
-		return TRUE
-
 	return FALSE
 
+
+/mob/living/carbon/check_shields(mob/attacker, atom/AM, attack_text = null, chance_multiplier = 1, used_case = PARRY_CASE_WEAPON)
+	return FALSE
 
 /mob/living/carbon/attack_paw(mob/living/carbon/human/M)
 	if(M.a_intent == INTENT_HELP)
@@ -443,9 +446,9 @@
 				visible_message(span_notice("[src] examines [p_them()]self.") , \
 					span_notice("You check yourself for shrapnel."))
 			if(I.isEmbedHarmless())
-				to_chat(src, "\t <a href='?src=[REF(src)];embedded_object=[REF(I)];embedded_limb=[REF(LB)]' class='warning'>[I] is stuck to your [LB.name]!</a>")
+				to_chat(src, "\t <a href='byond://?src=[REF(src)];embedded_object=[REF(I)];embedded_limb=[REF(LB)]' class='warning'>[I] is stuck to your [LB.name]!</a>")
 			else
-				to_chat(src, "\t <a href='?src=[REF(src)];embedded_object=[REF(I)];embedded_limb=[REF(LB)]' class='warning'>[I] is embedded in your [LB.name]!</a>")
+				to_chat(src, "\t <a href='byond://?src=[REF(src)];embedded_object=[REF(I)];embedded_limb=[REF(LB)]' class='warning'>[I] is embedded in your [LB.name]!</a>")
 
 	return embeds
 
@@ -614,7 +617,7 @@
 	force = 0
 	throwforce = 0
 	slowdown = 1
-	item_flags = DROPDEL | ABSTRACT | NOBLUDGEON | SLOWS_WHILE_IN_HAND | HAND_ITEM
+	item_flags = DROPDEL | ABSTRACT | NOBLUDGEON | HAND_ITEM
 	/// The bodypart we're staunching bleeding on, which also has a reference to us in [/obj/item/bodypart/var/grasped_by]
 	var/obj/item/bodypart/grasped_part
 	/// The carbon who owns all of this mess

@@ -11,7 +11,7 @@
 
 	var/_raw_response
 
-/datum/http_request/proc/prepare(method, url, body = "", list/headers)
+/datum/http_request/proc/prepare(method, url, body = "", list/headers, output_file)
 	if (!length(headers))
 		headers = ""
 	else
@@ -80,3 +80,13 @@
 
 	var/errored = FALSE
 	var/error
+
+/datum/http_response/serialize_list(list/options, list/semvers)
+	. = ..()
+	.["status_code"] = status_code
+	.["body"] = body
+	.["headers"] = headers
+
+	.["errored"] = errored
+	.["error"] = error
+	return .

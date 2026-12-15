@@ -1,5 +1,3 @@
-// TODO: add particle effects when working; add sounds; add light changes when lighting up
-
 /obj/structure/stove
 	name = "stove"
 	desc = "Slowfire stove. Great for cooking and boiling stuff."
@@ -7,6 +5,9 @@
 	icon_state = "stove_closed_empty"
 	density = 1
 	anchored = 1
+	materials = list(PART_INGOT=/datum/material/iron, PART_STONE=/datum/material/stone)
+	light_range = 2
+	light_color = "#BB661E"
 	var/open = FALSE
 	var/fuel = 0
 	var/fuel_consumption = 0.5
@@ -21,10 +22,20 @@
 /obj/structure/stove/Initialize()
 	. = ..()
 	START_PROCESSING(SSprocessing, src)
+	set_light_on(working)
+	update_light()
 
 /obj/structure/stove/Destroy()
 	. = ..()
 	STOP_PROCESSING(SSprocessing, src)
+
+/obj/structure/stove/build_material_icon(_file, state)
+	return apply_palettes(..(), list(materials[PART_INGOT], materials[PART_STONE]))
+
+/obj/structure/stove/examine(mob/user)
+	. = ..()
+	. += "<hr>"
+	. += span_notice("Alt-click to toggle open.")
 
 /obj/structure/stove/update_icon_state()
 	. = ..()
@@ -49,7 +60,7 @@
 		var/mutable_appearance/M
 		if(istype(left_item, /obj/item/reagent_containers/glass/cooking_pot))
 			var/obj/item/reagent_containers/glass/cooking_pot/P = left_item
-			M = mutable_appearance('dwarfs/icons/items/kitchen.dmi', "[P.open ? "cooking_pot_world_open" : "cooking_pot_world_closed"]")
+			M = mutable_appearance(left_item.icon, "[P.open ? "cooking_pot_world_open" : "cooking_pot_world_closed"]")
 			if(P.reagents.total_volume && P.open)
 				var/mutable_appearance/O = mutable_appearance('dwarfs/icons/items/kitchen.dmi', "cooking_pot_world_overlay")
 				O.color = mix_color_from_reagents(P.reagents.reagent_list)
@@ -62,7 +73,7 @@
 		var/mutable_appearance/M
 		if(istype(right_item, /obj/item/reagent_containers/glass/cooking_pot))
 			var/obj/item/reagent_containers/glass/cooking_pot/P = right_item
-			M = mutable_appearance('dwarfs/icons/items/kitchen.dmi', "[P.open ? "cooking_pot_world_open" : "cooking_pot_world_closed"]")
+			M = mutable_appearance(right_item.icon, "[P.open ? "cooking_pot_world_open" : "cooking_pot_world_closed"]")
 			if(P.reagents.total_volume && P.open)
 				var/mutable_appearance/O = mutable_appearance('dwarfs/icons/items/kitchen.dmi', "cooking_pot_world_overlay")
 				O.color = mix_color_from_reagents(P.reagents.reagent_list)
@@ -93,6 +104,8 @@
 			to_chat(user, span_warning("[src] is already lit."))
 			return TRUE
 		working = TRUE
+		set_light_on(TRUE)
+		update_light()
 		update_appearance()
 		to_chat(user, span_notice("You light up [src]."))
 		playsound(src, 'dwarfs/sounds/effects/ignite.ogg', 50, TRUE)
@@ -105,6 +118,17 @@
 		user.visible_message(span_notice("[user] throws [I] into [src]."), span_notice("You throw [I] into [src]."))
 		qdel(I)
 		update_appearance()
+	else if(working && I.is_drainable())
+		if(!I.reagents.remove_reagent(/datum/reagent/water, rand(8, 15)))
+			to_chat(user, span_warning("\The [I] does not contain enough water to extinguish [src]."))
+			return
+		to_chat(user, span_notice("You extinguish \the [src]."))
+		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
+		working = FALSE
+		set_light_on(FALSE)
+		update_light()
+		update_appearance()
+		remove_timer(3)
 	else
 		. = ..()
 
@@ -144,14 +168,15 @@
 	remove_timer(2)
 
 /obj/structure/stove/AltClick(mob/user)
-	if(in_range(user, src))
-		if(working)
-			to_chat(user, span_warning("Cannot open while [src] is working."))
-			return
-		open = !open
-		update_appearance()
-		to_chat(user, span_notice("You [open?"open":"close"] [src]."))
-		playsound(src, 'dwarfs/sounds/structures/toggle_open.ogg', 50, TRUE)
+	if(!CanReach(user))
+		return
+	if(working)
+		to_chat(user, span_warning("Cannot open while [src] is working."))
+		return
+	open = !open
+	update_appearance()
+	to_chat(user, span_notice("You [open?"open":"close"] [src]."))
+	playsound(src, 'dwarfs/sounds/structures/toggle_open.ogg', 50, TRUE)
 
 /obj/structure/stove/process(delta_time)
 	if(!working)
@@ -160,8 +185,11 @@
 		playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
 	if(!fuel)
 		working = FALSE
+		set_light_on(FALSE)
+		update_light()
 		visible_message(span_notice("[src]'s flames die out."))
 		update_appearance()
+		remove_timer(3)
 		return
 	fuel = max(fuel-fuel_consumption, 0)
 
@@ -197,19 +225,17 @@
 	else if(istype(I, /obj/item/reagent_containers/glass/pan))
 		possible_recipes = subtypesof(/datum/cooking_recipe/pan)
 	var/datum/cooking_recipe/R = find_recipe(possible_recipes, I.contents, I.reagents.reagent_list)
-	if(!R)
-		LAZYCLEARLIST(I.contents)
-		I.reagents.clear_reagents()
-		user.mind.adjust_experience(/datum/skill/cooking, 2)
-		new /obj/item/food/badrecipe(get_turf(src))
-		return
-	if(left_item == I)
-		left_item = null
-	else if(right_item == I)
-		right_item = null
+	QDEL_LAZYLIST(I.contents)
+	I.reagents.clear_reagents()
 	update_appearance()
-	var/obj/item/food/F = initial(R.result)
-	user.mind.adjust_experience(/datum/skill/cooking, rand(10, 30))
-	new F(get_turf(src))
-	qdel(I)
+	I.update_appearance()
+	var/obj/item/food/F = new R.result(get_turf(src))
+	F.apply_material(I.materials)
+	user.adjust_experience(/datum/skill/cooking, R.exp_gain)
+	if(R.consume_container)
+		if(left_item == I)
+			left_item = null
+		else if(right_item == I)
+			right_item = null
+		qdel(I)
 	update_appearance()

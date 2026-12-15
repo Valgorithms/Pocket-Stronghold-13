@@ -9,8 +9,6 @@
 	lefthand_file = 'icons/mob/inhands/misc/food_lefthand.dmi'
 	righthand_file = 'icons/mob/inhands/misc/food_righthand.dmi'
 	obj_flags = UNIQUE_RENAME
-	material_flags = MATERIAL_NO_EFFECTS
-	grind_results = list()
 	///List of reagents this food gets on creation
 	var/list/food_reagents
 	///Extra flags for things such as if the food is in a container or not
@@ -90,6 +88,7 @@
 	name = "burned recipe"
 	desc = "You've failed it. Try again."
 	icon_state = "food_ruined"
+	tastes = list("ashes" = 1)
 	mood_event_type = /datum/mood_event/ate_badfood
 	food_reagents = list(/datum/reagent/consumable/nutriment = 1)
 

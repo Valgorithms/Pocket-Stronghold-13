@@ -23,7 +23,7 @@
 	AddElement(/datum/element/footstep, FOOTSTEP_MOB_HUMAN, 1, -6)
 	AddComponent(/datum/component/bloodysoles/feet)
 	AddElement(/datum/element/ridable, /datum/component/riding/creature/human)
-	AddElement(/datum/element/strippable, GLOB.strippable_human_items, TYPE_PROC_REF(/mob/living/carbon/human/, should_strip))
+	AddElement(/datum/element/strippable, GLOB.strippable_human_items, TYPE_PROC_REF(/mob/living/carbon/human, should_strip))
 	GLOB.human_list += src
 	var/static/list/loc_connections = list(
 		COMSIG_ATOM_ENTERED = PROC_REF(on_entered),
@@ -544,6 +544,12 @@
 		return FALSE
 	return ..()
 
+/mob/living/carbon/human/adjust_hydration(change, reagent_type)
+	if(HAS_TRAIT(src, TRAIT_NOTHIRST))
+		return FALSE
+	. = ..()
+	dna.species.on_adjust_hydration(src, change, reagent_type)
+
 /mob/living/carbon/human/is_bleeding()
 	if(NOBLOOD in dna.species.species_traits)
 		return FALSE
@@ -575,3 +581,9 @@
 
 /mob/living/carbon/human/species/goblin
 	race = /datum/species/goblin
+
+/mob/living/carbon/human/species/human
+	race = /datum/species/human
+
+/mob/living/carbon/human/species/goblin/ai
+	ai_controller = /datum/ai_controller/goblin

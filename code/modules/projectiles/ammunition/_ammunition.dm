@@ -8,7 +8,6 @@
 	slot_flags = ITEM_SLOT_BELT
 	throwforce = 0
 	w_class = WEIGHT_CLASS_TINY
-	custom_materials = list(/datum/material/iron = 500)
 	///What sound should play when this ammo is fired
 	var/fire_sound = null
 	///Which kind of guns it can be loaded into
@@ -41,6 +40,8 @@
 	. = ..()
 	if(projectile_type)
 		loaded_projectile = new projectile_type(src)
+		loaded_projectile.apply_material(materials)
+		loaded_projectile.update_stats(grade)
 	pixel_x = base_pixel_x + rand(-10, 10)
 	pixel_y = base_pixel_y + rand(-10, 10)
 	setDir(pick(GLOB.alldirs))
@@ -72,6 +73,17 @@
 	. = ..()
 	icon_state = "[initial(icon_state)][loaded_projectile ? "-live" : ""]"
 	desc = "[initial(desc)][loaded_projectile ? null : " This one is spent."]"
+
+/obj/item/ammo_casing/apply_material(list/_materials)
+	. = ..()
+	if(loaded_projectile)
+		loaded_projectile.apply_material(_materials)
+		loaded_projectile.update_stats()
+
+/obj/item/ammo_casing/update_stats(grade_override)
+	. = ..()
+	if(loaded_projectile)
+		loaded_projectile.update_stats(grade_override)
 
 /*
  * On accidental consumption, 'spend' the ammo, and add in some gunpowder
@@ -120,6 +132,6 @@
 	SpinAnimation(10, 1)
 	var/turf/T = get_turf(src)
 	if(still_warm && T?.bullet_sizzle)
-		addtimer(CALLBACK(GLOBAL_PROC, PROC_REF(playsound), src, 'sound/items/welder.ogg', 20, 1), bounce_delay) //If the turf is made of water and the shell casing is still hot, make a sizzling sound when it's ejected.
+		addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(playsound), src, 'sound/items/welder.ogg', 20, 1), bounce_delay) //If the turf is made of water and the shell casing is still hot, make a sizzling sound when it's ejected.
 	else if(T?.bullet_bounce_sound)
-		addtimer(CALLBACK(GLOBAL_PROC, PROC_REF(playsound), src, T.bullet_bounce_sound, 20, 1), bounce_delay) //Soft / non-solid turfs that shouldn't make a sound when a shell casing is ejected over them.
+		addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(playsound), src, T.bullet_bounce_sound, 20, 1), bounce_delay) //Soft / non-solid turfs that shouldn't make a sound when a shell casing is ejected over them.

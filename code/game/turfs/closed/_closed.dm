@@ -5,9 +5,41 @@
 	flags_1 = RAD_PROTECT_CONTENTS_1 | RAD_NO_CONTAMINATE_1
 	pass_flags_self = PASSCLOSEDTURF
 	gender = FEMALE
+	var/floor_type = null
 
 /turf/closed/get_smooth_underlay_icon(mutable_appearance/underlay_appearance, turf/asking_turf, adjacency_dir)
 	return FALSE
+
+/turf/closed/ChangeTurf(path, list/new_baseturfs, list/new_baseturf_materials, flags, list/new_materials)
+	if(!ispath(path, /turf/closed))
+		for(var/d in GLOB.cardinals)
+			var/turf/T = get_step(src, d)
+			if(!T)
+				continue
+			for(var/obj/structure/sconce/sconce in view(0, T))
+				if(sconce.dir == get_dir(src, sconce))//check if it's actually attached to this turf
+					var/obj/item/sconce/isconce = new(sconce.loc)
+					isconce.apply_material(sconce.materials)
+					if(sconce.torch)
+						sconce.torch.forceMove(sconce.loc)
+					qdel(sconce)
+		// disabled replacing of floors above cause players find it annoying/unintuitive TODO: maybe make a compromise solution like player_build bitflag
+		if(flags & CHANGETURF_CHECK_TURF_ABOVE)
+			var/turf/TU = SSmapping.get_turf_above(src)
+			if(TU && TU.type == floor_type)
+				spawn(1) //spawn cause we need to wait for src to actually change to a floor to be able to drop existing movables on newly spawned openspace
+					TU.ChangeTurf(/turf/open/openspace)
+	. = ..()
+
+/turf/closed/AfterChange(flags, oldType)
+	. = ..()
+	if(floor_type)
+		var/turf/TU = SSmapping.get_turf_above(src)
+		if(!TU)
+			return
+		if(isopenspace(TU))
+			TU = TU.PlaceOnTop(floor_type)
+			TU.apply_material(materials)
 
 /turf/closed/indestructible
 	name = "wall"
@@ -16,11 +48,13 @@
 
 /turf/closed/indestructible/black
 	name = "emptiness"
-	desc = "It look back at you."
+	desc = "It looks back at you."
 	icon_state = "black"
-	layer = FLY_LAYER
 	bullet_bounce_sound = null
 	baseturfs = /turf/closed/indestructible/black
+
+/turf/closed/indestructible/black/attack_hand(mob/user)
+	return FALSE
 
 /turf/closed/indestructible/black/New()
 	return
@@ -44,24 +78,26 @@
 	playsound(src, 'sound/weapons/genhit.ogg', 25, TRUE)
 	add_fingerprint(user)
 	if(isopenspace(turf_one))
-		if(do_after(user, 3 SECONDS, target = src))
+		if(do_after(user, 2 SECONDS * user.get_skill_modifier(/datum/skill/climbing, SKILL_SPEED_MODIFIER), target = src))
 			if(isopenturf(turf_two))
 				user.forceMove(turf_two)
 				if(!HAS_TRAIT(user, TRAIT_FREERUNNING))
 					if(ishuman(user))
 						var/mob/living/carbon/human/H = user
-						H.adjustStaminaLoss(60)
+						H.adjustStaminaLoss(rand(user.get_skill_modifier(/datum/skill/climbing, SKILL_AMOUNT_MIN_MODIFIER), user.get_skill_modifier(/datum/skill/climbing, SKILL_AMOUNT_MAX_MODIFIER)))
 						H.set_resting(TRUE)
 					to_chat(user, span_notice("You climb up the wall..."))
+					user.adjust_experience(/datum/skill/climbing, rand(15, 35))
 					return
 			user.movement_type |= FLYING
 			user.forceMove(turf_one)
 			to_chat(user, span_notice("You carefully climb up the wall..."))
+			user.adjust_experience(/datum/skill/climbing, rand(5, 20))
 			var/time_to_fall = 1 SECONDS
 			if(!HAS_TRAIT(user, TRAIT_FREERUNNING))
 				if(ishuman(user))
 					var/mob/living/carbon/human/H = user
-					H.adjustStaminaLoss(60)
+					H.adjustStaminaLoss(rand(user.get_skill_modifier(/datum/skill/climbing, SKILL_AMOUNT_MIN_MODIFIER), user.get_skill_modifier(/datum/skill/climbing, SKILL_AMOUNT_MAX_MODIFIER)))
 			else
 				time_to_fall = 2 SECONDS
 			spawn(time_to_fall)
@@ -82,6 +118,8 @@
 	maptext_width = 608
 	maptext_x = 4
 	maptext_y = 8
+
+INITIALIZE_IMMEDIATE(/turf/closed/indestructible/splashscreen)
 
 /turf/closed/indestructible/splashscreen/Initialize(mapload)
 	. = ..()

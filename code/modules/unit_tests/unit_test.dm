@@ -26,7 +26,7 @@ GLOBAL_VAR(test_log)
 	var/turf/run_loc_floor_top_right
 
 	/// The type of turf to allocate for the testing zone
-	var/test_turf_type = /turf/open/floor/stone
+	var/test_turf_type = /turf/open/floor/rock
 
 	///The priority of the test, the larger it is the later it fires
 	var/priority = TEST_DEFAULT
@@ -42,6 +42,9 @@ GLOBAL_VAR(test_log)
 	return initial(a.priority) - initial(b.priority)
 
 /datum/unit_test/New()
+	if(isnull(turf_reservation))
+		turf_reservation = SSmapping.RequestBlockReservation(5, 5)
+
 	for (var/turf/reserved_turf in turf_reservation.reserved_turfs)
 		reserved_turf.ChangeTurf(test_turf_type)
 

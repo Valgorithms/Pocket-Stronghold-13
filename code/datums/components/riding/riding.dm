@@ -219,8 +219,8 @@
 	SIGNAL_HANDLER
 	return
 
-///datum/component/riding/proc/Unbuckle(atom/movable/M)
-	//addtimer(CALLBACK(parent, /atom/movable/PROC_REF(unbuckle_mob), M), 0, TIMER_UNIQUE)
+/datum/component/riding/proc/Unbuckle(atom/movable/M)
+	addtimer(CALLBACK(parent, TYPE_PROC_REF(/atom/movable, unbuckle_mob), M), 0, TIMER_UNIQUE)
 
 /// currently replicated from ridable because we need this behavior here too, see if we can deal with that
 /datum/component/riding/proc/unequip_buckle_inhands(mob/living/carbon/user)

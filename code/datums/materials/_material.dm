@@ -1,187 +1,147 @@
-/*! Material datum
-
-Simple datum which is instanced once per type and is used for every object of said material. It has a variety of variables that define behavior. Subtyping from this makes it easier to create your own materials.
-
-*/
-
+#define TOOLSPEED_MIN_REL_VALUE 0.3
+#define MELEE_CD_MIN_REL_VALUE 0.2
+#define SLOWDOWN_MIN_REL_VALUE 0.2
+#define SLOWDOWN_MIN_VALUE 0
 
 /datum/material
-	/// What the material is referred to as IC.
+	/// Material name. Displayed in examine etc.
 	var/name = "material"
-	/// A short description of the material. Not used anywhere, yet...
-	var/desc = "its..stuff."
-	/// What the material is indexed by in the SSmaterials.materials list. Defaults to the type of the material.
-	var/id
+	/// Palettes used. Used as icon_states for it's palette at 'dwarfs/icons/palettes.dmi'. Depending on amount of materials will use template palettes in increasing order.
+	var/list/palettes = list("template1")
+	/// Material color for text etc.
+	var/color = "#FFF"
+	/// What material type this is
+	var/mat
+	/// What default raw resource type does this material have
+	var/resource
+	/// What default refined resource type does this material have
+	var/resource_refined
+	/// What floor is made out of this material
+	var/floor_type
+	/// What wall is made out of this material
+	var/wall_type
+	/// What door is made out of this material
+	var/door_type
+	/// Force multipliers. Refular force mod represents material "hardness" and how well it does as a blade etc. force_mod_blunt is multiplied on top if the weapon is blunt type to simulate material mass
+	/// Force multiplier
+	var/force_mod = 1
+	/// Force multiplier if weapon is blunt type
+	var/force_mod_blunt = 1
+	/// Tool speed multiplier
+	var/toolspeed_mod = 1
+	var/toolspeed_mod_handle = 1
+	/// Health multiplier for structures
+	var/integrity_mod = 1
+	var/integrity_mod_handle = 1
+	/// Click cd cooldown multiplier
+	var/melee_cd_mod = 1
+	var/melee_cd_mod_handle = 1
+	/// Slowdown modifier (additive). Remember that negative values speed up
+	var/slowdown_mod = 0
+	var/slowdown_mod_handle = 0
+	/// Mining speed and efficiecy
+	var/hardness = 1
 
-	///Base color of the material, is used for greyscale. Item isn't changed in color if this is null.
-	var/color
-	///Base alpha of the material, is used for greyscale icons.
-	var/alpha = 255
-	///Bitflags that influence how SSmaterials handles this material.
-	var/init_flags = MATERIAL_INIT_MAPLOAD
-	///Materials "Traits". its a map of key = category | Value = Bool. Used to define what it can be used for
-	var/list/categories = list()
-	///The type of sheet this material creates. This should be replaced as soon as possible by greyscale sheets
-	var/sheet_type
-	///This is a modifier for force, and resembles the strength of the material
-	var/strength_modifier = 1
-	///This is a modifier for integrity, and resembles the strength of the material
-	var/integrity_modifier = 1
-	///This is the amount of value per 1 unit of the material
-	var/value_per_unit = 0
-	///Armor modifiers, multiplies an items normal armor vars by these amounts.
-	var/armor_modifiers = list(SHARP = 1, PIERCE = 1, BLUNT = 1, RAD = 1, FIRE = 1, ACID = 1)
-	///How beautiful is this material per unit.
-	var/beauty_modifier = 0
-	///Can be used to override the sound items make, lets add some SLOSHing.
-	var/item_sound_override
-	///Can be used to override the stepsound a turf makes. MORE SLOOOSH
-	var/turf_sound_override
-	///what texture icon state to overlay
-	var/texture_layer_icon_state
-	///a cached icon for the texture filter
-	var/cached_texture_filter_icon
-	///What type of shard the material will shatter to
-	var/obj/item/shard_type
-
-/** Handles initializing the material.
- *
- * Arugments:
- * - _id: The ID the material should use. Overrides the existing ID.
- */
-/datum/material/proc/Initialize(_id, ...)
-	if(_id)
-		id = _id
-	else if(isnull(id))
-		id = type
-
-	if(texture_layer_icon_state)
-		cached_texture_filter_icon = icon('icons/materials/composite.dmi', texture_layer_icon_state)
-
-	return TRUE
-
-///This proc is called when the material is added to an object.
-/datum/material/proc/on_applied(atom/source, amount, material_flags)
-	if(material_flags & MATERIAL_COLOR) //Prevent changing things with pre-set colors, to keep colored toolboxes their looks for example
-		if(color) //Do we have a custom color?
-			source.add_atom_colour(color, FIXED_COLOUR_PRIORITY)
-		if(alpha)
-			source.alpha = alpha
-		if(texture_layer_icon_state)
-			ADD_KEEP_TOGETHER(source, MATERIAL_SOURCE(src))
-			source.add_filter("material_texture_[name]",1,layering_filter(icon=cached_texture_filter_icon,blend_mode=BLEND_INSET_OVERLAY))
-
-	if(alpha < 255)
-		source.opacity = FALSE
-	if(material_flags & MATERIAL_ADD_PREFIX)
-		source.name = "[name] [source.name]"
-
-	if(beauty_modifier)
-		source.AddComponent(/datum/component/beauty, beauty_modifier * amount)
-
-	if(istype(source, /obj)) //objs
-		on_applied_obj(source, amount, material_flags)
-
-	else if(istype(source, /turf)) //turfs
-		on_applied_turf(source, amount, material_flags)
-
-	source.mat_update_desc(src)
-
-///This proc is called when a material updates an object's description
-/atom/proc/mat_update_desc(/datum/material/mat)
-	return
-
-///This proc is called when the material is added to an object specifically.
-/datum/material/proc/on_applied_obj(obj/o, amount, material_flags)
-	if(material_flags & MATERIAL_AFFECT_STATISTICS)
-		var/new_max_integrity = CEILING(o.max_integrity * integrity_modifier, 1)
-		o.modify_max_integrity(new_max_integrity)
-		o.force *= strength_modifier
-		o.throwforce *= strength_modifier
-
-		var/list/temp_armor_list = list() //Time to add armor modifiers!
-
-		if(!istype(o.armor))
-			return
-		var/list/current_armor = o.armor?.getList()
-
-		for(var/i in current_armor)
-			temp_armor_list[i] = current_armor[i] * armor_modifiers[i]
-		o.armor = getArmor(arglist(temp_armor_list))
-	if(!isitem(o))
-		return
-	var/obj/item/I = o
-	if(!item_sound_override)
-		return
-	I.hitsound = item_sound_override
-	I.usesound = item_sound_override
-	I.mob_throw_hit_sound = item_sound_override
-	I.equip_sound = item_sound_override
-	I.pickup_sound = item_sound_override
-	I.drop_sound = item_sound_override
-
-/datum/material/proc/on_applied_turf(turf/T, amount, material_flags)
-	if(isopenturf(T))
-		if(turf_sound_override)
-			var/turf/open/O = T
-			O.footstep = turf_sound_override
-			O.barefootstep = turf_sound_override
-			O.clawfootstep = turf_sound_override
-			O.heavyfootstep = turf_sound_override
-	if(alpha < 255)
-		T.AddElement(/datum/element/turf_z_transparency)
-	return
-
-///This proc is called when the material is removed from an object.
-/datum/material/proc/on_removed(atom/source, amount, material_flags)
-	if(material_flags & MATERIAL_COLOR) //Prevent changing things with pre-set colors, to keep colored toolboxes their looks for example
-		if(color)
-			source.remove_atom_colour(FIXED_COLOUR_PRIORITY, color)
-		if(texture_layer_icon_state)
-			source.remove_filter("material_texture_[name]")
-			REMOVE_KEEP_TOGETHER(source, MATERIAL_SOURCE(src))
-		source.alpha = initial(source.alpha)
-
-	if(material_flags & MATERIAL_ADD_PREFIX)
-		source.name = initial(source.name)
-
-	if(beauty_modifier) //component/beauty/InheritComponent() will handle the removal.
-		source.AddComponent(/datum/component/beauty, -beauty_modifier * amount)
-
-	if(istype(source, /obj)) //objs
-		on_removed_obj(source, amount, material_flags)
-
-	if(istype(source, /turf)) //turfs
-		on_removed_turf(source, amount, material_flags)
-
-///This proc is called when the material is removed from an object specifically.
-/datum/material/proc/on_removed_obj(obj/o, amount, material_flags)
-	if(material_flags & MATERIAL_AFFECT_STATISTICS)
-		var/new_max_integrity = initial(o.max_integrity)
-		o.modify_max_integrity(new_max_integrity)
-		o.force = initial(o.force)
-		o.throwforce = initial(o.throwforce)
-
-/datum/material/proc/on_removed_turf(turf/T, amount, material_flags)
-	if(alpha < 255)
-		T.RemoveElement(/datum/element/turf_z_transparency)
+	// Armor multipliers
+	var/armor_sharp_mod = 1
+	var/armor_pierce_mod = 1
+	var/armor_blunt_mod = 1
+	var/armor_fire_mod = 1
+	var/armor_acid_mod = 1
+	var/armor_magic_mod = 1
+	var/armor_wound_mod = 1
+	// Armor penetration multipliers
+	var/armorpen_sharp_mod = 1
+	var/armorpen_pierce_mod = 1
+	var/armorpen_blunt_mod = 1
+	var/armorpen_fire_mod = 1
+	var/armorpen_acid_mod = 1
+	var/armorpen_magic_mod = 1
 
 /**
- *	This proc is called when the mat is found in an item that's consumed by accident. see /obj/item/proc/on_accidental_consumption.
- * Arguments
- * * M - person consuming the mat
- * * S - (optional) item the mat is contained in (NOT the item with the mat itself)
+ * Applies stat modifiers a given material has to an obj
+ *
+ * Argumens:
+ * - O: The obj we are applying this material to.
  */
-/datum/material/proc/on_accidental_mat_consumption(mob/living/carbon/M, obj/item/S)
-	return FALSE
+/datum/material/proc/apply_stats(atom/A, part_name=null)
+	var/obj/O = isobj(A) ? A : null
+	var/obj/item/I = isitem(A) ? A : null
+	switch(part_name)
+		if(PART_HANDLE)
+			if(O)
+				O.obj_integrity *= integrity_mod_handle
+				O.max_integrity *= integrity_mod_handle
+			if(I)
+				I.toolspeed = max(I.toolspeed * toolspeed_mod_handle, initial(I.toolspeed) - TOOLSPEED_MIN_REL_VALUE)
+				I.melee_cd = max(I.melee_cd * melee_cd_mod_handle, initial(I.melee_cd) - MELEE_CD_MIN_REL_VALUE)
+				I.slowdown = max(max(I.slowdown+slowdown_mod_handle, initial(I.slowdown)-SLOWDOWN_MIN_REL_VALUE), min(initial(I.slowdown), SLOWDOWN_MIN_VALUE))
+		if(PART_HEAD)
+			if(O)
+				O.force *= force_mod
+				if(O.atck_type == BLUNT)
+					O.force *= force_mod_blunt
+				O.obj_integrity *= integrity_mod
+				O.max_integrity *= integrity_mod
+				O.hardness = hardness
+			if(I)
+				if(I.armor_penetration)
+					I.armor_penetration.modify_rating(SHARP, armorpen_sharp_mod)
+					I.armor_penetration.modify_rating(PIERCE, armorpen_pierce_mod)
+					I.armor_penetration.modify_rating(BLUNT, armorpen_blunt_mod)
+					I.armor_penetration.modify_rating(FIRE, armorpen_fire_mod)
+					I.armor_penetration.modify_rating(ACID, armorpen_acid_mod)
+					I.armor_penetration.modify_rating(MAGIC, armorpen_magic_mod)
+				I.toolspeed = max(I.toolspeed * toolspeed_mod, initial(I.toolspeed) - TOOLSPEED_MIN_REL_VALUE)
+				I.melee_cd = max(I.melee_cd * melee_cd_mod, initial(I.melee_cd) - MELEE_CD_MIN_REL_VALUE)
+				I.slowdown = max(max(I.slowdown+slowdown_mod, initial(I.slowdown)-SLOWDOWN_MIN_REL_VALUE), min(initial(I.slowdown), SLOWDOWN_MIN_VALUE))
+		else
+			if(O)
+				O.force *= force_mod
+				if(O.atck_type == BLUNT)
+					O.force *= force_mod_blunt
+				O.obj_integrity *= integrity_mod
+				O.max_integrity *= integrity_mod
+				O.hardness = max(O.hardness, hardness)
+				if(O.armor)
+					O.armor = O.armor.modify_rating(armor_sharp_mod, armor_pierce_mod, armor_blunt_mod, armor_fire_mod, armor_acid_mod, armor_magic_mod, armor_wound_mod)
+			if(I)
+				I.toolspeed = max(I.toolspeed * toolspeed_mod, initial(I.toolspeed) - TOOLSPEED_MIN_REL_VALUE)
+				I.melee_cd = max(I.melee_cd * melee_cd_mod, initial(I.melee_cd) - MELEE_CD_MIN_REL_VALUE)
+				I.slowdown = max(max(I.slowdown+slowdown_mod, initial(I.slowdown)-SLOWDOWN_MIN_REL_VALUE), min(initial(I.slowdown), SLOWDOWN_MIN_VALUE))
+				if(I.armor_penetration)
+					I.armor_penetration.modify_rating(SHARP, armorpen_sharp_mod)
+					I.armor_penetration.modify_rating(PIERCE, armorpen_pierce_mod)
+					I.armor_penetration.modify_rating(BLUNT, armorpen_blunt_mod)
+					I.armor_penetration.modify_rating(FIRE, armorpen_fire_mod)
+					I.armor_penetration.modify_rating(ACID, armorpen_acid_mod)
+					I.armor_penetration.modify_rating(MAGIC, armorpen_magic_mod)
 
-/** Returns the composition of this material.
+/datum/material/proc/apply2icon_default(icon/I, _i=0)
+	for(var/i in 1 to palettes.len)
+		I = apply_palette(I, "template[i+_i]", palettes[i])
+	return I
+
+/**
+ * Applies palette to given template for an icon
  *
- * Mostly used for alloys when breaking down materials.
- *
- * Arguments:
- * - amount: The amount of the material to break down.
- * - breakdown_flags: Some flags dictating how exactly this material is being broken down.
+ * Argumens:
+ * - I: The icon we are working with.
+ * - template_name: icon_state of the template we are replacing.
+ * - palette_name: icon_state of the material we want to apply. This defaults to the first element of this material.
  */
-/datum/material/proc/return_composition(amount=1, breakdown_flags=NONE)
-	return list((src) = amount) // Yes we need the parenthesis, without them BYOND stringifies src into "src" and things break.
+/datum/material/proc/apply_palette(icon/I, template_name, palette_name=null)
+	palette_name = palette_name ? palette_name : palettes[1]
+	. = I
+	var/icon/template_palette = SSmaterials.palettes[template_name]
+	var/icon/material_palette = SSmaterials.palettes[palette_name]
+
+	for(var/x in 1 to 9)
+		var/color_old = template_palette.GetPixel(x, 1)
+		var/color_new = material_palette.GetPixel(x, 1)
+		I.SwapColor(color_old, color_new)
+
+#undef TOOLSPEED_MIN_REL_VALUE
+#undef MELEE_CD_MIN_REL_VALUE
+#undef SLOWDOWN_MIN_REL_VALUE
+#undef SLOWDOWN_MIN_VALUE

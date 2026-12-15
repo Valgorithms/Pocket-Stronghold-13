@@ -1,12 +1,25 @@
 GLOBAL_LIST_EMPTY(preferences_datums)
 //If you create a new outfit for the loadout system add them to here aswel
-GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
-										"Miner" = /datum/outfit/dwarf/miner,
-										"Logger" = /datum/outfit/dwarf/logger,
-										"Farmer" = /datum/outfit/dwarf/farmer,
-										"Chef" = /datum/outfit/dwarf/chef,
-										"Blacksmith" = /datum/outfit/dwarf/blacksmith,
-										"Builder" = /datum/outfit/dwarf/builder))
+GLOBAL_LIST_INIT(crafting_loadout_choices, list(
+	"Mason" = /datum/outfit/dwarf/mason,
+	"Miner" = /datum/outfit/dwarf/miner,
+	"Logger" = /datum/outfit/dwarf/logger,
+	"Farmer" = /datum/outfit/dwarf/farmer,
+	"Chef" = /datum/outfit/dwarf/chef,
+	"Blacksmith" = /datum/outfit/dwarf/blacksmith,
+	"Builder" = /datum/outfit/dwarf/builder
+	))
+
+GLOBAL_LIST_INIT(combat_loadout_choices, list(
+	"Swordsdwarf" = /datum/outfit/dwarf/swordsdwarf,
+	"Speardwarf" = /datum/outfit/dwarf/speardwarf,
+	"Guisarmier" = /datum/outfit/dwarf/gusarmier,
+	"Macedwarf" = /datum/outfit/dwarf/macedwarf,
+	"Hammerdwarf" = /datum/outfit/dwarf/hammerdwarf,
+	"Axedwarf" = /datum/outfit/dwarf/axedwarf,
+	"ShieldDwarf" = /datum/outfit/dwarf/shielddwarf
+))
+
 /datum/preferences
 	var/client/parent
 	//doohickeys for savefiles
@@ -45,6 +58,9 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 	var/see_chat_non_mob = TRUE
 	///Whether emotes will be displayed on runechat. Requires chat_on_map to have effect. Boolean.
 	var/see_rc_emotes = TRUE
+	///Toggle messages to sounds. Chatter
+	var/chatter_enabled = TRUE
+	var/chatter_volume = 100
 
 	// Custom Keybindings
 	var/list/key_bindings = list()
@@ -95,6 +111,9 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 	var/list/skills = list()
 	var/skill_points = 5
 	var/skill_points_per_skill = 3
+
+	///Tunic color string used in tunic init
+	var/tunic_color = "white"
 
 	var/list/custom_names = list()
 	var/preferred_ai_core_display = "Blue"
@@ -149,6 +168,8 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 	var/broadcast_login_logout = TRUE
 	///picked loadout
 	var/loadout = /datum/outfit/dwarf/miner
+	///Whether client sees small cog icon when somebody performs a do_after
+	var/see_doafters = TRUE
 
 /datum/preferences/New(client/C)
 	parent = C
@@ -181,8 +202,8 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 
 #define SETUP_START_NODE(L)  		  	 		 	 		"<div class='csetup_character_node'><div class='csetup_character_label'>[L]</div><div class='csetup_character_input'>"
 
-#define SETUP_GET_LINK(pref, task, task_type, value) 		"<a href='?_src_=prefs;preference=[pref][task ? ";[task_type]=[task]" : ""]'>[value]</a>"
-#define SETUP_GET_LINK_RANDOM(random_type) 		  	 		"<a href='?_src_=prefs;preference=toggle_random;random_type=[random_type]'>[randomise[random_type] ? "Yes" : "No"]</a>"
+#define SETUP_GET_LINK(pref, task, task_type, value) 		"<a href='byond://?_src_=prefs;preference=[pref][task ? ";[task_type]=[task]" : ""]'>[value]</a>"
+#define SETUP_GET_LINK_RANDOM(random_type) 		  	 		"<a href='byond://?_src_=prefs;preference=toggle_random;random_type=[random_type]'>[randomise[random_type] ? "Yes" : "No"]</a>"
 #define SETUP_COLOR_BOX(color) 				  	 	 		"<span style='border: 1px solid #161616; background-color: #[color];'>&nbsp;&nbsp;&nbsp;</span>"
 
 #define SETUP_NODE_SWITCH(label, pref, value)		  		"[SETUP_START_NODE(label)][SETUP_GET_LINK(pref, null, null, value)][SETUP_CLOSE_NODE]"
@@ -191,6 +212,7 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 #define SETUP_NODE_RANDOM(label, random)		  	  		"[SETUP_START_NODE(label)][SETUP_GET_LINK_RANDOM(random)][SETUP_CLOSE_NODE]"
 #define SETUP_NODE_INPUT_RANDOM(label, pref, value, random) "[SETUP_START_NODE(label)][SETUP_GET_LINK(pref, "input", "task", value)][SETUP_GET_LINK_RANDOM(random)][SETUP_CLOSE_NODE]"
 #define SETUP_NODE_COLOR_RANDOM(label, pref, color, random) "[SETUP_START_NODE(label)][SETUP_COLOR_BOX(color)][SETUP_GET_LINK(pref, "input", "task", "Change")][SETUP_GET_LINK_RANDOM(random)][SETUP_CLOSE_NODE]"
+#define SETUP_NODE_ANTAG(label, role_id, min_hours)			"[SETUP_START_NODE(label)][SETUP_GET_LINK("be_special", parent.get_exp_living(TRUE) < (min_hours * 60) ? null : role_id, "be_special_type", is_banned_from(parent.ckey, role_id) ? "BANNED" : parent.get_exp_living(TRUE) < (min_hours * 60) ? "BLOCKED" : (role_id in be_special) ? "Yes" : "No")][SETUP_CLOSE_NODE]"
 
 #define SETUP_CLOSE_NODE 	  			  			  		"</div></div>"
 
@@ -203,10 +225,10 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 	update_preview_icon()
 	var/list/dat = list("<center>")
 
-	dat += "<a href='?_src_=prefs;preference=tab;tab=0' [current_tab == 0 ? "class='linkOn'" : ""]>Character</a>"
-	dat += "<a href='?_src_=prefs;preference=tab;tab=2' [current_tab == 2 ? "class='linkOn'" : ""]>Game</a>"
-	dat += "<a href='?_src_=prefs;preference=tab;tab=3' [current_tab == 3 ? "class='linkOn'" : ""]>OOC</a>"
-	dat += "<a href='?_src_=prefs;preference=tab;tab=4' [current_tab == 4 ? "class='linkOn'" : ""]>Hotkeys</a>"
+	dat += "<a href='byond://?_src_=prefs;preference=tab;tab=0' [current_tab == 0 ? "class='linkOn'" : ""]>Character</a>"
+	dat += "<a href='byond://?_src_=prefs;preference=tab;tab=2' [current_tab == 2 ? "class='linkOn'" : ""]>Game</a>"
+	dat += "<a href='byond://?_src_=prefs;preference=tab;tab=3' [current_tab == 3 ? "class='linkOn'" : ""]>OOC</a>"
+	dat += "<a href='byond://?_src_=prefs;preference=tab;tab=4' [current_tab == 4 ? "class='linkOn'" : ""]>Hotkeys</a>"
 
 	if(!path)
 		dat += "<div class='notice'>Create a new character.</div>"
@@ -227,10 +249,10 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 						S["real_name"] >> name
 						if(!name)
 							name = "Character [i]"
-						dat += "<a href='?_src_=prefs;preference=changeslot;num=[i];' [i == default_slot ? "class='linkOn'" : ""]>[name]</a> "
+						dat += "<a href='byond://?_src_=prefs;preference=changeslot;num=[i];' [i == default_slot ? "class='linkOn'" : ""]>[name]</a> "
 					dat += "</div>"
-			dat += "<center><a href='?_src_=prefs;preference=skills'>Skills</a></center>"
-			dat += "<center><a href='?_src_=prefs;preference=loadout'>Loadout</a></center>"
+			dat += "<center><a href='byond://?_src_=prefs;preference=skills'>Skills</a></center>"
+			dat += "<center><a href='byond://?_src_=prefs;preference=loadout'>Loadout</a></center>"
 			dat += "<div class='csetup_main'>"
 			if(is_banned_from(user.ckey, "Appearance"))
 				dat += "<div class='csetup_banned'>You are banned from appearance. You can still setup your character but you name and appearance will be random.</div>"
@@ -287,6 +309,7 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 				dat += SETUP_NODE_COLOR("Facial Color", "facial", facial_hair_color, RANDOM_FACIAL_HAIR_COLOR)
 				dat += SETUP_NODE_COLOR("Facial Gradient Color", "facial_grad_color", facial_grad_color, null)
 				dat += SETUP_NODE_INPUT("Facial Gradient Style", "facial_grad_style", facial_grad_style)
+				dat += SETUP_NODE_INPUT("Tunic Color", "tunic_color", tunic_color)
 
 			//Mutant stuff
 
@@ -324,15 +347,20 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 
 		if (2)
 			dat += "<div class='csetup_main'>"
+			dat += "<div class='csetup_content'><div class='csetup_header'>Special Roles</div>"
+			dat += SETUP_NODE_ANTAG("Expedition Leader", ROLE_EXPEDITION_LEADER, 10)
 			dat += "<div class='csetup_content'><div class='csetup_header'>Interface</div>"
 			dat += SETUP_NODE_INPUT("Style", "ui", UI_style)
 			dat += SETUP_NODE_SWITCH("Windows in TGUI", "tgui_lock", tgui_lock ? "Minimal" : "All")
 			dat += SETUP_NODE_SWITCH("TGUI Style", "tgui_fancy", tgui_fancy ? "Fancy" : "Minimal")
+			dat += SETUP_NODE_SWITCH("See other player's actions", "see_doafters", see_doafters ? "On" : "Off")
 			dat += "</div><div class='csetup_content'><div class='csetup_header'>Runechat</div>"
 			dat += SETUP_NODE_SWITCH("Text above head", "chat_on_map", chat_on_map ? "On" : "Off")
 			dat += SETUP_NODE_INPUT("Max lenght", "max_chat_length", max_chat_length)
 			dat += SETUP_NODE_SWITCH("See above mobs only", "see_chat_non_mob", see_chat_non_mob ? "On" : "Off")
 			dat += SETUP_NODE_SWITCH("Emotes above head", "see_rc_emotes", see_rc_emotes ? "On" : "Off")
+			dat += SETUP_NODE_SWITCH("Chatter sounds", "chatter_enabled", chatter_enabled ? "On" : "Off")
+			dat += SETUP_NODE_INPUT("Chatter volume", "chatter_volume", chatter_volume)
 			dat += "</div><div class='csetup_content'><div class='csetup_header'>Controls</div>"
 			dat += SETUP_NODE_SWITCH("Action buttons", "action_buttons", buttons_locked ? "Locked" : "Movable")
 			dat += SETUP_NODE_SWITCH("Hotkey mode", "hotkeys", hotkeys ? "Hotkeys" : "Retro")
@@ -496,10 +524,10 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 	dat += "<hr><center>"
 
 	if(!IsGuestKey(user.key))
-		dat += "<a href='?_src_=prefs;preference=load'>Cancel</a> "
-		dat += "<a href='?_src_=prefs;preference=save'>Save</a> "
+		dat += "<a href='byond://?_src_=prefs;preference=load'>Cancel</a> "
+		dat += "<a href='byond://?_src_=prefs;preference=save'>Save</a> "
 
-	dat += "<a href='?_src_=prefs;preference=reset_all'>Reset</a>"
+	dat += "<a href='byond://?_src_=prefs;preference=reset_all'>Reset</a>"
 	dat += "</center>"
 
 	winshow(user, "preferences_window", TRUE)
@@ -519,6 +547,7 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 #undef SETUP_NODE_INPUT_RANDOM
 #undef SETUP_NODE_COLOR_RANDOM
 #undef SETUP_CLOSE_NODE
+#undef SETUP_NODE_ANTAG
 
 /datum/preferences/proc/CaptureKeybinding(mob/user, datum/keybinding/kb, old_key)
 	var/HTML = {"
@@ -975,6 +1004,15 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 					var/desiredlength = input(user, "Choose the max character length of shown Runechat messages. Valid range is 1 to [CHAT_MESSAGE_MAX_LENGTH] (default: [initial(max_chat_length)]))", "Character Preference", max_chat_length)  as null|num
 					if (!isnull(desiredlength))
 						max_chat_length = clamp(desiredlength, 1, CHAT_MESSAGE_MAX_LENGTH)
+				if ("chatter_volume")
+					var/setchattervolume = input(user, "Choose the chatter volume. (1-100)", "Character Preference", chatter_volume)  as null|num
+					if(!isnull(setchattervolume))
+						chatter_volume = clamp(setchattervolume, 1, 100)
+				if("tunic_color")
+					var/picked_color = input(user, "Choose new tunic color.", "Tunic Color", "white") as null|anything in list("brown","red","yellow","green","aqua","blue","purple","white","gray","black")
+					if(!picked_color)
+						return
+					tunic_color = picked_color
 
 		else
 			switch(href_list["preference"])
@@ -1078,11 +1116,15 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 					see_chat_non_mob = !see_chat_non_mob
 				if("see_rc_emotes")
 					see_rc_emotes = !see_rc_emotes
+				if("chatter_enabled")
+					chatter_enabled = !chatter_enabled
 
 				if("action_buttons")
 					buttons_locked = !buttons_locked
 				if("tgui_fancy")
 					tgui_fancy = !tgui_fancy
+				if("see_doafters")
+					see_doafters = !see_doafters
 				if("tgui_lock")
 					tgui_lock = !tgui_lock
 				if("winflash")
@@ -1121,8 +1163,9 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 					var/be_special_type = href_list["be_special_type"]
 					if(be_special_type in be_special)
 						be_special -= be_special_type
-					else
-						be_special += be_special_type
+					if(is_banned_from(parent.ckey, be_special_type))
+						return
+					be_special += be_special_type
 
 				if("toggle_random")
 					var/random_type = href_list["random_type"]
@@ -1288,9 +1331,16 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 					show_skill_panel(user)
 					return
 				if("loadout")
-					var/chosen = input(user,"What will be your loadout?") as null | anything in GLOB.loadout_choices
+					var/list/choices = GLOB.crafting_loadout_choices.Copy()
+					// if more than 10 hrs as living, allow combat loadouts
+					if((parent.get_exp_living(TRUE) > (60 * 10)) || parent.holder)
+						choices += GLOB.combat_loadout_choices
+					var/chosen = input(user,"What will be your loadout?") as null | anything in choices
 					if(chosen)
-						loadout = GLOB.loadout_choices[chosen]
+						var/new_loadout = choices[chosen]
+						SSloadouts.update_counter(loadout, new_loadout)
+						SSloadouts.update_panel()
+						loadout = new_loadout
 						to_chat(user, span_notice("You have selected the [chosen]"))
 					return
 
@@ -1319,7 +1369,7 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 	ShowChoices(user)
 	return 1
 
-/datum/preferences/proc/copy_to(mob/living/carbon/human/character, icon_updates = 1, roundstart_checks = TRUE, character_setup = FALSE, antagonist = FALSE, is_latejoiner = TRUE)
+/datum/preferences/proc/copy_to(mob/living/carbon/human/character, icon_updates = 1, roundstart_checks = TRUE, character_setup = FALSE, antagonist = FALSE, is_latejoiner = TRUE, equip_loadout=TRUE)
 
 	hardcore_survival_score = 0 //Set to 0 to prevent you getting points from last another time.
 
@@ -1347,11 +1397,6 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 				real_name += " [pick(GLOB.last_names)]"
 			else if(firstspace == name_length)
 				real_name += "[pick(GLOB.last_names)]"
-
-	if(skills && character.mind && !character_setup)
-		for(var/skilltype in skills)
-			if(skills[skilltype] > 0)
-				character.mind.adjust_experience(skilltype, SKILL_EXP_LIST[skills[skilltype]+1])
 
 	character.real_name = real_name
 	character.name = character.real_name
@@ -1403,6 +1448,18 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 		character.dna.species.mutant_bodyparts["tail_lizard"] = pref_species.mutant_bodyparts["tail_lizard"]
 	if(pref_species.mutant_bodyparts["spines"])
 		character.dna.species.mutant_bodyparts["spines"] = pref_species.mutant_bodyparts["spines"]
+
+	if(skills && !character_setup)
+		for(var/skilltype in skills)
+			if(skills[skilltype] > 0)
+				character.adjust_experience(skilltype, SKILL_EXP_LIST[skills[skilltype]+1])
+
+	if(equip_loadout)
+		character.equipOutfit(loadout ? loadout : /datum/outfit/dwarf/miner)
+	var/obj/item/clothing/under/tunic/T = character.w_uniform
+	if(T && istype(T))
+		T.select_color(tunic_color)
+		character.update_inv_w_uniform()
 
 	if(icon_updates)
 		character.update_body()
@@ -1456,16 +1513,19 @@ GLOBAL_LIST_INIT(loadout_choices, list("Mason" = /datum/outfit/dwarf/mason,
 /datum/skill_pref/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "SkillPrefs")
+		ui = new(user, src, "_SkillPrefs")
 		ui.open()
 
 /datum/skill_pref/ui_data(mob/user)
 	var/list/data = list()
 	var/list/available_skills = subtypesof(/datum/skill)
-	available_skills.Remove(/datum/skill/combat)
+	available_skills.Remove(/datum/skill/melee)
+	available_skills.Remove(/datum/skill/ranged)
 	var/list/askills = list()
 	for(var/skilltype in available_skills)
 		var/datum/skill/S = skilltype
+		if(!initial(S.obtainable_in_prefs))
+			continue
 		var/skillLevel = 1
 		if(S in prefs.skills)
 			skillLevel = prefs.skills[S]+1

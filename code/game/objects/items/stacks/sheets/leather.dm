@@ -1,6 +1,6 @@
 /obj/item/stack/sheet/animalhide
 	name = "hide"
-	desc = "Something went wrong."
+	desc = "Hide from an animal. It once was somebody's skin."
 	icon = 'dwarfs/icons/items/components.dmi'
 	icon_state = "sheet-hide"
 	inhand_icon_state = "sheet-hide"
@@ -19,13 +19,32 @@
 	icon_state = "hide_cat"
 	inhand_icon_state = "sheet-cat"
 	leather_amount = 2
-	merge_type = /obj/item/stack/sheet/animalhide/cat
 	damaged_type = /obj/item/stack/sheet/animalhide/cat/damaged
 
 /obj/item/stack/sheet/animalhide/cat/damaged
 	name = "torn cat hide"
 	leather_amount = 1
 	singular_name = "torn cat hide piece"
+
+/obj/item/stack/sheet/animalhide/goat
+	name = "goat hide"
+	desc = "The by-product of goat farming."
+	singular_name = "goat hide piece"
+	icon_state = "hide_goat_brown"
+	leather_amount = 5
+	damaged_type = /obj/item/stack/sheet/animalhide/goat/damaged
+
+/obj/item/stack/sheet/animalhide/goat/blue
+	icon_state = "hide_goat_blue"
+	damaged_type = /obj/item/stack/sheet/animalhide/goat/blue/damaged
+
+/obj/item/stack/sheet/animalhide/goat/blue/damaged
+	leather_amount = 2
+
+/obj/item/stack/sheet/animalhide/goat/damaged
+	name = "torn goat hide"
+	leather_amount = 2
+	singular_name = "torn goat hide piece"
 
 /obj/item/stack/sheet/animalhide/troll
 	name = "troll hide"
@@ -38,6 +57,21 @@
 	name = "torn troll hide"
 	singular_name = "torn troll hide piece"
 	leather_amount = 2
+
+/obj/item/stack/sheet/animalhide/bear
+	name = "bear hide"
+	icon_state = "hide_bear"
+	singular_name = "bear hide piece"
+	leather_amount = 6
+	damaged_type = /obj/item/stack/sheet/animalhide/bear/damaged
+	worn_icon_state = "hide_bear"
+	slot_flags = ITEM_SLOT_HEAD
+	flags_inv = HIDEHAIR
+
+/obj/item/stack/sheet/animalhide/bear/damaged
+	name = "torn bear hide"
+	singular_name = "torn bear hide piece"
+	leather_amount = 3
 
 /obj/item/stack/sheet/hairlesshide
 	name = "hairless hide"
@@ -71,7 +105,7 @@
 
 /obj/item/stack/sheet/dryhide
 	name = "dry hide"
-	desc = "This hide has been cleaned and dried but it still needs to be exposed to tanin."
+	desc = "This hide has been cleaned and dried but it still needs to be exposed to tannin."
 	singular_name = "dry hide piece"
 	icon = 'dwarfs/icons/items/components.dmi'
 	icon_state = "dried_hide"
@@ -90,29 +124,8 @@
 	icon_state = "leather"
 	inhand_icon_state = "sheet-leather"
 	merge_type = /obj/item/stack/sheet/leather
-
-GLOBAL_LIST_INIT(leather_recipes, list (
-	new/datum/stack_recipe("Satchel", /obj/item/storage/satchel, 3, time=15 SECONDS, tools=TOOL_KNIFE),
-	new/datum/stack_recipe("Soil Bag", /obj/item/storage/soil, 5, time=15 SECONDS, tools=TOOL_KNIFE),
-	new/datum/stack_recipe("Grains sack", /obj/item/reagent_containers/glass/sack, 1, time=10 SECONDS, tools=TOOL_KNIFE)
-))
-
-/obj/item/stack/sheet/leather/get_main_recipes()
-	. = ..()
-	. += GLOB.leather_recipes
-
-/*Plates*/
-/obj/item/stack/sheet/animalhide/goliath_hide
-	name = "goliath hide plate"
-	desc = "Pieces of a goliath's rocky hide, these might be able to make your suit a bit more durable to attack from the local fauna."
-	icon = 'icons/obj/mining.dmi'
-	icon_state = "goliath_hide"
-	singular_name = "hide plate"
-	max_amount = 6
-	item_flags = NOBLUDGEON
-	w_class = WEIGHT_CLASS_NORMAL
-	layer = MOB_LAYER
-	merge_type = /obj/item/stack/sheet/animalhide/goliath_hide
+	materials = /datum/material/leather
+	part_name = PART_LEATHER
 
 //Step one - dehairing.
 
@@ -124,6 +137,7 @@ GLOBAL_LIST_INIT(leather_recipes, list (
 			to_chat(user, span_notice("You cut the hair from this [src.singular_name]."))
 			var/obj/item/stack/sheet/hairlesshide/H = new (user.drop_location(), 1)
 			H.leather_amount = leather_amount
+			user.adjust_experience(/datum/skill/skinning, rand(2, 8))
 			use(1)
 	else
 		return ..()

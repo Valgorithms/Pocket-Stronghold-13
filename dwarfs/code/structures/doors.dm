@@ -1,24 +1,24 @@
-/obj/structure/mineral_door/heavystone
-	name = "heavy stone door"
-	icon = 'dwarfs/icons/structures/stonedoor.dmi'
-	icon_state = "heavystone"
-	max_integrity = 600
-	var/locked_door = FALSE
-	sheetType = /obj/item/stack/sheet/stone
+/obj/structure/mineral_door/material
+	name = "door"
+	icon_state = "material"
+	materials = list(PART_STONE=/datum/material/stone, PART_INGOT=/datum/material/iron)
 
-/obj/structure/mineral_door/heavystone/examine(mob/user)
-	. = ..()
-	if(isdwarf(user))
-		. += "<hr><span class='notice'>CTRL-click to [locked_door ? "un" : ""]lock \the [src].</span>"
+/obj/structure/mineral_door/material/build_material_icon(_file, state)
+	if(PART_STONE in materials)
+		return apply_palettes(..(), list(materials[PART_STONE], materials[PART_INGOT]))
+	else
+		return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_INGOT]))
 
-/obj/structure/mineral_door/heavystone/CtrlClick(mob/user)
+/obj/structure/mineral_door/material/apply_material(list/_materials)
 	. = ..()
-	if(isdwarf(user) && !door_opened)
-		visible_message(span_notice("<b>[user]</b> [locked_door ? "un" : ""]locks \the [src].") , null, COMBAT_MESSAGE_RANGE)
-		locked_door = !locked_door
-		playsound(get_turf(src), 'sound/effects/stonelock.ogg', 65, vary = TRUE)
+	if(PART_STONE in materials)
+		openSound = src::openSound
+		closeSound = src::closeSound
+	else
+		openSound = 'dwarfs/sounds/structures/doors/wooden_open.ogg'
+		closeSound = 'dwarfs/sounds/structures/doors/wooden_close.ogg'
 
-/obj/structure/mineral_door/heavystone/SwitchState()
-	if(locked_door)
-		return FALSE
-	. = ..()
+/obj/structure/mineral_door/placeholder
+	name = "door"
+	desc = "Different door Depending on materials."
+	icon_state = "placeholder"

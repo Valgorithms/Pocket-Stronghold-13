@@ -31,6 +31,29 @@
 			else
 				return 'sound/emotes/burp_male.ogg'
 
+/datum/emote/living/fart
+	key = "fart"
+	key_third_person = "farts"
+	message = "farts."
+	emote_type = EMOTE_AUDIBLE
+
+/datum/emote/living/fart/get_sound(mob/living/user)
+	if(!check_rights_for(user.client, R_ADMIN))
+		return
+	if(ishuman(user))
+		var/mob/living/carbon/human/H = user
+		if(!H.mind || !H.mind.miming)
+			return pick('sound/emotes/fart_1.ogg',\
+						'sound/emotes/fart_2.ogg',\
+						'sound/emotes/fart_3.ogg',\
+						'sound/emotes/fart_4.ogg',\
+						'sound/emotes/fart_5.ogg',\
+						'sound/emotes/fart_6.ogg',\
+						'sound/emotes/fart_7.ogg',\
+						'sound/emotes/fart_8.ogg',\
+						'sound/emotes/fart_9.ogg',\
+						'sound/emotes/fart_all.ogg')
+
 /datum/emote/living/choke
 	key = "choke"
 	key_third_person = "chokes"

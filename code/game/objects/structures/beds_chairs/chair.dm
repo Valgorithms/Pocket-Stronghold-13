@@ -10,7 +10,6 @@
 	max_integrity = 250
 	integrity_failure = 0.1
 
-	custom_materials = list(/datum/material/iron = 2000)
 	var/buildstacktype = /obj/item/stack/sheet/stone
 	var/buildstackamount = 1
 	var/item_chair = /obj/item/chair // if null it can't be picked up
@@ -18,10 +17,19 @@
 	var/mutable_appearance/armrest
 
 /obj/structure/chair/Initialize()
+	. = ..()
 	armrest = GetArmrest()
 	armrest.layer = ABOVE_MOB_LAYER
 	armrest.plane = ABOVE_GAME_PLANE
-	return ..()
+
+/obj/structure/chair/apply_material(list/_materials)
+	. = ..()
+	if(armrest)
+		armrest.icon = icon
+
+/obj/structure/chair/Destroy()
+	. = ..()
+	QDEL_NULL(armrest)
 
 /obj/structure/chair/proc/GetArmrest()
 	return
@@ -45,7 +53,7 @@
 
 /obj/structure/chair/ComponentInitialize()
 	. = ..()
-	AddComponent(/datum/component/simple_rotation,ROTATION_ALTCLICK | ROTATION_CLOCKWISE, CALLBACK(src, PROC_REF(can_user_rotate)), CALLBACK(src, PROC_REF(can_be_rotated)), null)
+	AddComponent(/datum/component/simple_rotation,ROTATION_ALTCLICK | ROTATION_CLOCKWISE, CALLBACK(src, PROC_REF(can_user_rotate)),CALLBACK(src, PROC_REF(can_be_rotated)),null)
 
 /obj/structure/chair/proc/can_be_rotated(mob/user)
 	return TRUE
@@ -67,10 +75,6 @@
 	if(!(flags_1 & NODECONSTRUCT_1))
 		if(buildstacktype)
 			new buildstacktype(loc,buildstackamount)
-		else
-			for(var/i in custom_materials)
-				var/datum/material/M = i
-				new M.sheet_type(loc, FLOOR(custom_materials[M] / MINERAL_MATERIAL_AMOUNT, 1))
 	..()
 
 /obj/structure/chair/attack_paw(mob/user)
@@ -120,11 +124,6 @@
 // Chair types
 
 ///Material chair
-/obj/structure/chair/greyscale
-	material_flags = MATERIAL_ADD_PREFIX | MATERIAL_COLOR | MATERIAL_AFFECT_STATISTICS
-	item_chair = /obj/item/chair/greyscale
-	buildstacktype = null //Custom mats handle this
-
 
 /obj/structure/chair/wood
 	name = "wooden chair"
@@ -133,42 +132,16 @@
 	icon_state = "wooden_chair"
 	resistance_flags = FLAMMABLE
 	max_integrity = 70
+	buildstacktype = /obj/item/stack/sheet/planks
 	buildstackamount = 3
 	item_chair = /obj/item/chair/wood
+	materials = /datum/material/wood/pine/treated
+
+/obj/structure/chair/wood/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
 
 /obj/structure/chair/wood/GetArmrest()
 	return mutable_appearance(icon, "wooden_chair_armrest")
-
-/obj/structure/chair/comfy
-	name = "comfy chair"
-	desc = "It looks comfy."
-	icon = 'icons/obj/chairs.dmi'
-	icon_state = "comfychair"
-	color = rgb(255,255,255)
-	resistance_flags = FLAMMABLE
-	max_integrity = 70
-	buildstackamount = 2
-	item_chair = null
-
-/obj/structure/chair/comfy/Destroy()
-	QDEL_NULL(armrest)
-	return ..()
-
-/obj/structure/chair/comfy/brown
-	color = rgb(255,113,0)
-
-/obj/structure/chair/comfy/beige
-	color = rgb(255,253,195)
-
-/obj/structure/chair/comfy/teal
-	color = rgb(0,255,255)
-
-/obj/structure/chair/comfy/black
-	color = rgb(167,164,153)
-
-/obj/structure/chair/comfy/lime
-	color = rgb(255,251,0)
-
 
 /obj/structure/chair/MouseDrop(over_object, src_location, over_location)
 	. = ..()
@@ -179,7 +152,6 @@
 			return
 		usr.visible_message(span_notice("[usr] grabs [src].") , span_notice("You grab [src]."))
 		var/obj/item/C = new item_chair(loc)
-		C.set_custom_materials(custom_materials)
 		TransferComponents(C)
 		usr.put_in_hands(C)
 		qdel(src)
@@ -201,7 +173,6 @@
 	throw_range = 3
 	hitsound = 'sound/items/trayhit1.ogg'
 	hit_reaction_chance = 50
-	custom_materials = list(/datum/material/iron = 2000)
 	var/break_chance = 5 //Likely hood of smashing the chair.
 	var/obj/structure/chair/origin_type = /obj/structure/chair
 
@@ -228,9 +199,10 @@
 
 	user.visible_message(span_notice("[user] rights \the [src.name]."), span_notice("You right \the [name]."))
 	var/obj/structure/chair/C = new origin_type(get_turf(loc))
-	C.set_custom_materials(custom_materials)
+	if(src.materials)
+		C.apply_material(src.materials)
 	TransferComponents(C)
-	C.setDir(dir)
+	C.setDir(user.dir)
 	qdel(src)
 
 /obj/item/chair/proc/smash(mob/living/user)
@@ -241,7 +213,9 @@
 	remaining_mats-- //Part of the chair was rendered completely unusable. It magically dissapears. Maybe make some dirt?
 	if(remaining_mats)
 		for(var/M=1 to remaining_mats)
-			new stack_type(get_turf(loc))
+			var/obj/O = new stack_type(get_turf(loc))
+			if(materials)
+				O.apply_material(materials)
 	qdel(src)
 
 
@@ -265,18 +239,19 @@
 				C.Paralyze(20)
 		smash(user)
 
-/obj/item/chair/greyscale
-	material_flags = MATERIAL_ADD_PREFIX | MATERIAL_COLOR | MATERIAL_AFFECT_STATISTICS
-	origin_type = /obj/structure/chair/greyscale
-
 /obj/item/chair/wood
 	name = "wooden chair"
-	icon = 'icons/obj/chairs.dmi'
-	icon_state = "wooden_chair_toppled"
-	inhand_icon_state = "woodenchair"
+	icon = 'dwarfs/icons/items/chairs.dmi'
+	icon_state = "wooden_chair"
+	inhand_icon_state = "chair_wooden"
+	lefthand_file = 'dwarfs/icons/mob/inhand/lefthand.dmi'
+	righthand_file = 'dwarfs/icons/mob/inhand/righthand.dmi'
 	resistance_flags = FLAMMABLE
 	max_integrity = 70
 	hitsound = 'sound/weapons/genhit1.ogg'
 	origin_type = /obj/structure/chair/wood
-	custom_materials = null
 	break_chance = 50
+	materials = /datum/material/wood/pine/treated
+
+/obj/item/chair/wood/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)

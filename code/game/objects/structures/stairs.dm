@@ -8,9 +8,11 @@
 
 /obj/structure/stairs
 	name = "stairs"
+	desc = "Stairs."
 	icon = 'dwarfs/icons/structures/stone_stairs.dmi'
 	icon_state = "stairs"
 	anchored = TRUE
+	materials = /datum/material/stone
 
 	var/force_open_above = FALSE // replaces the turf above this stair obj with /turf/open/openspace
 	var/terminator_mode = STAIR_TERMINATOR_AUTOMATIC
@@ -39,6 +41,7 @@
 	)
 
 	AddElement(/datum/element/connect_loc, loc_connections)
+	AddElement(/datum/element/elevation, pixel_shift=10)
 
 	return ..()
 
@@ -47,12 +50,15 @@
 	return ..()
 
 /obj/structure/stairs/attackby(obj/item/I, mob/user, params)
-	if(I.tool_behaviour == TOOL_PICKAXE)
+	if(I.tool_behaviour == TOOL_PICKAXE && user.a_intent != INTENT_HARM)
 		user.visible_message(span_notice("[user] starts deconstructing [src]."), span_notice("You start deconstructing [src]."))
 		if(I.use_tool(src, user, 5 SECONDS))
-			new /obj/item/stack/sheet/stone(get_turf(src), 2)
+			var/obj/item/stack/sheet/O = new /obj/item/stack/sheet/stone(get_turf(src), 2)
+			O.apply_material(materials)
 			qdel(src)
 			user.visible_message(span_notice("[user] deconstruct [src]."), span_notice("You deconstruct [src]."))
+	else
+		return ..()
 
 /obj/structure/stairs/Move() //Look this should never happen but...
 	. = ..()
@@ -95,9 +101,8 @@
 		return FALSE
 	return ..()
 
-/obj/structure/stairs/update_icon_state()
-	icon_state = "stairs[isTerminator() ? "_t" : null]"
-	return ..()
+/obj/structure/stairs/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
 
 /obj/structure/stairs/proc/stair_ascend(atom/movable/climber)
 	var/turf/checking = get_step_multiz(get_turf(src), UP)
@@ -110,8 +115,10 @@
 				var/obj/item/tool = H.is_holding_tool(TOOL_PICKAXE)
 				if(!tool)
 					return
+				var/hardness_mod = hardness / tool.hardness
+				var/time = 3 SECONDS * hardness_mod
 				to_chat(climber, span_notice("You start mining your way up..."))
-				if(tool.use_tool(H, H, 10 SECONDS))
+				if(tool.use_tool(H, H, time, used_skill=/datum/skill/mining))
 					var/turf/closed/mineral/M = checking
 					M.gets_drilled(H, TRUE)
 		else if(isfloorturf(checking))
@@ -120,8 +127,10 @@
 				var/obj/item/tool = H.is_holding_tool(TOOL_PICKAXE)
 				if(!tool)
 					return
+				var/hardness_mod = hardness / tool.hardness
+				var/time = 3 SECONDS * hardness_mod
 				to_chat(climber, span_notice("You start mining your way up..."))
-				if(tool.use_tool(H, H, 10 SECONDS))
+				if(tool.use_tool(H, H, time, used_skill=/datum/skill/mining))
 					checking.ChangeTurf(/turf/open/openspace)
 		return
 	var/turf/target = get_step_multiz(get_turf(src), (dir|UP))
@@ -134,8 +143,10 @@
 					var/obj/item/tool = H.is_holding_tool(TOOL_PICKAXE)
 					if(!tool)
 						return
+					var/hardness_mod = hardness / tool.hardness
+					var/time = 3 SECONDS * hardness_mod
 					to_chat(climber, span_notice("You start mining your way up..."))
-					if(tool.use_tool(H, H, 10 SECONDS))
+					if(tool.use_tool(H, H, time, used_skill=/datum/skill/mining))
 						M.gets_drilled(H, TRUE)
 			return
 		climber.zMove(target = target, z_move_flags = ZMOVE_STAIRS_FLAGS)

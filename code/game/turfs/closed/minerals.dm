@@ -2,30 +2,28 @@
 
 /turf/closed/mineral //wall piece
 	name = "rock"
-	icon = 'icons/turf/mining.dmi'
-	icon_state = "rock"
+	icon = 'dwarfs/icons/turf/walls_cavern.dmi'
+	icon_state = "rockwall-0"
 	smoothing_flags = SMOOTH_BITMASK | SMOOTH_BORDER | SMOOTH_BORDERS
 	smoothing_groups = list(SMOOTH_GROUP_CLOSED_TURFS, SMOOTH_GROUP_MINERAL_WALLS)
 	canSmoothWith = list(SMOOTH_GROUP_MINERAL_WALLS, SMOOTH_GROUP_CLOSED_TURFS)
-	baseturfs = /turf/open/floor/stone
+	baseturfs = /turf/open/floor/rock
 	opacity = TRUE
 	density = TRUE
-	base_icon_state = "smoothrocks"
-	var/smooth_icon = 'icons/turf/smoothrocks.dmi'
-	var/environment_type = "asteroid"
-	var/turf/open/floor/turf_type = /turf/open/floor
+	base_icon_state = "rockwall"
+	materials = /datum/material/stone
+	debris_type = /obj/structure/debris/rock/large
+	var/smooth_icon = 'dwarfs/icons/turf/walls_cavern.dmi'
+	var/turf/open/floor/turf_type = /turf/open/floor/rock
 	var/obj/item/stack/ore/mineralType = null
 	var/mineralAmt = 3
 	var/last_act = 0
 	var/defer_change = 0
 
-/turf/closed/mineral/Initialize()
-	. = ..()
-	icon = smooth_icon
-
 /turf/closed/mineral/set_smoothed_icon_state(new_junction)
 	. = ..()
-	update_appearance()
+	if(mineralType && mineralAmt)
+		update_appearance(UPDATE_OVERLAYS)
 
 /turf/closed/mineral/update_overlays()
 	. = ..()
@@ -43,7 +41,6 @@
 		return TRUE
 	return ..()
 
-
 /turf/closed/mineral/attackby(obj/item/I, mob/user, params)
 	if (!ISADVANCEDTOOLUSER(user))
 		to_chat(usr, span_warning("You don't have the dexterity to do this!"))
@@ -53,54 +50,75 @@
 		var/turf/T = user.loc
 		if (!isturf(T))
 			return
-		var/time = 3 SECONDS * user.mind.get_skill_modifier(/datum/skill/mining, SKILL_SPEED_MODIFIER)
+		var/obj/item/pickaxe/pick = I
+		var/hardness_mod = hardness / pick.hardness
+		if(hardness_mod >= MAX_HARDNESS_QUOTIENT)
+			playsound(src, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
+			to_chat(user, span_warning("\The [pick] is too soft to mine [src]."))
+			return
+		var/time = 3 SECONDS * hardness_mod
 		if(last_act + time > world.time)//prevents message spam
 			return
 		last_act = world.time
-		to_chat(user, span_notice("You start picking..."))
+		to_chat(user, span_notice("You start picking [src]..."))
 
-		if(I.use_tool(src, user, time, volume=50))
+		if(I.use_tool(src, user, time, volume=50, used_skill=/datum/skill/mining))
 			if(ismineralturf(src))
 				to_chat(user, span_notice("You finish cutting into the rock."))
 				gets_drilled(user, TRUE)
 				SSblackbox.record_feedback("tally", "pick_used_mining", 1, I.type)
+	else if(I.tool_behaviour == TOOL_CHISEL)
+		to_chat(user, span_notice("You start carving stone wall..."))
+		if(I.use_tool(src, user, 5 SECONDS, volume=50, used_skill=/datum/skill/masonry))
+			to_chat(user, span_notice("You finish carving stone wall."))
+			user.adjust_experience(/datum/skill/masonry, rand(2,6))
+			var/new_materials = materials
+			var/turf/wall = ChangeTurf(/turf/closed/wall/stone, baseturfs, baseturf_materials)
+			wall.apply_material(new_materials)
 	else
 		return attack_hand(user)
 
 /turf/closed/mineral/attackby_secondary(obj/item/I, mob/user, params)
 	if(I.tool_behaviour == TOOL_PICKAXE)
-		var/time = 3 SECONDS * user.mind.get_skill_modifier(/datum/skill/mining, SKILL_SPEED_MODIFIER)
+		var/hardness_mod = hardness / I.hardness
+		var/time = 3 SECONDS * hardness_mod
 		if(last_act + time > world.time)//prevents message spam
 			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 		last_act = world.time
 		to_chat(user, span_notice("You start carving stairs out of [src]..."))
-		if(I.use_tool(src, user, time, volume=50))
+		if(I.use_tool(src, user, time, volume=50, used_skill=/datum/skill/mining))
 			if(ismineralturf(src))
 				to_chat(user, span_notice("You finish cutting into the rock."))
 				var/obj/structure/stairs/S = new(src)
 				S.dir = user.dir
+				S.apply_material(materials)
 				gets_drilled(user, TRUE)
 		return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 	else
 		. = ..()
 
 /turf/closed/mineral/proc/gets_drilled(mob/user, give_exp = FALSE)
-	var/min_mod = user.mind ? user.mind.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MIN_MODIFIER) : 0
-	var/max_mod = user.mind ? user.mind.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MAX_MODIFIER) : 0
-	var/to_spawn = rand(mineralAmt+min_mod, mineralAmt+max_mod)
-	if (mineralType && (mineralAmt > 0) && ispath(mineralType, /obj/item/stack))
-		if(to_spawn > 1)
+	var/to_spawn
+	if(user)
+		var/min_mod = user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MIN_MODIFIER)
+		var/max_mod = user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MAX_MODIFIER)
+		to_spawn = rand(mineralAmt+min_mod, mineralAmt+max_mod)
+		if (mineralType && (mineralAmt > 0) && ispath(mineralType, /obj/item/stack))
+			if(to_spawn > 1)
+				new mineralType(src, mineralAmt)
+				SSblackbox.record_feedback("tally", "ore_mined", mineralAmt, mineralType)
+			else
+				to_chat(user, span_warning("You failed to collect any ore from [src]!"))
+	else// if no human caused this
+		if (mineralType && (mineralAmt > 0) && ispath(mineralType, /obj/item/stack))
 			new mineralType(src, mineralAmt)
-			SSblackbox.record_feedback("tally", "ore_mined", mineralAmt, mineralType)
-		else
-			to_chat(user, span_warning("You failed to collect any ore from [src]!"))
 	if(ishuman(user))
 		var/mob/living/carbon/human/H = user
 		if(give_exp)
 			if (mineralType && (mineralAmt > 0))
-				H.mind.adjust_experience(/datum/skill/mining, initial(mineralType.mine_experience) * to_spawn)
+				H.adjust_experience(/datum/skill/mining, initial(mineralType.mine_experience) * to_spawn)
 			else
-				H.mind.adjust_experience(/datum/skill/mining, 4)
+				H.adjust_experience(/datum/skill/mining, 0.8)
 
 	var/flags = NONE
 	if(defer_change) // TODO: make the defer change var a var for any changeturf flag
@@ -140,24 +158,3 @@
 		if(1)
 			gets_drilled(null, FALSE)
 	return
-
-/turf/closed/mineral/random
-	var/list/mineralSpawnChanceList = list(/obj/item/stack/ore/gem/diamond = 1, /obj/item/stack/ore/smeltable/gold = 10, /obj/item/stack/ore/smeltable/iron = 40)
-	var/mineralChance = 1
-
-/turf/closed/mineral/random/Initialize()
-	. = ..()
-	if(prob(mineralChance))
-		return INITIALIZE_HINT_LATELOAD
-
-/turf/closed/mineral/random/LateInitialize()
-	. = ..()
-	var/obj/item/stack/ore/O = pickweight(mineralSpawnChanceList)
-	var/vein_type = initial(O.vein_type)
-	if(!vein_type)
-		mineralType = O
-		mineralAmt = rand(1,5)
-	else
-		var/datum/vein/V = new vein_type(src)
-		V.generate(O)
-		qdel(V)

@@ -166,8 +166,6 @@
 	/// A string for an emote used when pet_bonus == true for the mob being pet.
 	var/pet_bonus_emote = ""
 
-	//Discovery
-	var/discovery_points = 200
 	///Limits how often mobs can hunt other mobs
 	COOLDOWN_DECLARE(emote_cooldown)
 	var/turns_since_scan = 0
@@ -248,7 +246,7 @@
 /mob/living/simple_animal/examine(mob/user)
 	. = ..()
 	if(stat == DEAD)
-		. += span_deadsay("Upon closer examination, [p_they()] appear[p_s()] to be dead.")
+		. += span_deadsay("<br>Upon closer examination, [p_they()] appear[p_s()] to be dead.")
 
 /mob/living/simple_animal/update_stat()
 	if(status_flags & GODMODE)

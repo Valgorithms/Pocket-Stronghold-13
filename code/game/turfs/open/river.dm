@@ -1,13 +1,13 @@
-#define RANDOM_UPPER_X 200
-#define RANDOM_UPPER_Y 200
+#define RANDOM_UPPER_X 300
+#define RANDOM_UPPER_Y 300
 
-#define RANDOM_LOWER_X 50
-#define RANDOM_LOWER_Y 50
+#define RANDOM_LOWER_X 1
+#define RANDOM_LOWER_Y 1
 
-/proc/spawn_rivers(target_z, nodes = 4, turf_type = /turf/open/lava, whitelist_area = /area/dwarf/cavesgen, min_x = RANDOM_LOWER_X, min_y = RANDOM_LOWER_Y, max_x = RANDOM_UPPER_X, max_y = RANDOM_UPPER_Y, new_baseturfs)
+/proc/spawn_rivers(target_z, nodes = 4, turf_type = /turf/open/lava, whitelist_area = /area/cavesgen, min_x = RANDOM_LOWER_X, min_y = RANDOM_LOWER_Y, max_x = RANDOM_UPPER_X, max_y = RANDOM_UPPER_Y, new_baseturfs)
 	var/list/river_nodes = list()
 	var/num_spawned = 0
-	var/list/possible_locs = block(locate(min_x, min_y, target_z), locate(max_x, max_y, target_z))
+	var/list/possible_locs = block(min_x, min_y, target_z, max_x, max_y, target_z)
 	while(num_spawned < nodes && possible_locs.len)
 		var/turf/T = pick(possible_locs)
 		var/area/A = get_area(T)
@@ -24,13 +24,15 @@
 			continue
 		W.connected = TRUE
 		var/turf/cur_turf = get_turf(W)
-		cur_turf.ChangeTurf(turf_type, new_baseturfs, CHANGETURF_IGNORE_AIR)
+		cur_turf.ChangeTurfQuick(turf_type, flags=CHANGETURF_DEFER_CHANGE)
 		var/turf/target_turf = get_turf(pick(river_nodes - W))
 		if(!target_turf)
 			break
 		var/detouring = FALSE
 		var/cur_dir = get_dir(cur_turf, target_turf)
 		while(cur_turf != target_turf)
+			if(!cur_turf)
+				cur_turf = get_turf(W)
 
 			if(detouring) //randomly snake around a bit
 				if(prob(20))
@@ -53,7 +55,7 @@
 				cur_turf = get_step(cur_turf, cur_dir)
 				continue
 			else
-				var/turf/river_turf = cur_turf.ChangeTurf(turf_type, new_baseturfs, CHANGETURF_IGNORE_AIR)
+				var/turf/river_turf = cur_turf.ChangeTurfQuick(turf_type, flags=CHANGETURF_DEFER_CHANGE)
 				river_turf.Spread(25, 11, whitelist_area)
 
 	for(var/WP in river_nodes)
@@ -89,16 +91,16 @@
 
 	for(var/F in cardinal_turfs) //cardinal turfs are always changed but don't always spread
 		var/turf/T = F
-		if(!istype(T, logged_turf_type) && T.ChangeTurf(type, baseturfs, CHANGETURF_IGNORE_AIR) && prob(probability))
+		if(!istype(T, logged_turf_type) && T.ChangeTurfQuick(type) && prob(probability))
 			T.Spread(probability - prob_loss, prob_loss, whitelisted_area)
 
 	for(var/F in diagonal_turfs) //diagonal turfs only sometimes change, but will always spread if changed
 		var/turf/T = F
-		if(!istype(T, logged_turf_type) && prob(probability) && T.ChangeTurf(type, baseturfs, CHANGETURF_IGNORE_AIR))
+		if(!istype(T, logged_turf_type) && prob(probability) && T.ChangeTurfQuick(type))
 			T.Spread(probability - prob_loss, prob_loss, whitelisted_area)
 		else if(ismineralturf(T))
 			var/turf/closed/mineral/M = T
-			M.ChangeTurf(M.turf_type, M.baseturfs, CHANGETURF_IGNORE_AIR)
+			M.ChangeTurfQuick(M.turf_type, M.materials, CHANGETURF_DEFER_CHANGE)
 
 
 

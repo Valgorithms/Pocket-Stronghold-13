@@ -18,14 +18,11 @@
 	var/glass_price
 
 /datum/reagent/consumable/on_mob_life(mob/living/carbon/M, delta_time, times_fired)
-	current_cycle++
+	. = ..()
 	if(ishuman(M))
 		var/mob/living/carbon/human/H = M
 		if(!HAS_TRAIT(H, TRAIT_NOHUNGER))
-			H.adjust_nutrition(nutriment_factor * REM * volume)
-	if(length(reagent_removal_skip_list))
-		return
-	holder.remove_reagent(type, volume)
+			H.adjust_nutrition(nutriment_factor * REM * delta_time)
 
 /datum/reagent/consumable/expose_mob(mob/living/exposed_mob, methods=TOUCH, reac_volume)
 	. = ..()
@@ -56,7 +53,6 @@
 
 	var/brute_heal = 1
 	var/burn_heal = 0
-	hydration_factor = 0.1
 
 /datum/reagent/consumable/nutriment/on_mob_life(mob/living/carbon/M, delta_time, times_fired)
 	if(DT_PROB(30, delta_time))
@@ -123,6 +119,11 @@
 	nutriment_factor = 9 * REAGENTS_METABOLISM //45% as calorie dense as corn oil.
 	chemical_flags = REAGENT_CAN_BE_SYNTHESIZED
 
+/datum/reagent/consumable/nutriment/protein/gib
+	name = "Protein?"
+	description = "Oh god I think it was alive!"
+	taste_description = "squishy and meaty"
+
 /datum/reagent/consumable/sugar
 	name = "Sugar"
 	description = "The organic compound commonly known as table sugar and sometimes called saccharose. This white, odorless, crystalline powder has a pleasing, sweet taste."
@@ -156,7 +157,7 @@
 /datum/reagent/water
 	name = "Water"
 	description = "An ubiquitous chemical substance that is composed of hydrogen and oxygen."
-	color = "#AAAAAA77" // rgb: 170, 170, 170, 77 (alpha)
+	color = "#1283f5bb"
 	taste_description = "water"
 	var/cooling_temperature = 2
 	glass_icon_state = "glass_clear"
@@ -192,30 +193,38 @@
 		var/obj/item/stack/sheet/wethide/W = new(get_turf(HH), HH.amount)
 		W.leather_amount = HH.leather_amount
 		qdel(HH)
-
+		return TRUE
 	else if(istype(exposed_obj, /obj/item/ingot))
 		var/obj/item/ingot/ingot = exposed_obj
 		if(ingot.progress_current == ingot.progress_need + 1)
-			for(var/i in 1 to rand(1, ingot.recipe.max_resulting))
+			for(var/i in 1 to rand(ingot.recipe.min_resulting, ingot.recipe.max_resulting))
 				if(ingot.grade >= 5)
-					ingot.grade = 5
-					if(prob(10))
-						ingot.grade = 6
+					ingot.grade = prob((ingot.grade - 5) * 10) ? 6 : 5
+				if(ingot.recipe.result_grade)
+					ingot.grade = ingot.recipe.result_grade
 				var/obj/item/O = new ingot.recipe.result(get_turf(holder.my_atom))
-				O.apply_grade(ingot.grade)
+				if(ingot.recipe.result_material)
+					O.apply_material(ingot.recipe.result_material)
+				else
+					O.apply_material(ingot.materials)
+				O.update_stats(ingot.grade)
 			var/obj/item/tongs/T = ingot.loc
 			qdel(ingot)
 			if(T)
 				T.update_appearance()
 			playsound(holder.my_atom, 'sound/effects/vaper.ogg', 100)
+			holder.remove_reagent(type, rand(2, 12))
+			return TRUE
 	else if(istype(exposed_obj, /obj/item/stack/sheet/bark))
 		var/obj/item/stack/B = exposed_obj
-		B.use(1)
-		var/datum/reagents/h = holder
-		var/vol = volume
-		h.remove_reagent(src.type, vol)
-		h.add_reagent(/datum/reagent/tanin, vol)
-		h.my_atom.visible_message(span_notice("The water in [h.my_atom] turns into tanin!"))
+		var/vol_per_bark = 30
+		var/used_items = min(B.amount, ceil(volume/vol_per_bark))
+		B.use(used_items)
+		var/vol = min(volume, used_items*vol_per_bark)
+		holder.remove_reagent(src.type, vol)
+		holder.add_reagent(/datum/reagent/tannin, vol)
+		holder.my_atom.visible_message(span_notice("The water in [holder.my_atom] turns into tannin!"))
+		return TRUE
 
 /*
  * Water reaction to a mob
@@ -248,3 +257,13 @@
 		M.heal_bodypart_damage(1,0, 0)
 		. = TRUE
 	..()
+
+/datum/reagent/consumable/milk_curds
+	name = "Milk Curds"
+	color = "#f3d6d6"
+	taste_description = "salty milk"
+	hydration_factor = DRINK_HYDRATION_FACTOR_SALTY
+
+/datum/reagent/consumable/milk_curds/New()
+	. = ..()
+	AddComponent(/datum/component/pressable, atom_result=/obj/item/cheese)

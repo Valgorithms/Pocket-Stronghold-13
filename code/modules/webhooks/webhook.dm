@@ -41,16 +41,16 @@ GLOBAL_VAR_INIT(webhook_can_fire, 0)
 	webhook_send("token", query)
 
 /proc/webhook_send_respawn_notice(ckey, message)
-    var/list/query = list("ckey" = ckey, "message" = message)
-    webhook_send("respawn_notice", query)
+	var/list/query = list("ckey" = ckey, "message" = message)
+	webhook_send("respawn_notice", query)
 
 /proc/webhook_send_login(ckey)
-    var/list/query = list("ckey" = ckey)
-    webhook_send("login", query)
+	var/list/query = list("ckey" = ckey)
+	webhook_send("login", query)
 
 /proc/webhook_send_logout(ckey)
-    var/list/query = list("ckey" = ckey)
-    webhook_send("logout", query)
+	var/list/query = list("ckey" = ckey)
+	webhook_send("logout", query)
 
 /proc/webhook_send_status_update(event, data)
 	var/list/query = list("event" = event, "data" = data)

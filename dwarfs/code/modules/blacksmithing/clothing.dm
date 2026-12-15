@@ -1,24 +1,33 @@
-/obj/item/clothing/suit/armor/light_plate
+/obj/item/clothing/suit/light_plate
 	name = "chest plate"
 	desc = "Covers only chest area."
 	worn_icon = 'dwarfs/icons/mob/clothing/suit.dmi'
 	worn_icon_state = "chestplate_light"
 	body_parts_covered = CHEST|GROIN
+	item_flags = parent_type::item_flags | ITEM_SMELTABLE
 	icon = 'dwarfs/icons/items/clothing/suit.dmi'
 	icon_state = "light_plate"
 	inhand_icon_state = "light_plate"
+	allowed = TRUE
+	materials = /datum/material/iron
 
-/obj/item/clothing/suit/armor/heavy_plate
+/obj/item/clothing/suit/light_plate/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+/obj/item/clothing/suit/heavy_plate
 	name = "plate armor"
 	desc = "Sturdy but heavy."
 	worn_icon = 'dwarfs/icons/mob/clothing/suit.dmi'
 	worn_icon_state = "chestplate_heavy"
 	body_parts_covered = CHEST|GROIN|LEGS|ARMS
+	item_flags = parent_type::item_flags | ITEM_SMELTABLE
 	w_class = WEIGHT_CLASS_GIGANTIC
 	slowdown = 1
+	allowed = TRUE
 	icon = 'dwarfs/icons/items/clothing/suit.dmi'
 	icon_state = "heavy_plate"
 	inhand_icon_state = "heavy_plate"
+	materials = /datum/material/iron
 	var/footstep = 1
 	var/mob/listeningTo
 	var/list/random_step_sound = list('sound/effects/heavystep1.ogg'=1,\
@@ -29,7 +38,10 @@
 									  'sound/effects/heavystep6.ogg'=1,\
 									  'sound/effects/heavystep7.ogg'=1)
 
-/obj/item/clothing/suit/armor/heavy_plate/proc/on_mob_move()
+/obj/item/clothing/suit/heavy_plate/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+/obj/item/clothing/suit/heavy_plate/proc/on_mob_move()
 	SIGNAL_HANDLER
 	var/mob/living/carbon/human/H = loc
 	if(!istype(H) || H.wear_suit != src)
@@ -40,7 +52,7 @@
 	else
 		footstep++
 
-/obj/item/clothing/suit/armor/heavy_plate/equipped(mob/user, slot)
+/obj/item/clothing/suit/heavy_plate/equipped(mob/user, slot)
 	. = ..()
 	if(slot != ITEM_SLOT_OCLOTHING)
 		if(listeningTo)
@@ -53,12 +65,12 @@
 	RegisterSignal(user, COMSIG_MOVABLE_MOVED, PROC_REF(on_mob_move))
 	listeningTo = user
 
-/obj/item/clothing/suit/armor/heavy_plate/dropped()
+/obj/item/clothing/suit/heavy_plate/dropped()
 	. = ..()
 	if(listeningTo)
 		UnregisterSignal(listeningTo, COMSIG_MOVABLE_MOVED)
 
-/obj/item/clothing/suit/armor/heavy_plate/Destroy()
+/obj/item/clothing/suit/heavy_plate/Destroy()
 	listeningTo = null
 	return ..()
 
@@ -70,16 +82,46 @@
 	icon = 'dwarfs/icons/items/clothing/under.dmi'
 	icon_state = "chainmail"
 	inhand_icon_state = "chainmail"
+	materials = /datum/material/iron
+	item_flags = parent_type::item_flags | ITEM_SMELTABLE
 
-/obj/item/clothing/head/helmet/plate_helmet
-	name = "plate helmet"
+/obj/item/clothing/under/chainmail/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+/obj/item/clothing/head/heavy_plate
+	name = "heavy plate helmet"
 	desc = "Protects your head from all unexpected and expected attacks."
-	worn_icon = 'dwarfs/icons/mob/clothing/head.dmi'
 	worn_icon_state = "helmet_heavy"
 	icon = 'dwarfs/icons/items/clothing/head.dmi'
 	icon_state = "helmet_heavy"
-	flags_inv = HIDEMASK|HIDEEARS|HIDEEYES|HIDEHAIR|HIDEFACIALHAIR|HIDESNOUT
+	dynamic_hair_suffix = ""
+	flags_inv = HIDEMASK|HIDEEARS|HIDEHAIR|HIDEFACIALHAIR|HIDESNOUT
 	flags_cover = HEADCOVERSEYES | HEADCOVERSMOUTH
+	materials = /datum/material/iron
+	item_flags = parent_type::item_flags | ITEM_SMELTABLE
+	blacklisted_species = list(/datum/species/goblin)
+
+/obj/item/clothing/head/heavy_plate/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+/obj/item/clothing/head/heavy_plate/get_smelted_amount()
+	return 0.5
+
+/obj/item/clothing/head/light_plate
+	name = "light plate helmet"
+	desc = "Protects your head from dangers. A good compromise between protection and usability."
+	icon = 'dwarfs/icons/items/clothing/head.dmi'
+	icon_state = "helmet_light"
+	dynamic_hair_suffix = ""
+	flags_inv = HIDEHAIR
+	materials = /datum/material/iron
+	item_flags = parent_type::item_flags | ITEM_SMELTABLE
+
+/obj/item/clothing/head/light_plate/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+/obj/item/clothing/head/light_plate/get_smelted_amount()
+	return 0.5
 
 /obj/item/clothing/gloves/plate_gloves
 	name = "plate gloves"
@@ -88,70 +130,30 @@
 	worn_icon_state = "plate_gloves"
 	icon = 'dwarfs/icons/items/clothing/gloves.dmi'
 	icon_state = "plate_gloves"
+	materials = /datum/material/iron
+	item_flags = parent_type::item_flags | ITEM_SMELTABLE
 
-/obj/item/clothing/shoes/jackboots/plate_boots
+/obj/item/clothing/gloves/plate_gloves/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+/obj/item/clothing/gloves/plate_gloves/get_smelted_amount()
+	return 0.34
+
+/obj/item/clothing/shoes/plate_boots
 	name = "plate boots"
 	desc = "The boots."
 	worn_icon = 'dwarfs/icons/mob/clothing/feet.dmi'
 	worn_icon_state = "sabatons"
 	icon = 'dwarfs/icons/items/clothing/feet.dmi'
 	icon_state = "plate_boots"
+	materials = /datum/material/iron
+	item_flags = parent_type::item_flags | ITEM_SMELTABLE
 
-/obj/item/clothing/head/helmet/dwarf_crown
-	name = "crown"
-	desc = "To show the royal status."
-	worn_icon = 'dwarfs/icons/mob/clothing/head.dmi'
-	worn_icon_state = "king_crown"
-	icon = 'dwarfs/icons/items/clothing.dmi'
-	icon_state = "king_crown"
-	resistance_flags = INDESTRUCTIBLE | LAVA_PROOF | FIRE_PROOF | UNACIDABLE | ACID_PROOF
-	actions_types = list(/datum/action/item_action/send_message_action)
-	var/mob/assigned_count = null
+/obj/item/clothing/shoes/plate_boots/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
 
-/obj/item/clothing/head/helmet/dwarf_crown/Initialize()
-	. = ..()
-	GLOB.dwarf_crowns+=src
-
-/obj/item/clothing/head/helmet/dwarf_crown/Destroy()
-    . = ..()
-    GLOB.dwarf_crowns-=src
-
-/datum/action/item_action/send_message_action
-	name = "Send message to subjects"
-
-/obj/item/clothing/head/helmet/dwarf_crown/proc/send_message(mob/user, msg)
-	message_admins("DF: [ADMIN_LOOKUPFLW(user)]: [msg]")
-	for(var/mob/M in GLOB.dwarf_list)
-		to_chat(M, span_revenbignotice("[msg]"))
-		var/sound/siren = sound('sound/effects/siren.ogg', volume = 25)
-		SEND_SOUND(M, siren)
-
-/obj/item/clothing/head/helmet/dwarf_crown/attack_self(mob/user)
-	. = ..()
-	var/busy = FALSE
-	var/mob/king
-	for(var/obj/item/clothing/head/helmet/dwarf_crown/C in GLOB.dwarf_crowns)
-		if(C.assigned_count && C.assigned_count?.stat != DEAD)
-			busy = TRUE
-			king = C.assigned_count
-	if(busy && assigned_count != user)
-		if(user != king)
-			to_chat(user, span_warning("YOU HAVE NO POWER!"))
-		else
-			to_chat(user, span_warning("YOU ALREADY HAVE POWER!"))
-		return
-
-	if(is_species(user, /datum/species/dwarf) && (!assigned_count || assigned_count?.stat == DEAD))
-		assigned_count = user
-		send_message(user, "<b>[user]</b> has been chosen as our leader!")
-	if(assigned_count == user)
-		var/msg = stripped_input(user, "What to say?", "Message:")
-		if(!msg)
-			return
-		user.whisper("[msg]")
-		send_message(user, "<b>[user]</b>: [msg]")
-	else
-		to_chat(user, span_warning("YOU HAVE NO POWER!"))
+/obj/item/clothing/shoes/plate_boots/get_smelted_amount()
+	return 0.34
 
 /obj/item/clothing/shoes/boots
 	name = "boots"
@@ -162,6 +164,9 @@
 	worn_icon = 'dwarfs/icons/mob/clothing/feet.dmi'
 	worn_icon_state = "boots"
 
+/obj/item/clothing/shoes/boots/get_fuel()
+	return 15
+
 /obj/item/clothing/under/tunic
 	name = "tunic"
 	desc = "Typical tunic. Smells of alcohol."
@@ -169,6 +174,9 @@
 	worn_icon_state = "tunic_brown"
 	icon = 'dwarfs/icons/items/clothing/under.dmi'
 	icon_state = "tunic_brown"
+
+/obj/item/clothing/under/tunic/get_fuel()
+	return 30
 
 /obj/item/clothing/under/tunic/Initialize(mycolor=null)
 	. = ..()
@@ -202,3 +210,32 @@
 	icon = 'dwarfs/icons/items/clothing/under.dmi'
 	icon_state = "loincloth"
 	body_parts_covered = GROIN|LEGS
+
+/obj/item/clothing/under/loincloth/get_fuel()
+	return 10
+
+/obj/item/clothing/shoes/leather_boots
+	name = "leather boots"
+	desc = "Sturdy boots made of leather. Slightly better than regular cloth boots."
+	icon_state = "leather_boots"
+	icon = 'dwarfs/icons/items/clothing/feet.dmi'
+
+/obj/item/clothing/gloves/leather
+	name = "leather gloves"
+	desc = "Decent protection for your fingers."
+	icon_state = "leather_gloves"
+	icon = 'dwarfs/icons/items/clothing/gloves.dmi'
+
+/obj/item/clothing/suit/leather_vest
+	name = "leather vest"
+	desc = "A vest made of leather. Light and gives good enough protection."
+	icon_state = "leather_vest"
+	icon = 'dwarfs/icons/items/clothing/suit.dmi'
+	body_parts_covered = CHEST | ARMS
+	allowed = TRUE
+
+/obj/item/clothing/head/leather_helmet
+	name = "leather_helmet"
+	desc = "A leather helmet. Protects your brain from goblin clubs."
+	icon_state = "leather_helmet"
+	icon = 'dwarfs/icons/items/clothing/head.dmi'

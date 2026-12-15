@@ -1,4 +1,3 @@
-// To make dwarven only jumpsuits, add this species' path to the clothing's species_exception list. By default jumpsuits don't fit dwarven since they're big boned
 /datum/species/dwarf
 	name = "Dwarf"
 	id = "dwarf"
@@ -10,6 +9,7 @@
 	mutantlungs = /obj/item/organ/lungs/dwarven
 	mutanttongue = /obj/item/organ/tongue/dwarven
 	mutantliver = /obj/item/organ/liver/dwarven
+	mutanteyes = /obj/item/organ/eyes/dwarf
 	species_language_holder = /datum/language_holder/dwarf
 
 /datum/species/dwarf/check_roundstart_eligible()
@@ -23,6 +23,10 @@
 	GLOB.dwarf_list -= C
 	. = ..()
 
+/datum/species/dwarf/on_species_destroy(mob/living/carbon/human/C)
+	GLOB.dwarf_list -= C
+	. = ..()
+
 /datum/species/dwarf/handle_chemicals(datum/reagent/chem, mob/living/carbon/human/H)
 	if(!..())
 		if(istype(chem, /datum/reagent/consumable/ethanol))
@@ -31,6 +35,17 @@
 
 /datum/species/dwarf/random_name(gender,unique,lastname)
 	return dwarf_name()
+
+/datum/species/dwarf/on_adjust_hydration(mob/living/carbon/human/C, change, reagent_type)
+	if(!reagent_type)
+		return
+	if(ispath(reagent_type, /datum/reagent/consumable/ethanol))
+		SEND_SIGNAL(C, COMSIG_ADD_MOOD_EVENT, "drank_booze", /datum/mood_event/drank_booze)
+	else if(ispath(reagent_type, /datum/reagent/water)) //should be done somehow else
+		SEND_SIGNAL(C, COMSIG_ADD_MOOD_EVENT, "drank_no_booze", /datum/mood_event/drank_no_booze)
+
+/obj/item/organ/eyes/dwarf
+	eye_icon_state = "eyes_dwarf"
 
 // Dwarven tongue, they only know their language.
 /obj/item/organ/tongue/dwarven
@@ -69,61 +84,3 @@
 /datum/language_holder/dwarf
 	understood_languages = list(/datum/language/dwarven = list(LANGUAGE_ATOM))
 	spoken_languages = list(/datum/language/dwarven = list(LANGUAGE_ATOM))
-
-/datum/outfit/dwarf
-	name = "Dwarf"
-	uniform = /obj/item/clothing/under/tunic/random
-	belt = /obj/item/flashlight/fueled/lantern
-	shoes = /obj/item/clothing/shoes/boots
-
-
-/*
-Below here are selectable loadouts via prefernces.
-If you want them to actuely show up, go to code\modules\client\preferences.dm on line 2 and add them to the list
-*/
-/datum/outfit/dwarf/miner
-	name = "Dwarf miner"
-	back = /obj/item/pickaxe
-	l_hand = /obj/item/shovel
-	apply_grade = TRUE
-
-/datum/outfit/dwarf/farmer
-	name = "Dwarf farmer"
-	r_hand = /obj/item/hoe
-	head = /obj/item/reagent_containers/glass/bucket
-	apply_grade = TRUE
-
-/datum/outfit/dwarf/logger
-	name = "Dwarf logger"
-	back = /obj/item/axe
-	apply_grade = TRUE
-
-/datum/outfit/dwarf/mason
-	name = "Dwarf mason"
-	l_pocket = /obj/item/chisel
-	r_pocket = /obj/item/trowel
-	apply_grade = TRUE
-
-/datum/outfit/dwarf/chef
-	name = "Dwarf chef"
-	r_hand = /obj/item/kitchen/knife
-	l_hand = /obj/item/kitchen/rollingpin
-	apply_grade = TRUE
-
-/datum/outfit/dwarf/blacksmith
-	name = "Dwarf blacksmith"
-	uniform = /obj/item/clothing/under/smith
-	r_hand = /obj/item/tongs
-	l_hand = /obj/item/smithing_hammer
-	apply_grade = TRUE
-
-/datum/outfit/dwarf/builder
-	name = "Dwarf builder"
-	r_hand = /obj/item/builder_hammer
-	l_hand = /obj/item/trowel
-	apply_grade = TRUE
-
-/datum/outfit/dwarf/king
-	name = "Dwarf King"
-	head = /obj/item/clothing/head/helmet/dwarf_crown
-	apply_grade = TRUE

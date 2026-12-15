@@ -103,7 +103,6 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 	name = "firebrand"
 	desc = "An unlit firebrand. It makes you wonder why it's not just called a stick."
 	smoketime = 40
-	custom_materials = list(/datum/material/wood = MINERAL_MATERIAL_AMOUNT)
 
 /obj/item/match/firebrand/Initialize()
 	. = ..()
@@ -120,7 +119,6 @@ CIGARETTE PACKETS ARE IN FANCY.DM
 	inhand_icon_state = "cigoff"
 	w_class = WEIGHT_CLASS_TINY
 	body_parts_covered = null
-	grind_results = list()
 	heat = 1000
 	var/dragtime = 10
 	var/nextdragtime = 0

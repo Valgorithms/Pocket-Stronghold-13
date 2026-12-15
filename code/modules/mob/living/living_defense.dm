@@ -75,6 +75,8 @@
 
 
 /mob/living/hitby(atom/movable/AM, skipcatch, hitpush = TRUE, blocked = FALSE, datum/thrownthing/throwingdatum)
+	if(blocked)
+		return TRUE
 	if(isitem(AM))
 		var/obj/item/thrown_item = AM
 		var/zone = ran_zone(BODY_ZONE_CHEST, 65)//Hits a random part of the body, geared towards the chest
@@ -139,7 +141,9 @@
 
 		if(user.grab_state) //only the first upgrade is instantaneous
 			var/old_grab_state = user.grab_state
-			var/grab_upgrade_time = instant ? 0 : 30
+			// Base grab time was "30"
+			var/grab_upgrade_time = 30 - (user.get_skill_level(/datum/skill/melee/martial) * 2)
+			grab_upgrade_time = instant ? 0 : grab_upgrade_time
 			visible_message(span_danger("<b>[user]</b> starts to tighten [user.p_their()] grip on <b>[name]</b>!") , \
 				span_userdanger("<b>[user]</b> starts to tighten [user.p_their()] grip on you!") , span_hear("You hear aggressive shuffling!") , null, user)
 			to_chat(user, span_danger("You start to tighten your grip on [name]!"))
@@ -210,18 +214,10 @@
 	log_combat(M, src, "attacked")
 	return TRUE
 
-/mob/living/attack_hand(mob/living/carbon/human/user)
-	. = ..()
-	if (user.apply_martial_art(src))
-		return TRUE
-
 /mob/living/attack_paw(mob/living/carbon/human/M, list/modifiers)
 	if(isturf(loc) && istype(loc.loc, /area/start))
 		to_chat(M, "No attacking people at spawn, you jackass.")
 		return FALSE
-
-	if (M.apply_martial_art(src))
-		return TRUE
 
 	if(LAZYACCESS(modifiers, RIGHT_CLICK))
 		if (M != src)
@@ -257,6 +253,9 @@
 			if (M != src)
 				M.disarm(src)
 				return TRUE
+	return FALSE
+
+/mob/living/proc/check_shields(mob/attacker, atom/AM, attack_text = null, chance_multiplier = 1, used_case = PARRY_CASE_WEAPON)
 	return FALSE
 
 /mob/living/ex_act(severity, target, origin)

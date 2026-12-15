@@ -4,21 +4,24 @@
 #Final authority on what's required to fully build the project
 
 # byond version
-export BYOND_MAJOR=514
-export BYOND_MINOR=1589
+export BYOND_MAJOR=516
+export BYOND_MINOR=1663
 
 #rust_g git tag
-export RUST_G_VERSION=0.4.7
+export RUST_G_VERSION=4.0.0
 
 #dflib
 export DFLIB_VERSION=0.1
 
+# Bun version
+export BUN_VERSION=1.2.16
+
 #node version
-export NODE_VERSION=14
-export NODE_VERSION_PRECISE=14.16.0
+export NODE_VERSION=22
+export NODE_VERSION_PRECISE=22.11.0
 
 # SpacemanDMM git tag
-export SPACEMAN_DMM_VERSION=suite-1.7.2
+export SPACEMAN_DMM_VERSION=suite-1.11
 
 # Python version for mapmerge and other tools
-export PYTHON_VERSION=3.7.9
+export PYTHON_VERSION=3.9.0

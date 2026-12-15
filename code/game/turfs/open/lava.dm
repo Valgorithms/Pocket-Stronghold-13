@@ -12,6 +12,8 @@
 	baseturfs = /turf/open/lava //lava all the way down
 	slowdown = 2
 
+	liquid_border_material = /datum/material/stone
+
 	light_range = 2
 	light_power = 0.75
 	light_color = LIGHT_COLOR_LAVA
@@ -27,45 +29,6 @@
 	var/lava_firestacks = 20
 	/// How much temperature we expose objects with
 	var/temperature_damage = 10000
-
-	var/spread = FALSE
-
-	var/turf/open/lava/magmus_top
-
-/turf/open/lava/Initialize(mapload)
-	. = ..()
-	if(!spread)
-		return
-	update_lava_effect()
-
-/turf/open/lava/proc/update_lava_effect()
-	if(!spread)
-		return
-
-	LAZYADD(SSliquids.liquid_turfs_list, src)
-
-	var/turf/top_turf = SSmapping.get_turf_above(src)
-	if(isopenspace(top_turf))
-		magmus_top = top_turf.ChangeTurf(/turf/open/lava)
-
-/turf/open/lava/spread_liquid()
-	var/list/temp_turf_list = list()
-	for(var/direction in GLOB.cardinals)
-		temp_turf_list += get_step(src, direction)
-
-	for(var/turf/T as() in temp_turf_list)
-
-		if(!T || isclosedturf(T) || islava(T))
-			continue
-
-		T.ChangeTurf(/turf/open/lava)
-
-	return TRUE
-
-/turf/open/lava/Destroy(force)
-	if(magmus_top)
-		magmus_top.ChangeTurf(/turf/open/openspace)
-	. = ..()
 
 /turf/open/lava/ex_act(severity, target)
 	contents_explosion(severity, target)
@@ -181,12 +144,27 @@
 	if(istype(I, /obj/item/tongs))
 		if(I.contents.len)
 			if(istype(I.contents[I.contents.len], /obj/item/ingot))
-				if(do_after(user, 10, src))
+				if(I.use_tool(src, user, 2 SECONDS))
 					var/obj/item/ingot/N = I.contents[I.contents.len]
-					N.heattemp = 350
-					I.update_appearance()
+					N.set_temp(350)
 					to_chat(user, span_notice("You heat up [N]."))
 		else
 			to_chat(user, span_warning("[I] has nothing to heat up."))
 	else
 		. = ..()
+
+/turf/open/lava/set_smoothed_icon_state(new_junction)
+	. = ..()
+	update_appearance(UPDATE_OVERLAYS)
+
+/turf/open/lava/update_overlays()
+	. = ..()
+	var/list/materials = list()
+	for(var/cardinal in GLOB.alldirs)
+		var/turf/T = get_step(src, cardinal)
+		var/used_material = /datum/material/stone
+		if(T)
+			used_material = T.liquid_border_material || T.materials || /datum/material/stone
+		materials += used_material
+	var/image/border = image(create_material_icon(null, 'dwarfs/icons/turf/lava_borders.dmi', null, materials), null, icon_state)
+	. += border

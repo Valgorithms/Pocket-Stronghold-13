@@ -1,7 +1,7 @@
 //IMPORTANT: Multiple animate() calls do not stack well, so try to do them all at once if you can.
 /mob/living/carbon/update_transform()
 	var/matrix/ntransform = matrix(transform) //aka transform.Copy()
-	var/final_pixel_y = pixel_y
+	var/final_pixel_y = pixel_z
 	var/final_dir = dir
 	var/changed = 0
 	if(lying_angle != lying_prev && rotate_on_lying)
@@ -11,7 +11,7 @@
 			final_pixel_y = base_pixel_y
 		else //if(lying != 0)
 			if(lying_prev == 0) //Standing to lying
-				pixel_y = base_pixel_y
+				pixel_z = base_pixel_y
 				final_pixel_y = base_pixel_y + PIXEL_Y_OFFSET_LYING
 				if(dir & (EAST|WEST)) //Facing east or west
 					final_dir = pick(NORTH, SOUTH) //So you fall on your side rather than your face or ass
@@ -22,7 +22,7 @@
 
 	if(changed)
 		SEND_SIGNAL(src, COMSIG_PAUSE_FLOATING_ANIM, 0.3 SECONDS)
-		animate(src, transform = ntransform, time = (lying_prev == 0 || lying_angle == 0) ? 2 : 0, pixel_y = final_pixel_y, dir = final_dir, easing = (EASE_IN|EASE_OUT))
+		animate(src, transform = ntransform, time = (lying_prev == 0 || lying_angle == 0) ? 2 : 0, pixel_z = final_pixel_y, dir = final_dir, easing = (EASE_IN|EASE_OUT))
 
 /mob/living/carbon
 	var/list/overlays_standing[TOTAL_LAYERS]
@@ -67,11 +67,13 @@
 							observers = null
 							break
 
-		var/icon_file = I.lefthand_file
-		if(get_held_index_of_item(I) % 2 == 0)
-			icon_file = I.righthand_file
+		var/icon_file = (get_held_index_of_item(I) % 2 == 0) ? I.righthand_file : I.lefthand_file
+		var/used_icon_state = I.inhand_icon_state ? I.inhand_icon_state : icon_state
 
-		hands += I.build_worn_icon(default_layer = HANDS_LAYER, default_icon_file = icon_file, isinhands = TRUE)
+		if(icon_exists(icon_file, "[used_icon_state]_[dna.species.id]"))
+			used_icon_state = "[used_icon_state]_[dna.species.id]"
+
+		hands += I.build_worn_icon(default_layer = HANDS_LAYER, default_icon_file = icon_file, isinhands = TRUE, override_state=used_icon_state)
 
 	overlays_standing[HANDS_LAYER] = hands
 	apply_overlay(HANDS_LAYER)
@@ -121,7 +123,11 @@
 
 	if(wear_mask)
 		if(!(check_obscured_slots() & ITEM_SLOT_MASK))
-			overlays_standing[FACEMASK_LAYER] = wear_mask.build_worn_icon(default_layer = FACEMASK_LAYER, default_icon_file = 'icons/mob/clothing/mask.dmi')
+			var/used_icon_state = wear_mask.worn_icon_state || wear_mask.icon_state
+			var/list/I = get_used_icon(/datum/species::mask_icon, wear_mask.worn_icon, dna.species.mask_icon, used_icon_state)
+			var/used_icon = I[1]
+			used_icon_state = I[2]
+			overlays_standing[FACEMASK_LAYER] = wear_mask.build_worn_icon(default_layer = FACEMASK_LAYER, default_icon_file = used_icon, override_state=used_icon_state)
 		update_hud_wear_mask(wear_mask)
 
 	apply_overlay(FACEMASK_LAYER)
@@ -135,7 +141,11 @@
 
 	if(wear_neck)
 		if(!(check_obscured_slots() & ITEM_SLOT_NECK))
-			overlays_standing[NECK_LAYER] = wear_neck.build_worn_icon(default_layer = NECK_LAYER, default_icon_file = 'icons/mob/clothing/neck.dmi')
+			var/used_icon_state = wear_neck.worn_icon_state || wear_neck.icon_state
+			var/list/I = get_used_icon(/datum/species::neck_icon, wear_neck.worn_icon, dna.species.neck_icon, used_icon_state)
+			var/used_icon = I[1]
+			used_icon_state = I[2]
+			overlays_standing[NECK_LAYER] = wear_neck.build_worn_icon(default_layer = NECK_LAYER, default_icon_file = used_icon, override_state=used_icon_state)
 		update_hud_neck(wear_neck)
 
 	apply_overlay(NECK_LAYER)
@@ -148,7 +158,11 @@
 		inv.update_icon()
 
 	if(back)
-		overlays_standing[BACK_LAYER] = back.build_worn_icon(default_layer = BACK_LAYER, default_icon_file = 'icons/mob/clothing/back.dmi')
+		var/used_icon_state = back.worn_icon_state || back.icon_state
+		var/list/I = get_used_icon(/datum/species::back_icon, back.worn_icon, dna.species.back_icon, used_icon_state)
+		var/used_icon = I[1]
+		used_icon_state = I[2]
+		overlays_standing[BACK_LAYER] = back.build_worn_icon(default_layer = BACK_LAYER, default_icon_file = used_icon, override_state=used_icon_state)
 		update_hud_back(back)
 
 	apply_overlay(BACK_LAYER)
@@ -164,7 +178,11 @@
 		inv.update_icon()
 
 	if(head)
-		overlays_standing[HEAD_LAYER] = head.build_worn_icon(default_layer = HEAD_LAYER, default_icon_file = 'icons/mob/clothing/head.dmi')
+		var/used_icon_state = head.worn_icon_state || head.icon_state
+		var/list/I = get_used_icon(/datum/species::head_icon, head.worn_icon, dna.species.head_icon, used_icon_state)
+		var/used_icon = I[1]
+		used_icon_state = I[2]
+		overlays_standing[HEAD_LAYER] = head.build_worn_icon(default_layer = HEAD_LAYER, default_icon_file = used_icon, override_state=used_icon_state)
 		update_hud_head(head)
 
 	apply_overlay(HEAD_LAYER)
@@ -173,7 +191,10 @@
 /mob/living/carbon/update_inv_handcuffed()
 	remove_overlay(HANDCUFF_LAYER)
 	if(handcuffed)
-		overlays_standing[HANDCUFF_LAYER] = mutable_appearance('icons/mob/mob.dmi', "handcuff1", -HANDCUFF_LAYER)
+		var/used_state = "handcuff1"
+		if(icon_exists('icons/mob/mob.dmi', "[used_state]_[dna.species.id]"))
+			used_state = "[used_state]_[dna.species.id]"
+		overlays_standing[HANDCUFF_LAYER] = mutable_appearance(handcuffed.get_material_icon('icons/mob/mob.dmi'), used_state, -HANDCUFF_LAYER)
 		apply_overlay(HANDCUFF_LAYER)
 
 
@@ -292,3 +313,13 @@
 		overlays_standing[BODYPARTS_LAYER] = limb_icon_cache[icon_render_key]
 		apply_overlay(BODYPARTS_LAYER)
 	update_damage_overlays()
+
+/mob/living/carbon/get_used_icon(default_icon, prioritized_icon, spec_icon, icon_state)
+	if(prioritized_icon && icon_exists(prioritized_icon, "[icon_state]_[dna.species.id]"))
+		return list(prioritized_icon, "[icon_state]_[dna.species.id]")
+	else if(spec_icon && spec_icon != default_icon &&icon_exists(spec_icon, icon_state))
+		return list(spec_icon, icon_state)
+	else if(default_icon && icon_exists(default_icon, "[icon_state]_[dna.species.id]"))
+		return list(default_icon, "[icon_state]_[dna.species.id]")
+	else
+		return list(default_icon, icon_state)

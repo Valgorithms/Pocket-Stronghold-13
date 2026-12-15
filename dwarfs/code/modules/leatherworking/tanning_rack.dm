@@ -5,8 +5,12 @@
 	icon_state = "tanning_rack"
 	anchored = TRUE
 	density = TRUE
+	materials = /datum/material/wood/pine/treated
 	var/tanning_time = 1 MINUTES
 	var/timerid
+
+/obj/structure/tanning_rack/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
 
 /obj/structure/tanning_rack/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/stack/sheet/wethide))
@@ -25,6 +29,7 @@
 		to_chat(user, span_notice("You remove [contents[1]] from [src]."))
 		var/mob/living/carbon/human/H = user
 		H.put_in_active_hand(contents[1])
+		user.adjust_experience(/datum/skill/skinning, rand(6, 12))
 		if(active_timers)
 			deltimer(timerid)
 		update_appearance()
