@@ -254,3 +254,28 @@
 	if(mood_component)
 		TEST_ASSERT(mood_component.mood_events["strange_mood_failed"], "A failed mood should leave a lasting melancholy")
 	qdel(fort)
+
+/// Stress follows the mood component's sanity, spoils work, and peaks in a breakdown that names its cause.
+/datum/unit_test/fortress_stress/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human)
+	var/datum/component/mood/mood = dwarf.GetComponent(/datum/component/mood) || dwarf.AddComponent(/datum/component/mood)
+	mood.setSanity(SANITY_GREAT, override = TRUE)
+	TEST_ASSERT_EQUAL(dwarf_stress(dwarf), 0, "A dwarf at great sanity should be calm")
+	TEST_ASSERT_EQUAL(fort.stress_grade_penalty(dwarf), 0, "A calm dwarf's work should not suffer")
+	mood.setSanity(SANITY_CRAZY - 5, override = TRUE)
+	TEST_ASSERT(dwarf_stress(dwarf) >= 80, "A dwarf near insanity should be close to breaking")
+	TEST_ASSERT_EQUAL(fort.stress_grade_penalty(dwarf), 1, "A very stressed dwarf should make worse things")
+	SEND_SIGNAL(dwarf, COMSIG_ADD_MOOD_EVENT, "test_bad", /datum/mood_event/drank_no_booze)
+	TEST_ASSERT(fort.start_breakdown(dwarf), "A stressed dwarf should break down")
+	TEST_ASSERT(fort.in_breakdown(dwarf), "The breakdown should be running")
+	TEST_ASSERT_EQUAL(fort.stress_grade_penalty(dwarf), 2, "A breakdown should spoil work further")
+	var/datum/mood_event/breakdown = mood.mood_events["stress_breakdown"]
+	TEST_ASSERT(breakdown && findtext(breakdown.description, "non-alcoholic"), "The breakdown should name its cause")
+	TEST_ASSERT(!fort.start_breakdown(dwarf), "A dwarf should not break down again right away")
+	var/datum/job_order/order = fort.post_order(dwarf, "dig a well")
+	fort.claim_order(dwarf, order)
+	fort.finish_order(dwarf, order)
+	fort.confirm_order(dwarf, order)
+	TEST_ASSERT(mood.mood_events["finished_order"], "Finishing an order should give a good thought")
+	qdel(fort)

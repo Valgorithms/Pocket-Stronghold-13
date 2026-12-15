@@ -1,0 +1,134 @@
+// Stress, after Dwarf Fortress's.
+//
+// A dwarf's thoughts are its mood events, and its stress is the long-term
+// side of mood (the mood component's sanity, turned upside down). Bad
+// thoughts build stress and good ones wear it down. Stress already slows work
+// through the mood component; here it also lowers the quality of what a dwarf
+// makes, and at its worst brings a breakdown: a few minutes of shaking hands,
+// with its cause shown among the dwarf's thoughts. Stress never takes control
+// of the dwarf away from the player.
+//
+// Meaningful work brings it down: finishing a job board order, meeting a
+// mandate, making an artifact. So do the existing room, beauty and food
+// thoughts.
+
+/// How long a breakdown lasts.
+#define STRESS_BREAKDOWN_TIME (3 MINUTES)
+/// The shortest time between two breakdowns of the same dwarf.
+#define STRESS_BREAKDOWN_COOLDOWN (15 MINUTES)
+
+/datum/fortress_state
+	/// Dwarf key to the time their breakdown ends.
+	var/list/breakdown_until = list()
+	/// Dwarf key to the time they may next break down.
+	var/list/next_breakdown = list()
+
+/// A dwarf's stress from 0 (calm) to 100 (breaking).
+/proc/dwarf_stress(mob/living/L)
+	var/datum/component/mood/mood = L?.GetComponent(/datum/component/mood)
+	if(!mood)
+		return 0
+	return clamp(round((SANITY_GREAT - mood.sanity) / (SANITY_GREAT - SANITY_INSANE) * 100), 0, 100)
+
+/// A word for a stress level, for the player.
+/proc/stress_words(stress)
+	switch(stress)
+		if(0 to 19)
+			return "calm"
+		if(20 to 39)
+			return "a little strained"
+		if(40 to 59)
+			return "stressed"
+		if(60 to 79)
+			return "very stressed"
+		else
+			return "close to breaking"
+
+/// TRUE while a dwarf is in a breakdown.
+/datum/fortress_state/proc/in_breakdown(mob/living/L)
+	return world.time < (breakdown_until[fortress_member_key(L)] || 0)
+
+/// How many grades stress takes off what a dwarf makes.
+/datum/fortress_state/proc/stress_grade_penalty(mob/living/L)
+	if(!L)
+		return 0
+	. = 0
+	if(dwarf_stress(L) >= 60)
+		.++
+	if(in_breakdown(L))
+		.++
+
+/// Starts a breakdown. The cause is the dwarf's worst thought.
+/datum/fortress_state/proc/start_breakdown(mob/living/carbon/human/H)
+	var/key = fortress_member_key(H)
+	if(in_breakdown(H) || world.time < (next_breakdown[key] || 0))
+		return FALSE
+	var/cause = "everything"
+	var/datum/component/mood/mood = H.GetComponent(/datum/component/mood)
+	if(mood)
+		var/worst = 0
+		for(var/category in mood.mood_events)
+			var/datum/mood_event/event = mood.mood_events[category]
+			if(event.mood_change < worst)
+				worst = event.mood_change
+				var/static/regex/tags = regex("<\[^>]*>", "g")
+				cause = trim(replacetext(replacetext(event.description, tags, ""), "\n", ""))
+	breakdown_until[key] = world.time + STRESS_BREAKDOWN_TIME
+	next_breakdown[key] = world.time + STRESS_BREAKDOWN_COOLDOWN
+	SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "stress_breakdown", /datum/mood_event/stress_breakdown, null, null, cause)
+	to_chat(H, span_userdanger("It is all too much. Your hands shake and nothing you make comes out right. ([cause])"))
+	add_chronicle("[H.real_name] broke down under stress.")
+	return TRUE
+
+/// Breaks down the dwarves whose stress has peaked.
+/datum/fortress_state/proc/check_stress()
+	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
+		if(H.stat != DEAD && H.client && dwarf_stress(H) >= 80)
+			start_breakdown(H)
+
+/// Gives a dwarf a good thought for meaningful work.
+/datum/fortress_state/proc/give_relief(mob/living/L, category, event_type)
+	if(L && L.stat != DEAD)
+		SEND_SIGNAL(L, COMSIG_ADD_MOOD_EVENT, category, event_type)
+
+/// Gives every living dwarf a good thought.
+/datum/fortress_state/proc/give_fortress_relief(category, event_type, mob/except)
+	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
+		if(H != except)
+			give_relief(H, category, event_type)
+
+/// Finds a living dwarf by fortress key.
+/datum/fortress_state/proc/dwarf_by_key(key)
+	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
+		if(H.stat != DEAD && fortress_member_key(H) == key)
+			return H
+
+/datum/mood_event/stress_breakdown
+	mood_change = -4
+	timeout = STRESS_BREAKDOWN_TIME
+
+/datum/mood_event/stress_breakdown/add_effects(cause)
+	description = span_boldwarning("I broke down. [cause]\n")
+
+/datum/mood_event/finished_order
+	description = span_nicegreen("I did good work for the fortress.\n")
+	mood_change = 4
+	timeout = 10 MINUTES
+
+/datum/mood_event/mandate_met
+	description = span_nicegreen("We met the mandate.\n")
+	mood_change = 3
+	timeout = 10 MINUTES
+
+/datum/mood_event/made_artifact
+	description = span_nicegreen("I made an artifact! It will be remembered.\n")
+	mood_change = 10
+	timeout = 30 MINUTES
+
+/datum/mood_event/fortress_artifact
+	description = span_nicegreen("An artifact was made in our fortress.\n")
+	mood_change = 2
+	timeout = 10 MINUTES
+
+#undef STRESS_BREAKDOWN_TIME
+#undef STRESS_BREAKDOWN_COOLDOWN

@@ -64,6 +64,10 @@
 		if(SANITY_INSANE to SANITY_CRAZY)
 			msg += "[span_boldwarning("AHAHAHAHAHAHAHAHAHAH!!")]\n"
 
+	if(isdwarf(user))
+		var/stress = dwarf_stress(user)
+		msg += "[span_notice("My stress:")] [stress >= 60 ? span_boldwarning("[stress]%, [stress_words(stress)]") : "[stress]%, [stress_words(stress)]"]\n"
+
 	msg += span_notice("My current mood: ") //Short term
 	switch(mood_level)
 		if(1)

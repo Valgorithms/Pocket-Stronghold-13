@@ -88,6 +88,8 @@
 			return
 
 		res_grade = get_highest_grade(res_grade)
+		// Stress spoils the work.
+		res_grade = max(1, res_grade - GLOB.fortress.stress_grade_penalty(user))
 		var/channel = playsound(src, craft_sound, 60, TRUE)
 		var/assembly_time = selected_recipe.crafting_time
 
