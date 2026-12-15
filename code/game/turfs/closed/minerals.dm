@@ -120,6 +120,7 @@
 			else
 				H.adjust_experience(/datum/skill/mining, 0.8)
 
+	deep_dig_effects(user)
 	var/flags = NONE
 	if(defer_change) // TODO: make the defer change var a var for any changeturf flag
 		flags = CHANGETURF_DEFER_CHANGE
