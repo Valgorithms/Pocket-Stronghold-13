@@ -7,14 +7,12 @@
 	delay = 20 MINUTES
 	min_players = 10
 
-/// Goblins only take notice of a fortress worth raiding.
-#define GOBLIN_RAID_MIN_WEALTH 500
-
 /datum/round_event_control/goblin_raid/canSpawnEvent(players_amt, gamemode)
 	. = ..()
 	if(!.)
 		return FALSE
-	return GLOB.fortress_created_wealth >= GOBLIN_RAID_MIN_WEALTH
+	// Goblins leave outposts alone and start raiding once the fortress is a hamlet.
+	return GLOB.fortress.title >= FORTRESS_TITLE_HAMLET
 
 /datum/round_event/ghost_role/goblin_raid
 	announceChance = 0
@@ -33,11 +31,13 @@
 		if(H.stat == DEAD)
 			continue
 		live_dwarves++
-	// Bigger fortresses and richer ones draw bigger raids.
-	spawns = 2 + round(live_dwarves / 8) + min(round(GLOB.fortress_created_wealth / 2500), 6)
+	// Bigger fortresses draw bigger raids; from town on they come as sieges.
+	var/list/siege_extra = list(0, 0, 1, 4, 6, 8)
+	spawns = 2 + round(live_dwarves / 8) + siege_extra[clamp(GLOB.fortress.title, 1, siege_extra.len)]
 
-	// Gear follows the fortress's wealth, or the number of raids so far, whichever is higher.
-	var/tier = max(control.occurrences > 4 ? 3 : (control.occurrences > 2 ? 2 : 1), GLOB.fortress_created_wealth >= 8000 ? 3 : (GLOB.fortress_created_wealth >= 3000 ? 2 : 1))
+	// Gear follows the fortress's title, or the number of raids so far, whichever is higher.
+	var/title = GLOB.fortress.title
+	var/tier = max(control.occurrences > 4 ? 3 : (control.occurrences > 2 ? 2 : 1), title >= FORTRESS_TITLE_CITY ? 3 : (title >= FORTRESS_TITLE_TOWN ? 2 : 1))
 	switch(tier)
 		if(1)
 			leader_outfit = /datum/outfit/goblin_raid_leader
@@ -91,6 +91,6 @@
 			var/datum/ai_controller/goblin/goblin_controller = goblin.ai_controller
 			if(goblin_controller)
 				goblin_controller.add_teammate(other_goblin)
+	GLOB.fortress.add_chronicle(GLOB.fortress.title >= FORTRESS_TITLE_TOWN ? "A goblin siege of [goblins.len] came." : "A goblin raid of [goblins.len] came.")
 	return SUCCESSFUL_SPAWN
 
-#undef GOBLIN_RAID_MIN_WEALTH
