@@ -1,3 +1,7 @@
+/// Bump when the same seed would generate a different world, so old world
+/// saves (SSworld_save) are not laid over a map they don't fit.
+#define MAPGEN_VERSION 2
+
 #ifndef DFLIB
 
 /* This comment bypasses grep checks */ /var/__dflib
