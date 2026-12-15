@@ -326,9 +326,9 @@
 			to_chat(M, span_warning("The mandate for [mandate.needed] [mandate.item_name] was not met in time."))
 		on_mandate_broken(mandate)
 
-/// Called when a mandate is met. Later systems hook in here.
+/// Called when a mandate is met: every dwarf feels better for it.
 /datum/fortress_state/proc/on_mandate_met(datum/fortress_mandate/mandate)
-	return
+	give_fortress_relief("mandate_met", /datum/mood_event/mandate_met)
 
 /// Called when a mandate is broken. Later systems hook in here.
 /datum/fortress_state/proc/on_mandate_broken(datum/fortress_mandate/mandate)

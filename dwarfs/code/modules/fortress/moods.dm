@@ -179,6 +179,8 @@
 	if(mood.kind != "possessed")
 		H.adjust_experience(info[2], STRANGE_MOOD_SKILL_EXP)
 	artifact_makers[mood.dwarf_key] = TRUE
+	give_relief(H, "made_artifact", /datum/mood_event/made_artifact)
+	give_fortress_relief("fortress_artifact", /datum/mood_event/fortress_artifact, H)
 	artifacts += "[artifact_name], [kind_name], by [mood.dwarf_name]"
 	add_chronicle("[mood.dwarf_name], in a [mood.kind] mood, made the artifact [artifact_name], [kind_name].")
 	for(var/mob/M in GLOB.dwarf_list)

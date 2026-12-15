@@ -21,6 +21,8 @@ GLOBAL_LIST_EMPTY(job_boards)
 	var/poster_name
 	var/claimant_key
 	var/claimant_name
+	/// The claimant's mob, while they live. Not saved; the key is.
+	var/datum/weakref/claimant_ref
 
 /// A stable key for a fortress member: their ckey, or the mob for a mob with no player.
 /proc/fortress_member_key(mob/M)
@@ -72,6 +74,7 @@ GLOBAL_LIST_EMPTY(job_boards)
 	order.state = JOB_ORDER_CLAIMED
 	order.claimant_key = fortress_member_key(user)
 	order.claimant_name = user.real_name
+	order.claimant_ref = WEAKREF(user)
 	return TRUE
 
 /datum/fortress_state/proc/unclaim_order(mob/user, datum/job_order/order)
@@ -80,6 +83,7 @@ GLOBAL_LIST_EMPTY(job_boards)
 	order.state = JOB_ORDER_OPEN
 	order.claimant_key = null
 	order.claimant_name = null
+	order.claimant_ref = null
 	return TRUE
 
 /// The claimant says the order is done; it waits for the poster's check.
@@ -101,9 +105,10 @@ GLOBAL_LIST_EMPTY(job_boards)
 	on_order_done(order)
 	return TRUE
 
-/// Called when an order is checked off. Later systems hook in here.
+/// Called when an order is checked off: the dwarf who did it feels better for it.
 /datum/fortress_state/proc/on_order_done(datum/job_order/order)
-	return
+	var/mob/living/claimant = order.claimant_ref?.resolve() || dwarf_by_key(order.claimant_key)
+	give_relief(claimant, "finished_order", /datum/mood_event/finished_order)
 
 /datum/fortress_state/proc/cancel_order(mob/user, datum/job_order/order)
 	if(order.state == JOB_ORDER_DONE || !can_manage_order(user, order))

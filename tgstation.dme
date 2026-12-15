@@ -1281,6 +1281,7 @@
 #include "dwarfs\code\modules\fortress\moods.dm"
 #include "dwarfs\code\modules\fortress\murder_hole.dm"
 #include "dwarfs\code\modules\fortress\nobles.dm"
+#include "dwarfs\code\modules\fortress\stress.dm"
 #include "dwarfs\code\modules\fortress\wealth.dm"
 #include "dwarfs\code\modules\glassworking\sand.dm"
 #include "dwarfs\code\modules\leatherworking\reagents.dm"
