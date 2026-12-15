@@ -163,3 +163,51 @@
 	TEST_ASSERT(findtext(entry["text"], "Urist"), "The chronicle should name who finished the order")
 	TEST_ASSERT(!fort.post_order(poster, "<>"), "An order with no text should not be posted")
 	qdel(fort)
+
+/// The mayor is elected by vote, leads the fortress and can appoint a manager who posts orders.
+/datum/unit_test/fortress_nobles/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/alice = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/bob = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/cara = allocate(/mob/living/carbon/human)
+	alice.real_name = "Alice"
+	bob.real_name = "Bob"
+	fort.title = FORTRESS_TITLE_VILLAGE
+	TEST_ASSERT(fort.needs_election(), "A village without a mayor should hold an election")
+	fort.election = new
+	for(var/mob/M in list(alice, bob, cara))
+		fort.election.candidates[fortress_member_key(M)] = WEAKREF(M)
+	fort.cast_vote(alice, bob)
+	fort.cast_vote(cara, bob)
+	fort.cast_vote(bob, alice)
+	TEST_ASSERT_EQUAL(fort.finish_election(), bob, "The dwarf with the most votes should be elected")
+	TEST_ASSERT(fort.holds_position(bob, FORTRESS_POSITION_MAYOR), "The winner should be mayor")
+	TEST_ASSERT(fort.is_leader(bob), "The mayor should lead the fortress")
+	TEST_ASSERT(!fort.needs_election(), "No election should follow right after one")
+	TEST_ASSERT(!fort.can_post_orders(alice), "An ordinary dwarf should not post orders while the fortress has a leader")
+	fort.set_position(FORTRESS_POSITION_MANAGER, alice)
+	TEST_ASSERT(fort.can_post_orders(alice), "The manager should post orders")
+	fort.set_position(FORTRESS_POSITION_MANAGER, null)
+	TEST_ASSERT(!fort.holds_position(alice, FORTRESS_POSITION_MANAGER), "An emptied position should have no holder")
+	fort.set_position(FORTRESS_POSITION_MAYOR, null)
+	fort.set_position(FORTRESS_POSITION_MANAGER, null)
+	qdel(fort)
+
+/// A mandate counts the items made toward it, and is broken when time runs out.
+/datum/unit_test/fortress_mandates/Run()
+	var/datum/fortress_state/fort = new
+	var/mob/living/carbon/human/mayor = allocate(/mob/living/carbon/human)
+	var/datum/fortress_mandate/met = fort.issue_mandate(mayor, "stone", /obj/item/stack/sheet/stone, 3)
+	var/obj/item/stack/sheet/stone/stone = allocate(/obj/item/stack/sheet/stone, run_loc_floor_bottom_left, 2)
+	fort.on_item_made(stone)
+	TEST_ASSERT_EQUAL(met.made, 2, "A stack should count each sheet toward the mandate")
+	fort.on_item_made(stone)
+	TEST_ASSERT(!(met in fort.mandates), "A mandate should end once it is met")
+	var/datum/fortress_mandate/late = fort.issue_mandate(mayor, "stone", /obj/item/stack/sheet/stone, 3)
+	late.deadline = world.time - 1
+	fort.check_mandates()
+	TEST_ASSERT(!(late in fort.mandates), "A mandate past its time should be broken")
+	var/list/entry = fort.chronicle[fort.chronicle.len]
+	TEST_ASSERT(findtext(entry["text"], "broken"), "A broken mandate should go into the chronicle")
+	TEST_ASSERT(length(fort.mandate_choices()) > 0, "There should be crafted things to ask for")
+	qdel(fort)

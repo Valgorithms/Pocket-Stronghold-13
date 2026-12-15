@@ -1,10 +1,10 @@
 // The job board, standing in for Dwarf Fortress's work orders and labor screen.
 //
-// The expedition leader posts orders ("10 iron bars", "smooth the dining
-// hall"). Any dwarf can claim one and mark it done, and the poster or the
-// leader checks it off. Finished orders go into the fortress chronicle with the
-// name of whoever did them. When nobody alive leads the expedition, any dwarf
-// may post. Orders live on GLOB.fortress, so every board shows the same list.
+// The fortress's leader (the mayor, or else the expedition leader) and its
+// manager post orders ("10 iron bars", "smooth the dining hall"). Any dwarf
+// can claim one and mark it done, and the poster, leader or manager checks it
+// off. Finished orders go into the fortress chronicle with the name of whoever
+// did them. When the fortress has no living leader, any dwarf may post. Orders live on GLOB.fortress, so every board shows the same list.
 
 /// Most orders on the board that are not yet done.
 #define JOB_BOARD_MAX_OPEN 20
@@ -38,13 +38,13 @@ GLOBAL_LIST_EMPTY(job_boards)
 	return FALSE
 
 /datum/fortress_state/proc/can_post_orders(mob/user)
-	if(is_expedition_leader(user) || check_rights_for(user.client, R_ADMIN))
+	if(is_leader(user) || holds_position(user, FORTRESS_POSITION_MANAGER) || check_rights_for(user.client, R_ADMIN))
 		return TRUE
-	return !expedition_leader_alive()
+	return !leader_alive()
 
 /// TRUE if the user may check an order off or take it down.
 /datum/fortress_state/proc/can_manage_order(mob/user, datum/job_order/order)
-	return order.poster_key == fortress_member_key(user) || is_expedition_leader(user) || check_rights_for(user.client, R_ADMIN)
+	return order.poster_key == fortress_member_key(user) || is_leader(user) || holds_position(user, FORTRESS_POSITION_MANAGER) || check_rights_for(user.client, R_ADMIN)
 
 /datum/fortress_state/proc/open_order_count()
 	. = 0
@@ -113,7 +113,7 @@ GLOBAL_LIST_EMPTY(job_boards)
 
 /obj/structure/job_board
 	name = "job board"
-	desc = "A board for the fortress's work orders. Claim one, do it, and the one who posted it will check it off."
+	desc = "A board for the fortress's work orders. Claim one, do it, and it will be checked off."
 	icon = 'dwarfs/icons/structures/job_board.dmi'
 	icon_state = "nboard00"
 	anchored = TRUE

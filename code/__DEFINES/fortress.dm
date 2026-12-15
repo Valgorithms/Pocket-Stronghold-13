@@ -12,3 +12,7 @@
 #define JOB_ORDER_CLAIMED "claimed"
 #define JOB_ORDER_CHECK "awaiting check"
 #define JOB_ORDER_DONE "done"
+
+// Fortress positions.
+#define FORTRESS_POSITION_MANAGER "manager"
+#define FORTRESS_POSITION_MAYOR "mayor"

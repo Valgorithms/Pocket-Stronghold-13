@@ -31,6 +31,7 @@
 	if(QDELETED(O))
 		return
 	GLOB.fortress.add_created_wealth(fortress_item_value(O))
+	GLOB.fortress.on_item_made(O)
 
 /// A word for how rich the fortress is, for players.
 /proc/fortress_wealth_words()
@@ -55,6 +56,6 @@
 	if(!.)
 		return FALSE
 	var/datum/fortress_state/fort = GLOB.fortress
-	to_chat(owner, span_notice("By the work done so far this is [fortress_wealth_words()], worth about [round(fort.created_wealth)]. It is a [fort.title_name()] of [fort.population()] dwarves. Wealth draws migrants, and goblins."))
+	to_chat(owner, span_notice("By the work done so far this is [fortress_wealth_words()], worth about [round(fort.created_wealth)]. It is a [fort.title_name()] of [fort.population()] dwarves. Wealth draws migrants, and goblins. [fort.positions_words()]"))
 
 #undef FORTRESS_GRADE_MULTIPLIERS

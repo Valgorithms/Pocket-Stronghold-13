@@ -138,7 +138,8 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 			parts += "[FOURSPACES][i == chronicle.len ? "└" : "├"] [entry["time"]] [entry["text"]]"
 	return parts
 
-/// Checks the fortress's title every half minute, since population changes on its own.
+/// Every half minute: rechecks the title (population changes on its own),
+/// empties the positions of the dead, breaks late mandates and runs elections.
 SUBSYSTEM_DEF(fortress)
 	name = "Fortress"
 	wait = 30 SECONDS
@@ -146,4 +147,12 @@ SUBSYSTEM_DEF(fortress)
 	runlevels = RUNLEVEL_GAME
 
 /datum/controller/subsystem/fortress/fire(resumed)
-	GLOB.fortress.update_title()
+	var/datum/fortress_state/fort = GLOB.fortress
+	fort.update_title()
+	fort.check_positions()
+	fort.check_mandates()
+	if(fort.election)
+		if(world.time >= fort.election.ends_at)
+			fort.finish_election()
+	else if(fort.needs_election())
+		fort.start_election()
