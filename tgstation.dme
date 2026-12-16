@@ -1285,6 +1285,7 @@
 #include "dwarfs\code\modules\fortress\stress.dm"
 #include "dwarfs\code\modules\fortress\wealth.dm"
 #include "dwarfs\code\modules\glassworking\sand.dm"
+#include "dwarfs\code\modules\hosting\lifecycle.dm"
 #include "dwarfs\code\modules\leatherworking\reagents.dm"
 #include "dwarfs\code\modules\leatherworking\storage.dm"
 #include "dwarfs\code\modules\leatherworking\tanning_rack.dm"

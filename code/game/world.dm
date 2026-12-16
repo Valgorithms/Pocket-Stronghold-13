@@ -167,6 +167,7 @@ GLOBAL_VAR(restart_counter)
 		return
 
 	handler = new handler()
+	handler.addr = addr
 	return handler.TryRun(input)
 
 /world/proc/AnnouncePR(announcement, list/payload)
