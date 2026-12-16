@@ -7,31 +7,22 @@
  * all; a dug cell, a floor or a wall is one of these pieces on the surface tile, carrying its
  * storey. Everything else that stood on another level carries its storey the same way.
  *
-<<<<<<< HEAD
  * Each turf keeps its pieces in storey_pieces (storey key -> pieces), made only on turfs
  * that have any, so a tile's storeys are looked up without walking its contents.
-=======
- * For now the pieces only hold that data: nothing loads a storey map yet. Drawing a storey,
- * walking it, digging and building on it come with the storey core.
->>>>>>> origin/master
  */
 
 /// Storey this thing is on: 0 is the surface, positive over it, negative rock storeys under it.
 /atom/movable/var/storey = 0
 
-<<<<<<< HEAD
 /// Pieces on this turf by storey: STOREY_KEY(storey) -> list of /obj/structure/storey. Null when there are none.
 /turf/var/list/storey_pieces
 
-=======
->>>>>>> origin/master
 /obj/structure/storey
 	name = "storey"
 	anchored = TRUE
 	density = FALSE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	invisibility = INVISIBILITY_ABSTRACT
-<<<<<<< HEAD
 	/// FALSE for a piece that does not give its storey a floor to stand on.
 	var/floor = TRUE
 
@@ -77,8 +68,6 @@
 	if(!length(T.storey_pieces))
 		T.storey_pieces = null
 	GLOB.storey_pieces_count--
-=======
->>>>>>> origin/master
 
 /// A cell dug out of the rock under the surface, with the floor of the turf it was folded from.
 /obj/structure/storey/dug
@@ -86,19 +75,15 @@
 	/// Open air under the surface: a dug cell with no floor.
 	var/open = FALSE
 
-<<<<<<< HEAD
 /obj/structure/storey/dug/Initialize(mapload, new_storey, new_from_storey)
 	if(open)
 		floor = FALSE
 	return ..()
 
-=======
->>>>>>> origin/master
 /// A floor over the surface.
 /obj/structure/storey/floor
 	name = "floor"
 
-<<<<<<< HEAD
 /// A wall on a dug cell or a floor. It blocks its own storey only.
 /obj/structure/storey/wall
 	name = "wall"
@@ -109,21 +94,11 @@
 	var/natural = FALSE
 
 /// Stairs from one storey to the next one up, climbing the way they face. storey is the top, from_storey the foot.
-=======
-/// A wall on a dug cell or a floor.
-/obj/structure/storey/wall
-	name = "wall"
-	/// Rock that stood over the surface (a mountain), not a built wall.
-	var/natural = FALSE
-
-/// Stairs from one storey to the next one up, climbing the way they face.
->>>>>>> origin/master
 /obj/structure/storey/stairs
 	name = "stairs"
 	/// Storey of the foot of the stairs; storey is the storey they climb to.
 	var/from_storey = 0
 
-<<<<<<< HEAD
 /// A ladder from one storey to the next one up. storey is the top, from_storey the foot.
 /obj/structure/storey/ladder
 	name = "ladder"
@@ -169,10 +144,3 @@
 
 /// How many storey pieces exist; storey checks are skipped while it is 0.
 GLOBAL_VAR_INIT(storey_pieces_count, 0)
-=======
-/// A ladder from one storey to the next one up.
-/obj/structure/storey/ladder
-	name = "ladder"
-	/// Storey of the foot of the ladder; storey is the storey it reaches.
-	var/from_storey = 0
->>>>>>> origin/master
