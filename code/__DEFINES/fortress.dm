@@ -26,6 +26,9 @@
 #define FORTRESS_POSITION_COMMANDER "militia commander"
 #define FORTRESS_POSITION_DOCTOR "chief medical dwarf"
 
+/// The stockpile kind of a pasture (husbandry.dm).
+#define FORTRESS_PASTURE "pasture"
+
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"
 #define FORTRESS_STATE_LOADING "loading"

@@ -58,6 +58,7 @@
 #include "fortress_engraving.dm"
 #include "fortress_food_decay.dm"
 #include "fortress_hospital.dm"
+#include "fortress_husbandry.dm"
 #include "fortress_ghosts.dm"
 #include "fortress_justice.dm"
 #include "fortress_lobby.dm"

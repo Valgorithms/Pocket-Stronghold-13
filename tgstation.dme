@@ -1293,6 +1293,7 @@
 #include "dwarfs\code\modules\fortress\ghosts.dm"
 #include "dwarfs\code\modules\fortress\home_civ.dm"
 #include "dwarfs\code\modules\fortress\hospital.dm"
+#include "dwarfs\code\modules\fortress\husbandry.dm"
 #include "dwarfs\code\modules\fortress\job_board.dm"
 #include "dwarfs\code\modules\fortress\justice.dm"
 #include "dwarfs\code\modules\fortress\megabeasts.dm"
