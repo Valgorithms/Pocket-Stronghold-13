@@ -298,3 +298,31 @@
 	for(var/turf/T as anything in list(A, B, C))
 		for(var/obj/structure/storey/P in T)
 			qdel(P)
+
+/// Wildlife on storeys: each storey has its own animals and counts its own players.
+/datum/unit_test/storey_wildlife
+
+/datum/unit_test/storey_wildlife/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	TEST_ASSERT(A && B, "test floor too small")
+	var/list/saved_gens = SSmapping.storey_generators.Copy()
+	var/list/saved_kinds = SSwildlife.kinds_by_z.Copy()
+	var/datum/map_generator/caves/upper/G = new(A.z)
+	G.storey = -1
+	SSmapping.storey_generators[STOREY_KEY(-1)] = G
+
+	var/found_troll = FALSE
+	for(var/datum/wildlife_kind/K as anything in SSwildlife.kinds_for(A.z, -1))
+		if(ispath(K.path, /mob/living/simple_animal/hostile/troll))
+			found_troll = TRUE
+	TEST_ASSERT(found_troll, "a rock storey gets its cave generator's animals")
+
+	var/list/visitors = list(list(A, -1))
+	TEST_ASSERT(SSwildlife.player_near(B, 5, visitors, -1), "a player counts on their own storey")
+	TEST_ASSERT(!SSwildlife.player_near(B, 5, visitors, 0), "a player below does not count on the surface")
+	TEST_ASSERT(!SSwildlife.site_ok(B, -1), "undug rock is no place for an animal")
+
+	SSmapping.storey_generators = saved_gens
+	SSwildlife.kinds_by_z = saved_kinds
+	qdel(G)
