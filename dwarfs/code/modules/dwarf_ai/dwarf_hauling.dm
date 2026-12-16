@@ -2,8 +2,8 @@
 //
 // Once its needs are met, a dwarf the AI runs looks for work:
 // 1. finish carrying what it holds to a stockpile;
-// 1b. dig and fell what the fortress designated (dwarf_labour.dm), then farm
-//     (dwarf_farming.dm);
+// 1b. its strange mood, mandates and workshop orders (dwarf_workshops.dm), then
+//     designated digging and felling (dwarf_labour.dm), then farming (dwarf_farming.dm);
 // 2. work a hauling order from the job board (its own claimed one first, else it
 //    claims an open one): it carries goods of the order's kind lying outside every
 //    stockpile to that stockpile, one at a time, until it sees none left, then the
@@ -39,6 +39,8 @@
 			dwarf_haul_drop_where_standing(H, controller)
 			return FALSE
 
+	if(dwarf_ai_craft(H, controller))
+		return TRUE
 	if(dwarf_ai_labour(H, controller))
 		return TRUE
 	if(dwarf_ai_farm(H, controller))
@@ -191,6 +193,7 @@
 	controller.blackboard[BB_DWARF_HAUL_PILE] = null
 	var/datum/job_order/order = controller.blackboard[BB_DWARF_HAUL_ORDER]
 	controller.blackboard[BB_DWARF_HAUL_ORDER] = null
+	controller.release_make_order()
 	if(order && order.state == JOB_ORDER_CLAIMED && order.claimant_ref?.resolve() == H)
 		order.state = JOB_ORDER_OPEN
 		order.claimant_key = null

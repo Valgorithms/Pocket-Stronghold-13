@@ -19,6 +19,8 @@
 #define JOB_ORDER_DONE "done"
 /// A typed order: haul goods to a stockpile. The dwarf AI works these; others are free text.
 #define JOB_ORDER_KIND_HAUL "haul"
+/// A typed order: make an amount of a workshop recipe's result.
+#define JOB_ORDER_KIND_MAKE "make"
 
 // Fortress positions.
 #define FORTRESS_POSITION_MANAGER "manager"

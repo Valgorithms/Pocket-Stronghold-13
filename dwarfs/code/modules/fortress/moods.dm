@@ -8,7 +8,8 @@
 // skill. A dwarf who runs out of time is left melancholic for the rest of the
 // round; the player always keeps control.
 //
-// Only player dwarves get moods, each dwarf at most one artifact a round, and
+// Player dwarves and dwarves the AI runs get moods (the AI works its mood like a
+// player would, dwarf_workshops.dm), each dwarf at most one artifact a round, and
 // only one mood at a time in the fortress.
 
 /// How long a dwarf has to finish a mood.
@@ -58,7 +59,7 @@
 /datum/fortress_state/proc/mood_candidates()
 	. = list()
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat == DEAD || !H.client || artifact_makers[fortress_member_key(H)])
+		if(H.stat == DEAD || !(H.client || dwarf_ai_running(H)) || artifact_makers[fortress_member_key(H)])
 			continue
 		. += H
 

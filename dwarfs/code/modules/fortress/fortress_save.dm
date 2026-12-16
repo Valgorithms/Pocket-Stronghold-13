@@ -223,7 +223,7 @@
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
-		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name))
+		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made))
 	record["orders"] = order_records
 	var/list/position_records = list()
 	for(var/id in positions)
@@ -279,6 +279,12 @@
 		if(entry["kind"] == JOB_ORDER_KIND_HAUL && istext(entry["stockpile"]))
 			order.kind = JOB_ORDER_KIND_HAUL
 			order.stockpile_name = entry["stockpile"]
+		var/make_path = istext(entry["make_path"]) ? text2path(entry["make_path"]) : null
+		if(entry["kind"] == JOB_ORDER_KIND_MAKE && ispath(make_path, /obj) && isnum(entry["amount"]) && isnum(entry["made"]))
+			order.kind = JOB_ORDER_KIND_MAKE
+			order.make_path = make_path
+			order.amount = entry["amount"]
+			order.made = entry["made"]
 		orders["[order.id]"] = order
 	var/list/position_records = record["positions"]
 	for(var/id in position_records)

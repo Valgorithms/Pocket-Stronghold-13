@@ -59,6 +59,7 @@
 #include "fortress_dwarf_farming.dm"
 #include "fortress_dwarf_hauling.dm"
 #include "fortress_dwarf_labour.dm"
+#include "fortress_dwarf_workshops.dm"
 #include "fortress_engraving.dm"
 #include "fortress_fire.dm"
 #include "fortress_food_decay.dm"

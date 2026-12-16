@@ -27,6 +27,10 @@ GLOBAL_LIST_EMPTY(job_boards)
 	var/kind
 	/// For a hauling order: the name of the stockpile to haul to.
 	var/stockpile_name
+	/// For a workshop order: the item path to make, how many, and how many are made.
+	var/make_path
+	var/amount = 0
+	var/made = 0
 
 /// A stable key for a fortress member: their ckey, the ckey of the player
 /// who owns the dwarf while they are away, or the mob for a mob with no player.

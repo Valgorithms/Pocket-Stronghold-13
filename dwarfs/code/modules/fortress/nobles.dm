@@ -322,6 +322,7 @@
 
 /// Counts a newly made item toward any mandate that asks for it.
 /datum/fortress_state/proc/on_item_made(obj/O)
+	count_workshop_orders(O)
 	for(var/datum/fortress_mandate/mandate as anything in mandates)
 		if(!istype(O, mandate.item_path))
 			continue
