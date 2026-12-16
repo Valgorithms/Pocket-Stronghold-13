@@ -472,6 +472,31 @@ GLOBAL_VAR_INIT(fortress_world_generating, FALSE)
 		"distance" = best_distance,
 		"at_war" = at_war)
 
+/// Hostile sites within range regions of (x, y), nearest first, at most limit: what a
+/// fortress slot reads as "neighbours" to send raids and sieges.
+/datum/fortress_world/proc/hostile_neighbours(x, y, range = 12, limit = 6)
+	RETURN_TYPE(/list)
+	var/list/found = list()
+	for(var/list/site in sites)
+		if(!is_enemy_site(site))
+			continue
+		var/i = site["tile"]
+		var/distance = max(abs((i - 1) % width + 1 - x), abs(round((i - 1) / width) + 1 - y))
+		if(distance > range)
+			continue
+		var/list/civ = site["civ"] ? civ_by_id(site["civ"]) : null
+		var/list/entry = list("name" = site["name"], "type" = site["type"],
+			"race" = civ ? civ["race"] : "necromancer", "civ" = civ ? civ["name"] : null, "distance" = distance)
+		var/at = 1
+		for(var/list/other in found)
+			if(other["distance"] > distance)
+				break
+			at++
+		found.Insert(at, list(entry))
+	if(length(found) > limit)
+		found.Cut(limit + 1)
+	return found
+
 /datum/fortress_world/proc/nearest_site_distance(i)
 	var/x = (i - 1) % width + 1
 	var/y = round((i - 1) / width) + 1

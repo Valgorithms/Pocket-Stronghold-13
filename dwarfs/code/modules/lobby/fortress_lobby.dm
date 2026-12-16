@@ -313,6 +313,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	var/list/home = fortress_world.home_for(tile_x, tile_y)
 	if(home)
 		site["home"] = home
+	site["neighbours"] = fortress_world.hostile_neighbours(tile_x, tile_y)
 	var/result = GLOB.fortress_store.create(name, ckey, members, site, public, list(tile_x, tile_y), fortress_world.seed, plan.to_list())
 	if(istext(result))
 		to_chat(src, span_warning(result))
