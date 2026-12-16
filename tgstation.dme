@@ -1317,6 +1317,7 @@
 #include "dwarfs\code\modules\mapgen\column.dm"
 #include "dwarfs\code\modules\mapgen\embark_site.dm"
 #include "dwarfs\code\modules\mapgen\mapgen.dm"
+#include "dwarfs\code\modules\mechanisms\bridges_cages.dm"
 #include "dwarfs\code\modules\mechanisms\mechanisms.dm"
 #include "dwarfs\code\modules\tailoring\cloth.dm"
 #include "dwarfs\code\modules\tailoring\loom.dm"
