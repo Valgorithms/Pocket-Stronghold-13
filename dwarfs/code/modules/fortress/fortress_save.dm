@@ -210,6 +210,7 @@
 		"embarked" = embarked)
 	home_save_record(record)
 	caravan_save_record(record)
+	justice_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -239,6 +240,7 @@
 	embarked = !!record["embarked"]
 	home_load_record(record)
 	caravan_load_record(record)
+	justice_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])

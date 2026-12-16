@@ -55,6 +55,7 @@
 #include "embark_site.dm"
 #include "embark_plan.dm"
 #include "fortress_calendar.dm"
+#include "fortress_justice.dm"
 #include "fortress_lobby.dm"
 #include "fortress_neighbours.dm"
 #include "fortress_roster.dm"
