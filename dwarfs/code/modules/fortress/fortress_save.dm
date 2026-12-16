@@ -17,9 +17,6 @@
 //
 // Files, in the save folder: dwarves.json and fortress.json.
 
-/// Trait source that keeps a restored dwarf asleep until its owner returns.
-#define FORTRESS_ASLEEP_TRAIT "fortress_asleep"
-
 /mob
 	/// The ckey of the player this character belongs to, kept while they are away.
 	var/fortress_owner
@@ -161,21 +158,21 @@
 			.++
 		CHECK_TICK
 
-/// The sleeping dwarf that belongs to ckey, if there is one.
+/// The sleeping or AI-run dwarf that belongs to ckey, if there is one.
 /proc/fortress_waiting_dwarf(ckey)
 	if(!ckey)
 		return null
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.fortress_owner == ckey && !H.key && H.stat != DEAD && HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
+		if(H.fortress_owner == ckey && !H.key && fortress_dwarf_free(H))
 			return H
 
-/// A sleeping embark or migrant dwarf nobody has claimed yet that ckey may take:
+/// A sleeping or AI-run embark or migrant dwarf nobody has claimed yet that ckey may take:
 /// the one with profession if there is one, else the first. A new migrant waits a
 /// while for the roster members it is reserved for.
 /proc/fortress_unclaimed_dwarf(profession, ckey)
 	var/mob/living/carbon/human/first
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.fortress_owner || H.key || H.stat == DEAD || !H.fortress_profession || !HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
+		if(H.fortress_owner || H.key || !H.fortress_profession || !fortress_dwarf_free(H))
 			continue
 		if(length(H.fortress_reserved) && world.time < H.fortress_reserved_until && !(ckey in H.fortress_reserved))
 			continue
@@ -306,4 +303,3 @@
 	if(fexists("[folder]relations.json"))
 		GLOB.fortress.load_relations_record(json_decode(file2text("[folder]relations.json")))
 
-#undef FORTRESS_ASLEEP_TRAIT

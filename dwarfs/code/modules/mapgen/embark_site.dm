@@ -17,6 +17,8 @@
 //   "roster": ["somekey", "otherkey"],
 //   "banned": ["badkey"],     never let in, even when public
 //   "public": false,          false: only the roster (and admins) may join
+//   "ai_work": true,          unclaimed dwarves work under the dwarf AI (dwarf_ai.dm)
+//   "ai_rest": ["somekey"],   players whose dwarves sleep instead while they are away
 //   "fortress_id": "a1b2c3d4", "fortress_name": "...", "owner": "somekey",
 //   "lobby_port": 4000,        set by the Fortress Mode lobby for its slots
 //   "embark": {...},           the first wagon's dwarves and supplies (embark_plan.dm)
@@ -69,6 +71,10 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 	var/owner
 	/// The lobby's port, so players turned away or leaving can be sent back.
 	var/lobby_port
+	/// Unclaimed dwarves work under the dwarf AI. Off: they sleep until claimed.
+	var/ai_work = TRUE
+	/// Players whose dwarves sleep, instead of working under the AI, while they are away.
+	var/list/ai_rest = list()
 	/// The embark plan (see embark_plan.dm) the first wagon brings, or null.
 	var/list/embark
 	/// The home civilization (see home_civ.dm), or null.
@@ -125,6 +131,9 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(data["public"] != TRUE && data["public"] != FALSE)
 			return "public must be true or false"
 		open_to_all = data["public"]
+	var/ai_error = load_ai(data)
+	if(ai_error)
+		return ai_error
 	if(!isnull(data["fortress_id"]))
 		if(!lifecycle_hex(data["fortress_id"], 8))
 			return "fortress_id must be 8 lowercase hex characters"
@@ -174,6 +183,23 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 
 /// A short text of everything that shapes the map, so a world save is only
 /// laid over the site it was made for.
+/// Reads ai_work and ai_rest. Returns null, or what is wrong.
+/datum/embark_site/proc/load_ai(list/data)
+	if(!isnull(data["ai_work"]))
+		if(data["ai_work"] != TRUE && data["ai_work"] != FALSE)
+			return "ai_work must be true or false"
+		ai_work = data["ai_work"]
+	if(!isnull(data["ai_rest"]))
+		if(!islist(data["ai_rest"]))
+			return "ai_rest must be a list of ckeys"
+		var/list/rest = list()
+		for(var/key in data["ai_rest"])
+			if(!istext(key) || ckey(key) != key)
+				return "ai_rest entries must be ckeys"
+			rest |= key
+		ai_rest = rest
+	return null
+
 /datum/embark_site/proc/signature()
 	return "[relief];[trees];[river];[lakes]"
 

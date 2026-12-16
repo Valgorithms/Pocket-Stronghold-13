@@ -71,6 +71,13 @@
 		for(var/key in banned)
 			if(!istext(key) || ckey(key) != key)
 				return "malformed_request"
+	var/list/ai = list()
+	if(input["ai_work"] in list("0", "1"))
+		ai["ai_work"] = input["ai_work"] == "1"
+	if(istext(input["ai_rest"]))
+		ai["ai_rest"] = json_decode(input["ai_rest"])
+	if(site.load_ai(ai))
+		return "malformed_request"
 	site.banned = uniqueList(banned)
 	site.roster = uniqueList(roster)
 	if(site.owner)

@@ -56,3 +56,6 @@
 /// Caravan merchants' mood bounds: at the bottom they leave insulted.
 #define CARAVAN_MOOD_MIN -5
 #define CARAVAN_MOOD_MAX 10
+
+/// Trait source that keeps an unplayed dwarf asleep until a player takes it.
+#define FORTRESS_ASLEEP_TRAIT "fortress_asleep"
