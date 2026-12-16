@@ -60,8 +60,7 @@ GLOBAL_LIST_EMPTY(perishable_food)
 
 /// How fast this food rots where it is now: 1 is full speed.
 /obj/item/proc/spoil_rate()
-	var/turf/T = get_turf(src)
-	if(T && winter_holds(T))
+	if(winter_holds(src))
 		return 0
 	for(var/atom/A = loc, A && !isturf(A), A = A.loc)
 		if(istype(A, /obj/structure/closet))

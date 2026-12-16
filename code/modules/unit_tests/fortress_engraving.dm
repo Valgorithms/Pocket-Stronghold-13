@@ -35,6 +35,10 @@
 	TEST_ASSERT(fort.engravings[engraving_key(floor)], "Engravings should survive a save")
 	fort.check_engravings()
 	TEST_ASSERT(engraving_key(floor) in fort.applied_engravings, "A loaded engraving is put back on its stone")
+	var/old_key = "[floor.x],[floor.y],[floor.z]"
+	fort.engravings_load_record(list("engravings" = list("[old_key]" = list("subject" = "old times", "grade" = 2, "maker" = "Urist"))))
+	fort.check_engravings()
+	TEST_ASSERT(fort.engravings[engraving_key(floor)] && !fort.engravings[old_key], "An engraving saved before storeys moves to storey 0")
 
 	fort.engravings = list()
 	fort.applied_engravings = list()

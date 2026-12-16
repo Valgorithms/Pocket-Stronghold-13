@@ -9,7 +9,8 @@
 // - Post hauling orders puts one job board order per stockpile whose kind of goods
 //   lies about outside every stockpile, at least STOCKPILE_HAUL_MIN of them.
 //
-// Stockpiles are saved with the fortress and drawn again when it loads.
+// Stockpiles are saved with the fortress and drawn again when it loads. On a storey
+// map a stockpile lies on one storey (the marker's), and only counts goods there.
 
 #define STOCKPILE_MAX_SIDE 10
 #define STOCKPILE_MAX_COUNT 20
@@ -25,6 +26,7 @@
 	var/x2
 	var/y2
 	var/z
+	var/storey = 0
 	var/list/obj/effect/stockpile_tile/tiles = list()
 
 /datum/stockpile/Destroy()
@@ -34,8 +36,8 @@
 /datum/stockpile/proc/turfs()
 	return block(locate(x1, y1, z), locate(x2, y2, z))
 
-/datum/stockpile/proc/contains(turf/T)
-	return T && T.z == z && T.x >= x1 && T.x <= x2 && T.y >= y1 && T.y <= y2
+/datum/stockpile/proc/contains(turf/T, on_storey = 0)
+	return T && T.z == z && on_storey == storey && T.x >= x1 && T.x <= x2 && T.y >= y1 && T.y <= y2
 
 /datum/stockpile/proc/takes(obj/item/I)
 	return kind == STOCKPILE_ANYTHING || trade_category(I) == kind
@@ -49,7 +51,7 @@
 /datum/stockpile/proc/draw()
 	QDEL_LIST(tiles)
 	for(var/turf/T as anything in turfs())
-		var/obj/effect/stockpile_tile/tile = new(T)
+		var/obj/effect/stockpile_tile/tile = storey_new(/obj/effect/stockpile_tile, T, storey)
 		tile.color = tint()
 		tile.name = "[name] stockpile"
 		tiles += tile
@@ -59,15 +61,19 @@
 	. = list()
 	for(var/turf/T as anything in turfs())
 		for(var/obj/item/I in T)
+			if(storey_of(I) != storey)
+				continue
 			stockpile_count_item(I, .)
 			for(var/obj/item/inner in I.contents)
 				stockpile_count_item(inner, .)
 		for(var/obj/structure/S in T)
+			if(storey_of(S) != storey)
+				continue
 			for(var/obj/item/inner in S.contents)
 				stockpile_count_item(inner, .)
 
 /datum/stockpile/proc/to_list()
-	return list("name" = name, "kind" = kind, "x1" = x1, "y1" = y1, "x2" = x2, "y2" = y2, "z" = z)
+	return list("name" = name, "kind" = kind, "x1" = x1, "y1" = y1, "x2" = x2, "y2" = y2, "z" = z, "storey" = storey)
 
 /datum/stockpile/proc/from_list(list/data)
 	if(!islist(data) || !istext(data["name"]))
@@ -82,6 +88,7 @@
 	x2 = data["x2"]
 	y2 = data["y2"]
 	z = data["z"]
+	storey = STOREY_VALID(data["storey"]) ? data["storey"] : 0
 	return x2 >= x1 && y2 >= y1 && x2 - x1 < STOCKPILE_MAX_SIDE && y2 - y1 < STOCKPILE_MAX_SIDE && z >= 1 && z <= world.maxz
 
 /// Adds I to a kind-to-count list, stacks by amount.
@@ -109,15 +116,15 @@
 /datum/fortress_state/proc/can_manage_stockpiles(mob/user)
 	return is_leader(user) || holds_position(user, FORTRESS_POSITION_MANAGER) || check_rights_for(user.client, R_ADMIN) || !leader_alive()
 
-/// The stockpile on T, or null.
-/datum/fortress_state/proc/stockpile_at(turf/T)
+/// The stockpile on T (on storey), or null.
+/datum/fortress_state/proc/stockpile_at(turf/T, storey = 0)
 	for(var/datum/stockpile/S as anything in stockpiles)
-		if(S.contains(T))
+		if(S.contains(T, storey))
 			return S
 	return null
 
 /// Makes a stockpile from corner (x, y, z), width by height. Returns it, or why not.
-/datum/fortress_state/proc/add_stockpile(name, kind, x, y, z, width, height)
+/datum/fortress_state/proc/add_stockpile(name, kind, x, y, z, width, height, storey = 0)
 	if(length(stockpiles) >= STOCKPILE_MAX_COUNT)
 		return "The fortress has as many stockpiles as it can keep track of."
 	width = clamp(round(width), 1, STOCKPILE_MAX_SIDE)
@@ -130,8 +137,9 @@
 	S.x2 = min(x + width - 1, world.maxx)
 	S.y2 = min(y + height - 1, world.maxy)
 	S.z = z
+	S.storey = STOREY_VALID(storey) ? storey : 0
 	for(var/datum/stockpile/other as anything in stockpiles)
-		if(other.z == z && other.x1 <= S.x2 && S.x1 <= other.x2 && other.y1 <= S.y2 && S.y1 <= other.y2)
+		if(other.z == z && other.storey == S.storey && other.x1 <= S.x2 && S.x1 <= other.x2 && other.y1 <= S.y2 && S.y1 <= other.y2)
 			qdel(S)
 			return "That overlaps the [other.name] stockpile."
 	stockpiles += S
@@ -174,8 +182,11 @@
 	. = list()
 	var/low = GLOB.bottom_cave_z || 1
 	var/high = GLOB.surface_z || world.maxz
+	if(storey_map() && GLOB.surface_z) // every storey shares the surface level
+		low = GLOB.surface_z
+		high = GLOB.surface_z
 	for(var/obj/item/I in world)
-		if(!isturf(I.loc) || I.anchored || I.z < min(low, high) || I.z > max(low, high) || stockpile_at(I.loc))
+		if(!isturf(I.loc) || I.anchored || I.z < min(low, high) || I.z > max(low, high) || stockpile_at(I.loc, storey_of(I)))
 			continue
 		var/kind = trade_category(I)
 		if(kind)
@@ -197,7 +208,7 @@
 		if(amount < STOCKPILE_HAUL_MIN)
 			continue
 		var/what = S.kind == STOCKPILE_ANYTHING ? "goods" : S.kind
-		if(post_order(user, "Haul [amount] [what] to the [S.name] stockpile ([S.x1], [S.y1])."))
+		if(post_order(user, "Haul [amount] [what] to the [S.name] stockpile ([S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""])."))
 			.++
 		if(S.kind == STOCKPILE_ANYTHING)
 			loose = list()
@@ -216,7 +227,7 @@
 		for(var/kind in counts)
 			parts += "[counts[kind]] [kind]"
 			totals[kind] = (totals[kind] || 0) + counts[kind]
-		lines += "<p><b>[html_encode(S.name)]</b> ([S.kind], [S.x2 - S.x1 + 1]x[S.y2 - S.y1 + 1] at [S.x1], [S.y1]): [length(parts) ? english_list(parts) : "empty"]</p>"
+		lines += "<p><b>[html_encode(S.name)]</b> ([S.kind], [S.x2 - S.x1 + 1]x[S.y2 - S.y1 + 1] at [S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""]): [length(parts) ? english_list(parts) : "empty"]</p>"
 	if(length(totals))
 		var/list/parts = list()
 		for(var/kind in totals)
@@ -240,7 +251,7 @@
 			popup.open()
 		if("Mark out a stockpile here")
 			var/turf/T = get_turf(src)
-			if(!T || fort.stockpile_at(T))
+			if(!T || fort.stockpile_at(T, storey_of(src)))
 				to_chat(src, span_warning("Stand where the stockpile's south-west corner should be, outside any other stockpile."))
 				return
 			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories())
@@ -253,14 +264,14 @@
 			var/name = tgui_input_text(src, "Name it.", "New stockpile", capitalize(kind), 32)
 			if(!fort.can_manage_stockpiles(src))
 				return
-			var/result = fort.add_stockpile(name, kind, T.x, T.y, T.z, width, height)
+			var/result = fort.add_stockpile(name, kind, T.x, T.y, T.z, width, height, storey_of(src))
 			if(istext(result))
 				to_chat(src, span_warning(result))
 				return
 			var/datum/stockpile/S = result
 			to_chat(src, span_notice("You mark out the [S.name] stockpile."))
 		if("Remove the stockpile here")
-			var/datum/stockpile/S = fort.stockpile_at(get_turf(src))
+			var/datum/stockpile/S = fort.stockpile_at(get_turf(src), storey_of(src))
 			if(!S)
 				to_chat(src, span_warning("You are not standing in a stockpile."))
 				return

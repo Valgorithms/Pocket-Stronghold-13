@@ -26,13 +26,25 @@
 	TEST_ASSERT_EQUAL(counts["stone and wood"], 7, "A stack counts by its amount")
 	TEST_ASSERT(findtext(fort.stocks_report(), "Bars"), "The stocks report names the stockpile")
 
+	// Storeys: a stockpile in the rock below the same tiles is another stockpile.
+	var/below = fort.add_stockpile("Cellar", "food", base.x, base.y, base.z, 2, 2, -1)
+	TEST_ASSERT(istype(below, /datum/stockpile), "A stockpile on another storey does not overlap")
+	var/datum/stockpile/cellar = below
+	TEST_ASSERT_EQUAL(fort.stockpile_at(base, -1), cellar, "The stockpile is found by its storey")
+	var/obj/item/ingot/deep = allocate(/obj/item/ingot, base)
+	deep.storey = -1
+	TEST_ASSERT_EQUAL(bars.count()["metal bars"], 2, "A bar on another storey is not in the surface stockpile")
+	TEST_ASSERT_EQUAL(cellar.count()["metal bars"], 1, "It is in the stockpile of its storey")
+	fort.remove_stockpile(cellar)
+	qdel(deep)
+
 	var/list/record = list()
 	fort.stockpiles_save_record(record)
 	var/datum/fortress_state/loaded = new
 	loaded.stockpiles_load_record(json_decode(json_encode(record)))
 	TEST_ASSERT_EQUAL(length(loaded.stockpiles), 1, "Stockpiles are saved")
 	var/datum/stockpile/copy = loaded.stockpiles[1]
-	TEST_ASSERT(copy.name == "Bars" && copy.kind == "metal bars" && copy.x2 == bars.x2, "A saved stockpile keeps its name, kind and size")
+	TEST_ASSERT(copy.name == "Bars" && copy.kind == "metal bars" && copy.x2 == bars.x2 && copy.storey == 0, "A saved stockpile keeps its name, kind, size and storey")
 	qdel(loaded)
 
 	var/mob/living/carbon/human/manager = allocate(/mob/living/carbon/human, base)

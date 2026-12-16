@@ -140,7 +140,7 @@
 			temp_growthdelta *= growth_modifiers[modifier]
 
 	// Nothing grows on the surface in winter (calendar.dm).
-	if(winter_holds(get_turf(src)))
+	if(winter_holds(src))
 		lastcycle_growth = world.time
 		lastcycle_produce = world.time
 		return

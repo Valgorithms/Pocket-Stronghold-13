@@ -18,17 +18,19 @@
 #define ENGRAVING_SUBJECTS 12
 
 /datum/fortress_state
-	/// "x,y,z" to list("subject", "grade", "maker").
+	/// "x,y,z,storey" to list("subject", "grade", "maker").
 	var/list/engravings = list()
-	/// "x,y,z" of engravings whose turf has the mark and beauty this round. Not saved.
+	/// "x,y,z,storey" of engravings whose turf has the mark and beauty this round. Not saved.
 	var/list/applied_engravings = list()
 
 /proc/engraving_quality(grade)
 	var/static/list/names = list("crude", "fine", "superior", "exceptional", "masterful", "legendary")
 	return names[clamp(grade, 1, 6)]
 
-/proc/engraving_key(turf/T)
-	return "[T.x],[T.y],[T.z]"
+/// Engravings are on turfs, which are storey 0; the storey is in the key so storey
+/// maps can tell tiles apart ("x,y,z,storey").
+/proc/engraving_key(turf/T, storey = 0)
+	return "[T.x],[T.y],[T.z],[storey]"
 
 /// TRUE for stone that can be engraved.
 /proc/can_engrave_turf(turf/T)
@@ -111,10 +113,14 @@
 		if(key in applied_engravings)
 			continue
 		var/list/coords = splittext(key, ",")
-		var/turf/T = length(coords) == 3 ? locate(text2num(coords[1]), text2num(coords[2]), text2num(coords[3])) : null
-		if(!T)
+		var/turf/T = (length(coords) == 3 || length(coords) == 4) ? locate(text2num(coords[1]), text2num(coords[2]), text2num(coords[3])) : null
+		if(!T || (length(coords) == 4 && text2num(coords[4]) != 0))
 			engravings -= key
 			continue
+		if(length(coords) == 3) // saved before storeys: storey 0
+			var/list/entry = engravings[key]
+			engravings -= key
+			engravings[engraving_key(T)] = entry
 		apply_engraving(T)
 
 /// Examine text for an engraved turf, or null.
