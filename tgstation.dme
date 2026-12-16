@@ -1296,6 +1296,7 @@
 #include "dwarfs\code\modules\fortress\husbandry.dm"
 #include "dwarfs\code\modules\fortress\job_board.dm"
 #include "dwarfs\code\modules\fortress\justice.dm"
+#include "dwarfs\code\modules\fortress\locations.dm"
 #include "dwarfs\code\modules\fortress\megabeasts.dm"
 #include "dwarfs\code\modules\fortress\migrant_wave.dm"
 #include "dwarfs\code\modules\fortress\moods.dm"
