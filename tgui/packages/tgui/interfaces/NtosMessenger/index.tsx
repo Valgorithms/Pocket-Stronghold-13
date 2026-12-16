@@ -1,5 +1,5 @@
 import { sortBy } from 'common/collections';
-import { useState } from 'react';
+import { JSX, useState } from 'react';
 import {
   Box,
   Button,
@@ -255,7 +255,7 @@ const ContactsScreen = (props: any) => {
               width="220px"
               placeholder="Search by name or job..."
               value={searchUser}
-              onInput={(_, value) => setSearchUser(value)}
+              onChange={(value) => setSearchUser(value)}
             />
           </Stack>
         </Section>
@@ -355,7 +355,7 @@ const SendToAllSection = (props) => {
               icon="arrow-right"
               disabled={on_spam_cooldown || message === ''}
               tooltip={on_spam_cooldown && 'Wait before sending more messages!'}
-              tooltipPosition="auto-start"
+              tooltipPosition="top-start"
               onClick={() => {
                 act('PDA_sendEveryone', { message: message });
                 setmessage('');
@@ -368,10 +368,11 @@ const SendToAllSection = (props) => {
       </Section>
       <Section>
         <TextArea
+          fluid
           height={6}
           value={message}
           placeholder="Send message to everyone..."
-          onChange={(event, value: string) => setmessage(value)}
+          onBlur={(value: string) => setmessage(value)}
         />
       </Section>
     </>

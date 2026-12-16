@@ -175,7 +175,8 @@ const TankCompressorControls = (props) => {
                 maxValue={maxTransfer}
                 step={1}
                 stepPixelSize={8}
-                onDrag={(e, value) =>
+                tickWhileDragging
+                onChange={(e, value) =>
                   act('change_rate', {
                     target: value,
                   })

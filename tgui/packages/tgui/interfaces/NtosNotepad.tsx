@@ -253,7 +253,7 @@ interface NotePadTextAreaProps {
 }
 
 class NotePadTextArea extends Component<NotePadTextAreaProps> {
-  innerRef: RefObject<HTMLTextAreaElement>;
+  innerRef: RefObject<HTMLTextAreaElement | null>;
 
   constructor(props) {
     super(props);
@@ -312,12 +312,12 @@ class NotePadTextArea extends Component<NotePadTextAreaProps> {
 
     return (
       <TextArea
+        fluid
         ref={this.innerRef}
-        onInput={(_, value) => setText(value)}
+        onChange={(value) => setText(value)}
         className="NtosNotepad__textarea"
         nowrap={!wordWrap}
         value={text}
-        scrollbar
         autoFocus
       />
     );

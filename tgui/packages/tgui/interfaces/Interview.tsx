@@ -200,7 +200,7 @@ const QuestionArea = (props: Question) => {
           fluid
           height={10}
           maxLength={500}
-          onChange={(e, input) => setUserInput(input)}
+          onBlur={(input) => setUserInput(input)}
           onEnter={saveResponse}
           placeholder="Write your response here, max of 500 characters. Press enter to submit."
           value={response || undefined}

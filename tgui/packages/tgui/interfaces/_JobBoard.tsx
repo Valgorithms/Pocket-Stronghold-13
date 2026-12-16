@@ -137,7 +137,7 @@ const Orders = () => {
                 value={text}
                 maxLength={max_length}
                 placeholder="10 iron bars, smooth the dining hall..."
-                onInput={(e, value) => setText(value)}
+                onChange={(value) => setText(value)}
                 onEnter={post}
               />
             </Stack.Item>

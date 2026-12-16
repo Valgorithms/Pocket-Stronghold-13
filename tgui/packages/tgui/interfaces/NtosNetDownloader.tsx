@@ -144,7 +144,7 @@ export const NtosNetDownloader = (props) => {
             placeholder="Search program name..."
             fluid
             value={searchItem}
-            onInput={(e, value) => {
+            onChange={(value) => {
               setSearchItem(value);
             }}
           />

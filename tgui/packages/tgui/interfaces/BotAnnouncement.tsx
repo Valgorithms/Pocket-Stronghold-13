@@ -168,7 +168,7 @@ export const BotAnnouncement = (props) => {
           <Stack vertical>
             <Stack.Item>
               <Input
-                onInput={(event, newValue) => setSearch(newValue)}
+                onChange={(newValue) => setSearch(newValue)}
                 fluid
                 autoFocus
                 placeholder="Search..."

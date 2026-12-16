@@ -132,9 +132,8 @@ export const OreRedemptionMachine = (props) => {
               width="150px"
               placeholder="Search Material..."
               value={searchItem}
-              onInput={(e, value) => {
+              onChange={(value) => {
                 setSearchItem(value);
-
                 if (value.length > 0) {
                   setTab(1);
                 }
@@ -217,14 +216,14 @@ const MaterialRow = (props) => {
           onClick={() => onRelease(print_amount)}
         />
         <Button.Input
-          content={
+          buttonText={
             '[Max: ' +
             (sheet_amounts < max_sheets ? sheet_amounts : max_sheets) +
             ']'
           }
           color={'transparent'}
           maxValue={max_sheets}
-          onCommit={(e, value) => {
+          onCommit={(value) => {
             onRelease(value);
           }}
         />

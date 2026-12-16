@@ -95,7 +95,7 @@ const MainScreen = (props) => {
         <Section>
           <Input
             value={networkId}
-            onChange={(e, value) => setNetworkId(value)}
+            onBlur={(value) => setNetworkId(value)}
             placeholder="Network ID"
           />
           <Button

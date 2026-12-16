@@ -1,4 +1,7 @@
-import { Placement } from '@popperjs/core';
+import type { ComponentProps } from 'react';
+import type { Button } from 'tgui-core/components';
+
+type Placement = ComponentProps<typeof Button>['tooltipPosition'];
 import { BooleanLike } from 'tgui-core/react';
 
 export type PodLauncherData = {

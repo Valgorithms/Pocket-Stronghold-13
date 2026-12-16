@@ -29,7 +29,9 @@ module.exports = (env = {}, argv) => {
   const config = {
     mode: mode === 'production' ? 'production' : 'development',
     context: path.resolve(__dirname),
-    target: ['web', 'es5', 'browserslist:ie 11'],
+    // BYOND 516 renders tgui in WebView2 (Edge), and tgui-core 6 ships modern
+    // JavaScript, so the bundle targets Edge rather than Internet Explorer.
+    target: ['web', 'browserslist:edge >= 123'],
     entry: {
       tgui: ['./packages/tgui-polyfill', './packages/tgui'],
       'tgui-panel': ['./packages/tgui-polyfill', './packages/tgui-panel'],
@@ -134,7 +136,7 @@ module.exports = (env = {}, argv) => {
     const { EsbuildPlugin } = require('esbuild-loader');
     config.optimization.minimizer = [
       new EsbuildPlugin({
-        target: 'ie11',
+        target: 'edge123',
         css: true,
       }),
     ];

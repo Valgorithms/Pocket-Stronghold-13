@@ -45,7 +45,8 @@ export const EntryFloat = (props: EntryFloatProps) => {
         minValue={0}
         maxValue={Infinity}
         step={1}
-        onDrag={(value) =>
+        tickWhileDragging
+        onChange={(value) =>
           act('edit', {
             var: var_name,
             new_value: value,
@@ -73,7 +74,8 @@ export const EntryCoord = (props: EntryCoordProps) => {
         maxValue={Infinity}
         step={1}
         value={coord?.[0] || 0}
-        onDrag={(value) =>
+        tickWhileDragging
+        onChange={(value) =>
           act('edit', {
             var: var_name,
             new_value: [value, coord?.[1], coord?.[2]],
@@ -86,7 +88,8 @@ export const EntryCoord = (props: EntryCoordProps) => {
         maxValue={Infinity}
         step={1}
         value={coord?.[1] || 0}
-        onDrag={(value) =>
+        tickWhileDragging
+        onChange={(value) =>
           act('edit', {
             var: var_name,
             new_value: [coord?.[0], value, coord?.[2]],
@@ -99,7 +102,8 @@ export const EntryCoord = (props: EntryCoordProps) => {
         maxValue={Infinity}
         step={1}
         value={coord?.[2] || 0}
-        onDrag={(value) =>
+        tickWhileDragging
+        onChange={(value) =>
           act('edit', {
             var: var_name,
             new_value: [coord?.[0], coord?.[1], value],
@@ -170,8 +174,8 @@ export const EntryGradient = (props: EntryGradientProps) => {
                 <Input
                   key={index}
                   maxWidth={'70px'}
-                  value={entry}
-                  onChange={(e, value) =>
+                  value={String(entry)}
+                  onBlur={(value) =>
                     act('edit', {
                       var: var_name,
                       new_value: gradient!.map((x, i) =>
@@ -249,7 +253,8 @@ export const EntryTransform = (props: EntryTransformProps) => {
               minValue={0}
               maxValue={1}
               step={1}
-              onDrag={(value) =>
+              tickWhileDragging
+              onChange={(value) =>
                 act('edit', {
                   var: var_name,
                   new_value: transform!.map((x, i) =>
@@ -293,7 +298,8 @@ export const EntryIcon = (props: EntryIconStateProps) => {
                   maxValue={Infinity}
                   step={1}
                   value={icon_state[icon_name]}
-                  onDrag={(value) =>
+                  tickWhileDragging
+                  onChange={(value) =>
                     act('edit', {
                       var: var_name,
                       var_mod: P_DATA_ICON_WEIGHT,
@@ -366,7 +372,7 @@ export const EntryIconState = (props: EntryIconStateProps) => {
                 <Input
                   width={'70px'}
                   value={iconstate}
-                  onChange={(e, value) =>
+                  onBlur={(value) =>
                     act('edit', {
                       var: var_name,
                       new_value: editKeyOf(icon_state, iconstate, value),
@@ -384,7 +390,8 @@ export const EntryIconState = (props: EntryIconStateProps) => {
                   maxValue={Infinity}
                   step={1}
                   value={icon_state[iconstate]}
-                  onDrag={(value) =>
+                  tickWhileDragging
+                  onChange={(value) =>
                     act('edit', {
                       var: var_name,
                       new_value: editWeightOf(icon_state, iconstate, value),
@@ -413,7 +420,7 @@ export const EntryIconState = (props: EntryIconStateProps) => {
           <>
             <Input
               value={icon_state ? icon_state : 'None'}
-              onChange={(e, value) =>
+              onBlur={(value) =>
                 act('edit', {
                   var: var_name,
                   new_value: value,

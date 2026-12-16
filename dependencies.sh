@@ -8,7 +8,7 @@ export BYOND_MAJOR=516
 export BYOND_MINOR=1689
 
 #rust_g git tag
-export RUST_G_VERSION=4.0.0
+export RUST_G_VERSION=7.1.0
 
 #dflib
 export DFLIB_VERSION=0.1

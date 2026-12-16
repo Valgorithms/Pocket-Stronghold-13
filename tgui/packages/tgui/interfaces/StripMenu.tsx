@@ -1,5 +1,5 @@
 import { range } from 'common/collections';
-import { CSSProperties } from 'react';
+import { CSSProperties, JSX } from 'react';
 import { Box, Button, Icon, Image, Stack } from 'tgui-core/components';
 import { BooleanLike } from 'tgui-core/react';
 

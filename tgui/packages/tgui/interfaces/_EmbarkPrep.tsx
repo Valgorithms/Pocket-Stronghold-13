@@ -145,9 +145,7 @@ const DwarfCard = (props: { dwarf: Dwarf; index: number }) => {
             maxLength={32}
             placeholder="Random name"
             value={dwarf.name}
-            onChange={(_, value) =>
-              act('rename', { dwarf: index, name: value })
-            }
+            onBlur={(value) => act('rename', { dwarf: index, name: value })}
           />
         </Stack.Item>
         <Stack.Item>

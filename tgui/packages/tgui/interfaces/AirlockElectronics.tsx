@@ -118,7 +118,7 @@ export function AirLockMainSection(props) {
                 fluid
                 maxLength={30}
                 value={passedName}
-                onChange={(e, value) =>
+                onBlur={(value) =>
                   act('passedName', {
                     passedName: value,
                   })
@@ -129,8 +129,8 @@ export function AirLockMainSection(props) {
               <Input
                 fluid
                 maxLength={30}
-                value={passedCycleId}
-                onChange={(e, value) =>
+                value={String(passedCycleId)}
+                onBlur={(value) =>
                   act('passedCycleId', {
                     passedCycleId: value,
                   })

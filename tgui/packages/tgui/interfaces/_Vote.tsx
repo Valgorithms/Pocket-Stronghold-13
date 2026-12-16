@@ -1,4 +1,13 @@
-import { Box, Button, Collapsible, Icon, LabeledList, NoticeBox, Section, Stack } from 'tgui-core/components';
+import {
+  Box,
+  Button,
+  Collapsible,
+  Icon,
+  LabeledList,
+  NoticeBox,
+  Section,
+  Stack,
+} from 'tgui-core/components';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
@@ -12,7 +21,8 @@ export const _Vote = (props) => {
    */
   let windowTitle = 'Voting';
   if (mode) {
-    windowTitle += ': ' + (question || mode).replace(/^\w/, (c) => c.toUpperCase());
+    windowTitle +=
+      ': ' + (question || mode).replace(/^\w/, (c) => c.toUpperCase());
   }
 
   return (
@@ -58,7 +68,8 @@ const VoteOptions = (props) => {
                     color="red"
                     checked={!!allow_vote_map}
                     disabled={!upper_admin}
-                    onClick={() => act('toggle_map')}>
+                    onClick={() => act('toggle_map')}
+                  >
                     {allow_vote_map ? 'Enabled' : 'Disabled'}
                   </Button.Checkbox>
                 )}
@@ -73,13 +84,15 @@ const VoteOptions = (props) => {
                     color="red"
                     checked={!!allow_vote_restart}
                     disabled={!upper_admin}
-                    onClick={() => act('toggle_restart')}>
+                    onClick={() => act('toggle_restart')}
+                  >
                     {allow_vote_restart ? 'Enabled' : 'Disabled'}
                   </Button.Checkbox>
                 )}
                 <Button
                   disabled={!allow_vote_restart}
-                  onClick={() => act('restart')}>
+                  onClick={() => act('restart')}
+                >
                   Restart
                 </Button>
               </Stack.Item>
@@ -90,13 +103,15 @@ const VoteOptions = (props) => {
                     color="red"
                     checked={!!allow_vote_mode}
                     disabled={!upper_admin}
-                    onClick={() => act('toggle_gamemode')}>
+                    onClick={() => act('toggle_gamemode')}
+                  >
                     {allow_vote_mode ? 'Enabled' : 'Disabled'}
                   </Button.Checkbox>
                 )}
                 <Button
                   disabled={!allow_vote_mode}
-                  onClick={() => act('gamemode')}>
+                  onClick={() => act('gamemode')}
+                >
                   Gamemode
                 </Button>
               </Stack.Item>
@@ -125,7 +140,9 @@ const VotersList = (props) => {
 
   return (
     <Stack.Item>
-      <Collapsible title={`Voting: ${voting.length ? ` ${voting.length}` : ""}`}>
+      <Collapsible
+        title={`Voting: ${voting.length ? ` ${voting.length}` : ''}`}
+      >
         <Section height={8} fill scrollable>
           {voting.map((voter) => {
             return <Box key={voter}>{voter}</Box>;
@@ -140,7 +157,7 @@ const VotersList = (props) => {
  * The choices panel which displays all options in the list.
  * @returns A section visible to all users.
  */
-const ChoicesPanel = (props, context) => {
+const ChoicesPanel = (props) => {
   const { act, data } = useBackend();
   const { choices, selected_choice } = data as any;
 
@@ -159,13 +176,15 @@ const ChoicesPanel = (props, context) => {
                       disabled={i === selected_choice - 1}
                       onClick={() => {
                         act('vote', { index: i + 1 });
-                      }}>
+                      }}
+                    >
                       Vote
                     </Button>
-                  }>
+                  }
+                >
                   {i === selected_choice - 1 && (
                     <Icon
-                      style={{ 'alignSelf': 'right' }}
+                      style={{ alignSelf: 'right' }}
                       mr={2}
                       color="green"
                       name="vote-yea"
@@ -202,7 +221,8 @@ const TimePanel = (props) => {
             <Button
               color="red"
               disabled={!lower_admin}
-              onClick={() => act('cancel')}>
+              onClick={() => act('cancel')}
+            >
               Cancel Vote
             </Button>
           )}

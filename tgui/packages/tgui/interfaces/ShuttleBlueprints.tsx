@@ -239,7 +239,7 @@ const ShuttleConfiguration = () => {
         <Input
           fluid
           placeholder="New Area Name"
-          onChange={(_, value) => setName(value)}
+          onBlur={(value) => setName(value)}
         />
         <Stack>
           <Stack.Item>

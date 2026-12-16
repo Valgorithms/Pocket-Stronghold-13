@@ -71,7 +71,7 @@ const MainScreen = (props: any) => {
               <Input
                 fluid
                 value={networkId}
-                onChange={(_, value) => setNetworkId(value)}
+                onBlur={(value) => setNetworkId(value)}
                 placeholder="Enter Network ID..."
               />
             </Stack.Item>
@@ -211,7 +211,7 @@ const MachineList = (props: MachineListProps) => {
                 value={search}
                 verticalAlign="middle"
                 placeholder="Enter machine ID..."
-                onChange={(_e, value) => setSearch(value)}
+                onBlur={(value) => setSearch(value)}
               />
             </Stack.Item>
           )}

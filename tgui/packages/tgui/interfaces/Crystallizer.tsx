@@ -87,7 +87,8 @@ const Controls = (props) => {
             unit="moles/s"
             minValue={0}
             maxValue={250}
-            onDrag={(value) =>
+            tickWhileDragging
+            onChange={(value) =>
               act('gas_input', {
                 gas_input: value,
               })

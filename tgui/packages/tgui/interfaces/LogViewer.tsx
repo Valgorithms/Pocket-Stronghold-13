@@ -99,7 +99,7 @@ const CategoryBar = (props: CategoryBarProps) => {
         <Input
           placeholder="Search"
           value={categorySearch}
-          onChange={(_, value) => setCategorySearch(value)}
+          onBlur={(value) => setCategorySearch(value)}
         />
       }
     >
@@ -175,7 +175,7 @@ const CategoryViewer = (props: CategoryViewerProps) => {
           <Input
             placeholder="Search"
             value={search}
-            onInput={(_, value) => setSearch(value)}
+            onChange={(value) => setSearch(value)}
           />
           <Button
             icon="code"
