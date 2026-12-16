@@ -22,6 +22,7 @@
 #define FORTRESS_POSITION_MANAGER "manager"
 #define FORTRESS_POSITION_MAYOR "mayor"
 #define FORTRESS_POSITION_BROKER "broker"
+#define FORTRESS_POSITION_SHERIFF "sheriff"
 
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"
