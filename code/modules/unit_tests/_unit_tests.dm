@@ -60,6 +60,7 @@
 #include "fortress_neighbours.dm"
 #include "fortress_roster.dm"
 #include "fortress_save.dm"
+#include "fortress_squads.dm"
 #include "fortress_trade.dm"
 #include "fortress_world.dm"
 #include "home_civ.dm"
