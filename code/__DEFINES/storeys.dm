@@ -1,0 +1,22 @@
+// Storeys: several floors of one tile on a single z-level (dwarfs/code/modules/storeys/).
+// Storey 0 is the turf itself (the surface); 1, 2, ... are over it, and rock storeys
+// -1, -2, ... are under it, where undug rock is no object at all.
+
+/// Highest storey over the surface.
+#define STOREY_TOP 8
+/// Deepest rock storey.
+#define STOREY_BOTTOM -32
+
+/// TRUE when storey is a storey that exists (STOREY_BOTTOM to STOREY_TOP).
+#define STOREY_VALID(storey) (isnum(storey) && (storey) == round(storey) && (storey) >= STOREY_BOTTOM && (storey) <= STOREY_TOP)
+/// TRUE when storey is a rock storey, under the surface.
+#define STOREY_IS_ROCK(storey) ((storey) < 0)
+
+/// The storey a movable is on (0 for anything else).
+#define STOREY_OF(thing) (ismovable(thing) ? thing:storey : 0)
+
+/// Index key of a storey in a turf's storey_pieces list.
+#define STOREY_KEY(storey) "[storey]"
+
+/// From /atom/movable/proc/set_storey(): (old_storey, new_storey)
+#define COMSIG_MOVABLE_STOREY_CHANGED "movable_storey_changed"

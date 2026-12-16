@@ -28,6 +28,10 @@
 /turf/Adjacent(atom/neighbor, atom/target, atom/movable/mover)
 	var/turf/T0 = get_turf(neighbor)
 
+	// Different storeys of a tile are out of reach of each other (dwarfs/code/modules/storeys).
+	if(GLOB.storey_pieces_count && mover && storey_out_of_reach(target || neighbor, mover))
+		return FALSE
+
 	if(T0 == src) //same turf
 		return TRUE
 
