@@ -60,6 +60,7 @@
 #include "fortress_justice.dm"
 #include "fortress_lobby.dm"
 #include "fortress_neighbours.dm"
+#include "fortress_reclaim.dm"
 #include "fortress_roster.dm"
 #include "fortress_save.dm"
 #include "fortress_squads.dm"
