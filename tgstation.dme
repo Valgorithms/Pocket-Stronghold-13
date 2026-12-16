@@ -1287,6 +1287,7 @@
 #include "dwarfs\code\modules\fortress\calendar.dm"
 #include "dwarfs\code\modules\fortress\deep_threats.dm"
 #include "dwarfs\code\modules\fortress\engraving.dm"
+#include "dwarfs\code\modules\fortress\fire.dm"
 #include "dwarfs\code\modules\fortress\food_decay.dm"
 #include "dwarfs\code\modules\fortress\fortress_save.dm"
 #include "dwarfs\code\modules\fortress\fortress_state.dm"

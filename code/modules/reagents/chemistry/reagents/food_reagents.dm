@@ -175,6 +175,9 @@
 	. = ..()
 	if(!istype(exposed_turf))
 		return
+	// Fortress Mode fires (fire.dm), on any storey of the tile.
+	for(var/obj/effect/fortress_fire/fire in exposed_turf)
+		qdel(fire)
 
 	if(reac_volume >= 5)
 		exposed_turf.MakeSlippery(TURF_WET_WATER, 10 SECONDS, min(reac_volume*1.5 SECONDS, 60 SECONDS))
