@@ -9,16 +9,11 @@
 
 // Core styles
 @include meta.load-css('./reset.scss');
+@include meta.load-css('./css-variables.scss');
 
-// Atomic classes
-@include meta.load-css('./atomic/candystripe.scss');
-@include meta.load-css('./atomic/centered-image.scss');
-@include meta.load-css('./atomic/color.scss');
-@include meta.load-css('./atomic/debug-layout.scss');
-@include meta.load-css('./atomic/fit-text.scss');
-@include meta.load-css('./atomic/links.scss');
-@include meta.load-css('./atomic/outline.scss');
-@include meta.load-css('./atomic/text.scss');
+// Tgui core bulk imports
+@include meta.load-css('~tgui-core/styles/all-atomic.scss');
+@include meta.load-css('~tgui-core/styles/all-themes.scss');
 
 // Interfaces
 @include meta.load-css('./interfaces/AlertModal.scss');
@@ -60,6 +55,9 @@
 @include meta.load-css('./layouts/TitleBar.scss');
 @include meta.load-css('./layouts/Window.scss');
 
+// Themes not shipped with tgui-core
+@include meta.load-css('./themes/dwarf.scss');
+
 @include meta.load-css('highlight.js/scss/github-dark.scss');
 
 // NT Theme
@@ -68,4 +66,9 @@
   background-size: 70% 70%;
   background-position: center;
   background-repeat: no-repeat;
+}
+
+// A default, in case someone uses the vp() function outside of a <Window>
+:root {
+  --scaling-amount: 1;
 }

@@ -63,7 +63,7 @@ export const FishingCalculator = (props) => {
             <Input
               value={bait}
               placeholder="Bait"
-              onChange={(_, value) => setBait(value)}
+              onBlur={(value) => setBait(value)}
               width="100%"
             />
             <Button

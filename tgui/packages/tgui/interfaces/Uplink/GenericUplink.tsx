@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { JSX, useState } from 'react';
 import { Tooltip } from 'tgui-core/components';
 import {
   Box,
@@ -79,7 +79,7 @@ export const GenericUplink = (props: GenericUplinkProps) => {
               autoFocus
               value={searchText}
               placeholder="Search..."
-              onInput={(e, value) => setSearchText(value)}
+              onChange={(value) => setSearchText(value)}
               fluid
             />
           </Stack.Item>

@@ -89,7 +89,7 @@ export const FishAnalyzer = (props) => {
                   width="150px"
                   placeholder="Search Fish..."
                   value={searchText}
-                  onInput={(e, value) => {
+                  onChange={(value) => {
                     setSearchText(value);
                   }}
                   fluid

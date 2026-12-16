@@ -104,7 +104,7 @@ const NewscasterChannelCreation = (props) => {
               backgroundColor="black"
               textColor="white"
               maxLength={42}
-              onChange={(e, name) =>
+              onBlur={(name) =>
                 act('setChannelName', {
                   channeltext: name,
                 })
@@ -122,7 +122,7 @@ const NewscasterChannelCreation = (props) => {
               backgroundColor="black"
               textColor="white"
               maxLength={512}
-              onChange={(e, desc) =>
+              onBlur={(desc) =>
                 act('setChannelDesc', {
                   channeldesc: desc,
                 })
@@ -198,7 +198,7 @@ const NewscasterCommentCreation = (props) => {
             backgroundColor="black"
             textColor="white"
             maxLength={512}
-            onChange={(e, comment) =>
+            onBlur={(comment) =>
               act('setCommentBody', {
                 commenttext: comment,
               })

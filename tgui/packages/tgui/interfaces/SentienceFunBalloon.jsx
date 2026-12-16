@@ -23,7 +23,7 @@ export const SentienceFunBalloon = (props) => {
                 <Input
                   fluid
                   value={group_name}
-                  onChange={(e, value) =>
+                  onBlur={(value) =>
                     act('group_name', {
                       updated_name: value,
                     })
@@ -38,7 +38,8 @@ export const SentienceFunBalloon = (props) => {
                   maxValue={100}
                   step={1}
                   stepPixelSize={15}
-                  onDrag={(value) =>
+                  tickWhileDragging
+                  onChange={(value) =>
                     act('effect_range', {
                       updated_range: value,
                     })

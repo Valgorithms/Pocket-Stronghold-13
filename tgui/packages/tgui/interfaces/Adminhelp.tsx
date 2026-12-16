@@ -42,11 +42,12 @@ export const Adminhelp = (props) => {
         <Stack vertical fill>
           <Stack.Item grow>
             <TextArea
+              fluid
               autoFocus
               height="100%"
               value={ahelpMessage}
               placeholder="Admin help"
-              onChange={(e, value) => setAhelpMessage(value)}
+              onBlur={(value) => setAhelpMessage(value)}
             />
           </Stack.Item>
           {urgentAhelpEnabled && adminCount <= 0 && (
@@ -68,7 +69,7 @@ export const Adminhelp = (props) => {
                       placeholder="Confirmation Prompt"
                       autoFocus
                       fluid
-                      onChange={(e, value) => {
+                      onBlur={(value) => {
                         if (value === confirmationText) {
                           setRequestForAdmin(true);
                         }

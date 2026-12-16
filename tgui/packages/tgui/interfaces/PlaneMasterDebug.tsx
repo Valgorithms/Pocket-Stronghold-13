@@ -782,7 +782,7 @@ const PlaneWindow = (props) => {
           maxValue={255}
           step={1}
           stepPixelSize={1.9}
-          onDrag={setAlpha}
+          tickWhileDragging
           onChange={setAlpha}
         >
           Alpha ({workingPlane.alpha})

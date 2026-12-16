@@ -1,3 +1,4 @@
+import { JSX } from 'react';
 import { Box, Section, Table, Tooltip } from 'tgui-core/components';
 
 import { useBackend } from '../backend';

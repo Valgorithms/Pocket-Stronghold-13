@@ -137,7 +137,7 @@ const Report = () => {
             value={victim}
             maxLength={63}
             placeholder="Who or what was harmed"
-            onInput={(e, value) => setVictim(value)}
+            onChange={(value) => setVictim(value)}
           />
         </LabeledList.Item>
         <LabeledList.Item label="What happened">
@@ -146,7 +146,7 @@ const Report = () => {
             value={details}
             maxLength={max_details}
             placeholder="What you saw"
-            onInput={(e, value) => setDetails(value)}
+            onChange={(value) => setDetails(value)}
           />
         </LabeledList.Item>
       </LabeledList>

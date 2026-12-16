@@ -195,7 +195,7 @@ const MafiaChat = (props) => {
             height="10%"
             maxLength={300}
             className="Section__title candystripe"
-            onChange={(e, value) => setMessagingBox(value)}
+            onBlur={(value) => setMessagingBox(value)}
             placeholder="Type to chat"
             value={message_to_send}
           />
@@ -368,10 +368,11 @@ const MafiaNotesTab = (props) => {
   return (
     <Section fill>
       <TextArea
+        fluid
         height="80%"
         maxLength={600}
         className="Section__title candystripe"
-        onChange={(_, value) => setNotesMessage(value)}
+        onBlur={(value) => setNotesMessage(value)}
         placeholder="Insert Notes..."
         value={note_message}
       />

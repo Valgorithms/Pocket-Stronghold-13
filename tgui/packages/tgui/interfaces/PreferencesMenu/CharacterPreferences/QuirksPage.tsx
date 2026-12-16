@@ -429,7 +429,7 @@ export function QuirksPage(props) {
               placeholder="Search quirks..."
               width="200px"
               value={searchQuery}
-              onInput={(text, value) => setSearchQuery(value)}
+              onChange={(value) => setSearchQuery(value)}
             />
           </Stack.Item>
           <Stack.Item grow width="100%">

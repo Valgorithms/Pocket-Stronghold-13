@@ -134,7 +134,7 @@ export class VariableMenu extends Component {
                   <Input
                     placeholder="Name"
                     fluid
-                    onChange={(e, nameVal) =>
+                    onBlur={(nameVal) =>
                       this.setState({
                         variable_name: nameVal,
                       })

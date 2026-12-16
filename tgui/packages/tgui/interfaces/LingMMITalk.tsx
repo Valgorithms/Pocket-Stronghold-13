@@ -30,9 +30,10 @@ export const LingMMITalk = (props) => {
             <Stack width="100%">
               <Stack.Item width="85%">
                 <TextArea
+                  fluid
                   height="60px"
                   placeholder="Send a message to have our decoy brain speak."
-                  onChange={(_, value) => setmmiMessage(value)}
+                  onBlur={(value) => setmmiMessage(value)}
                   value={mmiMessage}
                 />
               </Stack.Item>

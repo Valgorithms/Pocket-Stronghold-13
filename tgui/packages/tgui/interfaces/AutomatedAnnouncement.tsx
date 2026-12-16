@@ -72,7 +72,7 @@ export const AutomatedAnnouncement = (props) => {
                 <Input
                   fluid
                   placeholder="Name/Line/Var"
-                  onInput={(event, value) => setSearch(value)}
+                  onChange={(value) => setSearch(value)}
                 />
               </LabeledList.Item>
             </LabeledList>
@@ -134,7 +134,7 @@ export const AutomatedAnnouncement = (props) => {
                                 fluid
                                 value={announcementLine}
                                 disabled={!entry.modifiable}
-                                onChange={(e, value) =>
+                                onBlur={(value) =>
                                   act('Text', {
                                     entryRef: entry.entryRef,
                                     lineKey,

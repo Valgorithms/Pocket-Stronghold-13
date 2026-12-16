@@ -255,8 +255,8 @@ export function FeatureShortTextInput(
       width="100%"
       value={value}
       maxLength={serverData?.maximum_length}
-      updateOnPropsChange
-      onChange={(_, value) => handleSetValue(value)}
+      alwaysUpdate
+      onBlur={(value) => handleSetValue(value)}
     />
   );
 }

@@ -96,7 +96,7 @@ export function PresetsPage(props) {
           <Stack.Item>
             <Input
               autoFocus
-              onChange={(e, value) => setName(value)}
+              onBlur={(value) => setName(value)}
               placeholder="Preset Name"
             />
             <Button

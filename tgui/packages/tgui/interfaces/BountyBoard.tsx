@@ -166,7 +166,7 @@ export const BountyBoardContent = (props) => {
                 width="200px"
                 backgroundColor="black"
                 textColor="white"
-                onChange={(e, value) =>
+                onBlur={(value) =>
                   act('bountyText', {
                     bountytext: value,
                   })

@@ -55,7 +55,8 @@ export const ThermoMachine = (props) => {
                 maxValue={Math.round(data.max)}
                 step={5}
                 stepPixelSize={3}
-                onDrag={(value) =>
+                tickWhileDragging
+                onChange={(value) =>
                   act('target', {
                     target: value,
                   })

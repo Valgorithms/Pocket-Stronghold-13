@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-@use 'sass:color';
 @use '../base.scss';
-@use '../colors.scss';
-@use '../functions.scss';
 
 .PersonalCraftingGridItem {
   position: relative;
@@ -45,7 +42,7 @@
 .PersonalCraftingGridItem:hover .PersonalCraftingGridItem__content {
   // This color is already lighter than Section which works well
   // for the hover style.
-  background-color: base.$color-bg;
+  background-color: var(--color-base);
   outline: 2px solid rgba(255, 255, 255, 0.2);
   overflow: visible;
   z-index: 1;
