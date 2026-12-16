@@ -90,6 +90,7 @@
 #include "fortress_mechanics.dm"
 #include "keybinding_init.dm"
 #include "outfit_sanity.dm"
+#include "proc_browser.dm"
 #include "projectiles.dm"
 #include "reagent_id_typos.dm"
 #include "reagent_mod_procs.dm"

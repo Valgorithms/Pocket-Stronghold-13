@@ -11,6 +11,7 @@ import Juke from './juke/index.js';
 import { DreamDaemon, DreamMaker } from './lib/byond.js';
 import { yarn } from './lib/yarn.js';
 import { STOREY_MAPS, buildStoreyMaps } from './lib/storeys.js';
+import { PROC_INDEX_OUTPUT, buildProcIndex } from './lib/proc_index.js';
 
 Juke.chdir('../..', import.meta.url);
 Juke.setup({ file: import.meta.url }).then((code) => {
@@ -73,6 +74,17 @@ export const StoreysTarget = new Juke.Target({
   ],
   outputs: STOREY_MAPS.map(({ out }) => out),
   executes: () => buildStoreyMaps(),
+});
+
+/**
+ * The admin proc browser's argument and description index (see lib/proc_index.js).
+ */
+export const ProcIndexTarget = new Juke.Target({
+  inputs: ['code/**', 'dwarfs/**', `${DME_NAME}.dme`],
+  outputs: [PROC_INDEX_OUTPUT],
+  executes: () => {
+    Juke.logger.info(`Proc index: ${buildProcIndex(`${DME_NAME}.dme`)} documented procs`);
+  },
 });
 
 export const DmTarget = new Juke.Target({
@@ -262,7 +274,7 @@ export const LintTarget = new Juke.Target({
 });
 
 export const BuildTarget = new Juke.Target({
-  dependsOn: [TguiTarget, DmTarget, StoreysTarget],
+  dependsOn: [TguiTarget, DmTarget, StoreysTarget, ProcIndexTarget],
 });
 
 export const ServerTarget = new Juke.Target({
