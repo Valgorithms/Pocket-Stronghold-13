@@ -55,6 +55,7 @@
 #include "embark_site.dm"
 #include "embark_plan.dm"
 #include "fortress_calendar.dm"
+#include "fortress_engraving.dm"
 #include "fortress_ghosts.dm"
 #include "fortress_justice.dm"
 #include "fortress_lobby.dm"
