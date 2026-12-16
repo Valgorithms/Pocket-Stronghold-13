@@ -28,16 +28,18 @@
 	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_FARM), "a dwarf may farm in an unorganised fortress")
 	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_HAUL), "a dwarf may haul in an unorganised fortress")
 
-	// Nobody does this: everyone is refused, including a ticked dwarf (DF's override).
+	// Nobody does this: that labor is refused for everyone, and the others are not
+	// touched, so the leader can stop farming without stopping the workshops.
 	var/datum/work_detail/farming = fort.default_work_detail()
-	fort.set_work_detail_mode(farming, WORK_DETAIL_NOBODY)
+	fort.set_work_detail_mode(farming, WORK_DETAIL_NOBODY, FORTRESS_LABOR_FARM)
 	TEST_ASSERT(!can_work_labor(urist, FORTRESS_LABOR_FARM), "nobody farms when the detail says so")
 	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_MINE), "the other labors are untouched")
+	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_WORKSHOP), "and so are the rest")
 	fort.toggle_work_detail_member(farming, urist)
 	TEST_ASSERT(!can_work_labor(urist, FORTRESS_LABOR_FARM), "a ban holds even for a dwarf ticked into it")
 
 	// Everybody does this: everyone may.
-	fort.set_work_detail_mode(farming, WORK_DETAIL_EVERYONE)
+	fort.set_work_detail_mode(farming, WORK_DETAIL_EVERYONE, FORTRESS_LABOR_FARM)
 	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_FARM), "everybody farms when the detail says so")
 	TEST_ASSERT(can_work_labor(other, FORTRESS_LABOR_FARM), "and so does everyone else")
 

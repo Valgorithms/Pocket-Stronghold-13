@@ -74,16 +74,27 @@
 	var/list/labors = list()
 	/// fortress_member_key()s of the dwarves ticked into this detail.
 	var/list/members = list()
+	/// For the fortress's own default detail: labor name to its own mode, so the leader
+	/// can stop farming without also stopping the labs. Empty for a named detail, whose
+	/// one mode covers every labor it lists, as in DF.
+	var/list/labor_modes = list()
+
+/// The mode this detail gives the labor.
+/datum/work_detail/proc/labor_mode(labor)
+	var/own = labor_modes[labor]
+	return isnull(own) ? mode : own
 
 /// TRUE when this detail applies to the dwarf key at all.
 /datum/work_detail/proc/applies_to(key)
 	return mode == WORK_DETAIL_EVERYONE || (key in members)
 
-/// TRUE when this detail gives the dwarf key the labor.
+/// TRUE when this detail gives the dwarf key the labor, FALSE when it refuses it, null
+/// when it says nothing about it.
 /datum/work_detail/proc/allows(labor, key)
 	if(!(labor in labors))
 		return null
-	switch(mode)
+	var/mode_for_labor = labor_mode(labor)
+	switch(mode_for_labor)
 		if(WORK_DETAIL_NOBODY)
 			return FALSE
 		if(WORK_DETAIL_EVERYONE)
@@ -91,7 +102,7 @@
 	return key in members
 
 /datum/work_detail/proc/to_list()
-	return list("name" = name, "mode" = mode, "labors" = labors.Copy(), "members" = members.Copy())
+	return list("name" = name, "mode" = mode, "labors" = labors.Copy(), "members" = members.Copy(), "labor_modes" = labor_modes.Copy())
 
 /datum/work_detail/proc/from_list(list/data)
 	if(!islist(data) || !istext(data["name"]))
@@ -110,6 +121,13 @@
 	for(var/key in ticked)
 		if(istext(key))
 			members += key
+	labor_modes = list()
+	var/list/modes = data["labor_modes"]
+	if(islist(modes))
+		for(var/labor in modes)
+			var/given_mode = modes[labor]
+			if(labor in labors && (given_mode in list(WORK_DETAIL_ONLY, WORK_DETAIL_EVERYONE, WORK_DETAIL_NOBODY)))
+				labor_modes[labor] = given_mode
 	return TRUE
 
 /// The named detail called name, or null.
@@ -190,10 +208,18 @@
 	qdel(detail)
 	return TRUE
 
-/// Sets a detail's mode.
-/datum/fortress_state/proc/set_work_detail_mode(datum/work_detail/detail, mode)
+/// Sets a detail's mode, or with a labor given, that labor's own mode in the default
+/// detail. Returns FALSE for a named detail given a labor.
+/datum/fortress_state/proc/set_work_detail_mode(datum/work_detail/detail, mode, labor)
 	if(!detail || !(mode in list(WORK_DETAIL_ONLY, WORK_DETAIL_EVERYONE, WORK_DETAIL_NOBODY)))
 		return FALSE
+	if(labor)
+		if(!(labor in fortress_labors()) || detail.name != WORK_DETAIL_DEFAULT)
+			return FALSE
+		if(!(labor in detail.labors))
+			detail.labors += labor
+		detail.labor_modes[labor] = mode
+		return TRUE
 	detail.mode = mode
 	return TRUE
 
@@ -274,7 +300,7 @@
 	var/datum/work_detail/detail = fort.default_work_detail()
 	var/list/choices = list()
 	for(var/labor in fortress_labors())
-		choices["[capitalize(labor_text(labor))]: [detail.allows(labor, null) ? work_detail_mode_text(detail.mode) : "nobody"]"] = labor
+		choices["[capitalize(labor_text(labor))]: [work_detail_mode_text(detail.labor_mode(labor))]"] = labor
 	var/choice = tgui_input_list(src, "Who does what in the fortress?", "Work details", choices + list("Make a named detail", "Tick a dwarf into a detail", "Set one dwarf's own work"))
 	if(!choice)
 		return
@@ -283,10 +309,8 @@
 		var/mode = tgui_input_list(src, "[capitalize(labor_text(labor))]: who does it?", "Work details", list(WORK_DETAIL_EVERYONE, WORK_DETAIL_ONLY, WORK_DETAIL_NOBODY))
 		if(!mode)
 			return
-		if(!(labor in detail.labors))
-			detail.labors += labor
-		fort.set_work_detail_mode(detail, mode)
-		to_chat(src, span_notice("[capitalize(labor_text(labor))]: [work_detail_mode_text(detail.mode)]."))
+		fort.set_work_detail_mode(detail, mode, labor)
+		to_chat(src, span_notice("[capitalize(labor_text(labor))]: [work_detail_mode_text(detail.labor_mode(labor))]."))
 		return
 	switch(choice)
 		if("Make a named detail")
