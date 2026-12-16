@@ -65,6 +65,7 @@
 #include "fortress_locations.dm"
 #include "fortress_lobby.dm"
 #include "fortress_megabeasts.dm"
+#include "fortress_minecarts.dm"
 #include "fortress_neighbours.dm"
 #include "fortress_reclaim.dm"
 #include "fortress_relationships.dm"

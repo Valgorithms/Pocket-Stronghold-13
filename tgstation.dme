@@ -1300,6 +1300,7 @@
 #include "dwarfs\code\modules\fortress\locations.dm"
 #include "dwarfs\code\modules\fortress\megabeasts.dm"
 #include "dwarfs\code\modules\fortress\migrant_wave.dm"
+#include "dwarfs\code\modules\fortress\minecarts.dm"
 #include "dwarfs\code\modules\fortress\moods.dm"
 #include "dwarfs\code\modules\fortress\murder_hole.dm"
 #include "dwarfs\code\modules\fortress\neighbours.dm"
