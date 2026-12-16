@@ -1,0 +1,73 @@
+// A fortress slot (FORTRESS_ROLE fort) lets in only its roster, unless the fortress
+// is public. Admins always get in. The lobby sends a new roster the moment the owner
+// approves or removes someone (fortress_link below), so nobody waits for a restart:
+// a player taken off the list is sent back to the lobby at once.
+
+/// May key play in this world?
+/proc/fortress_admitted(key, client/C)
+	if(!fortress_slot_world())
+		return TRUE
+	if(C?.holder)
+		return TRUE
+	var/datum/embark_site/site = embark_site()
+	return site.open_to_all || (key in site.roster)
+
+/// Sends a client back to the lobby, or away when the lobby is unknown.
+/proc/fortress_send_to_lobby(client/C, message)
+	set waitfor = FALSE
+	if(!C)
+		return
+	to_chat(C, span_boldwarning(message))
+	var/port = embark_site().lobby_port
+	sleep(2 SECONDS)
+	if(!C)
+		return
+	if(port)
+		C << link(fortress_server_link(port))
+	else
+		qdel(C)
+
+/// Called when a player reaches the lobby screen of a fortress slot.
+/mob/dead/new_player/proc/fortress_slot_login()
+	if(!fortress_slot_world() || !client || fortress_admitted(ckey, client))
+		return
+	var/datum/embark_site/site = embark_site()
+	fortress_send_to_lobby(client, "[site.fortress_name ? html_encode(site.fortress_name) : "This fortress"] is private. Ask [site.owner || "its owner"] to let you in from the fortress lobby.")
+
+/// Turns away everyone online who is no longer on the list.
+/proc/fortress_check_roster()
+	var/datum/embark_site/site = embark_site()
+	for(var/client/C as anything in GLOB.clients)
+		if(!fortress_admitted(C.ckey, C))
+			fortress_send_to_lobby(C, "You are no longer on [site.fortress_name ? html_encode(site.fortress_name) : "this fortress"]'s list, so you are sent back to the lobby. Your dwarf stays behind asleep.")
+
+/// Applies a roster pushed by the lobby. Returns "ok" or why not.
+/proc/fortress_apply_link(list/input, addr)
+	var/list/peer = istext(addr) ? splittext(addr, ":") : list("")
+	var/token = fortress_link_token()
+	if(peer[1] != "127.0.0.1" || !token || input["token"] != token || !fortress_slot_world())
+		return "unauthorized_or_disabled"
+	var/datum/embark_site/site = embark_site()
+	if(!site.fortress_id || input["id"] != site.fortress_id)
+		return "wrong_fortress"
+	if(!(input["public"] in list("0", "1")) || !istext(input["roster"]))
+		return "malformed_request"
+	var/list/roster = json_decode(input["roster"])
+	if(!islist(roster))
+		return "malformed_request"
+	for(var/key in roster)
+		if(!istext(key) || ckey(key) != key)
+			return "malformed_request"
+	site.roster = uniqueList(roster)
+	if(site.owner)
+		site.roster |= site.owner
+	site.open_to_all = input["public"] == "1"
+	fortress_check_roster()
+	return "ok"
+
+/datum/world_topic/fortress_link
+	keyword = "fortress_link"
+	log = FALSE
+
+/datum/world_topic/fortress_link/Run(list/input)
+	return fortress_apply_link(input, addr)

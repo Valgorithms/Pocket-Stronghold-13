@@ -32,7 +32,9 @@
 	asset_datum.send(client)
 
 	// Check if user should be added to interview queue
-	if(SSticker.current_state < GAME_STATE_SETTING_UP)
+	if(fortress_lobby())
+		fortress_lobby_login()
+	else if(SSticker.current_state < GAME_STATE_SETTING_UP)
 		var/tl = SSticker.GetTimeLeft()
 		var/postfix
 		if(tl > 0)
@@ -40,6 +42,8 @@
 		else
 			postfix = "soon"
 		to_chat(src, "Please, setup your character and press \"Ready\". Story will start in [postfix].")
+
+	fortress_slot_login()
 
 	// if (!GLOB.donators[ckey]) //It doesn't exist yet
 	// 	load_donator(ckey)
