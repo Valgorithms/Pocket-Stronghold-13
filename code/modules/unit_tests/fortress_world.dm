@@ -43,6 +43,15 @@
 	for(var/i in made.find_sites(list("calm"), list()))
 		TEST_ASSERT(made.savagery[i] <= 33 && made.evil[i] <= 33, "Find Site calm only lists calm tiles")
 
+	var/datum/world_map_view/view = new(null, made)
+	var/list/shown = view.ui_static_data(null)
+	for(var/layer in list("biome", "water", "elevation", "rainfall", "temperature", "savagery", "evil"))
+		TEST_ASSERT_EQUAL(length(shown[layer]), 33 * 33, "the World Map sends one [layer] character per tile")
+	TEST_ASSERT_EQUAL(length(shown["sites"]), length(made.sites), "the World Map shows every site")
+	var/list/panel = view.tile_panel(land_x, land_y, list())
+	TEST_ASSERT(isnull(panel["refusal"]), "the site panel offers a free land tile for embark")
+	qdel(view)
+
 	TEST_ASSERT(made.save(path), "the world saves")
 	var/datum/fortress_world/loaded = new
 	TEST_ASSERT(isnull(loaded.from_list(json_decode(file2text(path)))), "the world loads")
