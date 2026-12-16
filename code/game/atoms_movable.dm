@@ -669,6 +669,13 @@
 		stack_trace("move_stacks is negative in Moved()!")
 		move_stacks = 0 //setting it to 0 so that we dont get every movable with negative move_stacks runtiming on every movement
 
+	// A step onto or off stairs changes storey (dwarfs/code/modules/storeys/storey_movement.dm).
+	if(!isnull(storey_pending))
+		if(forced)
+			storey_pending = null
+		else
+			storey_arrived()
+
 	SEND_SIGNAL(src, COMSIG_MOVABLE_MOVED, old_loc, movement_dir, forced, old_locs)
 
 	if(GLOB.world_save_tracking && world_save_tracked)

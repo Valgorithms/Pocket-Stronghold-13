@@ -308,7 +308,9 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	// By default byond will call Bump() on the first dense object in contents
 	// Here's hoping it doesn't stay like this for years before we finish conversion to step_
 	var/atom/firstbump
-	var/canPassSelf = CanPass(mover, get_dir(src, mover))
+	// Storeys (dwarfs/code/modules/storeys): off the surface the storey's own pieces decide, and only things on that storey count.
+	var/step_storey = GLOB.storey_pieces_count ? storey_step_target(mover, mover.loc, src) : mover.storey
+	var/canPassSelf = step_storey ? storey_walkable(src, step_storey) : CanPass(mover, get_dir(src, mover))
 	if(canPassSelf || (mover.movement_type & PHASING))
 		for(var/i in contents)
 			if(QDELETED(mover))
@@ -316,6 +318,8 @@ GLOBAL_LIST_EMPTY(station_turfs)
 			if(i == mover || i == mover.loc) // Multi tile objects and moving out of other objects
 				continue
 			var/atom/movable/thing = i
+			if(GLOB.storey_pieces_count && !storey_shares(thing, step_storey))
+				continue
 			if(!thing.Cross(mover))
 				if(QDELETED(mover))		//Mover deleted from Cross/CanPass, do not proceed.
 					return FALSE
@@ -332,6 +336,8 @@ GLOBAL_LIST_EMPTY(station_turfs)
 	if(firstbump)
 		mover.Bump(firstbump)
 		return (mover.movement_type & PHASING)
+	if(GLOB.storey_pieces_count && step_storey != mover.storey)
+		mover.storey_pending = step_storey
 	return TRUE
 
 /turf/Exit(atom/movable/mover, atom/newloc)
