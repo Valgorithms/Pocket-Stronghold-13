@@ -53,6 +53,7 @@
 // #include "create_and_destroy.dm"
 // Disabled due to being very inconsistent with random atoms getting false positives(?) Likely due to some kind of race conditions
 #include "embark_site.dm"
+#include "fortress_save.dm"
 #include "emoting.dm"
 #include "fortress_mechanics.dm"
 #include "keybinding_init.dm"

@@ -83,8 +83,9 @@
 /datum/fortress_state/proc/leader_alive()
 	return position_holder(FORTRESS_POSITION_MAYOR) || expedition_leader_alive()
 
-/// Gives a position to a dwarf, or empties it when M is null.
-/datum/fortress_state/proc/set_position(id, mob/living/M)
+/// Gives a position to a dwarf, or empties it when M is null. Quiet skips the
+/// chronicle line and the message, for a position restored from the save.
+/datum/fortress_state/proc/set_position(id, mob/living/M, quiet = FALSE)
 	var/datum/fortress_position/P = positions[id]
 	if(!P)
 		P = new
@@ -115,6 +116,8 @@
 		P.actions += new /datum/action/fortress_mandate
 	for(var/datum/action/A as anything in P.actions)
 		A.Grant(M)
+	if(quiet)
+		return
 	add_chronicle("[M.real_name] became the fortress's [id].")
 	to_chat(M, span_boldnotice("You are now the fortress's [id]. [position_duties(id)]"))
 

@@ -24,9 +24,10 @@ GLOBAL_LIST_EMPTY(job_boards)
 	/// The claimant's mob, while they live. Not saved; the key is.
 	var/datum/weakref/claimant_ref
 
-/// A stable key for a fortress member: their ckey, or the mob for a mob with no player.
+/// A stable key for a fortress member: their ckey, the ckey of the player
+/// who owns the dwarf while they are away, or the mob for a mob with no player.
 /proc/fortress_member_key(mob/M)
-	return M.ckey || REF(M)
+	return M.ckey || M.fortress_owner || REF(M)
 
 /// TRUE for whoever leads the expedition.
 /proc/is_expedition_leader(mob/M)
