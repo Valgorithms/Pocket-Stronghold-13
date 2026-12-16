@@ -357,3 +357,88 @@
 	qdel(depot)
 	fort.price_override = null
 	fort.civ_trade = saved_trade
+
+/// Tribute by demand: a strong enough fortress makes a trade partner pay tribute,
+/// which arrives at the depot in its season; a weak one only insults it.
+/datum/unit_test/fortress_tribute/Run()
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/saved_vars = list()
+	for(var/name in list("civ_relations", "civ_wars", "civ_tribute", "tribute_demands", "foreign_next", "called_caravans", "caravan_minutes", "title", "civ_trade"))
+		saved_vars[name] = fort.vars[name]
+	var/chronicle_len = length(fort.chronicle)
+	fort.civ_relations = list()
+	fort.civ_wars = list()
+	fort.civ_tribute = list()
+	fort.tribute_demands = list()
+	fort.foreign_next = list()
+	fort.called_caravans = list()
+	fort.civ_trade = list()
+	fort.caravan_minutes = 0
+	fort.title = FORTRESS_TITLE_OUTPOST
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/middle = locate(base.x + 2, base.y + 2, base.z)
+	var/obj/structure/trade_depot/depot = allocate(/obj/structure/trade_depot, middle)
+	var/mob/living/carbon/human/boss = allocate(/mob/living/carbon/human, base)
+	boss.set_species(/datum/species/dwarf)
+	fort.set_position(FORTRESS_POSITION_MAYOR, boss, TRUE)
+	TEST_ASSERT(fort.is_leader(boss), "The test dwarf should lead the fortress")
+	var/list/humans = list("civ" = "The Test Kingdom", "race" = "human", "nearest" = "Testford", "distance" = 2, "population" = 400)
+	var/list/elves = list("civ" = "The Test Groves", "race" = "elf", "nearest" = "Leafhome", "distance" = 2, "population" = 80)
+	TEST_ASSERT(isnull(traders_check(list(humans, elves))), "Trade partners with a population should pass the site check")
+	TEST_ASSERT(traders_check(list(list("civ" = "x", "race" = "elf", "distance" = 1, "population" = "many"))), "A bad population should be refused")
+
+	var/unarmed = fort.fortress_strength()
+	var/obj/item/sword/blade = allocate(/obj/item/sword)
+	boss.put_in_hands(blade)
+	TEST_ASSERT(dwarf_is_armed(boss), "A dwarf holding a sword is armed")
+	TEST_ASSERT(fort.fortress_strength() > unarmed, "An armed dwarf should make the fortress stronger")
+	TEST_ASSERT(fort.tribute_needed(humans) > fort.tribute_needed(elves), "A bigger civilization should need a stronger fortress")
+
+	TEST_ASSERT(fort.demand_tribute(boss, "The Test Kingdom", humans), "The leader can demand tribute")
+	TEST_ASSERT(!("The Test Kingdom" in fort.civ_tribute), "A big kingdom should refuse a weak fortress")
+	TEST_ASSERT_EQUAL(fort.civ_relation("The Test Kingdom"), 20, "A refused demand should insult them")
+	TEST_ASSERT(!fort.demand_tribute(boss, "The Test Kingdom", humans), "Tribute can only be demanded once a year")
+
+	fort.title = FORTRESS_TITLE_METROPOLIS
+	TEST_ASSERT(fort.fortress_strength() >= fort.tribute_needed(elves), "A metropolis should be strong enough for a small civilization")
+	TEST_ASSERT(fort.demand_tribute(boss, "The Test Groves", elves), "The leader can demand tribute of the elves")
+	TEST_ASSERT("The Test Groves" in fort.civ_tribute, "The elves should give in to a strong fortress")
+	TEST_ASSERT_EQUAL(fort.civ_relation("The Test Groves"), 40, "Giving in should cost relations")
+
+	var/list/row = fort.partners_data(boss)
+	TEST_ASSERT(islist(row), "Partners data should be a list")
+
+	var/goods_before = 0
+	for(var/obj/item/I in middle)
+		goods_before++
+	fort.caravan_minutes = race_season_offset("elf")
+	fort.check_foreign_caravans(list(elves))
+	TEST_ASSERT(isnull(fort.caravan), "A tributary should not set up as a trading caravan")
+	var/goods_after = 0
+	for(var/obj/item/I in middle)
+		goods_after++
+		TEST_ASSERT_EQUAL(I.foreign_goods, "The Test Groves", "Tribute goods should be marked as the elves' goods")
+	TEST_ASSERT(goods_after > goods_before, "Tribute should leave goods at the depot")
+	TEST_ASSERT_EQUAL(fort.civ_relation("The Test Groves"), 35, "Each tribute should cost relations")
+	TEST_ASSERT(islist(fort.civ_trade["The Test Groves"]), "Tribute should be recorded for the world economy")
+
+	var/list/record = fort.foreign_save_record(list())
+	fort.civ_tribute = list()
+	fort.tribute_demands = list()
+	fort.foreign_load_record(json_decode(json_encode(record)))
+	TEST_ASSERT("The Test Groves" in fort.civ_tribute, "Tribute should survive a save")
+	TEST_ASSERT(isnum(fort.tribute_demands["The Test Kingdom"]), "Demands should survive a save")
+
+	TEST_ASSERT(fort.release_tribute(boss, "The Test Groves"), "The leader can release a tributary")
+	TEST_ASSERT(!("The Test Groves" in fort.civ_tribute), "A released civilization should stop paying")
+	fort.civ_tribute |= "The Test Groves"
+	fort.declare_war("The Test Groves")
+	TEST_ASSERT(!("The Test Groves" in fort.civ_tribute), "War should end tribute")
+
+	fort.set_position(FORTRESS_POSITION_MAYOR, null)
+	for(var/obj/item/I in middle)
+		qdel(I)
+	qdel(depot)
+	for(var/name in saved_vars)
+		fort.vars[name] = saved_vars[name]
+	fort.chronicle.Cut(chronicle_len + 1)

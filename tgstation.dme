@@ -1267,6 +1267,7 @@
 #include "dwarfs\code\modules\economy\liaison.dm"
 #include "dwarfs\code\modules\economy\trade_depot.dm"
 #include "dwarfs\code\modules\economy\trading.dm"
+#include "dwarfs\code\modules\economy\tribute.dm"
 #include "dwarfs\code\modules\economy\world_prices.dm"
 #include "dwarfs\code\modules\farming\crops.dm"
 #include "dwarfs\code\modules\farming\decoration.dm"

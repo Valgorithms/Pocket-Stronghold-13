@@ -518,7 +518,7 @@ GLOBAL_VAR_INIT(fortress_world_generating, FALSE)
 				best_site = site
 		if(!best_site || best_distance > range)
 			continue
-		var/list/entry = list("civ" = civ["name"], "race" = civ["race"], "nearest" = best_site["name"], "distance" = best_distance)
+		var/list/entry = list("civ" = civ["name"], "race" = civ["race"], "nearest" = best_site["name"], "distance" = best_distance, "population" = civ["population"])
 		var/at = 1
 		for(var/list/other in found)
 			if(other["distance"] > best_distance)

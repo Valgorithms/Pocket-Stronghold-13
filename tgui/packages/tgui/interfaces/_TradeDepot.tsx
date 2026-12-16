@@ -51,6 +51,11 @@ type Partner = {
   relations: number;
   status: string;
   can_message: boolean;
+  tribute: boolean;
+  strength: number;
+  tribute_needed: number;
+  can_demand: boolean;
+  can_release: boolean;
 };
 
 type Data = {
@@ -240,14 +245,35 @@ const Partners = () => {
           key={partner.civ}
           title={partner.civ}
           buttons={
-            <Button
-              icon="envelope"
-              disabled={!partner.can_message}
-              tooltip="The fortress's leader can send a messenger once a year to ask for a caravan."
-              onClick={() => act('messenger', { civ: partner.civ })}
-            >
-              Send messenger
-            </Button>
+            <>
+              <Button
+                icon="envelope"
+                disabled={!partner.can_message}
+                tooltip="The fortress's leader can send a messenger once a year to ask for a caravan."
+                onClick={() => act('messenger', { civ: partner.civ })}
+              >
+                Send messenger
+              </Button>
+              {partner.tribute ? (
+                <Button
+                  icon="handshake"
+                  disabled={!partner.can_release}
+                  tooltip="The fortress's leader can stop the tribute, which pleases them."
+                  onClick={() => act('release_tribute', { civ: partner.civ })}
+                >
+                  Release from tribute
+                </Button>
+              ) : (
+                <Button.Confirm
+                  icon="crown"
+                  disabled={!partner.can_demand}
+                  tooltip="The fortress's leader can demand tribute once a year. They give in only if the fortress is strong enough, and a refusal angers them."
+                  onClick={() => act('tribute', { civ: partner.civ })}
+                >
+                  Demand tribute
+                </Button.Confirm>
+              )}
+            </>
           }
         >
           <LabeledList>
@@ -262,6 +288,11 @@ const Partners = () => {
               {partner.relations}/100
             </LabeledList.Item>
             <LabeledList.Item label="Status">{partner.status}</LabeledList.Item>
+            <LabeledList.Item label="Tribute">
+              {partner.tribute
+                ? 'Pays tribute every year'
+                : `None. They give in to a strength of ${partner.tribute_needed}; the fortress has ${partner.strength}`}
+            </LabeledList.Item>
           </LabeledList>
         </Section>
       ))}
@@ -301,8 +332,7 @@ export const _TradeDepot = () => {
                 )}
                 {caravan && (
                   <LabeledList.Item label="Merchants">
-                    {data.merchant_mood} {data.race}; relations{' '}
-                    {data.relations}
+                    {data.merchant_mood} {data.race}; relations {data.relations}
                     /100
                   </LabeledList.Item>
                 )}
