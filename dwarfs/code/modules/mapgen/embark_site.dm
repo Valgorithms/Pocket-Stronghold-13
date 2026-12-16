@@ -15,6 +15,7 @@
 //   "savagery": 80,           0 to 100: how many wild animals roam the map
 //   "save_root": "fortresses/hill-12",
 //   "roster": ["somekey", "otherkey"],
+//   "banned": ["badkey"],     never let in, even when public
 //   "public": false,          false: only the roster (and admins) may join
 //   "fortress_id": "a1b2c3d4", "fortress_name": "...", "owner": "somekey",
 //   "lobby_port": 4000,        set by the Fortress Mode lobby for its slots
@@ -55,6 +56,8 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 	var/savagery
 	var/save_root
 	var/list/roster = list()
+	/// Players banned from this fortress, even when it is public.
+	var/list/banned = list()
 	/// Anyone may join. A slot made by the lobby says; otherwise open as before.
 	var/open_to_all = TRUE
 	var/fortress_id
@@ -99,6 +102,13 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 			if(!istext(key) || ckey(key) != key)
 				return "roster entries must be ckeys"
 			roster |= key
+	if(!isnull(data["banned"]))
+		if(!islist(data["banned"]))
+			return "banned must be a list of ckeys"
+		for(var/key in data["banned"])
+			if(!istext(key) || ckey(key) != key)
+				return "banned entries must be ckeys"
+			banned |= key
 	if(!isnull(data["public"]))
 		if(data["public"] != TRUE && data["public"] != FALSE)
 			return "public must be true or false"
