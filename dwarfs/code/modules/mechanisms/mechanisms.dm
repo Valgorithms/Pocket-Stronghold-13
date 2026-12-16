@@ -1,8 +1,9 @@
 // Mechanisms: triggers tied by cord to doors, gates and traps.
 //
 // A trigger (a lever or a pressure plate) is tied with string to up to four
-// targets on the same level within seven tiles: a door, a fence gate or a
-// stone-fall trap. Working the trigger pulls every cord tied to it.
+// targets on the same level within seven tiles: a door, a fence gate, a
+// stone-fall trap or a drawbridge (bridges_cages.dm, where a lever thrown
+// lowers the bridge and thrown back raises it). Working the trigger pulls every cord tied to it.
 //
 // A lever holds its position: thrown, it opens its doors and gates and drops
 // its traps; thrown back, it shuts them. A pressure plate gives one pull each
@@ -22,7 +23,7 @@
 
 /// TRUE when a cord pull can work A.
 /proc/mechanism_actuatable(atom/A)
-	return istype(A, /obj/structure/mineral_door) || istype(A, /obj/structure/gate) || istype(A, /obj/structure/stone_fall_trap)
+	return istype(A, /obj/structure/mineral_door) || istype(A, /obj/structure/gate) || istype(A, /obj/structure/stone_fall_trap) || istype(A, /obj/structure/drawbridge)
 
 /// The first thing on T that a cord can work, or null.
 /proc/mechanism_actuator_on(turf/T)
@@ -64,6 +65,9 @@
 		if(want_open == G.open)
 			return FALSE
 		return G.toggle_open()
+	if(istype(A, /obj/structure/drawbridge))
+		var/obj/structure/drawbridge/B = A
+		return B.work(state)
 	if(istype(A, /obj/structure/stone_fall_trap))
 		if(state == FALSE)
 			return FALSE // a lever thrown back does not drop a trap
