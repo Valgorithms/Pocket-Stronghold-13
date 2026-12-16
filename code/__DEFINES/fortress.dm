@@ -22,6 +22,37 @@
 /// A typed order: make an amount of a workshop recipe's result.
 #define JOB_ORDER_KIND_MAKE "make"
 
+// Work order rules (work_orders.dm), after Dwarf Fortress's work orders.
+/// Never restarts.
+#define WORK_FREQUENCY_ONE_TIME "one-time"
+#define WORK_FREQUENCY_DAILY "daily"
+#define WORK_FREQUENCY_MONTHLY "monthly"
+#define WORK_FREQUENCY_SEASONALLY "seasonally"
+#define WORK_FREQUENCY_YEARLY "yearly"
+
+/// A condition asks how much of a kind of goods the stockpiles hold.
+#define WORK_CHECK_STOCKPILE "stockpile"
+/// A condition asks how much of a kind of goods lies loose, outside every stockpile.
+#define WORK_CHECK_ANYWHERE "anywhere"
+
+#define WORK_COMP_AT_LEAST "at least"
+#define WORK_COMP_AT_MOST "at most"
+#define WORK_COMP_GREATER "more than"
+#define WORK_COMP_LESS "less than"
+#define WORK_COMP_EXACTLY "exactly"
+#define WORK_COMP_NOT "not exactly"
+
+/// Keys of work_goods_counts(): the kinds in the stockpiles, and the kinds lying loose.
+#define WORK_COUNTS_STOCKPILE "stockpile"
+#define WORK_COUNTS_LOOSE "loose"
+
+/// The most conditions one order may carry.
+#define WORK_ORDER_MAX_CONDITIONS 4
+/// The most repeat orders one fortress may keep.
+#define WORK_ORDER_MAX_REPEATING 12
+/// The largest amount a condition may ask for.
+#define WORK_CONDITION_MAX_AMOUNT 999
+
 // Fortress positions.
 #define FORTRESS_POSITION_MANAGER "manager"
 #define FORTRESS_POSITION_MAYOR "mayor"

@@ -3,8 +3,10 @@ import {
   BlockQuote,
   Box,
   Button,
+  Dropdown,
   Input,
   NoticeBox,
+  NumberInput,
   Section,
   Stack,
   Tabs,
@@ -13,17 +15,31 @@ import {
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
+type ConditionReport = {
+  text: string;
+  met: boolean;
+};
+
 type Order = {
   id: string;
   text: string;
   state: string;
   poster: string;
   claimant: string | null;
-  can_claim: boolean;
-  can_unclaim: boolean;
-  can_finish: boolean;
-  can_confirm: boolean;
-  can_cancel: boolean;
+  kind: string | null;
+  amount: number;
+  made: number;
+  frequency: string;
+  frequencyText: string;
+  conditions: ConditionReport[];
+  conditionsMet: boolean;
+  rule: string | null;
+  canClaim: boolean;
+  canUnclaim: boolean;
+  canFinish: boolean;
+  canConfirm: boolean;
+  canCancel: boolean;
+  canEdit: boolean;
 };
 
 type ChronicleEntry = {
@@ -39,6 +55,12 @@ type Data = {
   population: number;
   wealth: number;
   chronicle: ChronicleEntry[];
+  kinds: string[];
+  comparisons: string[];
+  frequencies: string[];
+  maxConditions: number;
+  repeatingOrders: number;
+  maxRepeatingOrders: number;
 };
 
 const STATE_ORDER = ['awaiting check', 'claimed', 'open', 'done'];
@@ -50,21 +72,170 @@ const STATE_LABEL = {
   done: 'Done',
 };
 
+const FREQUENCY_LABEL = {
+  'one-time': 'Once',
+  daily: 'Daily',
+  monthly: 'Monthly',
+  seasonally: 'Seasonally',
+  yearly: 'Yearly',
+};
+
+// The rules a repeat order runs under: how often it comes round again, and the
+// conditions it waits for. Every condition must hold, as in Dwarf Fortress.
+const OrderRules = (props: { order: Order }) => {
+  const { act, data } = useBackend<Data>();
+  const {
+    kinds = [],
+    comparisons = [],
+    frequencies = [],
+    maxConditions = 4,
+  } = data;
+  const { order } = props;
+  const [editing, setEditing] = useState(false);
+  const [check, setCheck] = useState('stockpile');
+  const [kind, setKind] = useState('food');
+  const [comparison, setComparison] = useState('at least');
+  const [amount, setAmount] = useState(10);
+  const nothingSet = order.frequency === 'one-time' && !order.conditions.length;
+  if (nothingSet && !order.canEdit) {
+    return null;
+  }
+  return (
+    <Box mt={0.5}>
+      {order.canEdit && (
+        <Stack align="center" mb={0.5}>
+          <Stack.Item>
+            <Dropdown
+              width="9rem"
+              selected={FREQUENCY_LABEL[order.frequency] ?? 'Once'}
+              options={frequencies.map((value) => ({
+                displayText: FREQUENCY_LABEL[value] ?? value,
+                value,
+              }))}
+              onSelected={(value) =>
+                act('frequency', { id: order.id, frequency: value })
+              }
+            />
+          </Stack.Item>
+          <Stack.Item grow color="label">
+            {order.frequency === 'one-time'
+              ? 'Done once'
+              : `Comes round again ${order.frequencyText}`}
+          </Stack.Item>
+          {order.conditions.length < maxConditions && (
+            <Stack.Item>
+              <Button
+                icon={editing ? 'chevron-up' : 'plus'}
+                onClick={() => setEditing(!editing)}
+              >
+                Condition
+              </Button>
+            </Stack.Item>
+          )}
+        </Stack>
+      )}
+      {order.conditions.map((condition, index) => (
+        <Stack key={index} align="center">
+          <Stack.Item color={condition.met ? 'good' : 'bad'}>
+            {condition.met ? 'Met' : 'Not met'}
+          </Stack.Item>
+          <Stack.Item grow>{condition.text}</Stack.Item>
+          {order.canEdit && (
+            <Stack.Item>
+              <Button
+                icon="times"
+                color="transparent"
+                onClick={() =>
+                  act('remove_condition', { id: order.id, index: index + 1 })
+                }
+              />
+            </Stack.Item>
+          )}
+        </Stack>
+      ))}
+      {editing && (
+        <Stack align="center" mt={0.5}>
+          <Stack.Item>
+            <Dropdown
+              width="8rem"
+              selected={check === 'stockpile' ? 'In stockpiles' : 'Loose'}
+              options={[
+                { displayText: 'In stockpiles', value: 'stockpile' },
+                { displayText: 'Loose', value: 'anywhere' },
+              ]}
+              onSelected={setCheck}
+            />
+          </Stack.Item>
+          <Stack.Item>
+            <Dropdown
+              width="8rem"
+              selected={comparison}
+              options={comparisons.map((value) => ({
+                displayText: value,
+                value,
+              }))}
+              onSelected={setComparison}
+            />
+          </Stack.Item>
+          <Stack.Item>
+            <NumberInput
+              value={amount}
+              minValue={0}
+              maxValue={999}
+              onChange={setAmount}
+            />
+          </Stack.Item>
+          <Stack.Item grow>
+            <Dropdown
+              width="10rem"
+              selected={kind}
+              options={kinds.map((value) => ({
+                displayText: value,
+                value,
+              }))}
+              onSelected={setKind}
+            />
+          </Stack.Item>
+          <Stack.Item>
+            <Button
+              icon="check"
+              color="good"
+              onClick={() => {
+                act('add_condition', {
+                  id: order.id,
+                  check,
+                  kind,
+                  comparison,
+                  amount,
+                });
+                setEditing(false);
+              }}
+            >
+              Add
+            </Button>
+          </Stack.Item>
+        </Stack>
+      )}
+    </Box>
+  );
+};
+
 const OrderCard = (props: { order: Order }) => {
   const { act } = useBackend<Data>();
   const { order } = props;
   const done = order.state === 'done';
+  const waiting = !order.conditionsMet && !done;
   return (
     <Section
       title={order.text}
       buttons={
         <>
-          {order.can_claim && (
+          {order.canClaim && (
             <Button icon="hand" onClick={() => act('claim', { id: order.id })}>
               Claim
             </Button>
           )}
-          {order.can_finish && (
+          {order.canFinish && (
             <Button
               icon="check"
               onClick={() => act('finish', { id: order.id })}
@@ -72,7 +243,7 @@ const OrderCard = (props: { order: Order }) => {
               Mark done
             </Button>
           )}
-          {order.can_unclaim && (
+          {order.canUnclaim && (
             <Button
               icon="undo"
               onClick={() => act('unclaim', { id: order.id })}
@@ -80,7 +251,7 @@ const OrderCard = (props: { order: Order }) => {
               Drop
             </Button>
           )}
-          {order.can_confirm && (
+          {order.canConfirm && (
             <>
               <Button
                 icon="check-double"
@@ -97,7 +268,7 @@ const OrderCard = (props: { order: Order }) => {
               </Button>
             </>
           )}
-          {order.can_cancel && (
+          {order.canCancel && (
             <Button
               icon="trash"
               color="bad"
@@ -110,14 +281,25 @@ const OrderCard = (props: { order: Order }) => {
       <Box color={done ? 'label' : undefined}>
         Posted by {order.poster}
         {order.claimant && ` - taken by ${order.claimant}`}
+        {order.kind === 'make' && ` - ${order.made} of ${order.amount} made`}
       </Box>
+      {waiting && (
+        <Box color="bad">Waiting: the fortress does not need this yet.</Box>
+      )}
+      <OrderRules order={order} />
     </Section>
   );
 };
 
 const Orders = () => {
   const { act, data } = useBackend<Data>();
-  const { orders = [], can_post, max_length } = data;
+  const {
+    orders = [],
+    can_post,
+    max_length,
+    repeatingOrders = 0,
+    maxRepeatingOrders = 0,
+  } = data;
   const [text, setText] = useState('');
   const post = () => {
     if (!text.trim()) {
@@ -147,6 +329,10 @@ const Orders = () => {
               </Button>
             </Stack.Item>
           </Stack>
+          <Box color="label" mt={0.5}>
+            {repeatingOrders} of {maxRepeatingOrders} repeat orders in use. A
+            repeat order comes round again once it is done.
+          </Box>
         </Section>
       )}
       {orders.length === 0 && <NoticeBox>The board is empty.</NoticeBox>}
@@ -192,7 +378,7 @@ export const _JobBoard = (props) => {
   const { title, population, wealth } = data;
   const [tab, setTab] = useState(0);
   return (
-    <Window theme="dwarf" width={500} height={600}>
+    <Window theme="dwarf" width={560} height={640}>
       <Window.Content scrollable>
         <Box textAlign="center" mb={1}>
           A {title} of {population} dwarves, worth about {wealth}

@@ -1320,6 +1320,7 @@
 #include "dwarfs\code\modules\fortress\stress.dm"
 #include "dwarfs\code\modules\fortress\visitors.dm"
 #include "dwarfs\code\modules\fortress\wealth.dm"
+#include "dwarfs\code\modules\fortress\work_orders.dm"
 #include "dwarfs\code\modules\glassworking\sand.dm"
 #include "dwarfs\code\modules\hosting\game_switch.dm"
 #include "dwarfs\code\modules\hosting\lifecycle.dm"
