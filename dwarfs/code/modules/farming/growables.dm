@@ -59,6 +59,7 @@
 				tastes = tastes,\
 				bite_consumption = bite_consumption,\
 				on_consume = CALLBACK(src, PROC_REF(on_consume)))
+		start_spoiling()
 	MakeGrindable()
 	MakePressable()
 	MakeProcessable()
