@@ -160,6 +160,9 @@
 				log_admin("[key_name(viewer)] lifted [key]'s ban from fortress [record.id] ([record.name])[admin_note].")
 			return TRUE
 		if("lead")
+			if(store.at_lead_limit(key))
+				to_chat(viewer, span_warning("[key] already leads as many fortresses as one player may."))
+				return FALSE
 			if(!store.hand_over(record, key))
 				return FALSE
 			log_admin("[key_name(viewer)] made [key] the leader of fortress [record.id] ([record.name])[admin_note].")

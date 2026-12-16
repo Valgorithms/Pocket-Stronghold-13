@@ -32,9 +32,10 @@
 /// Default for whether owners may make a fortress private (whitelist only).
 /datum/config_entry/flag/allow_private_fortresses
 
-/// How many fortresses one player may own.
+/// How many fortresses one player may lead at once (founded, reclaimed or handed over);
+/// a fallen fortress nobody has reclaimed doesn't count.
 /datum/config_entry/number/fortresses_per_owner
-	config_entry_value = 3
+	config_entry_value = 1
 	integer = TRUE
 	min_val = 1
 	max_val = 20

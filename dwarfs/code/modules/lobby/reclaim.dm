@@ -107,9 +107,17 @@
 	if(record.state == FORTRESS_STATE_RUNNING || record.state == FORTRESS_STATE_LOADING)
 		to_chat(src, span_warning("[html_encode(record.name)] is still running. Try again once it has been put away."))
 		return FALSE
+	var/refusal = store.lead_refusal(ckey)
+	if(refusal)
+		to_chat(src, span_warning(refusal))
+		return FALSE
 	if(tgui_alert(src, "Set out to reclaim [record.name]? Your party becomes its new dwarves, among the ruins and the dead of the old fortress.", "Reclaim", list("Reclaim", "Cancel")) != "Reclaim")
 		return FALSE
 	if(QDELETED(src) || !store.is_fallen(record))
+		return FALSE
+	refusal = store.lead_refusal(ckey)
+	if(refusal)
+		to_chat(src, span_warning(refusal))
 		return FALSE
 	store.reclaim(record, ckey, party ? party.members.Copy() : list(ckey))
 	var/message = "[ckey] set out to reclaim [html_encode(record.name)]. It is [record.state_text()]; you'll be sent there when it starts."
