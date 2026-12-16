@@ -58,6 +58,8 @@
 		"burn" = round(H.getFireLoss(), 0.1),
 		"nutrition" = round(H.nutrition, 0.1),
 		"hydration" = round(H.hydration, 0.1))
+	if(H.fortress_profession)
+		record["profession"] = H.fortress_profession
 	var/list/look = list()
 	for(var/name in fortress_dwarf_look_vars())
 		look[name] = H.vars[name]
@@ -106,6 +108,8 @@
 		eyes.eye_color = H.eye_color
 		eyes.old_eye_color = H.eye_color
 	H.fortress_owner = record["owner"]
+	if(istext(record["profession"]))
+		H.fortress_profession = record["profession"]
 	// Asleep before anything goes in its hands: falling asleep drops what is held.
 	if(!record["dead"])
 		ADD_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
@@ -162,10 +166,28 @@
 		if(H.fortress_owner == ckey && !H.key && H.stat != DEAD && HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 			return H
 
+/// A sleeping embark dwarf nobody has claimed yet: the one with profession
+/// if there is one, else the first.
+/proc/fortress_unclaimed_dwarf(profession)
+	var/mob/living/carbon/human/first
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.fortress_owner || H.key || H.stat == DEAD || !H.fortress_profession || !HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
+			continue
+		if(H.fortress_profession == profession)
+			return H
+		first ||= H
+	return first
+
+/// Puts a dwarf to sleep until a player takes it. Call before anything goes
+/// in its hands: falling asleep drops what is held.
+/proc/fortress_put_to_sleep(mob/living/carbon/human/H)
+	ADD_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+
 /// Wakes a restored dwarf for its returning owner.
 /proc/fortress_wake_dwarf(mob/living/carbon/human/H)
 	REMOVE_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
-	to_chat(H, span_notice("You wake where you left off."))
+	if(H.fortress_owner)
+		to_chat(H, span_notice("You wake where you left off."))
 
 // ---- the fortress -----------------------------------------------------------
 
@@ -181,7 +203,8 @@
 		"chronicle" = chronicle,
 		"artifacts" = artifacts,
 		"artifact_makers" = artifact_makers,
-		"next_order_id" = next_order_id)
+		"next_order_id" = next_order_id,
+		"embarked" = embarked)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -208,6 +231,7 @@
 		if(isnum(record[name]))
 			vars[name] = record[name]
 	trade_enabled = !!record["trade_enabled"]
+	embarked = !!record["embarked"]
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])

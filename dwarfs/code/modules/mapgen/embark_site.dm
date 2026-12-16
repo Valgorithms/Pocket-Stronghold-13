@@ -17,7 +17,8 @@
 //   "roster": ["somekey", "otherkey"],
 //   "public": false,          false: only the roster (and admins) may join
 //   "fortress_id": "a1b2c3d4", "fortress_name": "...", "owner": "somekey",
-//   "lobby_port": 4000         set by the Fortress Mode lobby for its slots
+//   "lobby_port": 4000,        set by the Fortress Mode lobby for its slots
+//   "embark": {...}            the first wagon's dwarves and supplies (embark_plan.dm)
 // }
 
 #define EMBARK_SITE_FILE "fortress.json"
@@ -61,6 +62,8 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 	var/owner
 	/// The lobby's port, so players turned away or leaving can be sent back.
 	var/lobby_port
+	/// The embark plan (see embark_plan.dm) the first wagon brings, or null.
+	var/list/embark
 
 /// Fills the site from decoded JSON. Returns null, or what is wrong.
 /datum/embark_site/proc/load(list/data)
@@ -117,6 +120,12 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(!isnum(data["lobby_port"]) || data["lobby_port"] != round(data["lobby_port"]) || data["lobby_port"] < 1 || data["lobby_port"] > 65535)
 			return "lobby_port must be a port number"
 		lobby_port = data["lobby_port"]
+	if(!isnull(data["embark"]))
+		var/datum/embark_plan/plan = new
+		var/plan_error = plan.from_list(data["embark"])
+		if(plan_error)
+			return "embark: [plan_error]"
+		embark = plan.to_list()
 	return null
 
 /// A short text of everything that shapes the map, so a world save is only

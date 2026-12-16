@@ -12,6 +12,7 @@
 //   "requests": {"key": "2026-12-16 02:10"}, asked to join, waiting on the owner
 //   "public": true,              anyone may join; private needs the host's allow-private
 //   "site": {...},               the embark site, as cfg/fortress.json takes it
+//   "embark": {...},             the first wagon's dwarves and supplies (embark_plan.dm)
 //   "tile": [x, y], "world": 1234, where it stands on the lobby's world (world_gen.dm) and that world's seed
 //   "state": "queued",           queued, loading, running or parked
 //   "slot": 0,                   the slot's port while loading or running
@@ -48,6 +49,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	var/slot = 0
 	var/queue_number = 0
 	var/created
+	/// The embark plan for the first wagon (embark_plan.dm), or null.
+	var/list/embark
 	/// Online players waiting for this fortress to start (not saved).
 	var/list/waiting = list()
 	/// The store it belongs to (not saved).
@@ -68,7 +71,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		"state" = state,
 		"slot" = slot,
 		"queue_number" = queue_number,
-		"created" = created)
+		"created" = created,
+		"embark" = embark)
 
 /// Fills the record from decoded JSON. Returns null, or what is wrong.
 /datum/fortress_record/proc/from_list(list/data)
@@ -112,6 +116,11 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	slot = isnum(data["slot"]) ? data["slot"] : 0
 	queue_number = isnum(data["queue_number"]) ? data["queue_number"] : 0
 	created = istext(data["created"]) ? data["created"] : null
+	embark = null
+	if(islist(data["embark"]))
+		var/datum/embark_plan/plan = new
+		if(!plan.from_list(data["embark"]))
+			embark = plan.to_list()
 	return null
 
 /datum/fortress_record/proc/home()
@@ -142,6 +151,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	config["roster"] = roster()
 	config["public"] = is_public() ? TRUE : FALSE
 	config["lobby_port"] = world.port
+	if(embark)
+		config["embark"] = embark.Copy()
 	return config
 
 /datum/fortress_record/proc/state_text()
@@ -239,7 +250,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	return owned
 
 /// Makes, saves and queues a fortress. Returns the record, or text saying why not.
-/datum/fortress_store/proc/create(name, owner, list/members, list/site, public, list/tile, world_seed)
+/datum/fortress_store/proc/create(name, owner, list/members, list/site, public, list/tile, world_seed, list/embark)
 	load()
 	if(length(owned_by(owner)) >= CONFIG_GET(number/fortresses_per_owner))
 		return "You already own [CONFIG_GET(number/fortresses_per_owner)] fortresses."
@@ -255,6 +266,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	record.site = site.Copy()
 	record.tile = tile ? tile.Copy() : null
 	record.world_seed = world_seed
+	record.embark = embark ? embark.Copy() : null
 	record.open_to_all = (public || !allow_private) ? TRUE : FALSE
 	record.created = fortress_now()
 	record.queue_number = next_queue_number()
