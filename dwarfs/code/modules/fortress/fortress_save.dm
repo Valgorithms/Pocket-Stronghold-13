@@ -222,7 +222,7 @@
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
-		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name))
+		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name))
 	record["orders"] = order_records
 	var/list/position_records = list()
 	for(var/id in positions)
@@ -274,6 +274,9 @@
 		order.poster_name = entry["poster_name"]
 		order.claimant_key = entry["claimant_key"]
 		order.claimant_name = entry["claimant_name"]
+		if(entry["kind"] == JOB_ORDER_KIND_HAUL && istext(entry["stockpile"]))
+			order.kind = JOB_ORDER_KIND_HAUL
+			order.stockpile_name = entry["stockpile"]
 		orders["[order.id]"] = order
 	var/list/position_records = record["positions"]
 	for(var/id in position_records)

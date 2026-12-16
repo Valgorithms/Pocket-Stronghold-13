@@ -5,8 +5,9 @@
 // 2. hurt: lie in a free hospital bed until mostly healed;
 // 3. thirst: drink from open water or a drink lying nearby;
 // 4. hunger: eat food lying nearby (rotten food is left alone);
-// 5. otherwise potter about.
-// Work (orders, hauling, digging, workshops) comes in later phases.
+// 5. work: hauling orders and tidying goods into stockpiles (dwarf_hauling.dm);
+// 6. otherwise potter about.
+// Digging, workshops and the rest come in later phases.
 //
 // Who the AI runs (dwarf_ai_allowed):
 // - an unclaimed embark or migrant dwarf, when the fortress lets unclaimed dwarves
@@ -106,6 +107,12 @@
 
 /datum/ai_controller/dwarf/UnpossessPawn(destroy)
 	UnregisterSignal(pawn, COMSIG_MOB_MOVESPEED_UPDATED)
+	dwarf_haul_release(pawn, src)
+	return ..()
+
+/// A player is in the body: the AI lets go of its work.
+/datum/ai_controller/dwarf/on_sentience_gained()
+	dwarf_haul_release(pawn, src)
 	return ..()
 
 /datum/ai_controller/dwarf/able_to_run()
@@ -184,6 +191,9 @@
 		if(food)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/eat, food)
 			return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(dwarf_ai_work(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(prob(30))
 		dwarf_ai_wander(H)
@@ -292,10 +302,14 @@
 /datum/ai_behavior/dwarf_need/perform(delta_time, datum/ai_controller/dwarf/controller, atom/target)
 	. = ..()
 	var/mob/living/carbon/human/H = controller.pawn
-	if(QDELETED(target) || (ismovable(target) && !dwarf_ai_usable(H, controller, target)) || !H.Adjacent(target))
+	if(QDELETED(target) || !usable(H, controller, target) || !H.Adjacent(target))
 		finish_action(controller, FALSE)
 		return
 	finish_action(controller, use(H, controller, target))
+
+/// TRUE while target is still worth walking to.
+/datum/ai_behavior/dwarf_need/proc/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/target)
+	return !ismovable(target) || dwarf_ai_usable(H, controller, target)
 
 /// Uses target. Returns TRUE when it worked.
 /datum/ai_behavior/dwarf_need/proc/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/target)
