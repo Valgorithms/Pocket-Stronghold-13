@@ -2,7 +2,8 @@
 //
 // The fortress's leader can demand tribute from a foreign trade partner in the trade
 // depot's Partners tab, once a year for each. The civilization weighs the fortress's
-// strength (fortress_strength(): armed dwarves and the fortress's title) against its
+// strength (fortress_strength(): armed dwarves, double for uniformed soldiers, and
+// the fortress's title) against its
 // own (tribute_needed(): its population, and how far away it is):
 // - Stronger: it agrees. Every year after, in its season, it sends its caravan's goods
 //   to the trade depot as tribute instead of trading, whatever the fortress is worth.
@@ -45,6 +46,9 @@
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(H.stat != DEAD && dwarf_is_armed(H))
 			. += TRIBUTE_PER_ARMED
+			// A soldier in full uniform counts double (squads.dm).
+			if(is_ready_soldier(H))
+				. += TRIBUTE_PER_ARMED
 
 /// The strength a trade partner gives in to.
 /datum/fortress_state/proc/tribute_needed(list/trader)

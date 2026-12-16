@@ -1294,6 +1294,7 @@
 #include "dwarfs\code\modules\fortress\murder_hole.dm"
 #include "dwarfs\code\modules\fortress\neighbours.dm"
 #include "dwarfs\code\modules\fortress\nobles.dm"
+#include "dwarfs\code\modules\fortress\squads.dm"
 #include "dwarfs\code\modules\fortress\stress.dm"
 #include "dwarfs\code\modules\fortress\wealth.dm"
 #include "dwarfs\code\modules\glassworking\sand.dm"

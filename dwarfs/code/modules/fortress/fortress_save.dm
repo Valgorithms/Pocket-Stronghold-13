@@ -211,6 +211,7 @@
 	home_save_record(record)
 	caravan_save_record(record)
 	justice_save_record(record)
+	squads_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -241,6 +242,7 @@
 	home_load_record(record)
 	caravan_load_record(record)
 	justice_load_record(record)
+	squads_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])
@@ -265,6 +267,7 @@
 		var/mob/living/holder = dwarf_by_key(entry["key"])
 		if(holder)
 			set_position(id, holder, TRUE)
+	restore_squad_alerts()
 	for(var/list/entry in record["mandates"])
 		var/datum/fortress_mandate/mandate = new
 		mandate.item_name = entry["item_name"]
