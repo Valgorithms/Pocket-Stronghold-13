@@ -23,6 +23,7 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 
 /// This round's embark site, read on first use.
 /proc/embark_site()
+	RETURN_TYPE(/datum/embark_site)
 	if(!GLOB.embark_site)
 		var/datum/embark_site/site = new
 		var/path = "[global.config?.directory || "cfg"]/[EMBARK_SITE_FILE]"
