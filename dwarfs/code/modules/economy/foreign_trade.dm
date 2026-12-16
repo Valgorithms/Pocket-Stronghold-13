@@ -60,6 +60,8 @@
 			return "race must be text"
 		if(!isnum(entry["distance"]) || entry["distance"] < 0)
 			return "distance must be a number"
+		if(!isnull(entry["population"]) && (!isnum(entry["population"]) || entry["population"] < 0))
+			return "population must be a number"
 	return null
 
 /// The site's trade partners, or an empty list outside Fortress Mode.
@@ -133,6 +135,7 @@
 	if(civ in civ_wars)
 		return
 	civ_wars += civ
+	civ_tribute -= civ
 	var/text = "[civ] has broken off all ties with the fortress. Its caravans will not come again."
 	add_chronicle(text)
 	tell_dwarves(span_userdanger(text))
@@ -166,6 +169,11 @@
 		if(isnull(foreign_next[civ]))
 			foreign_next[civ] = race_season_offset(trader["race"])
 		if(caravan_minutes < foreign_next[civ])
+			continue
+		if(civ in civ_tribute)
+			called_caravans -= civ
+			foreign_next[civ] = caravan_minutes - (caravan_minutes % CARAVAN_YEAR_MINUTES) + CARAVAN_YEAR_MINUTES + race_season_offset(trader["race"])
+			deliver_tribute(trader)
 			continue
 		if(caravan)
 			foreign_next[civ] = caravan_minutes + FOREIGN_WAIT
@@ -231,7 +239,7 @@
 	var/leader = user && is_leader(user)
 	for(var/list/trader in fortress_traders())
 		var/civ = trader["civ"]
-		var/refusal = foreign_refusal(trader)
+		var/refusal = (civ in civ_tribute) ? null : foreign_refusal(trader)
 		var/next = isnum(foreign_next[civ]) ? foreign_next[civ] : race_season_offset(trader["race"])
 		. += list(list(
 			"civ" = civ,
@@ -240,8 +248,8 @@
 			"distance" = trader["distance"],
 			"season" = race_season_name(trader["race"]),
 			"relations" = civ_relation(civ),
-			"status" = refusal ? capitalize(refusal) : "Next caravan in about [max(round(next - caravan_minutes), 0)] minutes of play",
-			"can_message" = leader && !(isnum(messengers[civ]) && caravan_minutes < messengers[civ] + CARAVAN_YEAR_MINUTES) && !foreign_refusal(trader, TRUE)))
+			"status" = refusal ? capitalize(refusal) : "Next [(civ in civ_tribute) ? "tribute" : "caravan"] in about [max(round(next - caravan_minutes), 0)] minutes of play",
+			"can_message" = leader && !(civ in civ_tribute) && !(isnum(messengers[civ]) && caravan_minutes < messengers[civ] + CARAVAN_YEAR_MINUTES) && !foreign_refusal(trader, TRUE)) + tribute_data(trader, leader))
 
 /// Goods offered to a caravan that it will not take: taboo or seized from it.
 /// Returns null, or list(item, TRUE if taboo).
@@ -284,6 +292,7 @@
 	record["foreign_next"] = foreign_next.Copy()
 	record["messengers"] = messengers.Copy()
 	record["called_caravans"] = called_caravans.Copy()
+	tribute_save_record(record)
 	return record
 
 /datum/fortress_state/proc/foreign_load_record(list/record)
@@ -303,6 +312,7 @@
 				if(istext(civ))
 					clean += civ
 		vars[name] = clean
+	tribute_load_record(record)
 
 #undef FOREIGN_WORTH_BASE
 #undef FOREIGN_WORTH_PER_REGION

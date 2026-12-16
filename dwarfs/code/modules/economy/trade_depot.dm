@@ -145,6 +145,10 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	var/datum/caravan/C = fort.caravan
 	if(action == "messenger")
 		return fort.send_messenger(user, "[params["civ"]]")
+	if(action == "tribute")
+		return fort.demand_tribute(user, "[params["civ"]]")
+	if(action == "release_tribute")
+		return fort.release_tribute(user, "[params["civ"]]")
 	if(!C)
 		return FALSE
 	switch(action)
