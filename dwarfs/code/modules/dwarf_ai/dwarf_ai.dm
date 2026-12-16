@@ -1,13 +1,16 @@
 // Scripted dwarf AI (no AI/LLM): dwarves nobody is playing look after themselves.
 //
-// Phase 1 of the dwarf AI plan: needs. A dwarf the AI runs decides, in this order:
-// 1. danger: run from a hostile creature it can see on its storey;
+// A dwarf the AI runs decides, in this order:
+// 1. danger: run from a hostile creature it can see on its storey (a squad member on
+//    orders fights it instead, dwarf_military.dm);
 // 2. hurt: lie in a free hospital bed until mostly healed;
 // 3. thirst: drink from open water or a drink lying nearby;
 // 4. hunger: eat food lying nearby (rotten food is left alone);
-// 5. work: hauling orders and tidying goods into stockpiles (dwarf_hauling.dm);
-// 6. otherwise potter about.
-// Digging, workshops and the rest come in later phases.
+// 5. squad duty: put on the uniform, then go to the squad's station (dwarf_military.dm);
+// 6. work: moods, mandates and workshop orders, digging and felling, farming,
+//    hauling and tidying (dwarf_hauling.dm, dwarf_workshops.dm, dwarf_labour.dm,
+//    dwarf_farming.dm);
+// 7. otherwise potter about.
 //
 // Who the AI runs (dwarf_ai_allowed):
 // - an unclaimed embark or migrant dwarf, when the fortress lets unclaimed dwarves
@@ -26,6 +29,8 @@
 #define DWARF_AI_SIGHT 12
 #define DWARF_AI_FLEE_RANGE 7
 #define DWARF_AI_HURT 0.6
+/// How far a soldier on orders looks for enemies.
+#define DWARF_AI_SOLDIER_SIGHT 10
 #define DWARF_AI_HEALED 0.9
 #define DWARF_AI_FAIL_TIME (1 MINUTES)
 
@@ -158,8 +163,14 @@
 	if(world.time < controller.blackboard[BB_DWARF_BUSY_UNTIL])
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	var/mob/living/threat = dwarf_ai_threat(H)
-	if(threat)
+	// A soldier on orders fights what it sees; everyone else runs.
+	var/datum/squad/duty = dwarf_ai_on_duty(H)
+	var/mob/living/threat = dwarf_ai_threat(H, duty ? DWARF_AI_SOLDIER_SIGHT : DWARF_AI_FLEE_RANGE)
+	if(threat && duty)
+		if(!controller.has_failed(threat))
+			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
+			return SUBTREE_RETURN_FINISH_PLANNING
+	else if(threat)
 		controller.blackboard[BB_DWARF_THREAT] = threat
 		controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
 		return SUBTREE_RETURN_FINISH_PLANNING
@@ -192,6 +203,9 @@
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/eat, food)
 			return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(duty && dwarf_ai_duty(H, controller, duty))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_work(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
@@ -199,10 +213,10 @@
 		dwarf_ai_wander(H)
 	return SUBTREE_RETURN_FINISH_PLANNING
 
-/// A hostile creature H can see on its storey, closest first, or null.
-/proc/dwarf_ai_threat(mob/living/carbon/human/H)
+/// A hostile creature H can see on its storey within range, closest first, or null.
+/proc/dwarf_ai_threat(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	var/best_dist = INFINITY
-	for(var/mob/living/M in oview(DWARF_AI_FLEE_RANGE, H))
+	for(var/mob/living/M in oview(range, H))
 		if(M.stat != CONSCIOUS || !same_storey(H, M) || H.faction_check_mob(M))
 			continue
 		if(!istype(M, /mob/living/simple_animal/hostile) && !istype(M.ai_controller, /datum/ai_controller/goblin))
@@ -360,5 +374,6 @@
 #undef DWARF_AI_SIGHT
 #undef DWARF_AI_FLEE_RANGE
 #undef DWARF_AI_HURT
+#undef DWARF_AI_SOLDIER_SIGHT
 #undef DWARF_AI_HEALED
 #undef DWARF_AI_FAIL_TIME

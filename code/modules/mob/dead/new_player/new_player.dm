@@ -214,7 +214,9 @@
 
 /// Gives a player one of the first wagon's sleeping dwarves.
 /mob/dead/new_player/proc/claim_dwarf(mob/living/carbon/human/H, transfer_after)
+	var/old_key = fortress_member_key(H)
 	H.fortress_owner = ckey
+	GLOB.fortress?.rekey_squad_member(old_key, ckey)
 	H.fortress_reserved = null
 	. = return_to_dwarf(H, transfer_after)
 	to_chat(H, span_notice("You are [H.real_name], [H.fortress_profession ? "a [lowertext(H.fortress_profession)]" : "a dwarf"] who came to the fortress. You wake at the map edge."))
