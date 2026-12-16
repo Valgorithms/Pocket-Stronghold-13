@@ -67,7 +67,8 @@
 	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_FARM), "clearing an override follows the details again")
 
 	// A player's dwarf keeps its own work: the control never takes work from a player.
-	urist.client = GLOB.directory[usr.key] || new /client
+	// A /client is enough; can_work_labor only asks whether the dwarf is played.
+	urist.client = new /client
 	TEST_ASSERT(!isnull(urist.client), "the dwarf has a client")
 	fort.set_work_override(urist, FORTRESS_LABOR_FARM, FALSE)
 	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_FARM), "a played dwarf may always do its own work")
@@ -77,11 +78,12 @@
 	TEST_ASSERT(!fort.add_work_detail("Miners", list(FORTRESS_LABOR_MINE)), "a detail name is not used twice")
 	TEST_ASSERT(!fort.remove_work_detail(fort.default_work_detail()), "the default detail stays")
 
-	// The details and overrides survive a save and load round trip.
+	// The details and overrides survive a save and load round trip. JSON turns the
+	// lists into text and back, as the save file does.
 	var/list/record = list()
 	fort.work_details_save_record(record)
-	record["work_details"] = json_decode(json_encode(record["work_details"]))
-	record["work_overrides"] = json_decode(json_encode(record["work_overrides"]))
+	for(var/field in list("work_details", "work_overrides"))
+		record[field] = json_decode(json_encode(record[field]))
 	var/datum/fortress_state/loaded = new
 	loaded.work_details_load_record(record)
 	var/datum/work_detail/loaded_mining = loaded.work_detail_named("Miners")
@@ -89,8 +91,12 @@
 	if(loaded_mining)
 		TEST_ASSERT(loaded_mining.mode == WORK_DETAIL_ONLY && (FORTRESS_LABOR_MINE in loaded_mining.labors), "a saved detail keeps its mode and labors")
 		TEST_ASSERT(fortress_member_key(urist) in loaded_mining.members, "a saved detail keeps its members")
-	TEST_ASSERT_EQUAL(loaded.work_overrides[fortress_member_key(other)]?[FORTRESS_LABOR_MINE], TRUE, "a saved override is loaded again")
-	TEST_ASSERT(loaded.work_detail_named(WORK_DETAIL_DEFAULT), "the default detail is there after loading")
+	var/list/loaded_overrides = loaded.work_overrides[fortress_member_key(other)]
+	TEST_ASSERT(islist(loaded_overrides) && loaded_overrides[FORTRESS_LABOR_MINE], "a saved override is loaded again")
+	var/datum/work_detail/loaded_default = loaded.work_detail_named(WORK_DETAIL_DEFAULT)
+	TEST_ASSERT(loaded_default, "the default detail is there after loading")
+	if(loaded_default)
+		TEST_ASSERT(!isnull(loaded_default.labor_mode(FORTRESS_LABOR_FARM)), "the default detail still rules on every labor after loading")
 	qdel(loaded)
 
 	fort.work_details = old_details

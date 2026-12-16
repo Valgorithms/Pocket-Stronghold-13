@@ -284,7 +284,16 @@
 	var/list/overrides = record["work_overrides"]
 	if(islist(overrides))
 		for(var/key in overrides)
-			work_overrides["[key]"] = overrides[key]
+			var/list/given = overrides[key]
+			if(!islist(given))
+				continue
+			var/list/kept = list()
+			for(var/labor in given)
+				// JSON gives 1 and 0 back for what were TRUE and FALSE.
+				if(labor in fortress_labors())
+					kept[labor] = !!given[labor]
+			if(length(kept))
+				work_overrides["[key]"] = kept
 	default_work_detail()
 
 // ---- the verb -----------------------------------------------------------------------
