@@ -1286,6 +1286,7 @@
 #include "dwarfs\code\modules\fortress\deep_threats.dm"
 #include "dwarfs\code\modules\fortress\fortress_save.dm"
 #include "dwarfs\code\modules\fortress\fortress_state.dm"
+#include "dwarfs\code\modules\fortress\ghosts.dm"
 #include "dwarfs\code\modules\fortress\home_civ.dm"
 #include "dwarfs\code\modules\fortress\job_board.dm"
 #include "dwarfs\code\modules\fortress\justice.dm"
