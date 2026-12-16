@@ -15,7 +15,7 @@
 	var/mob/living/selected_enemy
 	var/list/valids = list()
 	for(var/mob/living/possible_enemy in view(15, living_pawn))
-		if(possible_enemy == living_pawn || (!enemies[possible_enemy] && ("goblin" in possible_enemy.faction))) //Are they an enemy? (And do we even care?)
+		if(possible_enemy == living_pawn || (!enemies[possible_enemy] && (controller.ally_faction in possible_enemy.faction))) //Are they an enemy? (And do we even care?)
 			continue
 		// Weighted list, so the closer they are the more likely they are to be chosen as the enemy
 		valids[possible_enemy] = CEILING(100 / (get_dist(living_pawn, possible_enemy) || 1), 1)

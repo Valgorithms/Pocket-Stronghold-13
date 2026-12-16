@@ -95,11 +95,17 @@
 	goblins += leader
 	to_chat(leader, span_announce("You and yor group were tasked to raid a nearby fortress."))
 
+	// Sieges bring trolls to break down walls, one more for each title past town.
+	if(GLOB.fortress.title >= FORTRESS_TITLE_TOWN)
+		for(var/n in 1 to 1 + GLOB.fortress.title - FORTRESS_TITLE_TOWN)
+			goblins += new /mob/living/simple_animal/hostile/troll/siege(select_spawn(rand(-5,5), rand(-5,5)))
+
 	for(var/mob/living/goblin in goblins)
 		for(var/mob/living/other_goblin in goblins-goblin)
 			var/datum/ai_controller/goblin/goblin_controller = goblin.ai_controller
 			if(goblin_controller)
 				goblin_controller.add_teammate(other_goblin)
+	GLOB.fortress.start_siege(source ? source["civ"] : null, "goblin", goblins, GLOB.fortress.title >= FORTRESS_TITLE_TOWN)
 	GLOB.fortress.add_chronicle(GLOB.fortress.title >= FORTRESS_TITLE_TOWN ? "A goblin siege of [goblins.len] came[fortress_neighbour_from(source)]." : "A goblin raid of [goblins.len] came[fortress_neighbour_from(source)].")
 	return SUCCESSFUL_SPAWN
 
