@@ -90,6 +90,8 @@
 
 /atom/movable/Initialize(mapload)
 	. = ..()
+	if(storey)
+		storey_visibility_update()
 	if(GLOB.world_save_tracking && world_save_tracked)
 		var/turf/our_turf = get_turf(src)
 		if(our_turf)
@@ -675,6 +677,8 @@
 			storey_pending = null
 		else
 			storey_arrived()
+	if(GLOB.storey_pieces_count)
+		storey_after_move(old_loc)
 
 	SEND_SIGNAL(src, COMSIG_MOVABLE_MOVED, old_loc, movement_dir, forced, old_locs)
 

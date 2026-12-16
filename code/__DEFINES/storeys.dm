@@ -20,3 +20,6 @@
 
 /// From /atom/movable/proc/set_storey(): (old_storey, new_storey)
 #define COMSIG_MOVABLE_STOREY_CHANGED "movable_storey_changed"
+
+/// Invisibility of things off the surface: over SEE_INVISIBLE_LIVING, under observers.
+#define STOREY_INVISIBILITY 30
