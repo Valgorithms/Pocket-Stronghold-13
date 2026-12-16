@@ -137,9 +137,11 @@
 		var/text = "A caravan from [civ] came, found no trade depot and turned back."
 		add_chronicle(text)
 		tell_dwarves(span_warning("[text] Build one before next year's caravan."))
+		liaison_arrives()
 		return null
 	caravan = new
 	caravan.civ_name = civ
+	caravan.requests = requests.Copy()
 	caravan.stock = islist(stock) ? stock : caravan_stock()
 	caravan.leaves_at = world.time + stay
 	caravan.depot = WEAKREF(D)
@@ -149,19 +151,32 @@
 	var/text = "A caravan from [civ] has arrived at the trade depot."
 	add_chronicle(text)
 	tell_dwarves(span_boldnotice("[text] It will trade for [DisplayTimeText(stay)]."))
+	liaison_arrives()
 	return caravan
 
-/// What a new caravan carries: some kinds of goods, more of each from a bigger civilization.
+/// What a new caravan carries: what the agreement asked for, what the fortress has
+/// run short of, and some other kinds of goods. A bigger civilization, gifts and
+/// last year's profit bring more; a loss brings less.
 /datum/fortress_state/proc/caravan_stock()
 	. = list()
-	var/list/ids = shuffle(embark_supplies())
 	var/most = 3
 	if(home)
 		most = clamp(round(home["population"] / 60), 2, 8)
 	most += min(round(gift_credit / 100), 4)
+	most = max(most + clamp(round(last_caravan_profit / 300), -1, 3), 1)
 	gift_credit = 0
-	for(var/i in 1 to min(CARAVAN_KINDS, ids.len))
-		.[ids[i]] = rand(1, most)
+	var/kinds = clamp(CARAVAN_KINDS + round(last_caravan_profit / 200), CARAVAN_KINDS - 4, CARAVAN_KINDS + 5)
+	for(var/id in requests)
+		.[id] = rand(1, most) + requests[id] * 2
+	var/list/short = short_supplies()
+	for(var/id in short)
+		.[id] = max(.[id] || 0, short[id])
+	var/list/ids = shuffle(embark_supplies())
+	for(var/id in ids)
+		if(length(.) >= kinds)
+			break
+		if(!.[id])
+			.[id] = rand(1, most)
 
 /// Puts the caravan's wagon on a free tile next to the depot.
 /datum/fortress_state/proc/park_wagon()
@@ -181,6 +196,7 @@
 /datum/fortress_state/proc/caravan_leave(text)
 	if(!caravan)
 		return
+	liaison_leaves()
 	add_chronicle(text)
 	tell_dwarves(span_notice(text))
 	QDEL_NULL(caravan)
@@ -195,14 +211,17 @@
 	record["merchant_profit"] = merchant_profit
 	record["home_relations"] = home_relations
 	record["gift_credit"] = gift_credit
+	liaison_save_record(record)
 	if(caravan)
-		record["caravan"] = list("civ" = caravan.civ_name, "stock" = caravan.stock.Copy(), "traded" = caravan.traded, "mood" = caravan.mood, "left" = max(caravan.leaves_at - world.time, 0))
+		record["caravan"] = list("civ" = caravan.civ_name, "stock" = caravan.stock.Copy(), "traded" = caravan.traded, "mood" = caravan.mood, "left" = max(caravan.leaves_at - world.time, 0),
+			"liaison" = caravan.liaison, "signed" = caravan.signed, "wants" = caravan.wants.Copy(), "requests" = caravan.requests.Copy(), "draft" = caravan.draft.Copy(), "profit" = caravan.profit)
 	return record
 
 /datum/fortress_state/proc/caravan_load_record(list/record)
 	for(var/name in list("caravan_minutes", "next_caravan", "caravans_traded", "merchant_profit", "home_relations", "gift_credit"))
 		if(isnum(record[name]))
 			vars[name] = record[name]
+	liaison_load_record(record)
 	var/list/saved = record["caravan"]
 	if(!islist(saved) || !isnum(saved["left"]) || saved["left"] <= 0)
 		return
@@ -218,6 +237,19 @@
 	caravan.traded = !!saved["traded"]
 	if(isnum(saved["mood"]))
 		caravan.mood = clamp(saved["mood"], CARAVAN_MOOD_MIN, CARAVAN_MOOD_MAX)
+	caravan.liaison = !!saved["liaison"]
+	caravan.signed = !!saved["signed"]
+	if(isnum(saved["profit"]))
+		caravan.profit = saved["profit"]
+	var/list/categories = trade_categories()
+	var/list/saved_wants = saved["wants"]
+	caravan.wants = list()
+	if(islist(saved_wants))
+		for(var/name in saved_wants)
+			if(categories[name])
+				caravan.wants += name
+	caravan.requests = clean_requests(saved["requests"])
+	caravan.draft = clean_requests(saved["draft"])
 	if(istext(saved["civ"]))
 		caravan.civ_name = saved["civ"]
 		var/obj/structure/caravan_wagon/W = caravan.wagon?.resolve()

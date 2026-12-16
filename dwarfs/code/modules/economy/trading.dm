@@ -102,10 +102,10 @@
 	if(extra)
 		giving |= extra
 	for(var/obj/item/I as anything in giving)
-		given += fortress_item_value(I)
+		given += trade_value_of(I)
 		given_weight += trade_weight(I)
 	for(var/id in caravan.wanted)
-		taken += caravan_good_value(id) * caravan.wanted[id]
+		taken += caravan_price(id) * caravan.wanted[id]
 		taken_weight += caravan_good_weight(id) * caravan.wanted[id]
 	return list(given, taken, given_weight, taken_weight)
 
@@ -188,6 +188,7 @@
 	caravan.last_refused = null
 	exported_wealth += given
 	merchant_profit += given - taken
+	caravan.profit += given - taken
 	if((given - taken) / taken >= TRADE_BASE_MARGIN)
 		change_caravan_mood(1)
 		home_relations = clamp(home_relations + 1, 0, 100)
@@ -232,7 +233,7 @@
 		return list()
 	var/list/by_value = list()
 	for(var/obj/item/I as anything in spare)
-		by_value[I] = fortress_item_value(I)
+		by_value[I] = trade_value_of(I)
 	sortTim(by_value, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
 	for(var/obj/item/I as anything in by_value)
 		var/list/values = deal_values(list(I))
@@ -281,7 +282,7 @@
 	var/value = 0
 	var/weight = 0
 	for(var/obj/item/I as anything in giving)
-		value += fortress_item_value(I)
+		value += trade_value_of(I)
 		weight += trade_weight(I)
 	var/over = deal_overweight(weight, 0)
 	if(over)

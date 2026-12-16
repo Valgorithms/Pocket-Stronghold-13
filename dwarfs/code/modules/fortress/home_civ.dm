@@ -16,16 +16,14 @@
 // - Migrants arrive asleep at the map edge with a profession and a skill set by the
 //   civilization's size. For HOME_MIGRANT_RESERVE they wait for roster members who
 //   have no living dwarf; after that anyone who may join can wake one.
-// - The liaison visits after HOME_FIRST_LIAISON_MINUTES of play and then every
-//   HOME_LIAISON_MINUTES: reports the wealth home and raises the fortress to a
+// - The liaison comes with each yearly caravan (economy/liaison.dm): reports the
+//   wealth home and raises the fortress to a
 //   barony (town), county (city), duchy (metropolis) and finally the civilization's
 //   mountainhome (a duchy that is a metropolis with an artifact).
 //
 // Everything here is saved with the fortress (fortress_save.dm).
 
 #define HOME_FIXED_WAVE_MINUTES 30
-#define HOME_FIRST_LIAISON_MINUTES 60
-#define HOME_LIAISON_MINUTES 120
 #define HOME_MIGRANT_RESERVE (10 MINUTES)
 #define HOME_PEOPLE_PER_MIGRANT 40
 
@@ -62,8 +60,6 @@
 	var/fixed_waves = 0
 	/// The wealth the last liaison carried home; later waves follow it.
 	var/reported_wealth = 0
-	/// play_minutes at which the liaison next visits.
-	var/next_liaison = HOME_FIRST_LIAISON_MINUTES
 	/// HOME_RANK_* the liaison has granted.
 	var/noble_rank = HOME_RANK_NONE
 
@@ -99,8 +95,7 @@
 			return TRUE
 	return FALSE
 
-/// Every half minute (SSfortress): counts play time, sends the fixed waves and
-/// brings the liaison.
+/// Every half minute (SSfortress): counts play time and sends the fixed waves.
 /datum/fortress_state/proc/check_home()
 	if(!home || !anyone_playing())
 		return
@@ -108,9 +103,6 @@
 	if(fixed_waves < HOME_FIXED_WAVES && play_minutes >= (fixed_waves + 1) * HOME_FIXED_WAVE_MINUTES)
 		fixed_waves++
 		send_migrants(1 + fixed_waves)
-	if(play_minutes >= next_liaison)
-		next_liaison = play_minutes + HOME_LIAISON_MINUTES
-		liaison_visit()
 
 /// How many migrants the civilization can send now.
 /datum/fortress_state/proc/migrant_cap()
@@ -224,7 +216,6 @@
 	record["play_minutes"] = play_minutes
 	record["fixed_waves"] = fixed_waves
 	record["reported_wealth"] = reported_wealth
-	record["next_liaison"] = next_liaison
 	record["noble_rank"] = noble_rank
 	return record
 
@@ -232,7 +223,7 @@
 	if(!islist(record["home"]) || home_civ_check(record["home"]))
 		return
 	home = record["home"]
-	for(var/name in list("play_minutes", "fixed_waves", "reported_wealth", "next_liaison"))
+	for(var/name in list("play_minutes", "fixed_waves", "reported_wealth"))
 		if(isnum(record[name]) && record[name] >= 0)
 			vars[name] = record[name]
 	if(isnum(record["noble_rank"]))
@@ -250,7 +241,7 @@
 	if(fort.home["at_war"])
 		lines += "The civilization is at war, so fewer migrants set out."
 	lines += "Standing: [fort.noble_rank ? capitalize(fort.noble_rank_name()) : "an outpost of the civilization"]."
-	lines += "Wealth the liaison reported: [round(fort.reported_wealth)]. Next liaison in about [max(round(fort.next_liaison - fort.play_minutes), 0)] minutes of play."
+	lines += "Wealth the liaison reported: [round(fort.reported_wealth)]. The liaison comes with the yearly caravan. [fort.caravan_words()]"
 	if(fort.fixed_waves < HOME_FIXED_WAVES)
 		lines += "The next migrant wave sets out in about [max(round((fort.fixed_waves + 1) * HOME_FIXED_WAVE_MINUTES - fort.play_minutes), 0)] minutes of play."
 	else
@@ -258,8 +249,6 @@
 	to_chat(src, span_notice(lines.Join("<br>")))
 
 #undef HOME_FIXED_WAVE_MINUTES
-#undef HOME_FIRST_LIAISON_MINUTES
-#undef HOME_LIAISON_MINUTES
 #undef HOME_MIGRANT_RESERVE
 #undef HOME_PEOPLE_PER_MIGRANT
 #undef HOME_RANK_NONE

@@ -1263,6 +1263,7 @@
 #include "dwarfs\code\modules\cooking\recipes_verb.dm"
 #include "dwarfs\code\modules\cooking\stove.dm"
 #include "dwarfs\code\modules\economy\caravan.dm"
+#include "dwarfs\code\modules\economy\liaison.dm"
 #include "dwarfs\code\modules\economy\trade_depot.dm"
 #include "dwarfs\code\modules\economy\trading.dm"
 #include "dwarfs\code\modules\farming\crops.dm"

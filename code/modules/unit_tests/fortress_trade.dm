@@ -137,3 +137,68 @@
 	for(var/name in saved_vars)
 		fort.vars[name] = saved_vars[name]
 	fort.chronicle.Cut(chronicle_len + 1)
+
+/// The liaison comes with the caravan, names the civilization's wants, and the
+/// leader's signed agreement fills and prices next year's caravan.
+/datum/unit_test/fortress_liaison/Run()
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/saved_vars = list()
+	for(var/name in list("home", "requests", "last_caravan_profit", "reported_wealth", "home_relations", "exported_wealth", "merchant_profit", "trade_enabled", "caravans_traded", "gift_credit"))
+		saved_vars[name] = fort.vars[name]
+	var/chronicle_len = length(fort.chronicle)
+	fort.home = list("name" = "The Test Halls", "population" = 300, "settlements" = 3, "nearest" = "Testhill", "distance" = 4)
+	fort.requests = list()
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/middle = locate(base.x + 2, base.y + 2, base.z)
+	var/obj/structure/trade_depot/depot = allocate(/obj/structure/trade_depot, middle)
+	var/mob/living/carbon/human/leader = allocate(/mob/living/carbon/human, base)
+	leader.set_species(/datum/species/dwarf)
+	var/mob/living/carbon/human/other = allocate(/mob/living/carbon/human, base)
+	other.set_species(/datum/species/dwarf)
+	fort.set_position(FORTRESS_POSITION_MAYOR, leader, TRUE)
+
+	var/datum/caravan/caravan = fort.caravan_arrive(list("copper" = 2))
+	TEST_ASSERT(caravan.liaison, "The liaison should come with the home caravan while the fortress has a leader")
+	TEST_ASSERT_EQUAL(length(caravan.wants), 3, "The liaison should name three kinds of wanted goods")
+	TEST_ASSERT_EQUAL(fort.reported_wealth, fort.created_wealth + fort.exported_wealth, "The liaison should report the wealth home")
+
+	caravan.wants = list("metal bars")
+	var/obj/item/ingot/iron = allocate(/obj/item/ingot, locate(middle.x + 1, middle.y, middle.z))
+	TEST_ASSERT_EQUAL(fort.trade_value_of(iron), fortress_item_value(iron) * 1.5, "Wanted goods should be worth half again to the merchants")
+
+	TEST_ASSERT(!fort.set_draft_request(other, "iron", 2), "Only the leader should make the agreement")
+	TEST_ASSERT(fort.set_draft_request(leader, "iron", 2), "The leader should mark what the fortress wants")
+	TEST_ASSERT(fort.sign_agreement(leader), "The leader should sign the agreement")
+	TEST_ASSERT_EQUAL(fort.requests["iron"], 2, "The signed agreement should be in force")
+	TEST_ASSERT(!fort.set_draft_request(leader, "iron", 3), "A signed agreement should not change")
+	caravan.profit = 600
+	fort.caravan_leave("The test caravan left.")
+	TEST_ASSERT_EQUAL(fort.last_caravan_profit, 600, "The merchants' profit should be remembered")
+	TEST_ASSERT_EQUAL(fort.requests["iron"], 2, "A signed agreement should outlast the caravan")
+
+	var/list/stock = fort.caravan_stock()
+	TEST_ASSERT(stock["iron"] >= 5, "Next year's caravan should bring what was asked for")
+	caravan = fort.caravan_arrive(list("iron" = 6))
+	TEST_ASSERT(abs(fort.caravan_price("iron") - caravan_good_value("iron") * 1.2) < 0.01, "Goods asked for should cost 10% more for each level")
+	fort.caravan_leave("The test caravan left.")
+	TEST_ASSERT_EQUAL(length(fort.requests), 0, "A caravan leaving with nothing signed should leave no agreement")
+
+	var/list/record = fort.liaison_save_record(list("requests" = list()))
+	record["requests"] = list("iron" = 2, "nonsense" = 3)
+	fort.liaison_load_record(record)
+	TEST_ASSERT_EQUAL(fort.requests["iron"], 2, "The agreement should survive a save")
+	TEST_ASSERT(isnull(fort.requests["nonsense"]), "Unknown goods should be dropped from a saved agreement")
+
+	fort.set_position(FORTRESS_POSITION_MAYOR, null)
+	var/relations = fort.home_relations
+	caravan = fort.caravan_arrive(list("copper" = 1))
+	if(!fort.leader_alive())
+		TEST_ASSERT(!caravan.liaison, "With no leader the liaison should go home")
+		TEST_ASSERT_EQUAL(fort.home_relations, relations - 2, "A liaison sent home unhappy should lower relations")
+	TEST_ASSERT(islist(fort.short_supplies()), "Short supplies should be a list")
+
+	QDEL_NULL(fort.caravan)
+	qdel(depot)
+	for(var/name in saved_vars)
+		fort.vars[name] = saved_vars[name]
+	fort.chronicle.Cut(chronicle_len + 1)
