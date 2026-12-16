@@ -1,4 +1,9 @@
 // Fortress titles, after Dwarf Fortress's fortress ranks.
+#define CALENDAR_SPRING 1
+#define CALENDAR_SUMMER 2
+#define CALENDAR_AUTUMN 3
+#define CALENDAR_WINTER 4
+
 #define FORTRESS_TITLE_OUTPOST 1
 #define FORTRESS_TITLE_HAMLET 2
 #define FORTRESS_TITLE_VILLAGE 3

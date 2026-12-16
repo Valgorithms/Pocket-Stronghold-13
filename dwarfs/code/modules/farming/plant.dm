@@ -139,6 +139,12 @@
 		for(var/modifier in growth_modifiers)
 			temp_growthdelta *= growth_modifiers[modifier]
 
+	// Nothing grows on the surface in winter (calendar.dm).
+	if(winter_holds(get_turf(src)))
+		lastcycle_growth = world.time
+		lastcycle_produce = world.time
+		return
+
 	var/time_until_growth = lastcycle_growth+temp_growthdelta // time to advance age
 	if(world.time >= time_until_growth)
 		lastcycle_growth = world.time
