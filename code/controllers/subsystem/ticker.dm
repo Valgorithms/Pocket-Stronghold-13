@@ -351,6 +351,10 @@ SUBSYSTEM_DEF(ticker)
 
 		if(!new_player_human)
 			continue
+		new_player_human.mind.assigned_role = "Dwarf"
+		if(new_player_human.fortress_keep_place)
+			new_player_human.fortress_keep_place = FALSE
+			continue
 		var/atom/A = pick(GLOB.dwarf_starts)
 		new_player_human.forceMove(get_turf(A))
 		new_player_human.mind.assigned_role = "Dwarf"

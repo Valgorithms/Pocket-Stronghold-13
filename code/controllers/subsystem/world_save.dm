@@ -12,8 +12,10 @@
 //   animals.json   animals worth keeping, with their place
 //   complete.txt   written last; a save without it is not loaded
 //
-// Off unless PERSISTENT_WORLD is set in game_options.txt. Player characters
-// and what they carry are not saved: rounds still start everyone fresh.
+//   dwarves.json   every dwarf, worn and held items included (fortress_save.dm)
+//   fortress.json  GLOB.fortress: wealth, title, chronicle, orders, positions
+//
+// Off unless PERSISTENT_WORLD is set in game_options.txt.
 
 #define WORLD_SAVE_FORMAT 1
 #define WORLD_SAVE_ROOT "data/world_save/"
@@ -75,6 +77,8 @@ SUBSYSTEM_DEF(world_save)
 	var/loaded_cells = 0
 	/// Animals restored at boot.
 	var/loaded_animals = 0
+	/// Dwarves restored at boot.
+	var/loaded_dwarves = 0
 	/// Set by the wipe verb: nothing more is saved this round.
 	var/wiped = FALSE
 	/// TRUE while a save runs.
@@ -214,6 +218,8 @@ SUBSYSTEM_DEF(world_save)
 			record["z"] = A.z
 			animals += list(record)
 	text2file(json_encode(animals), "[WORLD_SAVE_PENDING]animals.json")
+	var/dwarves = save_dwarves(WORLD_SAVE_PENDING)
+	save_fortress(WORLD_SAVE_PENDING)
 	var/list/meta = list(
 		"format" = WORLD_SAVE_FORMAT,
 		"map" = SSmapping.config.map_name,
@@ -225,6 +231,7 @@ SUBSYSTEM_DEF(world_save)
 		"levels" = levels,
 		"cells" = counts,
 		"animals" = length(animals),
+		"dwarves" = dwarves,
 		"reason" = reason,
 		"round_id" = GLOB.round_id,
 		"saved_at" = time_stamp("YYYY-MM-DD hh:mm:ss"))
@@ -234,7 +241,7 @@ SUBSYSTEM_DEF(world_save)
 	fcopy(WORLD_SAVE_PENDING, WORLD_SAVE_CURRENT)
 	fdel(WORLD_SAVE_PENDING)
 	saving = FALSE
-	last_report = "saved [written] cell\s, [length(animals)] animal\s ([reason], [round((REALTIMEOFDAY - started) / 10, 0.1)] s)"
+	last_report = "saved [written] cell\s, [length(animals)] animal\s, [dwarves] dwarf\s ([reason], [round((REALTIMEOFDAY - started) / 10, 0.1)] s)"
 	log_world("World save: [last_report]")
 	return written
 
@@ -363,7 +370,9 @@ SUBSYSTEM_DEF(world_save)
 			var/turf/T = locate(record["x"], record["y"], record["z"])
 			if(T && load_atom(record, T))
 				loaded_animals++
-	last_report = "loaded [loaded_cells] cell\s, [loaded_animals] animal\s from [meta["saved_at"]] (seed [world_seed()])"
+	loaded_dwarves = load_dwarves(folder)
+	load_fortress(folder)
+	last_report = "loaded [loaded_cells] cell\s, [loaded_animals] animal\s, [loaded_dwarves] dwarf\s from [meta["saved_at"]] (seed [world_seed()])"
 	log_world("World save: [last_report]")
 
 // ---- Admin verbs ----

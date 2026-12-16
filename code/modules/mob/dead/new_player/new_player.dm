@@ -113,6 +113,9 @@
 	return TRUE
 
 /proc/send_to_latejoin(mob/character, buckle=FALSE)
+	if(character.fortress_keep_place)
+		character.fortress_keep_place = FALSE
+		return
 	var/obj/landmark = pick(GLOB.start_landmarks_map_edge)
 	var/turf/T = get_turf(landmark)
 	character.forceMove(T)
@@ -121,6 +124,7 @@
 	mind.assigned_role = "Dwarf" // SSjob removed so we assing it manually
 
 	var/mob/living/character = create_character(TRUE) //creates the human and transfers vars and mind
+	var/returning = character.fortress_keep_place
 
 	send_to_latejoin(character)
 
@@ -129,11 +133,13 @@
 	var/mob/living/carbon/human/humanc
 	if(ishuman(character))
 		humanc = character	//Let's retypecast the var to be human,
-		humanc.throw_alert("migrantsense", /atom/movable/screen/alert/migrant)
+		if(!returning)
+			humanc.throw_alert("migrantsense", /atom/movable/screen/alert/migrant)
 
 	GLOB.joined_player_list += character.ckey
 
-	to_chat(character, span_italics("You have set out on a journey to join a nearby fortress. May fortune smile upon you and guide you safely to your destination."))
+	if(!returning)
+		to_chat(character, span_italics("You have set out on a journey to join a nearby fortress. May fortune smile upon you and guide you safely to your destination."))
 	log_manifest(character.mind.key,character.mind,character,latejoin = TRUE)
 	character.log_message("has migrated.", LOG_GAME)
 	deadchat_broadcast("[character] has migrated.", follow_target=character, message_type=DEADCHAT_ARRIVALRATTLE)
@@ -144,7 +150,12 @@
 	spawning = 1
 	close_spawn_windows()
 
+	var/mob/living/carbon/human/waiting = fortress_waiting_dwarf(ckey)
+	if(waiting)
+		return return_to_dwarf(waiting, transfer_after)
+
 	var/mob/living/carbon/human/H = new(loc)
+	H.fortress_owner = ckey
 
 	var/frn = CONFIG_GET(flag/force_random_names)
 	var/admin_anon_names = SSticker.anonymousnames
@@ -175,6 +186,23 @@
 		mind.set_original_character(H)
 
 	client.prefs.copy_to(H, antagonist = is_antag, is_latejoiner = transfer_after)
+	client.init_verbs()
+	. = H
+	new_character = .
+	if(transfer_after)
+		transfer_character()
+
+/// Puts a returning player back in the dwarf the world save kept for them,
+/// instead of making a new character.
+/mob/dead/new_player/proc/return_to_dwarf(mob/living/carbon/human/H, transfer_after)
+	H.fortress_keep_place = TRUE
+	if(mind)
+		if(transfer_after)
+			mind.late_joiner = TRUE
+		mind.active = FALSE
+		mind.transfer_to(H)
+		mind.set_original_character(H)
+	fortress_wake_dwarf(H)
 	client.init_verbs()
 	. = H
 	new_character = .

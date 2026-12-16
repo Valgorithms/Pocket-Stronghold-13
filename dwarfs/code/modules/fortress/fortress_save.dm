@@ -1,0 +1,253 @@
+// Dwarves and the fortress's own state in the world save.
+//
+// A dwarf is saved whoever owns it, so a member who logs off keeps their
+// dwarf: name, looks, skills, health, hunger, thirst, place and everything
+// worn or held. Worn and held items use the same codec as items lying in the
+// cells (save_atom), so a pick in a hand and a pick on a floor save alike.
+// Dead dwarves come back as corpses where they fell.
+//
+// A restored dwarf sleeps until its owner joins again; the owner then wakes
+// up in it instead of getting a new character. Dwarves nobody plays never
+// act on their own.
+//
+// GLOB.fortress is saved beside them: wealth, title, chronicle, artifacts,
+// job board orders, who holds which position, and mandates with the time
+// they had left. Strange moods and mayor elections are not saved; a mood in
+// progress simply ends with the round.
+//
+// Files, in the save folder: dwarves.json and fortress.json.
+
+/// Trait source that keeps a restored dwarf asleep until its owner returns.
+#define FORTRESS_ASLEEP_TRAIT "fortress_asleep"
+
+/mob
+	/// The ckey of the player this character belongs to, kept while they are away.
+	var/fortress_owner
+	/// Set while a returning player is put back in their saved dwarf, so the
+	/// spawn code leaves the dwarf where it is.
+	var/fortress_keep_place = FALSE
+
+/// Worn slots in the order a dwarf is dressed, so pockets and belts find
+/// their uniform first.
+/proc/fortress_dress_order()
+	return list(ITEM_SLOT_ICLOTHING, ITEM_SLOT_OCLOTHING, ITEM_SLOT_BACK, ITEM_SLOT_BELT, ITEM_SLOT_FEET, ITEM_SLOT_GLOVES, ITEM_SLOT_HEAD, ITEM_SLOT_MASK, ITEM_SLOT_NECK, ITEM_SLOT_EYES, ITEM_SLOT_EARS, ITEM_SLOT_SUITSTORE, ITEM_SLOT_LPOCKET, ITEM_SLOT_RPOCKET)
+
+/// Looks copied to and from a saved dwarf.
+/proc/fortress_dwarf_look_vars()
+	return list("real_name", "gender", "body_type", "age", "skin_tone", "eye_color", "hair_color", "hairstyle", "facial_hair_color", "facial_hairstyle")
+
+// ---- dwarves ----------------------------------------------------------------
+
+/// TRUE when H is stored as a fortress dwarf.
+/datum/controller/subsystem/world_save/proc/keep_dwarf(mob/living/carbon/human/H)
+	if(QDELETED(H) || !isdwarf(H))
+		return FALSE
+	var/turf/T = get_turf(H)
+	return T && (T.z in saved_levels())
+
+/// A storable record of dwarf H.
+/datum/controller/subsystem/world_save/proc/save_dwarf(mob/living/carbon/human/H)
+	var/turf/T = get_turf(H)
+	var/list/record = list(
+		"owner" = H.ckey || H.fortress_owner,
+		"x" = T.x,
+		"y" = T.y,
+		"z" = T.z,
+		"dead" = H.stat == DEAD,
+		"brute" = round(H.getBruteLoss(), 0.1),
+		"burn" = round(H.getFireLoss(), 0.1),
+		"nutrition" = round(H.nutrition, 0.1),
+		"hydration" = round(H.hydration, 0.1))
+	var/list/look = list()
+	for(var/name in fortress_dwarf_look_vars())
+		look[name] = H.vars[name]
+	record["look"] = look
+	var/list/skills = list()
+	for(var/skill_type in H.known_skills)
+		var/datum/skill/S = H.known_skills[skill_type]
+		if(S?.experience > 0)
+			skills["[skill_type]"] = S.experience
+	if(length(skills))
+		record["skills"] = skills
+	var/list/worn = list()
+	for(var/slot in fortress_dress_order())
+		var/obj/item/I = H.get_item_by_slot(slot)
+		if(I && saveable(I))
+			var/list/item = save_atom(I)
+			item["slot"] = slot
+			worn += list(item)
+	for(var/i in 1 to length(H.held_items))
+		var/obj/item/I = H.held_items[i]
+		if(I && saveable(I))
+			var/list/item = save_atom(I)
+			item["hand"] = i
+			worn += list(item)
+	if(length(worn))
+		record["items"] = worn
+	return record
+
+/// Makes the dwarf in record, dressed and in place. Returns it, or null when
+/// its place no longer exists.
+/datum/controller/subsystem/world_save/proc/load_dwarf(list/record)
+	var/turf/T = locate(record["x"], record["y"], record["z"])
+	if(!T)
+		return null
+	var/mob/living/carbon/human/H = new(T)
+	if(!isdwarf(H))
+		H.set_species(/datum/species/dwarf, icon_update = FALSE)
+	var/list/look = record["look"]
+	for(var/name in fortress_dwarf_look_vars())
+		if(!isnull(look?[name]))
+			H.vars[name] = look[name]
+	H.name = H.real_name
+	H.dna.real_name = H.real_name
+	var/obj/item/organ/eyes/eyes = H.getorgan(/obj/item/organ/eyes)
+	if(eyes)
+		eyes.eye_color = H.eye_color
+		eyes.old_eye_color = H.eye_color
+	H.fortress_owner = record["owner"]
+	// Asleep before anything goes in its hands: falling asleep drops what is held.
+	if(!record["dead"])
+		ADD_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+	var/list/skills = record["skills"]
+	for(var/skill in skills)
+		var/skill_type = text2path(skill)
+		if(ispath(skill_type, /datum/skill))
+			H.set_experience(skill_type, skills[skill], TRUE)
+	for(var/list/item in record["items"])
+		var/obj/item/I = load_atom(item, T)
+		if(!istype(I))
+			continue
+		if(item["hand"])
+			H.put_in_hand(I, item["hand"], TRUE)
+		else
+			H.equip_to_slot_if_possible(I, item["slot"], disable_warning = TRUE, bypass_equip_delay_self = TRUE, initial = TRUE)
+	if(isnum(record["nutrition"]))
+		H.set_nutrition(record["nutrition"])
+	if(isnum(record["hydration"]))
+		H.hydration = record["hydration"]
+	H.take_overall_damage(max(record["brute"], 0), max(record["burn"], 0))
+	H.update_body()
+	H.update_hair()
+	H.update_body_parts()
+	if(record["dead"])
+		H.death()
+	return H
+
+/// Writes every fortress dwarf to folder. Returns how many.
+/datum/controller/subsystem/world_save/proc/save_dwarves(folder)
+	var/list/dwarves = list()
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(keep_dwarf(H))
+			dwarves += list(save_dwarf(H))
+	text2file(json_encode(dwarves), "[folder]dwarves.json")
+	return length(dwarves)
+
+/// Restores the dwarves saved in folder. Returns how many.
+/datum/controller/subsystem/world_save/proc/load_dwarves(folder)
+	. = 0
+	if(!fexists("[folder]dwarves.json"))
+		return
+	var/list/dwarves = json_decode(file2text("[folder]dwarves.json"))
+	for(var/list/record in dwarves)
+		if(load_dwarf(record))
+			.++
+		CHECK_TICK
+
+/// The sleeping dwarf that belongs to ckey, if there is one.
+/proc/fortress_waiting_dwarf(ckey)
+	if(!ckey)
+		return null
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.fortress_owner == ckey && !H.key && H.stat != DEAD && HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
+			return H
+
+/// Wakes a restored dwarf for its returning owner.
+/proc/fortress_wake_dwarf(mob/living/carbon/human/H)
+	REMOVE_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+	to_chat(H, span_notice("You wake where you left off."))
+
+// ---- the fortress -----------------------------------------------------------
+
+/// A storable record of the fortress's own state.
+/datum/fortress_state/proc/save_record()
+	var/list/record = list(
+		"created_wealth" = created_wealth,
+		"exported_wealth" = exported_wealth,
+		"next_migrant_wealth" = next_migrant_wealth,
+		"trade_enabled" = trade_enabled,
+		"peak_population" = peak_population,
+		"title" = title,
+		"chronicle" = chronicle,
+		"artifacts" = artifacts,
+		"artifact_makers" = artifact_makers,
+		"next_order_id" = next_order_id)
+	var/list/order_records = list()
+	for(var/id in orders)
+		var/datum/job_order/order = orders[id]
+		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name))
+	record["orders"] = order_records
+	var/list/position_records = list()
+	for(var/id in positions)
+		var/datum/fortress_position/P = positions[id]
+		if(P.holder_key)
+			position_records[id] = list("key" = P.holder_key, "name" = P.holder_name)
+	record["positions"] = position_records
+	var/list/mandate_records = list()
+	for(var/datum/fortress_mandate/mandate as anything in mandates)
+		mandate_records += list(list("item_name" = mandate.item_name, "item_path" = "[mandate.item_path]", "needed" = mandate.needed, "made" = mandate.made, "issuer_name" = mandate.issuer_name, "left" = max(mandate.deadline - world.time, 0)))
+	record["mandates"] = mandate_records
+	return record
+
+/// Puts back a record from save_record(). Positions go back to their holders
+/// when those dwarves exist, quietly, as they were already announced.
+/datum/fortress_state/proc/load_record(list/record)
+	if(!islist(record))
+		return
+	for(var/name in list("created_wealth", "exported_wealth", "next_migrant_wealth", "peak_population", "next_order_id"))
+		if(isnum(record[name]))
+			vars[name] = record[name]
+	trade_enabled = !!record["trade_enabled"]
+	if(isnum(record["title"]))
+		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
+	for(var/list/entry in record["chronicle"])
+		chronicle += list(list("time" = "[entry["time"]]", "text" = "[entry["text"]]"))
+	for(var/text in record["artifacts"])
+		artifacts += "[text]"
+	for(var/key in record["artifact_makers"])
+		artifact_makers += "[key]"
+	for(var/list/entry in record["orders"])
+		var/datum/job_order/order = new
+		order.id = "[entry["id"]]"
+		order.text = entry["text"]
+		order.state = entry["state"]
+		order.poster_key = entry["poster_key"]
+		order.poster_name = entry["poster_name"]
+		order.claimant_key = entry["claimant_key"]
+		order.claimant_name = entry["claimant_name"]
+		orders["[order.id]"] = order
+	var/list/position_records = record["positions"]
+	for(var/id in position_records)
+		var/list/entry = position_records[id]
+		var/mob/living/holder = dwarf_by_key(entry["key"])
+		if(holder)
+			set_position(id, holder, TRUE)
+	for(var/list/entry in record["mandates"])
+		var/datum/fortress_mandate/mandate = new
+		mandate.item_name = entry["item_name"]
+		mandate.item_path = text2path(entry["item_path"])
+		mandate.needed = entry["needed"]
+		mandate.made = entry["made"]
+		mandate.issuer_name = entry["issuer_name"]
+		mandate.deadline = world.time + max(entry["left"], 0)
+		if(mandate.item_path)
+			mandates += mandate
+
+/datum/controller/subsystem/world_save/proc/save_fortress(folder)
+	text2file(json_encode(GLOB.fortress.save_record()), "[folder]fortress.json")
+
+/datum/controller/subsystem/world_save/proc/load_fortress(folder)
+	if(fexists("[folder]fortress.json"))
+		GLOB.fortress.load_record(json_decode(file2text("[folder]fortress.json")))
+
+#undef FORTRESS_ASLEEP_TRAIT
