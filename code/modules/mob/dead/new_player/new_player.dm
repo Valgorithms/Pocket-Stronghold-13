@@ -153,7 +153,7 @@
 	var/mob/living/carbon/human/waiting = fortress_waiting_dwarf(ckey)
 	if(waiting)
 		return return_to_dwarf(waiting, transfer_after)
-	var/mob/living/carbon/human/unclaimed = fortress_unclaimed_dwarf(embark_profession_of(client?.prefs?.loadout))
+	var/mob/living/carbon/human/unclaimed = fortress_unclaimed_dwarf(embark_profession_of(client?.prefs?.loadout), ckey)
 	if(unclaimed)
 		return claim_dwarf(unclaimed, transfer_after)
 
@@ -215,8 +215,9 @@
 /// Gives a player one of the first wagon's sleeping dwarves.
 /mob/dead/new_player/proc/claim_dwarf(mob/living/carbon/human/H, transfer_after)
 	H.fortress_owner = ckey
+	H.fortress_reserved = null
 	. = return_to_dwarf(H, transfer_after)
-	to_chat(H, span_notice("You are [H.real_name], [H.fortress_profession ? "a [lowertext(H.fortress_profession)]" : "a dwarf"] of the first wagon. You wake beside the wagon crates."))
+	to_chat(H, span_notice("You are [H.real_name], [H.fortress_profession ? "a [lowertext(H.fortress_profession)]" : "a dwarf"] who came to the fortress. You wake at the map edge."))
 
 /mob/dead/new_player/proc/transfer_character()
 	. = new_character

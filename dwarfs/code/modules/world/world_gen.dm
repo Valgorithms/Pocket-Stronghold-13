@@ -434,6 +434,44 @@ GLOBAL_VAR_INIT(fortress_world_generating, FALSE)
 	sites += list(site)
 	site_at["[i]"] = length(sites)
 
+/// The home civilization of a fortress at (x, y): the dwarf civilization with the
+/// nearest settlement. Returns the "home" block a fortress slot reads, or null.
+/datum/fortress_world/proc/home_for(x, y)
+	var/list/best_civ
+	var/list/best_site
+	var/best_distance
+	for(var/list/site in sites)
+		var/list/civ = civ_by_id(site["civ"])
+		if(!civ || civ["race"] != "dwarf")
+			continue
+		var/i = site["tile"]
+		var/distance = max(abs((i - 1) % width + 1 - x), abs(round((i - 1) / width) + 1 - y))
+		if(isnull(best_distance) || distance < best_distance)
+			best_distance = distance
+			best_site = site
+			best_civ = civ
+	if(!best_civ)
+		return null
+	var/settlements = 0
+	var/capital_name
+	for(var/list/site in sites)
+		if(site["civ"] == best_civ["id"])
+			settlements++
+			if(site["tile"] == best_civ["capital"])
+				capital_name = site["name"]
+	var/at_war = FALSE
+	for(var/list/civ in civs)
+		if(civ["at_war"] && civ["id"] != best_civ["id"])
+			at_war = TRUE
+	return list(
+		"name" = best_civ["name"],
+		"population" = best_civ["population"],
+		"settlements" = settlements,
+		"capital" = capital_name || best_site["name"],
+		"nearest" = best_site["name"],
+		"distance" = best_distance,
+		"at_war" = at_war)
+
 /datum/fortress_world/proc/nearest_site_distance(i)
 	var/x = (i - 1) % width + 1
 	var/y = round((i - 1) / width) + 1

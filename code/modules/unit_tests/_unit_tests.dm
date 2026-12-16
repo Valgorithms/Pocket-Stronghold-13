@@ -58,6 +58,7 @@
 #include "fortress_roster.dm"
 #include "fortress_save.dm"
 #include "fortress_world.dm"
+#include "home_civ.dm"
 #include "host_lifecycle.dm"
 #include "emoting.dm"
 #include "fortress_mechanics.dm"

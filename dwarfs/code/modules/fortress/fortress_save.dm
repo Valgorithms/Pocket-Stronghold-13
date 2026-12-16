@@ -166,12 +166,15 @@
 		if(H.fortress_owner == ckey && !H.key && H.stat != DEAD && HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 			return H
 
-/// A sleeping embark dwarf nobody has claimed yet: the one with profession
-/// if there is one, else the first.
-/proc/fortress_unclaimed_dwarf(profession)
+/// A sleeping embark or migrant dwarf nobody has claimed yet that ckey may take:
+/// the one with profession if there is one, else the first. A new migrant waits a
+/// while for the roster members it is reserved for.
+/proc/fortress_unclaimed_dwarf(profession, ckey)
 	var/mob/living/carbon/human/first
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.fortress_owner || H.key || H.stat == DEAD || !H.fortress_profession || !HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
+			continue
+		if(length(H.fortress_reserved) && world.time < H.fortress_reserved_until && !(ckey in H.fortress_reserved))
 			continue
 		if(H.fortress_profession == profession)
 			return H
@@ -205,6 +208,7 @@
 		"artifact_makers" = artifact_makers,
 		"next_order_id" = next_order_id,
 		"embarked" = embarked)
+	home_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -232,6 +236,7 @@
 			vars[name] = record[name]
 	trade_enabled = !!record["trade_enabled"]
 	embarked = !!record["embarked"]
+	home_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])
