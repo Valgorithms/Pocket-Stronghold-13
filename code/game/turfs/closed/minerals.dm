@@ -87,7 +87,14 @@
 		last_act = world.time
 		to_chat(user, span_notice("You start carving stairs out of [src]..."))
 		if(I.use_tool(src, user, time, volume=50, used_skill=/datum/skill/mining))
-			if(ismineralturf(src))
+			if(ismineralturf(src) && storey_map())
+				// Stairs up the rock to the storey over the surface (storey_build.dm).
+				to_chat(user, span_notice("You finish cutting into the rock."))
+				var/climb = user.dir
+				var/turf/here = locate(x, y, z)
+				gets_drilled(user, TRUE)
+				storey_build_stairs(here, 0, climb)
+			else if(ismineralturf(src))
 				to_chat(user, span_notice("You finish cutting into the rock."))
 				var/obj/structure/stairs/S = new(src)
 				S.dir = user.dir

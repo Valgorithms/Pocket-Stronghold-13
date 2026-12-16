@@ -70,7 +70,8 @@
 			if(abs(text2num(xy[1]) - center.x) <= 12 && abs(text2num(xy[2]) - center.y) <= 12)
 				return
 	for(var/turf/T as anything in RANGE_TURFS(radius, center))
-		if(get_dist(T, center) > radius || storey_dug(T, storey))
+		// Undug rock only; during generation pieces are not indexed yet, so read the rock mask.
+		if(get_dist(T, center) > radius || !storey_rock_layer(T, storey))
 			continue
 		if(T != center && !prob(get_dist(T, center) <= 1 ? 90 : 40))
 			continue
@@ -164,6 +165,9 @@
 		return FALSE
 	if(I?.tool_behaviour == TOOL_BUILDER_HAMMER && istype(I, /obj/item/builder_hammer))
 		return storey_place_blueprint(T, storey, I, user)
+	if(storey > 0 && I?.tool_behaviour == TOOL_PICKAXE)
+		storey_cut_hill_rock(T, storey, I, user)
+		return TRUE
 	if(!STOREY_IS_ROCK(storey) || I?.tool_behaviour != TOOL_PICKAXE)
 		return TRUE
 	if(!ISADVANCEDTOOLUSER(user))

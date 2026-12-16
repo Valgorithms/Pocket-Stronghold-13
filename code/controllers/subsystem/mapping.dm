@@ -236,6 +236,21 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 
 /// Runs the generators of the rock storeys under level z (its "Rock Storeys" trait), storey -1 first.
 /datum/controller/subsystem/mapping/proc/run_storey_generation(z)
+	var/list/sky = SSmapping.level_trait(z, ZTRAIT_SKY_STOREYS)
+	if(islist(sky))
+		for(var/k in 1 to length(sky))
+			var/sky_type = sky[k]
+			if(!ispath(sky_type))
+				sky_type = text2path(sky_type)
+			if(!ispath(sky_type, /datum/map_generator))
+				continue
+			var/datum/map_generator/sky_gen = new sky_type(z)
+			sky_gen.storey = k
+			storey_generators[STOREY_KEY(k)] = sky_gen
+			rand_seed(world_seed() + sky_gen.level_z() * 7919)
+			sky_gen.generate_turfs()
+			rand_seed(world_seed() + sky_gen.level_z() * 7919 + 1)
+			sky_gen.generate_rest()
 	var/list/types = SSmapping.level_trait(z, ZTRAIT_ROCK_STOREYS)
 	if(!islist(types))
 		return

@@ -17,6 +17,10 @@
 				"/datum/map_generator/caves/middle_bottom",
 				"/datum/map_generator/caves/bottom"
 			],
+			"Sky Storeys": [
+				"/datum/map_generator/surface/sky",
+				"/datum/map_generator/surface/sky"
+			],
 			"Above Ground": true,
 			"Surface": true
 		}

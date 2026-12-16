@@ -48,6 +48,8 @@ fuck jannies
 #define ZTRAIT_GENERATOR "Generator"
 /// Generators of the rock storeys under a level, storey -1 first (dwarfs/code/modules/storeys/storey_rock.dm).
 #define ZTRAIT_ROCK_STOREYS "Rock Storeys"
+/// Generators of the storeys over a level, storey 1 first (dwarfs/code/modules/storeys/storey_surface.dm).
+#define ZTRAIT_SKY_STOREYS "Sky Storeys"
 
 // default trait definitions, used by SSmapping
 #define ZTRAITS_MARX list(ZTRAIT_MARX = TRUE)
