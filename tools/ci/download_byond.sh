@@ -1,5 +1,6 @@
 #!/bin/bash
+# BYOND comes from the community mirror (byond-builds.dm-lang.org); byond.com refuses automated downloads.
 set -e
 source dependencies.sh
 echo "Downloading BYOND version $BYOND_MAJOR.$BYOND_MINOR"
-curl -H "User-Agent: tgstation/1.0 CI Script" "http://www.byond.com/download/build/$BYOND_MAJOR/$BYOND_MAJOR.${BYOND_MINOR}_byond.zip" -o C:/byond.zip
+curl -fsSL "https://byond-builds.dm-lang.org/$BYOND_MAJOR/$BYOND_MAJOR.${BYOND_MINOR}_byond.zip" -o C:/byond.zip
