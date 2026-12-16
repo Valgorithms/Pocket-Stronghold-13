@@ -9,6 +9,8 @@
 // - Post hauling orders puts one job board order per stockpile whose kind of goods
 //   lies about outside every stockpile, at least STOCKPILE_HAUL_MIN of them.
 //
+// A stockpile of kind FORTRESS_PASTURE is a pasture for animals (husbandry.dm).
+//
 // Stockpiles are saved with the fortress and drawn again when it loads. On a storey
 // map a stockpile lies on one storey (the marker's), and only counts goods there.
 
@@ -44,7 +46,7 @@
 
 /datum/stockpile/proc/tint()
 	var/static/list/colors = list("metal bars" = "#c0c0c0", "weapons" = "#c04040", "shields" = "#c08040", "clothing and armour" = "#a060c0",
-		"food" = "#60c040", "drink" = "#4080c0", "tools" = "#e0c040", "stone and wood" = "#a07850")
+		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", "drink" = "#4080c0", "tools" = "#e0c040", "stone and wood" = "#a07850")
 	return colors[kind] || "#ffffff"
 
 /// Draws the stockpile's floor tint.
@@ -82,7 +84,7 @@
 		if(!isnum(data[key]))
 			return FALSE
 	name = data["name"]
-	kind = (data["kind"] in trade_categories()) ? data["kind"] : STOCKPILE_ANYTHING
+	kind = stockpile_kind(data["kind"])
 	x1 = data["x1"]
 	y1 = data["y1"]
 	x2 = data["x2"]
@@ -90,6 +92,10 @@
 	z = data["z"]
 	storey = STOREY_VALID(data["storey"]) ? data["storey"] : 0
 	return x2 >= x1 && y2 >= y1 && x2 - x1 < STOCKPILE_MAX_SIDE && y2 - y1 < STOCKPILE_MAX_SIDE && z >= 1 && z <= world.maxz
+
+/// kind if a stockpile may be of it, else STOCKPILE_ANYTHING.
+/proc/stockpile_kind(kind)
+	return (kind == FORTRESS_PASTURE || (kind in trade_categories())) ? kind : STOCKPILE_ANYTHING
 
 /// Adds I to a kind-to-count list, stacks by amount.
 /proc/stockpile_count_item(obj/item/I, list/counts)
@@ -131,7 +137,7 @@
 	height = clamp(round(height), 1, STOCKPILE_MAX_SIDE)
 	var/datum/stockpile/S = new
 	S.name = trim(strip_html_simple(name, 32)) || "Stockpile [length(stockpiles) + 1]"
-	S.kind = (kind in trade_categories()) ? kind : STOCKPILE_ANYTHING
+	S.kind = stockpile_kind(kind)
 	S.x1 = x
 	S.y1 = y
 	S.x2 = min(x + width - 1, world.maxx)
@@ -199,6 +205,8 @@
 	if(!loose)
 		loose = loose_goods()
 	for(var/datum/stockpile/S as anything in stockpiles)
+		if(S.kind == FORTRESS_PASTURE)
+			continue
 		var/amount = 0
 		if(S.kind == STOCKPILE_ANYTHING)
 			for(var/kind in loose)
@@ -222,11 +230,12 @@
 		lines += "<p>The fortress has no stockpiles yet.</p>"
 	var/list/totals = list()
 	for(var/datum/stockpile/S as anything in stockpiles)
-		var/list/counts = S.count()
+		var/list/counts = S.kind == FORTRESS_PASTURE ? pasture_animal_counts(S) : S.count()
 		var/list/parts = list()
 		for(var/kind in counts)
 			parts += "[counts[kind]] [kind]"
-			totals[kind] = (totals[kind] || 0) + counts[kind]
+			if(S.kind != FORTRESS_PASTURE)
+				totals[kind] = (totals[kind] || 0) + counts[kind]
 		lines += "<p><b>[html_encode(S.name)]</b> ([S.kind], [S.x2 - S.x1 + 1]x[S.y2 - S.y1 + 1] at [S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""]): [length(parts) ? english_list(parts) : "empty"]</p>"
 	if(length(totals))
 		var/list/parts = list()
@@ -254,7 +263,7 @@
 			if(!T || fort.stockpile_at(T, storey_of(src)))
 				to_chat(src, span_warning("Stand where the stockpile's south-west corner should be, outside any other stockpile."))
 				return
-			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories())
+			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories() + FORTRESS_PASTURE)
 			if(!kind)
 				return
 			var/width = tgui_input_number(src, "How wide (east from here)?", "New stockpile", 3, STOCKPILE_MAX_SIDE, 1)

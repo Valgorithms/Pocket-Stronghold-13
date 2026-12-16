@@ -156,10 +156,17 @@
 	qdel(src)
 
 
+/// Hatches if the egg lies on the ground; carried or stored it tries again later. A rotten egg never hatches.
 /obj/item/food/egg/proc/hatch()
-	new containing_mob(src.loc)
+	if(QDELETED(src) || rotten)
+		return
+	if(!isturf(loc))
+		addtimer(CALLBACK(src, PROC_REF(hatch)), time_till_birth)
+		return
+	var/mob/living/chick = storey_new(containing_mob, loc, storey)
 	visible_message(span_notice("The [src] hatches!"))
 	qdel(src)
+	return chick
 
 /obj/item/food/egg/fertile
 	desc = "It moves around slightly"
