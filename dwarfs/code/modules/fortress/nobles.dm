@@ -69,7 +69,7 @@
 
 /// Which title each position needs.
 /datum/fortress_state/proc/position_titles()
-	return list(FORTRESS_POSITION_BROKER = FORTRESS_TITLE_OUTPOST, FORTRESS_POSITION_COMMANDER = FORTRESS_TITLE_OUTPOST, FORTRESS_POSITION_MANAGER = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_SHERIFF = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_MAYOR = FORTRESS_TITLE_VILLAGE)
+	return list(FORTRESS_POSITION_BROKER = FORTRESS_TITLE_OUTPOST, FORTRESS_POSITION_COMMANDER = FORTRESS_TITLE_OUTPOST, FORTRESS_POSITION_MANAGER = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_SHERIFF = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_DOCTOR = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_MAYOR = FORTRESS_TITLE_VILLAGE)
 
 /datum/fortress_state/proc/position_holder(id)
 	var/datum/fortress_position/P = positions[id]
@@ -138,11 +138,13 @@
 		if(FORTRESS_POSITION_MANAGER)
 			return "Post work orders on the job board and check them off when they are done."
 		if(FORTRESS_POSITION_MAYOR)
-			return "You lead the fortress: appoint its manager, sheriff and broker, speak to every dwarf and issue mandates."
+			return "You lead the fortress: appoint its manager, sheriff, broker and chief medical dwarf, speak to every dwarf and issue mandates."
 		if(FORTRESS_POSITION_COMMANDER)
 			return "Raise squads in Squads (IC tab): pick their members, captains and uniforms, and give them orders."
 		if(FORTRESS_POSITION_SHERIFF)
 			return "Judge the fortress's cases in Justice (IC tab): convict a suspect or dismiss the case, and see that convicts serve their time in chains."
+		if(FORTRESS_POSITION_DOCTOR)
+			return "Run the hospital: put the hurt in hospital beds and tend them. You tend as if two levels better, and patients you tend feel looked after."
 		if(FORTRESS_POSITION_BROKER)
 			return "Trade with caravans at the trade depot. The better your appraisal, the better you know what goods are worth."
 	return ""
