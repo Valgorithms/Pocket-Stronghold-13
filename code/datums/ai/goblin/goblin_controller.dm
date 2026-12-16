@@ -2,6 +2,8 @@
 	planning_subtrees = list(/datum/ai_planning_subtree/goblin_tree)
 	max_target_distance = 150
 	ai_movement = /datum/ai_movement/jps
+	/// Mobs of this faction are friends, never attacked unless they attack first.
+	var/ally_faction = "goblin"
 	blackboard = list(
 		BB_GOBLIN_ATTACK_TARGET = null,
 		BB_GOBLIN_DESTINATION_REACHED = FALSE,

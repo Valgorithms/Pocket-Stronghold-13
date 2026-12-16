@@ -112,7 +112,8 @@
 			caravan.warned = TRUE
 			tell_dwarves(span_notice("The merchants from [caravan.civ_name] will leave in [DisplayTimeText(left)]."))
 		return
-	if(!playing)
+	// No caravan comes through an attack; it arrives once the attack is over.
+	if(!playing || siege)
 		return
 	if(caravan_minutes >= next_caravan)
 		next_caravan = caravan_minutes + CARAVAN_YEAR_MINUTES
