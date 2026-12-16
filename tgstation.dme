@@ -1304,6 +1304,7 @@
 #include "dwarfs\code\modules\wandofmagic\undeads.dm"
 #include "dwarfs\code\modules\wildlife\wildlife.dm"
 #include "dwarfs\code\modules\world\world_gen.dm"
+#include "dwarfs\code\modules\world\world_map_ui.dm"
 #include "dwarfs\code\structures\altar.dm"
 #include "dwarfs\code\structures\basecrafter.dm"
 #include "dwarfs\code\structures\beacon.dm"

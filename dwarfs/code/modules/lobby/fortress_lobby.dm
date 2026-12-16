@@ -104,7 +104,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(!fortress_lobby() || !client)
 		return
 	var/datum/fortress_party/party = fortress_party_of(ckey)
-	var/list/options = list("Fortress board")
+	var/list/options = list("World map", "Fortress board")
 	if(!party)
 		options += "Create a party"
 		options += "Embark alone"
@@ -125,6 +125,8 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(!choice || QDELETED(src) || !client)
 		return
 	switch(choice)
+		if("World map")
+			fortress_world_map()
 		if("Fortress board")
 			fortress_board()
 		if("Create a party")
@@ -260,8 +262,21 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(!label || QDELETED(src))
 		return
 	var/picked = labels[label]
-	var/tile_x = (picked - 1) % fortress_world.width + 1
-	var/tile_y = round((picked - 1) / fortress_world.width) + 1
+	fortress_embark_at((picked - 1) % fortress_world.width + 1, round((picked - 1) / fortress_world.width) + 1)
+
+/// Names the fortress and founds it on a tile of the world (from Find Site or the World Map).
+/mob/dead/new_player/proc/fortress_embark_at(tile_x, tile_y)
+	var/datum/fortress_party/party = fortress_party_of(ckey)
+	if(party && party.leader != ckey)
+		to_chat(src, span_warning("Only the party leader can embark."))
+		return
+	var/datum/fortress_world/fortress_world = fortress_world()
+	if(!fortress_world)
+		return
+	var/first_refusal = fortress_world.embark_refusal(tile_x, tile_y, GLOB.fortress_store.occupied(fortress_world))
+	if(first_refusal)
+		to_chat(src, span_warning(first_refusal))
+		return
 	var/name = fortress_clean_name(tgui_input_text(src, "Name the fortress (2 to 32 letters, digits, spaces, ' and -).", "Embark", fortress_world.site_name(), 32, encode = FALSE))
 	if(!name || QDELETED(src))
 		to_chat(src, span_warning("That name can't be used."))
@@ -273,6 +288,9 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(party && party.leader != ckey)
 		return
 	var/list/members = party ? party.members.Copy() : list(ckey)
+	if(fortress_world != fortress_world())
+		to_chat(src, span_warning("The world changed while you were choosing. Pick your site again."))
+		return
 	var/refusal = fortress_world.embark_refusal(tile_x, tile_y, GLOB.fortress_store.occupied(fortress_world))
 	if(refusal)
 		to_chat(src, span_warning(refusal))
