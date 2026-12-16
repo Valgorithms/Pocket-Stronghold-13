@@ -1,0 +1,121 @@
+// Fire (Fortress Mode), after Dwarf Fortress.
+//
+// A fire is a /obj/effect/fortress_fire on a tile (and storey). Every two seconds it:
+// - burns what is flammable on its tile: wood (by material), cloth, leather, plants,
+//   trees, logs and planks, and anything marked FLAMMABLE;
+// - sets whoever stands in it on fire;
+// - burns grass down to dirt;
+// - may spread to a neighbouring tile with something to burn;
+// and goes out once nothing is left to burn.
+//
+// Fires start from the dragon's breath, from burning objects (SSfire_burning), and
+// from start_fortress_fire(). Water (a splashed bucket) puts a fire out.
+
+#define FIRE_SPREAD_CHANCE 25
+#define FIRE_DAMAGE 8
+
+GLOBAL_LIST_EMPTY(fortress_fires)
+
+/// TRUE when O can burn.
+/proc/fortress_flammable(obj/O)
+	if(QDELETED(O) || istype(O, /obj/effect) || (O.resistance_flags & (FIRE_PROOF | INDESTRUCTIBLE)))
+		return FALSE
+	if(O.resistance_flags & FLAMMABLE)
+		return TRUE
+	var/static/list/burnables = typecacheof(list(/obj/structure/plant, /obj/item/log, /obj/item/stack/sheet/planks, /obj/item/stack/sheet/cloth, /obj/item/stack/sheet/leather, /obj/item/growable))
+	if(is_type_in_typecache(O, burnables))
+		return TRUE
+	var/list/parts = islist(O.materials) ? O.materials : (O.materials ? list(O.materials) : list())
+	for(var/part in parts)
+		var/material = islist(O.materials) ? O.materials[part] : part
+		if(ispath(material, /datum/material/wood))
+			return TRUE
+	return FALSE
+
+/// TRUE when tile T (on storey) has something to burn.
+/proc/fortress_fire_fuel(turf/T, storey = 0)
+	if(!isopenturf(T) || isopenspace(T))
+		return FALSE
+	if(storey == 0 && istype(T, /turf/open/floor/dirt/grass))
+		return TRUE
+	for(var/obj/O in T)
+		if(storey_of(O) == storey && fortress_flammable(O))
+			return TRUE
+	return FALSE
+
+/// The fire on T (on storey), or null.
+/proc/fortress_fire_at(turf/T, storey = 0)
+	for(var/obj/effect/fortress_fire/F in T)
+		if(F.storey == storey && !QDELETED(F))
+			return F
+	return null
+
+/// Starts a fire on T (on storey) if there is something to burn. Returns the fire, or null.
+/proc/start_fortress_fire(turf/T, storey = 0)
+	if(!T || fortress_fire_at(T, storey) || !fortress_fire_fuel(T, storey))
+		return null
+	if(!length(GLOB.fortress_fires))
+		tell_dwarves(span_userdanger("Fire! Something is burning in the fortress."))
+		GLOB.fortress.add_chronicle("A fire broke out.")
+	return storey_new(/obj/effect/fortress_fire, T, storey)
+
+/// Puts out the fire on T (on storey). Returns TRUE if there was one.
+/proc/put_out_fortress_fire(turf/T, storey = 0)
+	var/obj/effect/fortress_fire/F = fortress_fire_at(T, storey)
+	if(!F)
+		return FALSE
+	qdel(F)
+	return TRUE
+
+/obj/effect/fortress_fire
+	name = "fire"
+	desc = "Flames! Fetch water."
+	icon = 'icons/effects/fire.dmi'
+	icon_state = "1"
+	anchored = TRUE
+	layer = ABOVE_MOB_LAYER
+	light_range = 3
+	light_power = 1
+	light_color = LIGHT_COLOR_FIRE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+
+/obj/effect/fortress_fire/Initialize(mapload)
+	. = ..()
+	GLOB.fortress_fires += src
+	START_PROCESSING(SSobj, src)
+
+/obj/effect/fortress_fire/Destroy()
+	GLOB.fortress_fires -= src
+	STOP_PROCESSING(SSobj, src)
+	return ..()
+
+/obj/effect/fortress_fire/process(delta_time)
+	burn_tile()
+
+/// One round of burning. Returns FALSE once the fire has gone out.
+/obj/effect/fortress_fire/proc/burn_tile()
+	var/turf/T = loc
+	if(!isturf(T) || !fortress_fire_fuel(T, storey))
+		qdel(src)
+		return FALSE
+	icon_state = pick("1", "2", "3")
+	for(var/obj/O in T)
+		if(storey_of(O) == storey && fortress_flammable(O))
+			O.take_damage(FIRE_DAMAGE, BURN, FIRE, 0)
+	for(var/mob/living/L in T)
+		if(storey_of(L) == storey)
+			L.adjust_fire_stacks(1)
+			L.IgniteMob()
+	if(storey == 0 && istype(T, /turf/open/floor/dirt/grass) && prob(30))
+		T.ChangeTurf(/turf/open/floor/dirt)
+	for(var/direction in GLOB.cardinals)
+		if(prob(FIRE_SPREAD_CHANCE))
+			start_fortress_fire(get_step(T, direction), storey)
+	return TRUE
+
+/// A dragon's breath sets fire to where its victim stands.
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon/proc/breathe_fire(mob/living/victim)
+	start_fortress_fire(get_turf(victim), storey_of(victim))
+
+#undef FIRE_SPREAD_CHANCE
+#undef FIRE_DAMAGE

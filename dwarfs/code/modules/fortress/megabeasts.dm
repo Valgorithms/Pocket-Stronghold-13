@@ -136,6 +136,7 @@
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon/strike_effect(mob/living/victim)
 	victim.adjust_fire_stacks(3)
 	victim.IgniteMob()
+	breathe_fire(victim)
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/hydra
 	desc = "A serpent of many heads. Cut one and the wound already closes."

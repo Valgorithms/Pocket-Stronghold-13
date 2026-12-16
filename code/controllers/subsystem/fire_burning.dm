@@ -32,6 +32,9 @@ SUBSYSTEM_DEF(fire_burning)
 
 		if(O.resistance_flags & ON_FIRE) //in case an object is extinguished while still in currentrun
 			if(!(O.resistance_flags & FIRE_PROOF))
+				// A burning thing lying about can set its tile ablaze (fire.dm).
+				if(isturf(O.loc) && prob(20))
+					start_fortress_fire(O.loc, storey_of(O))
 				O.take_damage(10 * delta_time, BURN, FIRE, 0)
 			else
 				O.extinguish()
