@@ -2,7 +2,8 @@
 // Lists the fortresses a player belongs to or may join by invite (every fortress for
 // admins), and for the picked one shows its members with when they were last seen,
 // the whitelist, join requests and bans. The leader and admins manage it from here;
-// a member can leave or go to it.
+// a member can leave or go to it, and choose whether their dwarf works under the
+// dwarf AI while they are away.
 
 /mob/dead/new_player/proc/fortress_roster(id)
 	var/datum/fortress_roster_view/view = new(src)
@@ -76,7 +77,7 @@
 	for(var/key in uniqueList(list(record.owner) + record.members))
 		var/seen = record.last_seen(key)
 		members += list(list("key" = key, "leader" = key == record.owner, "online" = !!GLOB.directory[key],
-			"days" = seen ? today - seen : null, "visits" = record.visits(key)))
+			"days" = seen ? today - seen : null, "visits" = record.visits(key), "works" = !(key in record.ai_rest)))
 	var/list/requests = list()
 	for(var/key in record.requests)
 		requests += list(list("key" = key, "when" = record.requests[key]))
@@ -91,6 +92,7 @@
 		"public" = record.is_public(),
 		"open_to_all" = record.open_to_all,
 		"leader_only" = record.leader_only,
+		"ai_work" = record.ai_work,
 		"members" = members,
 		"whitelist" = record.whitelist - record.members - record.owner,
 		"requests" = requests,
@@ -123,6 +125,11 @@
 			if(store.remove_player(record, viewer.ckey))
 				to_chat(viewer, span_notice("You left [html_encode(record.name)]."))
 			return TRUE
+		if("dwarf_works")
+			// Members choose for their own dwarf; the leader and admins for anyone's.
+			if(key != viewer.ckey && !can_manage(record))
+				return FALSE
+			return store.set_dwarf_works(record, key, params["value"] ? TRUE : FALSE)
 	if(!can_manage(record))
 		return FALSE
 	var/admin_note = viewer.ckey == record.owner ? "" : " (admin)"
@@ -165,6 +172,9 @@
 			return TRUE
 		if("leader_only")
 			store.set_leader_only(record, params["value"] ? TRUE : FALSE)
+			return TRUE
+		if("ai_work")
+			store.set_ai_work(record, params["value"] ? TRUE : FALSE)
 			return TRUE
 	return FALSE
 

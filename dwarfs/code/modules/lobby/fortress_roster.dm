@@ -30,6 +30,10 @@
 	var/leader_only = FALSE
 	/// ckey = list("last" = day seen, "visits" = times seen)
 	var/list/activity = list()
+	/// Unclaimed dwarves work under the dwarf AI (dwarf_ai.dm).
+	var/ai_work = TRUE
+	/// Members whose dwarves sleep, instead of working, while they are away.
+	var/list/ai_rest = list()
 
 /datum/fortress_record/proc/is_banned(key)
 	return !!banned[key]
@@ -72,6 +76,12 @@
 				return "banned entries must be ckeys"
 			banned[key] = istext(data["banned"][key]) ? data["banned"][key] : ""
 	leader_only = data["leader_only"] ? TRUE : FALSE
+	ai_work = isnull(data["ai_work"]) ? TRUE : (data["ai_work"] ? TRUE : FALSE)
+	ai_rest = list()
+	if(islist(data["ai_rest"]))
+		for(var/key in data["ai_rest"])
+			if(istext(key) && ckey(key) == key)
+				ai_rest |= key
 	if(islist(data["activity"]))
 		for(var/key in data["activity"])
 			var/list/entry = data["activity"][key]
@@ -82,6 +92,8 @@
 /datum/fortress_record/proc/roster_to_list(list/data)
 	data["banned"] = banned.Copy()
 	data["leader_only"] = leader_only ? TRUE : FALSE
+	data["ai_work"] = ai_work ? TRUE : FALSE
+	data["ai_rest"] = ai_rest.Copy()
 	var/list/activity_data = list()
 	for(var/key in activity)
 		var/list/entry = activity[key]
@@ -126,6 +138,7 @@
 	record.whitelist -= key
 	record.requests -= key
 	record.waiting -= key
+	record.ai_rest -= key
 	record.banned[key] = fortress_now()
 	save(record)
 	push_roster(record)
@@ -153,6 +166,25 @@
 /datum/fortress_store/proc/set_leader_only(datum/fortress_record/record, value)
 	record.leader_only = value ? TRUE : FALSE
 	save(record)
+
+/// Whether unclaimed dwarves work under the AI or sleep until claimed.
+/datum/fortress_store/proc/set_ai_work(datum/fortress_record/record, value)
+	record.ai_work = value ? TRUE : FALSE
+	save(record)
+	push_roster(record)
+
+/// Whether member key's dwarf works under the AI while they are away (the default)
+/// or sleeps.
+/datum/fortress_store/proc/set_dwarf_works(datum/fortress_record/record, key, value)
+	if(!record.is_member(key))
+		return FALSE
+	if(value)
+		record.ai_rest -= key
+	else
+		record.ai_rest |= key
+	save(record)
+	push_roster(record)
+	return TRUE
 
 /// Notes that key was seen for every fortress they belong to.
 /datum/fortress_store/proc/note_seen_everywhere(key)

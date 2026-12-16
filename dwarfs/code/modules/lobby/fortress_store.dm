@@ -162,6 +162,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	if(embark)
 		config["embark"] = embark.Copy()
 	config["banned"] = assoc_to_keys(banned)
+	config["ai_work"] = ai_work ? TRUE : FALSE
+	config["ai_rest"] = ai_rest.Copy()
 	var/datum/fortress_world/current = fortress_world()
 	if(current && current.seed == world_seed)
 		var/list/names = list()
@@ -433,7 +435,9 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		"id" = record.id,
 		"roster" = json_encode(record.roster()),
 		"banned" = json_encode(assoc_to_keys(record.banned)),
-		"public" = record.is_public() ? "1" : "0"))
+		"public" = record.is_public() ? "1" : "0",
+		"ai_work" = record.ai_work ? "1" : "0",
+		"ai_rest" = json_encode(record.ai_rest)))
 	world.Export("byond://127.0.0.1:[record.slot]?[query]")
 
 /// The host's state report for a fortress slot. Returns null, or what is wrong.

@@ -1264,6 +1264,7 @@
 #include "dwarfs\code\modules\cooking\reagents.dm"
 #include "dwarfs\code\modules\cooking\recipes_verb.dm"
 #include "dwarfs\code\modules\cooking\stove.dm"
+#include "dwarfs\code\modules\dwarf_ai\dwarf_ai.dm"
 #include "dwarfs\code\modules\economy\caravan.dm"
 #include "dwarfs\code\modules\economy\foreign_trade.dm"
 #include "dwarfs\code\modules\economy\liaison.dm"

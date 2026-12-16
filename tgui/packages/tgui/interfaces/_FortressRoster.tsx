@@ -27,6 +27,7 @@ type Member = {
   online: BooleanLike;
   days: number | null;
   visits: number;
+  works: BooleanLike;
 };
 
 type Dated = {
@@ -42,6 +43,7 @@ type Fortress = {
   public: BooleanLike;
   open_to_all: BooleanLike;
   leader_only: BooleanLike;
+  ai_work: BooleanLike;
   members: Member[];
   whitelist: string[];
   requests: Dated[];
@@ -189,6 +191,20 @@ const FortressPanel = (props: { fortress: Fortress }) => {
             </Button>
           )}
         </LabeledList.Item>
+        <LabeledList.Item label="Unclaimed dwarves">
+          {fortress.ai_work ? 'Work on their own' : 'Sleep until claimed'}
+          {manage && (
+            <Button
+              ml={1}
+              compact
+              onClick={() =>
+                act('ai_work', { value: fortress.ai_work ? 0 : 1 })
+              }
+            >
+              {fortress.ai_work ? 'Let them sleep' : 'Let them work'}
+            </Button>
+          )}
+        </LabeledList.Item>
       </LabeledList>
       <Box mt={1} color="label">
         If the leader is away for {data.away_days} days, the member seen most
@@ -203,6 +219,7 @@ const FortressPanel = (props: { fortress: Fortress }) => {
             <Table.Cell>Player</Table.Cell>
             <Table.Cell>Last seen</Table.Cell>
             <Table.Cell collapsing>Visits</Table.Cell>
+            <Table.Cell collapsing>While away</Table.Cell>
             {manage && <Table.Cell collapsing />}
           </Table.Row>
           {fortress.members.map((member) => (
@@ -215,6 +232,27 @@ const FortressPanel = (props: { fortress: Fortress }) => {
                 {seen(member)}
               </Table.Cell>
               <Table.Cell collapsing>{member.visits}</Table.Cell>
+              <Table.Cell collapsing>
+                {manage || member.key === data.me ? (
+                  <Button
+                    compact
+                    icon={member.works ? 'hammer' : 'bed'}
+                    tooltip="What this player's dwarf does while they are away"
+                    onClick={() =>
+                      act('dwarf_works', {
+                        key: member.key,
+                        value: member.works ? 0 : 1,
+                      })
+                    }
+                  >
+                    {member.works ? 'Works' : 'Sleeps'}
+                  </Button>
+                ) : member.works ? (
+                  'Works'
+                ) : (
+                  'Sleeps'
+                )}
+              </Table.Cell>
               {manage && (
                 <Table.Cell collapsing>
                   {!member.leader && (
