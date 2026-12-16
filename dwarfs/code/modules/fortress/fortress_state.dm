@@ -113,7 +113,7 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 
 /// Adds a line to the fortress's chronicle.
 /datum/fortress_state/proc/add_chronicle(text)
-	chronicle += list(list("time" = station_time_timestamp("hh:mm"), "text" = text))
+	chronicle += list(list("time" = date_text(), "text" = text))
 
 /// Adds the worth of a newly made object to created wealth.
 /datum/fortress_state/proc/add_created_wealth(amount)
@@ -139,7 +139,7 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 		parts += "<hr><b><font color=\"#60b6ff\">Chronicle</font></b>"
 		for(var/i in 1 to chronicle.len)
 			var/list/entry = chronicle[i]
-			parts += "[FOURSPACES][i == chronicle.len ? "└" : "├"] [entry["time"]] [entry["text"]]"
+			parts += "[FOURSPACES][i == chronicle.len ? "└" : "├"] [entry["time"]]: [entry["text"]]"
 	return parts
 
 /// Every half minute: rechecks the title (population changes on its own),
@@ -160,6 +160,7 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_stress()
 	fort.check_home()
 	fort.check_caravan()
+	fort.check_season()
 	if(fort.election)
 		if(world.time >= fort.election.ends_at)
 			fort.finish_election()

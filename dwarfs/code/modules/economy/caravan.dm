@@ -97,6 +97,10 @@
 /// Every half minute (SSfortress): counts play time, sends the yearly caravan and
 /// sends it home when its time is up.
 /datum/fortress_state/proc/check_caravan()
+	var/playing = anyone_playing()
+	// Play time is the fortress's calendar too (calendar.dm), so it runs during visits.
+	if(playing)
+		caravan_minutes += 0.5
 	if(caravan)
 		if(!caravan.depot_obj())
 			caravan_leave("The trade depot is gone, so the caravan from [caravan.civ_name] packs up and leaves.")
@@ -108,9 +112,8 @@
 			caravan.warned = TRUE
 			tell_dwarves(span_notice("The merchants from [caravan.civ_name] will leave in [DisplayTimeText(left)]."))
 		return
-	if(!anyone_playing())
+	if(!playing)
 		return
-	caravan_minutes += 0.5
 	if(caravan_minutes >= next_caravan)
 		next_caravan = caravan_minutes + CARAVAN_YEAR_MINUTES
 		caravan_arrive()

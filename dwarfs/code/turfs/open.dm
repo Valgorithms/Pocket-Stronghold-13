@@ -398,6 +398,11 @@
 	. += border
 
 /turf/open/water/attackby(obj/item/C, mob/user, params)
+	if(frozen)
+		if(C.is_refillable())
+			to_chat(user, span_warning("[src] is frozen solid."))
+			return
+		return ..()
 	if(C.is_refillable())
 		var/obj/item/reagent_containers/CC = C
 		if(CC.reagents.total_volume == CC.volume)
@@ -411,6 +416,9 @@
 			reagents.expose(A)
 
 /turf/open/water/attack_hand(mob/user)
+	if(frozen)
+		to_chat(user, span_warning("[src] is frozen solid."))
+		return
 	if(ishuman(user))
 		to_chat(user, span_notice("You start drinking from [src]..."))
 		if(do_after(user, 5 SECONDS, src))
@@ -420,7 +428,7 @@
 
 /turf/open/water/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	. = ..()
-	if(reagents)
+	if(reagents && !frozen)
 		reagents.expose(arrived)
 		for(var/atom/A in arrived)
 			reagents.expose(A)

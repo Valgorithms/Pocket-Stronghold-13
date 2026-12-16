@@ -14,6 +14,9 @@
 	// In Fortress Mode goblins only come from a goblin neighbour in raid range.
 	if(fortress_neighbours() && !fortress_nearest_neighbour("goblin"))
 		return FALSE
+	// Goblins do not set out in winter.
+	if(GLOB.fortress.is_winter())
+		return FALSE
 	// Goblins leave outposts alone and start raiding once the fortress is a hamlet.
 	return GLOB.fortress.title >= FORTRESS_TITLE_HAMLET
 
