@@ -1,0 +1,319 @@
+// Dwarf AI phase 3: designations, digging and felling.
+//
+// After Dwarf Fortress's designations: the leader or the manager (anyone while the
+// fortress has no living leader) marks rock to dig out and trees to fell with the
+// Designate verb. Marked tiles show a tint. A dwarf the AI runs works the nearest
+// designation on its own storey, before hauling: it takes a pick (or an axe) it
+// carries, or fetches one lying in sight, walks next to the work and does it the way
+// a player would, until the rock is dug or the tree is down. Players can dig or fell
+// marked tiles themselves; a designation clears once its work is done.
+//
+// Designations are saved with the fortress.
+
+#define DESIGNATE_DIG "dig"
+#define DESIGNATE_CHOP "chop"
+#define DESIGNATE_MAX 400
+#define DESIGNATE_MAX_SIDE 20
+
+#define BB_DWARF_WORK_STOREY "dwarf_work_storey"
+#define BB_DWARF_BUSY_UNTIL "dwarf_busy_until"
+
+/obj/effect/designation
+	name = "designation"
+	icon = 'icons/effects/alphacolors.dmi'
+	icon_state = "white"
+	alpha = 50
+	layer = ABOVE_OPEN_TURF_LAYER
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	anchored = TRUE
+
+/datum/fortress_state
+	/// "x,y,z,storey" = DESIGNATE_DIG or DESIGNATE_CHOP.
+	var/list/designations = list()
+	/// "x,y,z,storey" = its marker.
+	var/list/designation_marks = list()
+	var/designations_drawn = FALSE
+
+/proc/designation_key(turf/T, storey)
+	return "[T.x],[T.y],[T.z],[storey]"
+
+/// The turf and storey of a designation key, as list(turf, storey), or null.
+/proc/designation_spot(key)
+	var/list/parts = splittext(key, ",")
+	if(length(parts) != 4)
+		return null
+	var/turf/T = locate(text2num(parts[1]), text2num(parts[2]), text2num(parts[3]))
+	var/storey = text2num(parts[4])
+	if(!T || !STOREY_VALID(storey))
+		return null
+	return list(T, storey)
+
+/// TRUE while T on storey still holds rock to dig out.
+/proc/designation_rock_at(turf/T, storey)
+	if(!storey)
+		return istype(T, /turf/closed/mineral) || istype(T, /turf/closed/rock_dormant)
+	return STOREY_IS_ROCK(storey) && !storey_dug(T, storey)
+
+/// The tree standing on T on storey, or null.
+/proc/designation_tree_at(turf/T, storey)
+	return storey_locate_at(/obj/structure/plant/tree, T, storey)
+
+/// TRUE while the designation still has work to do.
+/proc/designation_open(kind, turf/T, storey)
+	if(kind == DESIGNATE_DIG)
+		return designation_rock_at(T, storey)
+	if(kind == DESIGNATE_CHOP)
+		return !!designation_tree_at(T, storey)
+	return FALSE
+
+/datum/fortress_state/proc/can_designate(mob/user)
+	return can_manage_stockpiles(user)
+
+/// Marks T on storey for kind. Returns TRUE when it was marked.
+/datum/fortress_state/proc/designate(turf/T, storey, kind)
+	if(!T || length(designations) >= DESIGNATE_MAX || !designation_open(kind, T, storey))
+		return FALSE
+	var/key = designation_key(T, storey)
+	if(designations[key] == kind)
+		return FALSE
+	designations[key] = kind
+	draw_designation(key)
+	return TRUE
+
+/datum/fortress_state/proc/undesignate(key)
+	designations -= key
+	var/obj/effect/designation/mark = designation_marks[key]
+	designation_marks -= key
+	if(mark)
+		qdel(mark)
+
+/datum/fortress_state/proc/draw_designation(key)
+	var/list/spot = designation_spot(key)
+	if(!spot)
+		return
+	var/obj/effect/designation/old = designation_marks[key]
+	if(old)
+		qdel(old)
+	var/obj/effect/designation/mark = storey_new(/obj/effect/designation, spot[1], spot[2])
+	mark.color = designations[key] == DESIGNATE_DIG ? "#e0c040" : "#60c040"
+	mark.name = designations[key] == DESIGNATE_DIG ? "marked for digging" : "marked for felling"
+	designation_marks[key] = mark
+
+/// Every half minute: draws saved designations once, and drops finished ones.
+/datum/fortress_state/proc/check_designations()
+	for(var/key in designations.Copy())
+		var/list/spot = designation_spot(key)
+		if(!spot || !designation_open(designations[key], spot[1], spot[2]))
+			undesignate(key)
+		else if(!designations_drawn)
+			draw_designation(key)
+	designations_drawn = TRUE
+
+/datum/fortress_state/proc/designations_save_record(list/record)
+	record["designations"] = designations.Copy()
+
+/datum/fortress_state/proc/designations_load_record(list/record)
+	designations = list()
+	var/list/saved = record["designations"]
+	if(!islist(saved))
+		return
+	for(var/key in saved)
+		if(length(designations) >= DESIGNATE_MAX)
+			break
+		if(istext(key) && (saved[key] in list(DESIGNATE_DIG, DESIGNATE_CHOP)) && designation_spot(key))
+			designations[key] = saved[key]
+
+/mob/living/carbon/human/verb/fortress_designate()
+	set name = "Designate"
+	set category = "IC"
+	set desc = "Mark rock to dig out and trees to fell. Dwarves nobody is playing do the work."
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort.can_designate(src))
+		to_chat(src, span_warning("Only the fortress's leader or manager marks out work."))
+		return
+	var/choice = tgui_input_list(src, "Designate", "Designate", list("Dig out rock ahead", "Fell trees around me", "Clear marks around me"))
+	if(!choice || !fort.can_designate(src))
+		return
+	var/storey = storey_of(src)
+	var/turf/here = get_turf(src)
+	switch(choice)
+		if("Dig out rock ahead")
+			var/length = tgui_input_number(src, "How far ahead, from the tile in front of you?", "Dig out rock", 5, DESIGNATE_MAX_SIDE, 1)
+			var/width = tgui_input_number(src, "How wide, from that tile to your right?", "Dig out rock", 1, DESIGNATE_MAX_SIDE, 1)
+			if(!length || !width || !fort.can_designate(src))
+				return
+			var/ahead = (dir in GLOB.cardinals) ? dir : NORTH
+			var/right = turn(ahead, -90)
+			var/marked = 0
+			for(var/i in 1 to length)
+				for(var/j in 0 to width - 1)
+					var/turf/T = locate(here.x + dx_of(ahead) * i + dx_of(right) * j, here.y + dy_of(ahead) * i + dy_of(right) * j, here.z)
+					if(T && fort.designate(T, storey, DESIGNATE_DIG))
+						marked++
+			to_chat(src, marked ? span_notice("You mark [marked] tile\s of rock for digging.") : span_warning("There is no rock there to mark."))
+		if("Fell trees around me")
+			var/radius = tgui_input_number(src, "Fell the trees within how many tiles?", "Fell trees", 5, 10, 1)
+			if(!radius || !fort.can_designate(src))
+				return
+			var/marked = 0
+			for(var/obj/structure/plant/tree/tree in range(radius, here))
+				if(storey_of(tree) == storey && fort.designate(get_turf(tree), storey, DESIGNATE_CHOP))
+					marked++
+			to_chat(src, marked ? span_notice("You mark [marked] tree\s for felling.") : span_warning("There are no trees there to mark."))
+		if("Clear marks around me")
+			var/radius = tgui_input_number(src, "Clear the marks within how many tiles?", "Clear marks", 5, 20, 0)
+			if(isnull(radius) || !fort.can_designate(src))
+				return
+			var/cleared = 0
+			for(var/key in fort.designations.Copy())
+				var/list/spot = designation_spot(key)
+				if(spot && spot[2] == storey && get_dist(spot[1], here) <= radius)
+					fort.undesignate(key)
+					cleared++
+			to_chat(src, span_notice("You clear [cleared] mark\s."))
+
+/proc/dx_of(direction)
+	return (direction & EAST) ? 1 : ((direction & WEST) ? -1 : 0)
+
+/proc/dy_of(direction)
+	return (direction & NORTH) ? 1 : ((direction & SOUTH) ? -1 : 0)
+
+// ---- the AI side ------------------------------------------------------------------------
+
+/// The tool H carries (held, worn or packed) for behaviour, or null.
+/proc/dwarf_ai_tool(mob/living/carbon/human/H, behaviour)
+	for(var/obj/item/I in H.held_items)
+		if(I.tool_behaviour == behaviour)
+			return I
+	for(var/obj/item/I in H.GetAllContents())
+		if(I.tool_behaviour == behaviour)
+			return I
+	return null
+
+/// A loose tool for behaviour lying in sight on H's storey, or null.
+/proc/dwarf_ai_loose_tool(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, behaviour)
+	var/best_dist = INFINITY
+	for(var/obj/item/I in oview(12, H))
+		if(I.tool_behaviour != behaviour || I.anchored || !isturf(I.loc) || !same_storey(H, I) || controller.has_failed(I))
+			continue
+		var/dist = get_dist(H, I)
+		if(dist < best_dist)
+			best_dist = dist
+			. = I
+
+/// The nearest open designation on H's level and storey, as list(key, turf, storey, kind), or null.
+/proc/dwarf_ai_designation(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/storey = storey_of(H)
+	var/best_dist = INFINITY
+	for(var/key in fort.designations)
+		var/list/spot = designation_spot(key)
+		if(!spot || spot[2] != storey)
+			continue
+		var/turf/T = spot[1]
+		if(T.z != H.z || controller.has_failed(T))
+			continue
+		var/dist = get_dist(H, T)
+		if(dist >= best_dist || dist > 40)
+			continue
+		var/kind = fort.designations[key]
+		if(!designation_open(kind, T, storey))
+			continue
+		// Digging needs a dug or open neighbour to stand on.
+		if(kind == DESIGNATE_DIG && !dwarf_ai_stand_beside(H, T, storey))
+			continue
+		best_dist = dist
+		. = list(key, T, storey, kind)
+
+/// TRUE when some side of T on storey can be stood on.
+/proc/dwarf_ai_stand_beside(mob/living/carbon/human/H, turf/T, storey)
+	for(var/direction in GLOB.cardinals)
+		var/turf/side = get_step(T, direction)
+		if(side && storey_floor_at(side, storey) && !side.is_blocked_turf(TRUE, H, storey = storey))
+			return TRUE
+	return FALSE
+
+/// Chooses designated work for H. Returns TRUE when it queued something.
+/proc/dwarf_ai_labour(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/list/job = dwarf_ai_designation(H, controller)
+	if(!job)
+		return FALSE
+	var/behaviour = job[4] == DESIGNATE_DIG ? TOOL_PICKAXE : TOOL_AXE
+	if(!dwarf_ai_tool(H, behaviour))
+		var/obj/item/tool = dwarf_ai_loose_tool(H, controller, behaviour)
+		if(!tool)
+			return FALSE
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, tool)
+		return TRUE
+	controller.blackboard[BB_DWARF_WORK_STOREY] = job[3]
+	if(job[4] == DESIGNATE_DIG)
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/dig, job[2])
+	else
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/chop, designation_tree_at(job[2], job[3]))
+	return TRUE
+
+/datum/ai_behavior/dwarf_need/fetch_tool/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/tool)
+	return isturf(tool.loc) && same_storey(H, tool) && !controller.has_failed(tool)
+
+/datum/ai_behavior/dwarf_need/fetch_tool/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/tool)
+	return H.put_in_hands(tool)
+
+/datum/ai_behavior/dwarf_need/dig/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T)
+	return designation_rock_at(T, controller.blackboard[BB_DWARF_WORK_STOREY])
+
+/datum/ai_behavior/dwarf_need/dig/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T)
+	var/obj/item/pick = dwarf_ai_tool(H, TOOL_PICKAXE)
+	if(!pick || !dwarf_ai_wield(H, pick))
+		return FALSE
+	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 1 MINUTES
+	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(dwarf_ai_dig), H, controller, T, controller.blackboard[BB_DWARF_WORK_STOREY], pick)
+	return TRUE
+
+/datum/ai_behavior/dwarf_need/chop/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/tree/tree)
+	return !QDELETED(tree) && same_storey(H, tree)
+
+/datum/ai_behavior/dwarf_need/chop/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/tree/tree)
+	var/obj/item/axe = dwarf_ai_tool(H, TOOL_AXE)
+	if(!axe || !dwarf_ai_wield(H, axe))
+		return FALSE
+	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 1 MINUTES
+	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(dwarf_ai_chop), H, controller, tree, axe)
+	return TRUE
+
+/// Puts tool in H's active hand. Returns TRUE when it is there.
+/proc/dwarf_ai_wield(mob/living/carbon/human/H, obj/item/tool)
+	if(tool in H.held_items)
+		if(H.get_active_held_item() != tool)
+			H.swap_hand()
+		return H.get_active_held_item() == tool
+	if(H.get_active_held_item() && !H.get_inactive_held_item())
+		H.swap_hand()
+	var/obj/item/in_way = H.get_active_held_item()
+	if(in_way && !H.dropItemToGround(in_way))
+		return FALSE
+	return H.put_in_active_hand(tool)
+
+/// Digs T on storey with pick, the way a player's click would. Lets the planner go on after.
+/proc/dwarf_ai_dig(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T, storey, obj/item/pick)
+	H.face_atom(T)
+	if(storey)
+		storey_cell_attackby(T, storey, pick, H, FALSE)
+	else
+		var/turf/rock = wake_if_dormant(T)
+		rock?.attackby(pick, H)
+	if(!QDELETED(controller))
+		controller.blackboard[BB_DWARF_BUSY_UNTIL] = 0
+
+/// One round of chopping at tree with axe.
+/proc/dwarf_ai_chop(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/tree/tree, obj/item/axe)
+	H.face_atom(tree)
+	tree.try_chop(axe, H)
+	if(!QDELETED(controller))
+		controller.blackboard[BB_DWARF_BUSY_UNTIL] = 0
+
+#undef DESIGNATE_DIG
+#undef DESIGNATE_CHOP
+#undef DESIGNATE_MAX
+#undef DESIGNATE_MAX_SIDE
+#undef BB_DWARF_WORK_STOREY
+#undef BB_DWARF_BUSY_UNTIL

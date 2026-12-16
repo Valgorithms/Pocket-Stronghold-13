@@ -86,8 +86,8 @@
 
 /datum/ai_controller/dwarf
 	planning_subtrees = list(/datum/ai_planning_subtree/dwarf_needs)
-	ai_movement = /datum/ai_movement/jps
-	max_target_distance = DWARF_AI_SIGHT + 4
+	ai_movement = /datum/ai_movement/dwarf
+	max_target_distance = 40
 	movement_delay = 0.4 SECONDS
 	blackboard = list(
 		BB_DWARF_THREAT = null,
