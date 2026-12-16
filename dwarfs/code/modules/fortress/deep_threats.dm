@@ -222,6 +222,53 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 		if(H.stat != DEAD)
 			to_chat(H, span_userdanger("The ground shudders. In the deepest caverns, [beast.name] has woken."))
 
+// ---- cave-ins on rock storeys (dwarfs/code/modules/storeys) -------------------------
+
+/// TRUE when no undug rock or wall of storey stands within span tiles of T.
+/proc/storey_cave_in_unsupported(turf/T, storey, span = CAVE_IN_SPAN)
+	for(var/turf/near in range(span, T))
+		if(!storey_dug(near, storey) || storey_wall_at(near, storey))
+			return FALSE
+	return TRUE
+
+/// Brings the rock down on a freshly dug cell of a rock storey when nothing holds it up.
+/proc/storey_check_cave_in(turf/T, storey)
+	if(!STOREY_IS_ROCK(storey) || !storey_dug(T, storey) || !storey_cave_in_unsupported(T, storey))
+		return
+	T.visible_message(span_warning("The ceiling groans and dust trickles down!"))
+	playsound(T, 'sound/effects/explosioncreak1.ogg', 60, TRUE)
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(storey_cave_in), T, storey), CAVE_IN_WARNING)
+
+/// Fills the cell of storey at center, and some dug cells around it, with rock again.
+/proc/storey_cave_in(turf/center, storey)
+	if(!storey_dug(center, storey) || !storey_cave_in_unsupported(center, storey))
+		return
+	var/list/falling = list(center)
+	for(var/turf/T in orange(1, center))
+		var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+		if(D && !D.open && !D.fluid && prob(50))
+			falling += T
+	playsound(center, 'sound/effects/break_stone.ogg', 80, TRUE)
+	for(var/turf/T as anything in falling)
+		var/list/escape = list()
+		for(var/turf/out in orange(1, T))
+			if(!(out in falling) && storey_walkable(out, storey))
+				escape += out
+		for(var/atom/movable/AM as anything in T)
+			if(AM.storey != storey || AM.anchored || istype(AM, /obj/structure/storey))
+				continue
+			if(isliving(AM))
+				var/mob/living/L = AM
+				L.apply_damage(CAVE_IN_DAMAGE, BRUTE, BODY_ZONE_HEAD, L.run_armor_check(BODY_ZONE_HEAD, BLUNT))
+				L.Knockdown(3 SECONDS)
+				to_chat(L, span_userdanger("The ceiling caves in on you!"))
+			if(length(escape))
+				AM.forceMove(pick(escape))
+		var/list/pieces = storey_pieces_on(T, storey)
+		for(var/obj/structure/storey/P as anything in pieces?.Copy())
+			if(P.storey == storey)
+				qdel(P)
+
 #undef CAVE_IN_SPAN
 #undef CAVE_IN_WARNING
 #undef CAVE_IN_DAMAGE

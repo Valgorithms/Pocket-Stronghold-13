@@ -17,7 +17,20 @@ it). `tools/build/build storeys` (part of the default build) folds each into a o
 `*.storeys.dmm` with byond-devtools' `storeys --profile ps13`: cave levels become rock storeys
 (undug rock is no object), sky levels storeys over the surface. The output is gitignored and
 `tools/deploy.sh` ships it with `_maps`. Never commit or hand-edit it; change the authored map.
-Pieces are `/obj/structure/storey/*` (`dwarfs/code/modules/storeys/`).
+
+`_maps/df_storeys.json` loads that map with one level: its `"Rock Storeys"` and `"Sky Storeys"`
+traits run the cave and sky generators in storey mode (`/datum/map_generator/var/storey`).
+Storey code lives in `dwarfs/code/modules/storeys/` (one file per concern: core, movement,
+pieces, sight, rock, build, surface, world). Rules for new code on a storey map:
+
+- A tile is (x, y, z, storey). Ask `storey_of(thing)` (held things take the holder's), and
+  use `storey_walkable`, `storey_floor_at`, `storey_locate_at`, `same_storey` and
+  `is_blocked_turf(storey = s)` instead of plain turf checks.
+- Make things off the surface with `storey_new(type, T, storey)` or `set_storey()`; things made
+  in play beside someone off the surface join their storey on their own (`storey_made_by`).
+- Pieces are `/obj/structure/storey/*`; atoms made during generation initialize later without
+  their creation arguments, so set `storey` directly when `INITIALIZED_1` is not set yet, and
+  never read the piece index while generating.
 
 ## CI
 
