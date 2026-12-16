@@ -142,7 +142,7 @@
 /datum/fortress_state/proc/check_justice()
 	if(!justice_registered)
 		justice_registered = TRUE
-		RegisterSignal(SSdcs, COMSIG_GLOB_MOB_DEATH, PROC_REF(on_mob_death))
+		listen_for_deaths()
 	serve_sentences()
 
 /// The judge convicts one of a case's suspects.
