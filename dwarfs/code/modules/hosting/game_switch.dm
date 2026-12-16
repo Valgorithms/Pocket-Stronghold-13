@@ -72,7 +72,9 @@ GLOBAL_VAR(game_switch_seen)
 /// Writes a request for the host; returns its id, or null when the file could not be written.
 /proc/game_switch_send(action, by)
 	var/id = copytext(md5("[world.realtime]-[world.time]-[rand(1, 1000000)]-[action]"), 1, 17)
-	fdel(GAME_SWITCH_REQUEST)
+	// text2file appends, so a request that cannot be removed would be corrupted.
+	if(fexists(GAME_SWITCH_REQUEST) && (!fdel(GAME_SWITCH_REQUEST) || fexists(GAME_SWITCH_REQUEST)))
+		return null
 	if(!text2file(json_encode(list("id" = id, "action" = action, "by" = "[by]")), GAME_SWITCH_REQUEST) || !fexists(GAME_SWITCH_REQUEST))
 		return null
 	return id
@@ -100,7 +102,10 @@ GLOBAL_VAR(game_switch_seen)
 		if(!reply["ok"])
 			to_chat(world, span_warning("The host did not switch games: [html_encode(copytext("[reply["result"]]", 1, 201))]"))
 		return
-	fdel(GAME_SWITCH_REQUEST) // never run late
+	// Never run late, but leave a newer request (another vote's) alone.
+	var/list/pending = game_switch_read(GAME_SWITCH_REQUEST)
+	if(pending && pending["id"] == id)
+		fdel(GAME_SWITCH_REQUEST)
 	to_chat(world, span_warning("The host did not answer the game mode vote, so the server keeps Fortress Mode."))
 
 /// Announces a planned or starting switch once each (SSgame_switch).
