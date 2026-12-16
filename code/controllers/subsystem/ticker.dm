@@ -153,6 +153,7 @@ SUBSYSTEM_DEF(ticker)
 
 			if(fortress_lobby()) // the Fortress Mode lobby holds the lobby for good
 				timeLeft = -1
+				fortress_world_ensure() // and makes its world once
 				return
 
 			//countdown

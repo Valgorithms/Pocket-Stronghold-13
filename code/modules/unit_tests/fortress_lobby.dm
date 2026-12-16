@@ -13,7 +13,7 @@
 	TEST_ASSERT_EQUAL(store.max_running, 1, "one running fortress by default")
 	TEST_ASSERT(!store.allow_private, "private fortresses are off by default")
 
-	var/list/site = fortress_placeholder_sites()["Riverwood"]
+	var/list/site = list("seed" = 88213, "relief" = 35, "trees" = 70, "river" = "river", "lakes" = TRUE)
 	var/datum/fortress_record/first = store.create("Riverhold", "ownerkey", list("friendkey"), site, FALSE)
 	TEST_ASSERT(istype(first), "a fortress is founded")
 	TEST_ASSERT(first.open_to_all, "a fortress is public while the host does not allow private ones")
@@ -35,7 +35,7 @@
 	TEST_ASSERT(!first.open_to_all, "but the owner's choice stays on disk")
 	store.set_allow_private(TRUE)
 
-	var/datum/fortress_record/second = store.create("Second Hold", "otherkey", list(), fortress_placeholder_sites()["Bare Crags"], TRUE)
+	var/datum/fortress_record/second = store.create("Second Hold", "otherkey", list(), list("seed" = 70531, "relief" = 95, "river" = "none"), TRUE)
 	var/list/queue = store.queue()
 	TEST_ASSERT_EQUAL(queue[1], first, "the queue is first come first served")
 	TEST_ASSERT_EQUAL(store.queue_place(second), 2, "the later fortress waits second")

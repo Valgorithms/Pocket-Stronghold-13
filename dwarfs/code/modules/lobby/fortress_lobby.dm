@@ -4,23 +4,13 @@
 // the lobby (the fortresses and fortress_slot lifecycle actions), and the lobby
 // sends the waiting players there.
 //
-// The Ready button opens the Fortress menu here. Until the world map exists (phase 4)
-// the embark sites are a fixed list.
+// The Ready button opens the Fortress menu here. Embark sites come from the lobby's
+// generated world (dwarfs/code/modules/world/world_gen.dm).
 
 #define FORTRESS_INVITE_TIMEOUT (10 MINUTES)
 #define FORTRESS_PARTY_LIMIT 7
 
 GLOBAL_LIST_EMPTY(fortress_parties)
-
-/// The fixed embark sites offered until the world map exists.
-/proc/fortress_placeholder_sites()
-	return list(
-		"Hill of Iron" = list("seed" = 41207, "relief" = 75, "trees" = 25, "river" = "brook", "lakes" = FALSE, "temperature" = 35, "evil" = 10, "savagery" = 30),
-		"Riverwood" = list("seed" = 88213, "relief" = 35, "trees" = 70, "river" = "river", "lakes" = TRUE, "temperature" = 50, "evil" = 5, "savagery" = 45),
-		"The Broad Water" = list("seed" = 19044, "relief" = 20, "trees" = 40, "river" = "major", "lakes" = TRUE, "temperature" = 55, "evil" = 15, "savagery" = 55),
-		"Bare Crags" = list("seed" = 70531, "relief" = 95, "trees" = 5, "river" = "none", "lakes" = FALSE, "temperature" = 20, "evil" = 20, "savagery" = 15),
-		"Wild Glade" = list("seed" = 56610, "relief" = 50, "trees" = 85, "river" = "brook", "lakes" = TRUE, "temperature" = 60, "evil" = 30, "savagery" = 90),
-		"Cold Shelf" = list("seed" = 33978, "relief" = 60, "trees" = 15, "river" = "river", "lakes" = FALSE, "temperature" = 5, "evil" = 10, "savagery" = 25))
 
 /datum/fortress_party
 	var/leader
@@ -86,6 +76,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(!fortress_lobby() || !client)
 		return
 	to_chat(src, span_boldnotice("This is the fortress lobby. Press Ready, or use Fortress Menu, to form a party, embark or join a fortress."))
+	fortress_world_ensure()
 	for(var/datum/fortress_record/record as anything in GLOB.fortress_store.owned_by(ckey))
 		for(var/key in record.requests)
 			fortress_request_notice(record, key)
@@ -236,15 +227,42 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(party && party.leader != ckey)
 		to_chat(src, span_warning("Only the party leader can embark."))
 		return
-	var/list/sites = fortress_placeholder_sites()
+	var/datum/fortress_world/fortress_world = fortress_world()
+	if(!fortress_world)
+		fortress_world_ensure()
+		to_chat(src, span_warning("The world is still being made. Try again in a moment."))
+		return
+	var/list/wants_labels = list("A river" = "river", "Woods" = "wooded", "Mountains to dig into" = "mountain",
+		"Calm and benign" = "calm", "Warm" = "warm", "Far from goblins and towers" = "far_from_enemies")
+	var/list/wants = list()
+	while(length(wants) < length(wants_labels))
+		var/list/left = list("Show me sites")
+		for(var/label in wants_labels)
+			if(!(wants_labels[label] in wants))
+				left += label
+		var/want = tgui_input_list(src, length(wants) ? "Looking for: [jointext(wants, ", ")]. Anything else?" : "What should the site have?", "Find a site in [fortress_world.name]", left)
+		if(!want || QDELETED(src))
+			return
+		if(want == "Show me sites")
+			break
+		wants += wants_labels[want]
+	var/list/occupied = GLOB.fortress_store.occupied(fortress_world)
+	var/list/found = fortress_world.find_sites(wants, occupied)
+	if(!length(found))
+		to_chat(src, span_warning("No free site in [fortress_world.name] has all of that. Ask for less."))
+		return
 	var/list/labels = list()
-	for(var/site_name in sites)
-		var/list/site = sites[site_name]
-		labels["[site_name] (relief [site["relief"]], trees [site["trees"]], river: [site["river"]], savagery [site["savagery"]])"] = site_name
+	for(var/i in found)
+		var/x = (i - 1) % fortress_world.width + 1
+		var/y = round((i - 1) / fortress_world.width) + 1
+		labels["([x], [y]) [fortress_world.describe(x, y)]"] = i
 	var/label = tgui_input_list(src, "Where will you strike the earth?", "Embark", labels)
 	if(!label || QDELETED(src))
 		return
-	var/name = fortress_clean_name(tgui_input_text(src, "Name the fortress (2 to 32 letters, digits, spaces, ' and -).", "Embark", labels[label], 32, encode = FALSE))
+	var/picked = labels[label]
+	var/tile_x = (picked - 1) % fortress_world.width + 1
+	var/tile_y = round((picked - 1) / fortress_world.width) + 1
+	var/name = fortress_clean_name(tgui_input_text(src, "Name the fortress (2 to 32 letters, digits, spaces, ' and -).", "Embark", fortress_world.site_name(), 32, encode = FALSE))
 	if(!name || QDELETED(src))
 		to_chat(src, span_warning("That name can't be used."))
 		return
@@ -255,7 +273,11 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(party && party.leader != ckey)
 		return
 	var/list/members = party ? party.members.Copy() : list(ckey)
-	var/result = GLOB.fortress_store.create(name, ckey, members, sites[labels[label]], public)
+	var/refusal = fortress_world.embark_refusal(tile_x, tile_y, GLOB.fortress_store.occupied(fortress_world))
+	if(refusal)
+		to_chat(src, span_warning(refusal))
+		return
+	var/result = GLOB.fortress_store.create(name, ckey, members, fortress_world.tile_site(tile_x, tile_y), public, list(tile_x, tile_y), fortress_world.seed)
 	if(istext(result))
 		to_chat(src, span_warning(result))
 		return
@@ -364,8 +386,13 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	var/datum/fortress_store/store = GLOB.fortress_store
 	var/list/queue = store.queue()
 	var/summary = "Running [store.running_count()] of [store.max_running]. [length(queue)] waiting. Recommended limit: [isnull(store.recommended) ? "not reported yet" : store.recommended]. Private fortresses: [store.allow_private ? "allowed" : "not allowed"]."
-	var/choice = tgui_input_list(src, summary, "Fortress hosting", list("Change the running limit", store.allow_private ? "Stop allowing private fortresses" : "Allow private fortresses"))
+	var/datum/fortress_world/current = fortress_world()
+	summary += current ? " World: [current.name] ([current.width]x[current.height], seed [current.seed])." : " The world is being made."
+	var/choice = tgui_input_list(src, summary, "Fortress hosting", list("Change the running limit", store.allow_private ? "Stop allowing private fortresses" : "Allow private fortresses", "Make a new world"))
 	if(!choice || !check_rights_for(client, R_SERVER))
+		return
+	if(choice == "Make a new world")
+		fortress_new_world_prompt()
 		return
 	if(choice == "Change the running limit")
 		var/value = tgui_input_number(src, "How many fortresses may run at once? Lowering it never stops a running fortress; new starts wait.", "Fortress hosting", store.max_running, 64, 0)
@@ -378,6 +405,39 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	store.set_allow_private(!store.allow_private)
 	log_admin("[key_name(src)] [store.allow_private ? "allowed" : "stopped allowing"] private fortresses.")
 	message_admins("[key_name_admin(src)] [store.allow_private ? "allowed" : "stopped allowing"] private fortresses.")
+
+/// The host makes the next world. Fortresses already founded keep their own site; the
+/// old world is archived and new embarks use the new one.
+/mob/dead/new_player/proc/fortress_new_world_prompt()
+	if(GLOB.fortress_world_generating)
+		to_chat(src, span_warning("A world is being made already."))
+		return
+	var/list/sizes = list("Pocket (17x17)" = 17, "Smaller (33x33)" = 33, "Small (65x65)" = 65, "Medium (129x129)" = 129, "Large (257x257)" = 257)
+	var/size_label = tgui_input_list(src, "How big? Bigger worlds take longer to make, not more memory to run.", "New world", sizes, "Medium (129x129)")
+	if(!size_label)
+		return
+	var/list/levels = list("Very low" = 1, "Low" = 2, "Medium" = 3, "High" = 4, "Very high" = 5)
+	var/civ_label = tgui_input_list(src, "How many civilizations?", "New world", levels, "Medium")
+	if(!civ_label)
+		return
+	var/savage_label = tgui_input_list(src, "How savage is the wild?", "New world", levels, "Medium")
+	if(!savage_label)
+		return
+	var/seed = tgui_input_number(src, "World seed (0 picks one at random).", "New world", 0, 999999, 0)
+	if(isnull(seed) || !check_rights_for(client, R_SERVER))
+		return
+	if(tgui_alert(src, "Make a new [size_label] world? New embarks go there; fortresses already founded keep their sites.", "New world", list("Make it", "Cancel")) != "Make it")
+		return
+	var/datum/world_params/params = new
+	params.size = sizes[size_label]
+	params.civilizations = levels[civ_label]
+	params.savagery = levels[savage_label]
+	params.seed = seed
+	log_admin("[key_name(src)] started a new world ([params.size]x[params.size], seed [seed || "random"]).")
+	message_admins("[key_name_admin(src)] started a new world ([params.size]x[params.size]).")
+	fortress_world_archive()
+	to_chat(world, span_boldnotice("A new world is being made. Embarking waits until it is ready."))
+	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(fortress_world_generate_now), params)
 
 #undef FORTRESS_INVITE_TIMEOUT
 #undef FORTRESS_PARTY_LIMIT

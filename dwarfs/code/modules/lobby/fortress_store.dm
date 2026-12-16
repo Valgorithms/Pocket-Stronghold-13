@@ -12,6 +12,7 @@
 //   "requests": {"key": "2026-12-16 02:10"}, asked to join, waiting on the owner
 //   "public": true,              anyone may join; private needs the host's allow-private
 //   "site": {...},               the embark site, as cfg/fortress.json takes it
+//   "tile": [x, y], "world": 1234, where it stands on the lobby's world (world_gen.dm) and that world's seed
 //   "state": "queued",           queued, loading, running or parked
 //   "slot": 0,                   the slot's port while loading or running
 //   "queue_number": 12,          rises each time a fortress asks for a slot: lowest
@@ -39,6 +40,10 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	var/list/requests = list()
 	var/open_to_all = TRUE
 	var/list/site = list()
+	/// list(x, y) on the world it was founded in, or null.
+	var/list/tile
+	/// The seed of that world.
+	var/world_seed
 	var/state = FORTRESS_STATE_QUEUED
 	var/slot = 0
 	var/queue_number = 0
@@ -58,6 +63,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		"requests" = requests.Copy(),
 		"public" = open_to_all ? TRUE : FALSE,
 		"site" = site.Copy(),
+		"tile" = tile ? tile.Copy() : null,
+		"world" = world_seed,
 		"state" = state,
 		"slot" = slot,
 		"queue_number" = queue_number,
@@ -98,6 +105,9 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 			requests[key] = istext(data["requests"][key]) ? data["requests"][key] : ""
 	open_to_all = data["public"] ? TRUE : FALSE
 	site = data["site"]
+	if(islist(data["tile"]) && length(data["tile"]) == 2 && isnum(data["tile"][1]) && isnum(data["tile"][2]))
+		tile = data["tile"]
+	world_seed = isnum(data["world"]) ? data["world"] : null
 	state = data["state"]
 	slot = isnum(data["slot"]) ? data["slot"] : 0
 	queue_number = isnum(data["queue_number"]) ? data["queue_number"] : 0
@@ -229,7 +239,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	return owned
 
 /// Makes, saves and queues a fortress. Returns the record, or text saying why not.
-/datum/fortress_store/proc/create(name, owner, list/members, list/site, public)
+/datum/fortress_store/proc/create(name, owner, list/members, list/site, public, list/tile, world_seed)
 	load()
 	if(length(owned_by(owner)) >= CONFIG_GET(number/fortresses_per_owner))
 		return "You already own [CONFIG_GET(number/fortresses_per_owner)] fortresses."
@@ -243,6 +253,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	record.owner = owner
 	record.members = uniqueList(list(owner) + members)
 	record.site = site.Copy()
+	record.tile = tile ? tile.Copy() : null
+	record.world_seed = world_seed
 	record.open_to_all = (public || !allow_private) ? TRUE : FALSE
 	record.created = fortress_now()
 	record.queue_number = next_queue_number()
@@ -251,6 +263,18 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		return "The fortress could not be saved."
 	records[id] = record
 	return record
+
+/// Tiles of the world that hold a fortress founded in it: tile index = record.
+/datum/fortress_store/proc/occupied(datum/fortress_world/fortress_world)
+	load()
+	var/list/taken = list()
+	if(!fortress_world)
+		return taken
+	for(var/id in records)
+		var/datum/fortress_record/record = records[id]
+		if(record.tile && record.world_seed == fortress_world.seed)
+			taken["[fortress_world.tile(record.tile[1], record.tile[2])]"] = record
+	return taken
 
 /// Puts a parked fortress back in the queue. TRUE when it was parked.
 /datum/fortress_store/proc/wake(datum/fortress_record/record)
