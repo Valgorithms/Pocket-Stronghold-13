@@ -64,6 +64,8 @@ GLOBAL_LIST_EMPTY(storey_lights)
 		return
 	if(ismovable(old_loc))
 		set_storey(storey_of(old_loc))
+	if(storey)
+		storey_fall_check(src)
 
 /mob/storey_after_move(atom/old_loc)
 	. = ..()

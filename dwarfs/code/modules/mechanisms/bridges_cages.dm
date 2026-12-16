@@ -31,6 +31,8 @@
 	obj_flags = CAN_BE_HIT | BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN
 	flags_cavein = CAVEIN_IGNORE
 	materials = /datum/material/wood/pine/treated
+	// A lowered bridge is a floor of its storey on a storey map (dwarfs/code/modules/storeys/storey_build.dm).
+	storey_floor = TRUE
 	var/raised = FALSE
 
 /obj/structure/drawbridge/Initialize(mapload)
@@ -83,6 +85,7 @@
 	set_opacity(raised)
 	layer = raised ? ABOVE_MOB_LAYER : LOW_OBJ_LAYER
 	update_appearance()
+	storey_floor = !raised
 	if(raised)
 		obj_flags &= ~(BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN)
 		fling_off()
@@ -97,7 +100,7 @@
 		if(T && !T.density && !(locate(/obj/structure/drawbridge) in T))
 			sides += dir
 	for(var/atom/movable/AM in loc)
-		if(AM == src || AM.anchored || (!isliving(AM) && !isitem(AM)))
+		if(AM == src || AM.anchored || (!isliving(AM) && !isitem(AM)) || !same_storey(AM, src))
 			continue
 		var/dir = length(sides) ? pick(sides) : pick(GLOB.cardinals)
 		var/turf/target = get_ranged_target_turf(src, dir, DRAWBRIDGE_FLING_RANGE)

@@ -90,6 +90,8 @@
 
 /atom/movable/Initialize(mapload)
 	. = ..()
+	if(!mapload && GLOB.storey_pieces_count)
+		storey_join_maker()
 	if(storey)
 		storey_visibility_update()
 	if(GLOB.world_save_tracking && world_save_tracked)

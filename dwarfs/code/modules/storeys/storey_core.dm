@@ -55,7 +55,7 @@
 	if(!T)
 		return FALSE
 	if(!storey)
-		return !isopenspace(T)
+		return !isopenspace(T) || storey_floor_thing(T, 0)
 	for(var/obj/structure/storey/P as anything in storey_pieces_on(T, storey))
 		if(!P.floor || QDELETED(P))
 			continue
@@ -66,6 +66,13 @@
 				return TRUE
 			continue
 		if(P.storey == storey)
+			return TRUE
+	return storey_floor_thing(T, storey)
+
+/// TRUE when T has a thing on storey that is walked on as a floor (a lowered drawbridge): storey_floor set.
+/proc/storey_floor_thing(turf/T, storey)
+	for(var/atom/movable/AM as anything in T)
+		if(AM.storey_floor && AM.storey == storey)
 			return TRUE
 	return FALSE
 

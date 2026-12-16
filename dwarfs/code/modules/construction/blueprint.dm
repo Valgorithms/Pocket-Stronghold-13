@@ -68,7 +68,12 @@
 			var/list/_materials = list()
 			for(var/obj/O in contents)
 				_materials[O.part_name] = O.materials
-			if(ispath(target_structure, /turf/))
+			if(storey && ispath(target_structure, /turf/))
+				// Off the surface a floor or wall is a storey piece, not a new surface turf (storey_build.dm).
+				if(!storey_build_turf(spawn_turf, storey, target_structure, _materials))
+					to_chat(user, span_warning("There is nothing here on this storey to build that on."))
+					return
+			else if(ispath(target_structure, /turf/))
 				var/turf/T = spawn_turf.PlaceOnTop(target_structure)
 				T.apply_material(_materials)
 				QUEUE_SMOOTH_BORDERS(T)
@@ -582,6 +587,13 @@
 	reqs = list(/obj/item/stack/sheet/stone=3)
 	cat = BLUEPRINT_CAT_CONSTRUCTION
 	build_exp = 45
+
+/obj/structure/blueprint/stairs/spawn_structure(turf/spawn_turf, list/_materials)
+	// On a storey map stairs climb to the next storey (storey_build.dm) instead of the next z-level.
+	if(storey_map())
+		storey_build_stairs(spawn_turf, storey, dir)
+		return
+	return ..()
 
 /obj/structure/blueprint/sign
 	name = "sign"

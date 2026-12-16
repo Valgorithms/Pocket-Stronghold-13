@@ -36,7 +36,11 @@
 	storey_index_add()
 
 /obj/structure/storey/Destroy()
+	var/turf/T = loc
 	storey_index_remove()
+	// What stood on this floor falls (storey_build.dm).
+	if(floor && isturf(T))
+		storey_fall_all(T, storey)
 	return ..()
 
 /obj/structure/storey/Moved(atom/old_loc, movement_dir, forced = FALSE, list/old_locs)
@@ -107,6 +111,17 @@
 	floor = FALSE
 	/// Storey of the foot of the ladder; storey is the storey it reaches.
 	var/from_storey = 0
+
+/obj/structure/storey/stairs/Initialize(mapload, new_storey, new_from_storey)
+	. = ..()
+	// Stairs that reach the surface are seen from it like any stairs; the rest are drawn by storey views.
+	if(storey == 0 || from_storey == 0)
+		if(!icon)
+			icon = 'dwarfs/icons/structures/stone_stairs.dmi'
+			icon_state = "stairs"
+		storey_base_invisibility = null
+		invisibility = 0
+		layer = LOW_OBJ_LAYER
 
 /obj/structure/storey/stairs/storey_index_add()
 	. = ..()
