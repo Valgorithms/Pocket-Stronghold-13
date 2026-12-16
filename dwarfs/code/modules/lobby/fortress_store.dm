@@ -18,7 +18,10 @@
 //   "slot": 0,                   the slot's port while loading or running
 //   "queue_number": 12,          rises each time a fortress asks for a slot: lowest
 //                                goes first (first come first served)
-//   "created": "2026-12-16 02:10"
+//   "created": "2026-12-16 02:10",
+//   "banned": {"key": "2026-12-16 02:10"}, may not join or ask to join (fortress_roster.dm)
+//   "leader_only": false,        only the leader's presence lets members wake it
+//   "activity": {"key": {"last": 9480, "visits": 3}}, day last seen and times seen
 // }
 //
 // hosting.json beside the fortress folders keeps the host's in-game choices:
@@ -57,7 +60,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	var/datum/fortress_store/store
 
 /datum/fortress_record/proc/to_list()
-	return list(
+	return roster_to_list(list(
 		"id" = id,
 		"name" = name,
 		"owner" = owner,
@@ -72,7 +75,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		"slot" = slot,
 		"queue_number" = queue_number,
 		"created" = created,
-		"embark" = embark)
+		"embark" = embark))
 
 /// Fills the record from decoded JSON. Returns null, or what is wrong.
 /datum/fortress_record/proc/from_list(list/data)
@@ -116,6 +119,9 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	slot = isnum(data["slot"]) ? data["slot"] : 0
 	queue_number = isnum(data["queue_number"]) ? data["queue_number"] : 0
 	created = istext(data["created"]) ? data["created"] : null
+	var/roster_error = roster_from_list(data)
+	if(roster_error)
+		return roster_error
 	embark = null
 	if(islist(data["embark"]))
 		var/datum/embark_plan/plan = new
@@ -136,6 +142,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 
 /// May this player go in without asking?
 /datum/fortress_record/proc/admits(key)
+	if(is_banned(key))
+		return FALSE
 	return is_member(key) || is_public() || (key in whitelist)
 
 /// The players a private slot lets in.
@@ -153,6 +161,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	config["lobby_port"] = world.port
 	if(embark)
 		config["embark"] = embark.Copy()
+	config["banned"] = assoc_to_keys(banned)
 	return config
 
 /datum/fortress_record/proc/state_text()
@@ -201,6 +210,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 			log_world("ERROR: fortress store: [root][id]/fortress.json: [error || "id does not match its folder"]; skipped.")
 			continue
 		records[id] = record
+	check_leaders()
 
 /datum/fortress_store/proc/read_json(path)
 	if(!fexists(path))
@@ -271,6 +281,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	record.created = fortress_now()
 	record.queue_number = next_queue_number()
 	record.state = FORTRESS_STATE_QUEUED
+	record.note_seen(owner)
 	if(!save(record))
 		return "The fortress could not be saved."
 	records[id] = record
@@ -340,6 +351,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 
 /// Adds a join request. Returns null, or why not.
 /datum/fortress_store/proc/request_access(datum/fortress_record/record, key)
+	if(record.is_banned(key))
+		return "You can't join [record.name]."
 	if(record.admits(key))
 		return "You may already join [record.name]."
 	if(key in record.requests)
@@ -405,6 +418,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		"token" = token,
 		"id" = record.id,
 		"roster" = json_encode(record.roster()),
+		"banned" = json_encode(assoc_to_keys(record.banned)),
 		"public" = record.is_public() ? "1" : "0"))
 	world.Export("byond://127.0.0.1:[record.slot]?[query]")
 

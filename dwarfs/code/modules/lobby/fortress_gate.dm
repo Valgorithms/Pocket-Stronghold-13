@@ -10,6 +10,8 @@
 	if(C?.holder)
 		return TRUE
 	var/datum/embark_site/site = embark_site()
+	if(key in site.banned)
+		return FALSE
 	return site.open_to_all || (key in site.roster)
 
 /// Sends a client back to the lobby, or away when the lobby is unknown.
@@ -32,6 +34,9 @@
 	if(!fortress_slot_world() || !client || fortress_admitted(ckey, client))
 		return
 	var/datum/embark_site/site = embark_site()
+	if(ckey in site.banned)
+		fortress_send_to_lobby(client, "You are banned from [site.fortress_name ? html_encode(site.fortress_name) : "this fortress"].")
+		return
 	fortress_send_to_lobby(client, "[site.fortress_name ? html_encode(site.fortress_name) : "This fortress"] is private. Ask [site.owner || "its owner"] to let you in from the fortress lobby.")
 
 /// Turns away everyone online who is no longer on the list.
@@ -58,6 +63,15 @@
 	for(var/key in roster)
 		if(!istext(key) || ckey(key) != key)
 			return "malformed_request"
+	var/list/banned = list()
+	if(istext(input["banned"]))
+		banned = json_decode(input["banned"])
+		if(!islist(banned))
+			return "malformed_request"
+		for(var/key in banned)
+			if(!istext(key) || ckey(key) != key)
+				return "malformed_request"
+	site.banned = uniqueList(banned)
 	site.roster = uniqueList(roster)
 	if(site.owner)
 		site.roster |= site.owner

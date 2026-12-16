@@ -77,6 +77,8 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		return
 	to_chat(src, span_boldnotice("This is the fortress lobby. Press Ready, or use Fortress Menu, to form a party, embark or join a fortress."))
 	fortress_world_ensure()
+	GLOB.fortress_store.note_seen_everywhere(ckey)
+	GLOB.fortress_store.check_leaders()
 	for(var/datum/fortress_record/record as anything in GLOB.fortress_store.owned_by(ckey))
 		for(var/key in record.requests)
 			fortress_request_notice(record, key)
@@ -116,8 +118,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 				options += "Remove a player from the party"
 				options += "Hand over the lead"
 		options += "Leave the party"
-	if(length(GLOB.fortress_store.owned_by(ckey)) || check_rights_for(client, R_ADMIN))
-		options += "Manage a fortress"
+	options += "Fortress roster"
 	if(check_rights_for(client, R_SERVER))
 		options += "Fortress hosting"
 	var/title = party ? "Fortress - party of [length(party.members)], led by [party.leader]" : "Fortress"
@@ -147,8 +148,8 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 				party.remove(ckey)
 				party.tell("[ckey] left the party.")
 				to_chat(src, span_notice("You left the party."))
-		if("Manage a fortress")
-			fortress_manage()
+		if("Fortress roster")
+			fortress_roster()
 		if("Fortress hosting")
 			fortress_hosting()
 
@@ -358,10 +359,18 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 
 /mob/dead/new_player/proc/fortress_join(datum/fortress_record/record)
 	var/datum/fortress_store/store = GLOB.fortress_store
-	if(!record.is_member(ckey))
-		record.members |= ckey
-		store.save(record)
-		store.push_roster(record)
+	if(!record.admits(ckey))
+		to_chat(src, span_warning("You can't join [html_encode(record.name)]."))
+		return
+	if(record.state == FORTRESS_STATE_PARKED)
+		var/refusal = record.wake_refusal(ckey)
+		if(refusal)
+			to_chat(src, span_warning(html_encode(refusal)))
+			return
+	record.members |= ckey
+	record.note_seen(ckey, TRUE)
+	store.save(record)
+	store.push_roster(record)
 	switch(record.state)
 		if(FORTRESS_STATE_RUNNING)
 			to_chat(src, span_boldnotice("Sending you to [html_encode(record.name)]."))
@@ -371,43 +380,6 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 			store.wake(record)
 	record.waiting |= ckey
 	to_chat(src, span_notice("[html_encode(record.name)] is [record.state_text()]. You'll be sent there when it starts."))
-
-/mob/dead/new_player/proc/fortress_manage()
-	var/datum/fortress_store/store = GLOB.fortress_store
-	var/admin = check_rights_for(client, R_ADMIN)
-	var/list/labels = list()
-	for(var/id in store.records)
-		var/datum/fortress_record/record = store.records[id]
-		if(record.owner == ckey || admin)
-			labels["[record.name] ([record.owner][length(record.requests) ? ", [length(record.requests)] asking to join" : ""])"] = id
-	var/label = tgui_input_list(src, "Which fortress?", "Manage a fortress", sort_list(labels))
-	if(!label)
-		return
-	var/datum/fortress_record/record = store.get(labels[label])
-	if(!record || !(record.owner == ckey || check_rights_for(client, R_ADMIN)))
-		return
-	var/list/options = list()
-	if(length(record.requests))
-		options += "Answer join requests"
-	if(store.allow_private)
-		options += record.open_to_all ? "Make it private" : "Make it public"
-	options += "Remove a player"
-	var/choice = tgui_input_list(src, "[record.name]: [record.is_public() ? "anyone may join" : "only approved players may join"]. [length(record.members)] members.", "Manage a fortress", options)
-	if(!choice || !(record.owner == ckey || check_rights_for(client, R_ADMIN)))
-		return
-	switch(choice)
-		if("Answer join requests")
-			for(var/key in record.requests.Copy())
-				fortress_request_notice(record, key)
-		if("Make it private", "Make it public")
-			store.set_public(record, choice == "Make it public")
-			to_chat(src, span_notice("[html_encode(record.name)] is now [record.is_public() ? "public" : "private"]."))
-		if("Remove a player")
-			var/list/keys = uniqueList(record.members + record.whitelist + record.requests) - record.owner
-			var/key = tgui_input_list(src, "Remove whom from [record.name]? They lose their place on its list.", "Remove a player", sort_list(keys))
-			if(key && store.remove_player(record, key))
-				to_chat(src, span_notice("Removed [key] from [html_encode(record.name)]."))
-				log_admin("[key_name(src)] removed [key] from fortress [record.id] ([record.name]).")
 
 /// The host's controls: how many fortresses may run at once and whether private
 /// fortresses are allowed. Saved in the store's hosting.json; the host service reads
