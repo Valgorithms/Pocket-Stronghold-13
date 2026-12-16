@@ -83,6 +83,7 @@
 #include "fortress_squads.dm"
 #include "fortress_stockpiles.dm"
 #include "fortress_trade.dm"
+#include "fortress_work_details.dm"
 #include "fortress_world.dm"
 #include "game_switch.dm"
 #include "home_civ.dm"

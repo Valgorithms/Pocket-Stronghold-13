@@ -1,0 +1,337 @@
+// Work details: Dwarf Fortress's labors, for the dwarves the AI runs.
+//
+// DF keeps two things apart. A skill is how well a dwarf does a job. A labor is
+// whether it may do that kind of job at all. PS13 has the first; this file adds
+// the second, so a fortress can say "only Urist farms" and mean it.
+//
+// A work detail has the labors its dwarves may do, a list of the dwarves ticked
+// into it, and one of three modes:
+//
+// - Everybody does this: all dwarves may do them.
+// - Only selected do this: only the dwarves ticked into it may.
+// - Nobody does this: everyone is refused these labors, including a dwarf ticked
+//   into it. The ban wins over any other detail, as in DF.
+//
+// can_work_labor() settles one dwarf and one labor:
+//
+// 1. a dwarf a player is in is theirs: it may always do its own work, so the
+//    control never takes work away from the person playing;
+// 2. a ban in any named detail the dwarf is ticked into refuses it;
+// 3. the dwarf's own override, set with the verb;
+// 4. a named detail the dwarf is ticked into;
+// 5. the fortress's default detail;
+// 6. with none of those, it may, so a fortress nobody has organised works the
+//    way it always has.
+//
+// Details are saved with the fortress.
+
+// ---- the fortress -------------------------------------------------------------------
+
+/datum/fortress_state
+	/// Named work details, by name, the default one included.
+	var/list/datum/work_detail/work_details = list()
+	/// fortress_member_key() of a dwarf = labor name to TRUE or FALSE.
+	var/list/work_overrides = list()
+
+/// The labors a fortress may hand out, by name.
+/proc/fortress_labors()
+	var/static/list/labors = list(FORTRESS_LABOR_WORKSHOP, FORTRESS_LABOR_MINE, FORTRESS_LABOR_FARM,
+		FORTRESS_LABOR_HAUL, FORTRESS_LABOR_TIDY, FORTRESS_LABOR_SOCIALISE)
+	return labors
+
+/// "workshop work", "digging and felling" and so on, for the panels and messages.
+/proc/labor_text(labor)
+	switch(labor)
+		if(FORTRESS_LABOR_WORKSHOP)
+			return "working the workshops"
+		if(FORTRESS_LABOR_MINE)
+			return "digging and felling"
+		if(FORTRESS_LABOR_FARM)
+			return "farming"
+		if(FORTRESS_LABOR_HAUL)
+			return "hauling"
+		if(FORTRESS_LABOR_TIDY)
+			return "tidying up"
+		if(FORTRESS_LABOR_SOCIALISE)
+			return "going out"
+	return labor
+
+/// "Everybody does this", "Only selected do this" or "Nobody does this".
+/proc/work_detail_mode_text(mode)
+	switch(mode)
+		if(WORK_DETAIL_NOBODY)
+			return "Nobody does this"
+		if(WORK_DETAIL_ONLY)
+			return "Only selected do this"
+	return "Everybody does this"
+
+/// A named work detail.
+/datum/work_detail
+	var/name
+	/// WORK_DETAIL_ONLY, WORK_DETAIL_EVERYONE or WORK_DETAIL_NOBODY.
+	var/mode = WORK_DETAIL_ONLY
+	/// The labor names its dwarves may do.
+	var/list/labors = list()
+	/// fortress_member_key()s of the dwarves ticked into this detail.
+	var/list/members = list()
+
+/// TRUE when this detail applies to the dwarf key at all.
+/datum/work_detail/proc/applies_to(key)
+	return mode == WORK_DETAIL_EVERYONE || (key in members)
+
+/// TRUE when this detail gives the dwarf key the labor.
+/datum/work_detail/proc/allows(labor, key)
+	if(!(labor in labors))
+		return null
+	switch(mode)
+		if(WORK_DETAIL_NOBODY)
+			return FALSE
+		if(WORK_DETAIL_EVERYONE)
+			return TRUE
+	return key in members
+
+/datum/work_detail/proc/to_list()
+	return list("name" = name, "mode" = mode, "labors" = labors.Copy(), "members" = members.Copy())
+
+/datum/work_detail/proc/from_list(list/data)
+	if(!islist(data) || !istext(data["name"]))
+		return FALSE
+	name = trim(strip_html_simple("[data["name"]]", 32))
+	if(!length(name))
+		return FALSE
+	mode = (data["mode"] in list(WORK_DETAIL_ONLY, WORK_DETAIL_EVERYONE, WORK_DETAIL_NOBODY)) ? data["mode"] : WORK_DETAIL_ONLY
+	labors = list()
+	var/list/given = data["labors"]
+	for(var/labor in given)
+		if(labor in fortress_labors())
+			labors += labor
+	members = list()
+	var/list/ticked = data["members"]
+	for(var/key in ticked)
+		if(istext(key))
+			members += key
+	return TRUE
+
+/// The named detail called name, or null.
+/datum/fortress_state/proc/work_detail_named(name)
+	return work_details[name]
+
+/// The fortress's default detail, made if it has none yet: every labor, everyone.
+/datum/fortress_state/proc/default_work_detail()
+	var/datum/work_detail/detail = work_details[WORK_DETAIL_DEFAULT]
+	if(!detail)
+		detail = new
+		detail.name = WORK_DETAIL_DEFAULT
+		detail.mode = WORK_DETAIL_EVERYONE
+		detail.labors = fortress_labors()
+		work_details[WORK_DETAIL_DEFAULT] = detail
+	return detail
+
+/// TRUE when H may be given a kind of work now.
+/proc/can_work_labor(mob/living/carbon/human/H, labor)
+	if(!istype(H) || !(labor in fortress_labors()))
+		return FALSE
+	// A player's dwarf is theirs: an order never takes work away from the player.
+	if(H.client)
+		return TRUE
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort)
+		return TRUE
+	var/key = fortress_member_key(H)
+	// A ban on a named detail the dwarf is ticked into stops it, whatever else says.
+	for(var/name in fort.work_details)
+		var/datum/work_detail/detail = fort.work_details[name]
+		if(detail.name == WORK_DETAIL_DEFAULT || !detail.applies_to(key))
+			continue
+		if(detail.allows(labor, key) == FALSE && detail.mode == WORK_DETAIL_NOBODY)
+			return FALSE
+	var/list/overrides = fort.work_overrides[key]
+	if(islist(overrides) && !isnull(overrides[labor]))
+		return overrides[labor]
+	for(var/name in fort.work_details)
+		var/datum/work_detail/detail = fort.work_details[name]
+		if(detail.name == WORK_DETAIL_DEFAULT || !detail.applies_to(key))
+			continue
+		var/allowed = detail.allows(labor, key)
+		if(!isnull(allowed))
+			return allowed
+	var/datum/work_detail/default_detail = fort.work_details[WORK_DETAIL_DEFAULT]
+	if(default_detail)
+		var/allowed = default_detail.allows(labor, key)
+		if(!isnull(allowed))
+			return allowed
+	return TRUE
+
+/// Makes a work detail. Returns it, or null when the name is taken or the fortress is full.
+/datum/fortress_state/proc/add_work_detail(name, list/labors, mode = WORK_DETAIL_ONLY)
+	name = trim(strip_html_simple("[name]", 32))
+	if(!length(name) || work_details[name] || length(work_details) >= WORK_DETAIL_MAX)
+		return null
+	var/datum/work_detail/detail = new
+	detail.name = name
+	detail.mode = (mode in list(WORK_DETAIL_ONLY, WORK_DETAIL_EVERYONE, WORK_DETAIL_NOBODY)) ? mode : WORK_DETAIL_ONLY
+	for(var/labor in labors)
+		if(labor in fortress_labors())
+			detail.labors += labor
+	work_details[name] = detail
+	return detail
+
+/// Removes a named detail. The default detail stays.
+/datum/fortress_state/proc/remove_work_detail(datum/work_detail/detail)
+	if(!detail || detail.name == WORK_DETAIL_DEFAULT)
+		return FALSE
+	work_details -= detail.name
+	qdel(detail)
+	return TRUE
+
+/// Sets a detail's mode.
+/datum/fortress_state/proc/set_work_detail_mode(datum/work_detail/detail, mode)
+	if(!detail || !(mode in list(WORK_DETAIL_ONLY, WORK_DETAIL_EVERYONE, WORK_DETAIL_NOBODY)))
+		return FALSE
+	detail.mode = mode
+	return TRUE
+
+/// Ticks a dwarf into a detail, or out of it.
+/datum/fortress_state/proc/toggle_work_detail_member(datum/work_detail/detail, mob/living/carbon/human/H)
+	if(!detail || !istype(H))
+		return FALSE
+	var/key = fortress_member_key(H)
+	if(key in detail.members)
+		detail.members -= key
+	else
+		detail.members += key
+	return TRUE
+
+/// Ticks a labor into a detail, or out of it.
+/datum/fortress_state/proc/toggle_work_detail_labor(datum/work_detail/detail, labor)
+	if(!detail || !(labor in fortress_labors()))
+		return FALSE
+	if(labor in detail.labors)
+		detail.labors -= labor
+	else
+		detail.labors += labor
+	return TRUE
+
+/// Lets, or stops, this dwarf doing a labor, whatever the details say. null clears it.
+/datum/fortress_state/proc/set_work_override(mob/living/carbon/human/H, labor, allowed)
+	if(!istype(H) || !(labor in fortress_labors()))
+		return FALSE
+	var/key = fortress_member_key(H)
+	if(!islist(work_overrides[key]))
+		work_overrides[key] = list()
+	if(isnull(allowed))
+		work_overrides[key] -= labor
+	else
+		work_overrides[key][labor] = !!allowed
+	if(!length(work_overrides[key]))
+		work_overrides -= key
+	return TRUE
+
+// ---- saving -------------------------------------------------------------------------
+
+/datum/fortress_state/proc/work_details_save_record(list/record)
+	var/list/saved = list()
+	for(var/name in work_details)
+		var/datum/work_detail/detail = work_details[name]
+		saved += list(detail.to_list())
+	record["work_details"] = saved
+	record["work_overrides"] = work_overrides.Copy()
+
+/datum/fortress_state/proc/work_details_load_record(list/record)
+	QDEL_LIST(work_details)
+	work_details = list()
+	work_overrides = list()
+	for(var/list/entry in record["work_details"])
+		var/datum/work_detail/detail = new
+		if(detail.from_list(entry))
+			work_details[detail.name] = detail
+		else
+			qdel(detail)
+	var/list/overrides = record["work_overrides"]
+	if(islist(overrides))
+		for(var/key in overrides)
+			work_overrides["[key]"] = overrides[key]
+	default_work_detail()
+
+// ---- the verb -----------------------------------------------------------------------
+
+/// Who may organise the fortress's work: the leader, the manager, or anyone while
+/// the fortress has no living leader (the stockpile rule).
+/mob/living/carbon/human/verb/fortress_work_details()
+	set name = "Work Details"
+	set category = "IC"
+	set desc = "Say which dwarves may dig, farm, haul, work the workshops and go out."
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort.can_manage_stockpiles(src))
+		to_chat(src, span_warning("Only the fortress's leader or manager sets the work details."))
+		return
+	var/datum/work_detail/detail = fort.default_work_detail()
+	var/list/choices = list()
+	for(var/labor in fortress_labors())
+		choices["[capitalize(labor_text(labor))]: [detail.allows(labor, null) ? work_detail_mode_text(detail.mode) : "nobody"]"] = labor
+	var/choice = tgui_input_list(src, "Who does what in the fortress?", "Work details", choices + list("Make a named detail", "Tick a dwarf into a detail", "Set one dwarf's own work"))
+	if(!choice)
+		return
+	if(choice in choices)
+		var/labor = choices[choice]
+		var/mode = tgui_input_list(src, "[capitalize(labor_text(labor))]: who does it?", "Work details", list(WORK_DETAIL_EVERYONE, WORK_DETAIL_ONLY, WORK_DETAIL_NOBODY))
+		if(!mode)
+			return
+		if(!(labor in detail.labors))
+			detail.labors += labor
+		fort.set_work_detail_mode(detail, mode)
+		to_chat(src, span_notice("[capitalize(labor_text(labor))]: [work_detail_mode_text(detail.mode)]."))
+		return
+	switch(choice)
+		if("Make a named detail")
+			var/name = tgui_input_text(src, "Name the detail.", "New work detail", "Mining", 32)
+			if(!name)
+				return
+			var/labor = tgui_input_list(src, "What does this detail do?", "New work detail", fortress_labors())
+			if(!labor)
+				return
+			var/datum/work_detail/made = fort.add_work_detail(name, list(labor))
+			if(!made)
+				to_chat(src, span_warning("That name is taken, or the fortress has as many details as it can keep."))
+				return
+			to_chat(src, span_notice("You make the [made.name] work detail: [labor_text(labor)], [work_detail_mode_text(made.mode)]."))
+		if("Tick a dwarf into a detail")
+			var/datum/work_detail/chosen = pick_detail(fort)
+			if(!chosen)
+				return
+			var/list/dwarves = dwarves_by_name()
+			var/mob/living/carbon/human/who = dwarves[tgui_input_list(src, "[chosen.name]: tick a dwarf in or out", "Work details", dwarves)]
+			if(!who)
+				return
+			fort.toggle_work_detail_member(chosen, who)
+			to_chat(src, span_notice("[who.real_name] is [fortress_member_key(who) in chosen.members ? "now" : "no longer"] in the [chosen.name] detail."))
+		if("Set one dwarf's own work")
+			var/list/dwarves = dwarves_by_name()
+			var/mob/living/carbon/human/who = dwarves[tgui_input_list(src, "Whose work?", "Work details", dwarves)]
+			if(!who)
+				return
+			var/labor = tgui_input_list(src, "Which kind of work?", "Work details", fortress_labors())
+			if(!labor)
+				return
+			var/answer = tgui_input_list(src, "[who.real_name]: [labor_text(labor)]?", "Work details", list("Let them", "Do not let them", "Follow the details"))
+			if(!answer)
+				return
+			fort.set_work_override(who, labor, answer == "Let them" ? TRUE : (answer == "Do not let them" ? FALSE : null))
+			to_chat(src, span_notice("[who.real_name]: [labor_text(labor)] - [answer]."))
+
+/// Picks one of the fortress's details.
+/mob/living/carbon/human/proc/pick_detail(datum/fortress_state/fort)
+	var/list/choices = list()
+	for(var/name in fort.work_details)
+		var/datum/work_detail/detail = fort.work_details[name]
+		choices["[detail.name] - [work_detail_mode_text(detail.mode)]"] = detail
+	return choices[tgui_input_list(src, "Which detail?", "Work details", choices)]
+
+/// The fortress's living dwarves, name to mob.
+/mob/living/carbon/human/proc/dwarves_by_name()
+	var/list/choices = list()
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.stat == DEAD)
+			continue
+		choices["[H.real_name][H.client ? " (played)" : ""]"] = H
+	return choices
