@@ -84,6 +84,7 @@
 #include "fortress_stockpiles.dm"
 #include "fortress_trade.dm"
 #include "fortress_world.dm"
+#include "game_switch.dm"
 #include "home_civ.dm"
 #include "host_lifecycle.dm"
 #include "emoting.dm"

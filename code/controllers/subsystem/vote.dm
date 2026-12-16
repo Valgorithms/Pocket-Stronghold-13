@@ -130,6 +130,8 @@ SUBSYSTEM_DEF(vote)
 			if("map")
 				SSmapping.changemap(global.config.maplist[.])
 				SSmapping.map_voted = TRUE
+			if("game mode")
+				game_switch_vote_won(.) // dwarfs/code/modules/hosting/game_switch.dm
 	if(restart)
 		var/active_admins = FALSE
 		for(var/client/C in GLOB.admins + GLOB.deadmins)
@@ -200,6 +202,13 @@ SUBSYSTEM_DEF(vote)
 					shuffle_inplace(maps)
 				for(var/valid_map in maps)
 					choices.Add(valid_map)
+			if("game mode")
+				// The Fortress lobby votes to switch the server to its other game (hosting/game_switch.dm).
+				var/list/game_choices = game_switch_choices()
+				if(!game_choices)
+					return FALSE
+				question = "Switch this server to [game_choices[1]]?"
+				choices.Add(game_choices)
 			if("custom")
 				question = stripped_input(usr,"What are we voting for?")
 				if(!question)
