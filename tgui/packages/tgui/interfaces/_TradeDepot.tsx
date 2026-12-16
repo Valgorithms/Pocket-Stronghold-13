@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Box,
   Button,
@@ -6,6 +7,7 @@ import {
   NumberInput,
   Section,
   Stack,
+  Tabs,
 } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
@@ -18,6 +20,7 @@ type OurGood = {
   weight: number;
   offered: boolean;
   note: string | null;
+  wanted: boolean;
 };
 
 type TheirGood = {
@@ -27,7 +30,17 @@ type TheirGood = {
   wanted: number;
   value: string;
   weight: number;
+  requested: number;
 };
+
+type DraftGood = {
+  id: string;
+  name: string;
+  category: string;
+  level: number;
+};
+
+const LEVELS = ['None', 'Some', 'Many', 'Lots'];
 
 type Data = {
   caravan: string | null;
@@ -47,6 +60,12 @@ type Data = {
   counter?: string[];
   load?: number;
   capacity?: number;
+  wants?: string[];
+  liaison?: boolean;
+  signed?: boolean;
+  can_agree?: boolean;
+  news?: string[];
+  draft?: DraftGood[];
 };
 
 const MOOD_TEXT = {
@@ -76,6 +95,11 @@ const OurGoods = () => {
                 color={good.note === 'stolen' ? 'bad' : 'label'}
               >
                 ({good.note})
+              </Box>
+            )}
+            {good.wanted && (
+              <Box inline ml={1} color="good">
+                (wanted)
               </Box>
             )}
           </Stack.Item>
@@ -110,6 +134,11 @@ const TheirGoods = () => {
             <Box inline color="label">
               x{good.have}
             </Box>
+            {good.requested > 0 && (
+              <Box inline ml={1} color="label">
+                (asked for)
+              </Box>
+            )}
           </Stack.Item>
           <Stack.Item color="label">{good.value}</Stack.Item>
           <Stack.Item>
@@ -129,10 +158,71 @@ const TheirGoods = () => {
   );
 };
 
+const Liaison = () => {
+  const { act, data } = useBackend<Data>();
+  const { news = [], draft = [], signed, can_agree } = data;
+  const categories = Array.from(new Set(draft.map((good) => good.category)));
+  return (
+    <Section
+      fill
+      scrollable
+      title="Trade agreement for next year"
+      buttons={
+        <Button
+          icon="file-signature"
+          color="good"
+          disabled={!can_agree}
+          onClick={() => act('sign')}
+        >
+          {signed ? 'Signed' : 'Sign'}
+        </Button>
+      }
+    >
+      {news.map((line) => (
+        <Box key={line} mb={0.5}>
+          {line}
+        </Box>
+      ))}
+      <Box color="label" my={1}>
+        {signed
+          ? "The agreement is signed. Next year's caravan brings what it asks for."
+          : can_agree
+            ? "Mark how much the fortress wants of each good. Next year's caravan brings it, and charges more the more you ask for."
+            : "Only the fortress's leader can make the agreement."}
+      </Box>
+      {categories.map((category) => (
+        <Section key={category} title={category}>
+          {draft
+            .filter((good) => good.category === category)
+            .map((good) => (
+              <Stack key={good.id} align="center" mb={0.5}>
+                <Stack.Item grow>{good.name}</Stack.Item>
+                <Stack.Item>
+                  {LEVELS.map((label, level) => (
+                    <Button
+                      key={label}
+                      selected={good.level === level}
+                      disabled={!can_agree}
+                      onClick={() => act('request', { id: good.id, level })}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </Stack.Item>
+              </Stack>
+            ))}
+        </Section>
+      ))}
+    </Section>
+  );
+};
+
 export const _TradeDepot = () => {
   const { act, data } = useBackend<Data>();
   const { caravan, status, appraisal, broker, can_trade, given, taken, mood } =
     data;
+  const [tab, setTab] = useState('trade');
+  const showLiaison = !!data.liaison && tab === 'liaison';
   return (
     <Window width={720} height={560}>
       <Window.Content>
@@ -149,6 +239,11 @@ export const _TradeDepot = () => {
                 <LabeledList.Item label="Your appraisal">
                   {appraisal}
                 </LabeledList.Item>
+                {!!data.wants?.length && (
+                  <LabeledList.Item label="Home wants">
+                    {data.wants.join(', ')} (paid well this year)
+                  </LabeledList.Item>
+                )}
                 {caravan && (
                   <LabeledList.Item label="Merchants">
                     {data.merchant_mood}; relations with home {data.relations}
@@ -175,7 +270,30 @@ export const _TradeDepot = () => {
               )}
             </Section>
           </Stack.Item>
-          {caravan && (
+          {!!data.liaison && (
+            <Stack.Item>
+              <Tabs>
+                <Tabs.Tab
+                  selected={tab === 'trade'}
+                  onClick={() => setTab('trade')}
+                >
+                  Trade
+                </Tabs.Tab>
+                <Tabs.Tab
+                  selected={tab === 'liaison'}
+                  onClick={() => setTab('liaison')}
+                >
+                  Liaison
+                </Tabs.Tab>
+              </Tabs>
+            </Stack.Item>
+          )}
+          {showLiaison && (
+            <Stack.Item grow>
+              <Liaison />
+            </Stack.Item>
+          )}
+          {caravan && !showLiaison && (
             <>
               <Stack.Item grow>
                 <Stack fill>

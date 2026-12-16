@@ -1,0 +1,216 @@
+// The liaison and trade agreements (NPC economy step E3), after Dwarf Fortress's
+// outpost liaison.
+//
+// The home civilization's liaison travels with its yearly caravan (caravan.dm):
+// - Even when the caravan finds no depot, the liaison reports the fortress's wealth
+//   home and brings any noble rank it has earned (home_civ.dm liaison_visit()).
+// - The liaison names LIAISON_WANTS kinds of goods the civilization wants this year.
+//   The merchants value fortress goods of those kinds at LIAISON_WANT_BONUS.
+// - The liaison meets the fortress leader at the trade depot. The leader marks how
+//   much the fortress wants each of the civilization's goods (none to lots) and signs.
+//   Next year's caravan carries what was asked for, but asks LIAISON_REQUEST_PRICE more
+//   for each level. A caravan that leaves with nothing signed leaves no agreement.
+// - With no living leader when the caravan arrives, the liaison goes home unhappy:
+//   no agreement that year and relations fall.
+//
+// Next year's caravan also grows with the merchants' profit this year and shrinks
+// with a loss, and brings food, picks and seed the fortress has run short of.
+
+#define LIAISON_WANTS 3
+#define LIAISON_WANT_BONUS 1.5
+#define LIAISON_REQUEST_PRICE 0.1
+#define LIAISON_REQUEST_MAX 3
+
+/datum/caravan
+	/// TRUE while the home civilization's liaison is here to meet the leader.
+	var/liaison = FALSE
+	/// TRUE once the leader has signed this year's agreement.
+	var/signed = FALSE
+	/// Kinds of goods (trade_categories()) the civilization wants this year.
+	var/list/wants = list()
+	/// The agreement this caravan was filled by: supply id to request level.
+	var/list/requests = list()
+	/// The leader's draft agreement for next year: supply id to request level.
+	var/list/draft = list()
+	/// What the merchants made from this visit, at true values.
+	var/profit = 0
+
+/datum/fortress_state
+	/// The agreement in force for next year's caravan: supply id to request level.
+	var/list/requests = list()
+	/// What the merchants made from the last caravan to leave.
+	var/last_caravan_profit = 0
+
+/// Kinds of goods for the liaison's wants: name to item paths.
+/proc/trade_categories()
+	var/static/list/categories = list(
+		"metal bars" = list(/obj/item/ingot),
+		"weapons" = list(/obj/item/sword, /obj/item/dagger, /obj/item/spear, /obj/item/warhammer, /obj/item/battleaxe, /obj/item/halberd, /obj/item/flail, /obj/item/club, /obj/item/zwei),
+		"shields" = list(/obj/item/shield),
+		"clothing and armour" = list(/obj/item/clothing),
+		"food" = list(/obj/item/food, /obj/item/growable, /obj/item/cheese),
+		"drink" = list(/obj/item/reagent_containers),
+		"tools" = list(/obj/item/pickaxe, /obj/item/axe, /obj/item/shovel, /obj/item/chisel, /obj/item/hoe, /obj/item/smithing_hammer, /obj/item/builder_hammer, /obj/item/tongs, /obj/item/trowel),
+		"stone and wood" = list(/obj/item/stack/sheet, /obj/item/log))
+	return categories
+
+/// The kind of goods I is, or null.
+/proc/trade_category(obj/item/I)
+	var/list/categories = trade_categories()
+	for(var/name in categories)
+		for(var/path in categories[name])
+			if(istype(I, path))
+				return name
+	return null
+
+/// What the merchants count fortress goods I as worth: its value, more if the
+/// civilization wants its kind this year.
+/datum/fortress_state/proc/trade_value_of(obj/item/I)
+	var/value = fortress_item_value(I)
+	if(caravan && length(caravan.wants) && (trade_category(I) in caravan.wants))
+		value *= LIAISON_WANT_BONUS
+	return value
+
+/// What the merchants ask for one unit of good id, with the agreement's mark-up.
+/datum/fortress_state/proc/caravan_price(id)
+	var/level = caravan ? (caravan.requests[id] || 0) : 0
+	return caravan_good_value(id) * (1 + LIAISON_REQUEST_PRICE * level)
+
+/proc/request_level_name(level)
+	var/static/list/names = list("none", "some", "many", "lots")
+	return names[clamp(level, 0, LIAISON_REQUEST_MAX) + 1]
+
+/// The liaison comes with a home caravan: reports home, names the civilization's
+/// wants and waits for the leader. With no living leader they go home unhappy.
+/datum/fortress_state/proc/liaison_arrives()
+	if(!home)
+		return
+	liaison_visit()
+	if(!caravan)
+		return
+	caravan.wants = pick_n(trade_categories(), LIAISON_WANTS)
+	if(!leader_alive())
+		home_relations = clamp(home_relations - 2, 0, 100)
+		var/text = "The liaison of [home["name"]] found nobody leading the fortress and went home unhappy. There will be no trade agreement this year."
+		add_chronicle(text)
+		tell_dwarves(span_warning(text))
+		return
+	caravan.liaison = TRUE
+	caravan.draft = requests.Copy()
+	tell_dwarves(span_notice("The liaison says [home["name"]] wants [english_list(caravan.wants)] this year, and the merchants will pay well for them. The fortress's leader may meet the liaison at the trade depot to agree what next year's caravan brings."))
+
+/// Picks n different keys from a list.
+/proc/pick_n(list/from, n)
+	. = list()
+	var/list/keys = shuffle(from.Copy())
+	for(var/i in 1 to min(n, keys.len))
+		. += keys[i]
+
+/// TRUE when user may make this year's agreement.
+/datum/fortress_state/proc/may_agree(mob/user)
+	return caravan?.liaison && !caravan.signed && user && is_leader(user)
+
+/datum/fortress_state/proc/set_draft_request(mob/user, id, level)
+	if(!may_agree(user) || !embark_supplies()[id])
+		return FALSE
+	level = clamp(round(level), 0, LIAISON_REQUEST_MAX)
+	if(level)
+		caravan.draft[id] = level
+	else
+		caravan.draft -= id
+	return TRUE
+
+/// Signs the draft agreement: next year's caravan brings what it asks for.
+/datum/fortress_state/proc/sign_agreement(mob/user)
+	if(!may_agree(user))
+		return FALSE
+	requests = caravan.draft.Copy()
+	caravan.signed = TRUE
+	var/list/names = list()
+	var/list/supplies = embark_supplies()
+	for(var/id in requests)
+		names += "[request_level_name(requests[id])] [lowertext(supplies[id][1])]"
+	var/text = length(names) ? "[user.real_name] signed a trade agreement with [home["name"]]: next year's caravan brings [english_list(names)]." : "[user.real_name] signed a trade agreement with [home["name"]], asking for nothing in particular."
+	add_chronicle(text)
+	tell_dwarves(span_notice(text))
+	return TRUE
+
+/// When the caravan leaves: keep its result, and drop an agreement nobody signed.
+/datum/fortress_state/proc/liaison_leaves()
+	if(!caravan)
+		return
+	last_caravan_profit = caravan.profit
+	if(caravan.liaison && !caravan.signed)
+		requests = list()
+		add_chronicle("The liaison left with no trade agreement signed.")
+
+/// What the liaison tells of the world.
+/datum/fortress_state/proc/liaison_news()
+	. = list()
+	if(!home)
+		return
+	. += "[home["name"]] has [home["population"]] people in [home["settlements"] || "a few"] settlements."
+	if(home["at_war"])
+		. += "The civilization is at war, so fewer migrants set out."
+	var/list/neighbours = fortress_neighbours()
+	if(length(neighbours))
+		var/list/near = neighbours[1]
+		. += "The nearest danger is [near["name"]], [near["type"] || "a hostile site"] of the [near["race"]]s, [near["distance"]] regions away."
+	if(noble_rank)
+		. += "The fortress is a [noble_rank_name()] of the civilization."
+	if(last_caravan_profit > 0)
+		. += "The merchants did well here last year and will bring more."
+	else if(last_caravan_profit < 0)
+		. += "The merchants lost out here last year and will bring less."
+
+/// Goods the fortress has run short of, for the next caravan to top up: id to count.
+/datum/fortress_state/proc/short_supplies()
+	. = list()
+	var/food = 0
+	var/picks = 0
+	var/seeds = 0
+	for(var/obj/item/I in world)
+		if(!I.z)
+			continue
+		if(istype(I, /obj/item/growable/seeds))
+			seeds++
+		else if(istype(I, /obj/item/food) || istype(I, /obj/item/growable))
+			food++
+		else if(istype(I, /obj/item/pickaxe))
+			picks++
+		CHECK_TICK
+	var/pop = max(population(), 1)
+	if(food < pop * 3)
+		.["plump_helmet"] = pop * 2
+		.["sausage"] = pop
+	if(!picks)
+		.["pickaxe"] = 2
+	if(!seeds)
+		.["seeds_plump_helmet"] = 5
+
+/datum/fortress_state/proc/liaison_save_record(list/record)
+	record["requests"] = requests.Copy()
+	record["last_caravan_profit"] = last_caravan_profit
+	return record
+
+/// A saved request list with unknown goods and bad levels dropped.
+/proc/clean_requests(list/saved)
+	. = list()
+	var/list/known = embark_supplies()
+	if(!islist(saved))
+		return
+	for(var/id in saved)
+		if(known[id] && isnum(saved[id]))
+			var/level = clamp(round(saved[id]), 0, LIAISON_REQUEST_MAX)
+			if(level)
+				.[id] = level
+
+/datum/fortress_state/proc/liaison_load_record(list/record)
+	requests = clean_requests(record["requests"])
+	if(isnum(record["last_caravan_profit"]))
+		last_caravan_profit = record["last_caravan_profit"]
+
+#undef LIAISON_WANTS
+#undef LIAISON_WANT_BONUS
+#undef LIAISON_REQUEST_PRICE
+#undef LIAISON_REQUEST_MAX

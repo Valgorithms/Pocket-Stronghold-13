@@ -105,7 +105,8 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	for(var/obj/item/I as anything in fort.depot_goods())
 		var/ref = REF(I)
 		var/note = I.stolen_goods ? "stolen" : (I.foreign_goods ? "from [I.foreign_goods]" : null)
-		ours += list(list("ref" = ref, "name" = I.name, "value" = appraised_value_text(fortress_item_value(I), level), "weight" = trade_weight(I), "offered" = !!C.offered[ref], "note" = note))
+		var/category = trade_category(I)
+		ours += list(list("ref" = ref, "name" = I.name, "value" = appraised_value_text(fort.trade_value_of(I), level), "weight" = trade_weight(I), "offered" = !!C.offered[ref], "note" = note, "wanted" = !!(category && (category in C.wants))))
 		if(C.counter[ref])
 			counter_names += I.name
 	data["ours"] = ours
@@ -113,7 +114,7 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	var/list/theirs = list()
 	var/list/supplies = embark_supplies()
 	for(var/id in C.stock)
-		theirs += list(list("id" = id, "name" = supplies[id][1], "have" = C.stock[id], "wanted" = C.wanted[id] || 0, "value" = appraised_value_text(caravan_good_value(id), level), "weight" = caravan_good_weight(id)))
+		theirs += list(list("id" = id, "name" = supplies[id][1], "have" = C.stock[id], "wanted" = C.wanted[id] || 0, "value" = appraised_value_text(fort.caravan_price(id), level), "weight" = caravan_good_weight(id), "requested" = C.requests[id] || 0))
 	data["theirs"] = theirs
 	var/list/values = fort.deal_values()
 	data["given"] = appraised_value_text(values[1], level)
@@ -121,6 +122,16 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	data["mood"] = trade_mood(values[1], values[2], fort.trade_margin(user))
 	data["load"] = C.load() - values[4] + values[3]
 	data["capacity"] = C.capacity
+	data["wants"] = C.wants
+	data["liaison"] = C.liaison
+	if(C.liaison)
+		data["signed"] = C.signed
+		data["can_agree"] = !!fort.may_agree(user)
+		data["news"] = fort.liaison_news()
+		var/list/draft = list()
+		for(var/id in supplies)
+			draft += list(list("id" = id, "name" = supplies[id][1], "category" = supplies[id][2], "level" = C.draft[id] || 0))
+		data["draft"] = draft
 	return data
 
 /obj/structure/trade_depot/ui_act(action, params)
@@ -130,7 +141,14 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	var/mob/user = usr
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/datum/caravan/C = fort.caravan
-	if(!C || !fort.may_trade(user))
+	if(!C)
+		return FALSE
+	switch(action)
+		if("request")
+			return fort.set_draft_request(user, "[params["id"]]", text2num("[params["level"]]"))
+		if("sign")
+			return fort.sign_agreement(user)
+	if(!fort.may_trade(user))
 		return FALSE
 	if(action != "accept_counter")
 		C.counter.Cut()
