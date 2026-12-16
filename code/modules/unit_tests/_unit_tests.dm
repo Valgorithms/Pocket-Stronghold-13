@@ -88,6 +88,7 @@
 #include "spawn_mobs.dm"
 #include "species_whitelists.dm"
 #include "stomach.dm"
+#include "storeys.dm"
 #include "strippable.dm"
 #include "subsystem_init.dm"
 #include "surgeries.dm"
