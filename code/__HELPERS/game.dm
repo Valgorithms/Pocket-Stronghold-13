@@ -264,6 +264,9 @@
 	. = list()
 	if(!source || !center_turf)
 		return
+	// Off the surface sound carries through the storey's own open ground (dwarfs/code/modules/storeys/storey_world.dm).
+	if(GLOB.storey_pieces_count && storey_of(source))
+		return storey_hearers(view_radius, center_turf, storey_of(source))
 	var/lum = center_turf.luminosity
 	center_turf.luminosity = 6 // This is the maximum luminosity
 	for(var/atom/movable/movable in view(view_radius, center_turf))

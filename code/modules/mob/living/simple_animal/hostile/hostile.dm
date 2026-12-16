@@ -199,6 +199,9 @@
 /mob/living/simple_animal/hostile/CanAttack(atom/the_target)//Can we actually attack a possible target?
 	if(isturf(the_target) || !the_target) // bail out on invalids
 		return FALSE
+	// Only what shares its storey (dwarfs/code/modules/storeys).
+	if(GLOB.storey_pieces_count && !same_storey(src, the_target))
+		return FALSE
 
 	if(ismob(the_target)) //Target is in godmode, ignore it.
 		var/mob/M = the_target

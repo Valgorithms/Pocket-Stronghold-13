@@ -227,3 +227,46 @@
 	for(var/obj/structure/storey/P as anything in made)
 		if(!QDELETED(P))
 			qdel(P)
+
+/// Storeys and the world: saved pieces come back on their storey, hearing and shots keep to a storey.
+/datum/unit_test/storey_world
+
+/datum/unit_test/storey_world/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	TEST_ASSERT(A && B && C, "test floor too small")
+
+	// A dug cell saved and loaded again.
+	var/obj/structure/storey/dug/cell = storey_place_cell(A, -2, "d")
+	var/list/record = SSworld_save.save_atom(cell)
+	TEST_ASSERT(SSworld_save.saveable(cell), "storey pieces are saved")
+	var/look = "[cell.icon]"
+	qdel(cell)
+	var/obj/structure/storey/dug/back = SSworld_save.load_atom(record, A)
+	TEST_ASSERT(back && back.storey == -2, "loaded on its storey")
+	TEST_ASSERT(storey_piece_at(A, -2, /obj/structure/storey/dug) == back, "loaded piece is indexed under its storey")
+	TEST_ASSERT(!storey_pieces_on(A, 0), "nothing indexed on the surface")
+	TEST_ASSERT_EQUAL("[back.icon]", look, "its look came back")
+
+	// Hearing: off the surface only the same storey, through open ground.
+	storey_place_cell(B, -2)
+	var/mob/living/carbon/human/speaker = allocate(/mob/living/carbon/human, A)
+	var/mob/living/carbon/human/near = allocate(/mob/living/carbon/human, B)
+	var/mob/living/carbon/human/above = allocate(/mob/living/carbon/human, B)
+	speaker.set_storey(-2)
+	near.set_storey(-2)
+	var/list/heard = get_hearers_in_view(7, speaker)
+	TEST_ASSERT(near in heard, "the same storey hears")
+	TEST_ASSERT(!(above in heard), "the surface does not hear the storey below")
+
+	// Shots keep to their storey.
+	var/obj/projectile/shot = allocate(/obj/projectile, A)
+	shot.set_storey(-2)
+	TEST_ASSERT(storey_projectile_misses(shot, above), "a shot below misses the surface")
+	TEST_ASSERT(!storey_projectile_misses(shot, near), "a shot hits its own storey")
+	TEST_ASSERT(storey_projectile_misses(shot, C), "a shot off the surface never hits the surface turf")
+
+	for(var/turf/T as anything in list(A, B))
+		for(var/obj/structure/storey/P in T)
+			qdel(P)
