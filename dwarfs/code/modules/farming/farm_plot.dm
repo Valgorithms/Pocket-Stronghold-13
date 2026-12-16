@@ -65,7 +65,7 @@
 	//Called when mob user "attacks" it with object O
 	if(istype(O, /obj/item/growable/seeds))
 		if(!myplant)
-			if(winter_holds(get_turf(src)))
+			if(winter_holds(src))
 				to_chat(user, span_warning("The ground is frozen. Sow it in spring, or farm underground."))
 				return
 			var/obj/item/growable/seeds/S = O

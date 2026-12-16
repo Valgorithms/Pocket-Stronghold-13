@@ -50,8 +50,15 @@
 	return calendar_season() == CALENDAR_WINTER
 
 /// TRUE when winter holds the surface level: T is on or above it.
-/proc/winter_holds(turf/T)
-	return T && GLOB.surface_z && T.z >= GLOB.surface_z && GLOB.fortress.is_winter()
+/// A: a turf, or a thing (on a storey map a thing's storey counts: rock storeys are
+/// under the surface, storeys over it are out in the weather).
+/proc/winter_holds(atom/A)
+	var/turf/T = get_turf(A)
+	if(!T || !GLOB.surface_z || !GLOB.fortress.is_winter())
+		return FALSE
+	if(storey_map())
+		return T.z == GLOB.surface_z && !STOREY_IS_ROCK(storey_of(A))
+	return T.z >= GLOB.surface_z
 
 /// Every half minute (SSfortress): applies a new season to the world. The first check
 /// after a round starts applies the saved season quietly.
