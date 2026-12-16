@@ -1,0 +1,277 @@
+// Stockpiles (Fortress Mode), after Dwarf Fortress. The leader or the manager marks
+// out a stockpile: a named rectangle of floor, up to STOCKPILE_MAX_SIDE a side, for
+// one kind of goods (trade_categories()) or anything. The floor shows a tint of the
+// stockpile's colour. Stockpiles do not move goods themselves; they let the fortress
+// count what it has and send dwarves to tidy up:
+//
+// - Stockpiles (IC tab) shows what lies in each stockpile, kind by kind, counting
+//   stacks by amount and what is in crates and bags on its tiles.
+// - Post hauling orders puts one job board order per stockpile whose kind of goods
+//   lies about outside every stockpile, at least STOCKPILE_HAUL_MIN of them.
+//
+// Stockpiles are saved with the fortress and drawn again when it loads.
+
+#define STOCKPILE_MAX_SIDE 10
+#define STOCKPILE_MAX_COUNT 20
+#define STOCKPILE_HAUL_MIN 5
+#define STOCKPILE_ANYTHING "anything"
+
+/datum/stockpile
+	var/name
+	/// A kind of goods from trade_categories(), or STOCKPILE_ANYTHING.
+	var/kind = STOCKPILE_ANYTHING
+	var/x1
+	var/y1
+	var/x2
+	var/y2
+	var/z
+	var/list/obj/effect/stockpile_tile/tiles = list()
+
+/datum/stockpile/Destroy()
+	QDEL_LIST(tiles)
+	return ..()
+
+/datum/stockpile/proc/turfs()
+	return block(locate(x1, y1, z), locate(x2, y2, z))
+
+/datum/stockpile/proc/contains(turf/T)
+	return T && T.z == z && T.x >= x1 && T.x <= x2 && T.y >= y1 && T.y <= y2
+
+/datum/stockpile/proc/takes(obj/item/I)
+	return kind == STOCKPILE_ANYTHING || trade_category(I) == kind
+
+/datum/stockpile/proc/tint()
+	var/static/list/colors = list("metal bars" = "#c0c0c0", "weapons" = "#c04040", "shields" = "#c08040", "clothing and armour" = "#a060c0",
+		"food" = "#60c040", "drink" = "#4080c0", "tools" = "#e0c040", "stone and wood" = "#a07850")
+	return colors[kind] || "#ffffff"
+
+/// Draws the stockpile's floor tint.
+/datum/stockpile/proc/draw()
+	QDEL_LIST(tiles)
+	for(var/turf/T as anything in turfs())
+		var/obj/effect/stockpile_tile/tile = new(T)
+		tile.color = tint()
+		tile.name = "[name] stockpile"
+		tiles += tile
+
+/// Kind of goods to how many lie in the stockpile.
+/datum/stockpile/proc/count()
+	. = list()
+	for(var/turf/T as anything in turfs())
+		for(var/obj/item/I in T)
+			stockpile_count_item(I, .)
+			for(var/obj/item/inner in I.contents)
+				stockpile_count_item(inner, .)
+		for(var/obj/structure/S in T)
+			for(var/obj/item/inner in S.contents)
+				stockpile_count_item(inner, .)
+
+/datum/stockpile/proc/to_list()
+	return list("name" = name, "kind" = kind, "x1" = x1, "y1" = y1, "x2" = x2, "y2" = y2, "z" = z)
+
+/datum/stockpile/proc/from_list(list/data)
+	if(!islist(data) || !istext(data["name"]))
+		return FALSE
+	for(var/key in list("x1", "y1", "x2", "y2", "z"))
+		if(!isnum(data[key]))
+			return FALSE
+	name = data["name"]
+	kind = (data["kind"] in trade_categories()) ? data["kind"] : STOCKPILE_ANYTHING
+	x1 = data["x1"]
+	y1 = data["y1"]
+	x2 = data["x2"]
+	y2 = data["y2"]
+	z = data["z"]
+	return x2 >= x1 && y2 >= y1 && x2 - x1 < STOCKPILE_MAX_SIDE && y2 - y1 < STOCKPILE_MAX_SIDE && z >= 1 && z <= world.maxz
+
+/// Adds I to a kind-to-count list, stacks by amount.
+/proc/stockpile_count_item(obj/item/I, list/counts)
+	var/kind = trade_category(I) || "other"
+	var/amount = 1
+	if(isstack(I))
+		var/obj/item/stack/S = I
+		amount = S.amount
+	counts[kind] = (counts[kind] || 0) + amount
+
+/obj/effect/stockpile_tile
+	name = "stockpile"
+	icon = 'icons/effects/alphacolors.dmi'
+	icon_state = "white"
+	alpha = 40
+	layer = LOW_OBJ_LAYER - 0.01
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	anchored = TRUE
+
+/datum/fortress_state
+	var/list/datum/stockpile/stockpiles = list()
+	var/stockpiles_drawn = FALSE
+
+/datum/fortress_state/proc/can_manage_stockpiles(mob/user)
+	return is_leader(user) || holds_position(user, FORTRESS_POSITION_MANAGER) || check_rights_for(user.client, R_ADMIN) || !leader_alive()
+
+/// The stockpile on T, or null.
+/datum/fortress_state/proc/stockpile_at(turf/T)
+	for(var/datum/stockpile/S as anything in stockpiles)
+		if(S.contains(T))
+			return S
+	return null
+
+/// Makes a stockpile from corner (x, y, z), width by height. Returns it, or why not.
+/datum/fortress_state/proc/add_stockpile(name, kind, x, y, z, width, height)
+	if(length(stockpiles) >= STOCKPILE_MAX_COUNT)
+		return "The fortress has as many stockpiles as it can keep track of."
+	width = clamp(round(width), 1, STOCKPILE_MAX_SIDE)
+	height = clamp(round(height), 1, STOCKPILE_MAX_SIDE)
+	var/datum/stockpile/S = new
+	S.name = trim(strip_html_simple(name, 32)) || "Stockpile [length(stockpiles) + 1]"
+	S.kind = (kind in trade_categories()) ? kind : STOCKPILE_ANYTHING
+	S.x1 = x
+	S.y1 = y
+	S.x2 = min(x + width - 1, world.maxx)
+	S.y2 = min(y + height - 1, world.maxy)
+	S.z = z
+	for(var/datum/stockpile/other as anything in stockpiles)
+		if(other.z == z && other.x1 <= S.x2 && S.x1 <= other.x2 && other.y1 <= S.y2 && S.y1 <= other.y2)
+			qdel(S)
+			return "That overlaps the [other.name] stockpile."
+	stockpiles += S
+	S.draw()
+	return S
+
+/datum/fortress_state/proc/remove_stockpile(datum/stockpile/S)
+	stockpiles -= S
+	qdel(S)
+
+/// Draws saved stockpiles once the map is up.
+/datum/fortress_state/proc/check_stockpiles()
+	if(stockpiles_drawn)
+		return
+	stockpiles_drawn = TRUE
+	for(var/datum/stockpile/S as anything in stockpiles)
+		S.draw()
+
+/datum/fortress_state/proc/stockpiles_save_record(list/record)
+	var/list/saved = list()
+	for(var/datum/stockpile/S as anything in stockpiles)
+		saved += list(S.to_list())
+	record["stockpiles"] = saved
+
+/datum/fortress_state/proc/stockpiles_load_record(list/record)
+	QDEL_LIST(stockpiles)
+	stockpiles_drawn = FALSE
+	var/list/saved = record["stockpiles"]
+	if(!islist(saved))
+		return
+	for(var/list/data in saved)
+		var/datum/stockpile/S = new
+		if(length(stockpiles) < STOCKPILE_MAX_COUNT && S.from_list(data))
+			stockpiles += S
+		else
+			qdel(S)
+
+/// Kind of goods to how many lie loose on the fortress's levels, outside every stockpile.
+/datum/fortress_state/proc/loose_goods()
+	. = list()
+	var/low = GLOB.bottom_cave_z || 1
+	var/high = GLOB.surface_z || world.maxz
+	for(var/obj/item/I in world)
+		if(!isturf(I.loc) || I.anchored || I.z < min(low, high) || I.z > max(low, high) || stockpile_at(I.loc))
+			continue
+		var/kind = trade_category(I)
+		if(kind)
+			stockpile_count_item(I, .)
+		CHECK_TICK
+
+/// Posts hauling orders for goods lying outside the stockpiles. Returns how many were posted.
+/datum/fortress_state/proc/post_hauling_orders(mob/user, list/loose)
+	. = 0
+	if(!loose)
+		loose = loose_goods()
+	for(var/datum/stockpile/S as anything in stockpiles)
+		var/amount = 0
+		if(S.kind == STOCKPILE_ANYTHING)
+			for(var/kind in loose)
+				amount += loose[kind]
+		else
+			amount = loose[S.kind] || 0
+		if(amount < STOCKPILE_HAUL_MIN)
+			continue
+		var/what = S.kind == STOCKPILE_ANYTHING ? "goods" : S.kind
+		if(post_order(user, "Haul [amount] [what] to the [S.name] stockpile ([S.x1], [S.y1])."))
+			.++
+		if(S.kind == STOCKPILE_ANYTHING)
+			loose = list()
+		else
+			loose -= S.kind
+
+/// The stocks report, as HTML.
+/datum/fortress_state/proc/stocks_report()
+	var/list/lines = list("<h2>Stockpiles</h2>")
+	if(!length(stockpiles))
+		lines += "<p>The fortress has no stockpiles yet.</p>"
+	var/list/totals = list()
+	for(var/datum/stockpile/S as anything in stockpiles)
+		var/list/counts = S.count()
+		var/list/parts = list()
+		for(var/kind in counts)
+			parts += "[counts[kind]] [kind]"
+			totals[kind] = (totals[kind] || 0) + counts[kind]
+		lines += "<p><b>[html_encode(S.name)]</b> ([S.kind], [S.x2 - S.x1 + 1]x[S.y2 - S.y1 + 1] at [S.x1], [S.y1]): [length(parts) ? english_list(parts) : "empty"]</p>"
+	if(length(totals))
+		var/list/parts = list()
+		for(var/kind in totals)
+			parts += "[totals[kind]] [kind]"
+		lines += "<p><b>In all stockpiles:</b> [english_list(parts)]</p>"
+	return jointext(lines, "")
+
+/mob/living/carbon/human/verb/fortress_stockpiles()
+	set name = "Stockpiles"
+	set category = "IC"
+	set desc = "See what the fortress has in its stockpiles, mark out new ones and post hauling orders."
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/choices = list("See the stocks")
+	if(fort.can_manage_stockpiles(src))
+		choices += list("Mark out a stockpile here", "Remove the stockpile here", "Post hauling orders")
+	var/choice = tgui_input_list(src, "Stockpiles", "Stockpiles", choices)
+	switch(choice)
+		if("See the stocks")
+			var/datum/browser/popup = new(src, "fortress_stocks", "Stocks", 500, 500)
+			popup.set_content(fort.stocks_report())
+			popup.open()
+		if("Mark out a stockpile here")
+			var/turf/T = get_turf(src)
+			if(!T || fort.stockpile_at(T))
+				to_chat(src, span_warning("Stand where the stockpile's south-west corner should be, outside any other stockpile."))
+				return
+			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories())
+			if(!kind)
+				return
+			var/width = tgui_input_number(src, "How wide (east from here)?", "New stockpile", 3, STOCKPILE_MAX_SIDE, 1)
+			var/height = tgui_input_number(src, "How deep (north from here)?", "New stockpile", 3, STOCKPILE_MAX_SIDE, 1)
+			if(!width || !height)
+				return
+			var/name = tgui_input_text(src, "Name it.", "New stockpile", capitalize(kind), 32)
+			if(!fort.can_manage_stockpiles(src))
+				return
+			var/result = fort.add_stockpile(name, kind, T.x, T.y, T.z, width, height)
+			if(istext(result))
+				to_chat(src, span_warning(result))
+				return
+			var/datum/stockpile/S = result
+			to_chat(src, span_notice("You mark out the [S.name] stockpile."))
+		if("Remove the stockpile here")
+			var/datum/stockpile/S = fort.stockpile_at(get_turf(src))
+			if(!S)
+				to_chat(src, span_warning("You are not standing in a stockpile."))
+				return
+			to_chat(src, span_notice("The [S.name] stockpile is no more."))
+			fort.remove_stockpile(S)
+		if("Post hauling orders")
+			to_chat(src, span_notice("You look over what lies about the fortress..."))
+			var/posted = fort.post_hauling_orders(src)
+			to_chat(src, posted ? span_notice("You post [posted] hauling order\s on the job board.") : span_notice("Nothing needs hauling, or the job board is full."))
+
+#undef STOCKPILE_MAX_SIDE
+#undef STOCKPILE_MAX_COUNT
+#undef STOCKPILE_HAUL_MIN
+#undef STOCKPILE_ANYTHING
