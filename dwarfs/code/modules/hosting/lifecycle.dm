@@ -9,7 +9,8 @@
 //
 // Actions:
 //   status          this world's state: revision, session, ready, busy, clients, the
-//                   world save's generation (its complete.txt) and any error.
+//                   world save's generation (its complete.txt), persistence_mode (1 when
+//                   it saves) and any error.
 //   players         status plus "players": the ckeys and character names online.
 //   planned_notice  seconds=N: tell the players the server restarts in N seconds.
 //   save_shutdown   session + operation (32 hex, never reused), optional warn=N seconds:
@@ -80,6 +81,9 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 		"error" = error || last_error,
 		"generation" = generation(),
 		"persistent" = CONFIG_GET(flag/persistent_world) ? TRUE : FALSE,
+		// Civ13's host reads persistence_mode 0 as a world with nothing to save: stopping
+		// it ends it, while a saving world (1) is asked to save_shutdown.
+		"persistence_mode" = CONFIG_GET(flag/persistent_world) ? 1 : 0,
 		"clients" = length(GLOB.clients),
 		"port" = world.port,
 		"shutdown_warning" = TRUE,

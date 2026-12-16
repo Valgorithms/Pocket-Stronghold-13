@@ -20,6 +20,7 @@
 	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "status"), "127.0.0.1:5000"))
 	TEST_ASSERT(reply["ok"], "status answers")
 	TEST_ASSERT_EQUAL(reply["game"], "ps13", "status names the game")
+	TEST_ASSERT_EQUAL(reply["persistence_mode"], CONFIG_GET(flag/persistent_world) ? 1 : 0, "status says whether the world saves")
 	TEST_ASSERT_EQUAL(reply["revision"], "abcdefabcdefabcdefabcdefabcdefabcdefabcd", "status gives the revision")
 	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "status", "extra" = "1"), "127.0.0.1:5000"))
 	TEST_ASSERT_EQUAL(reply["error"], "malformed_request", "an extra field is refused")
