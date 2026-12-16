@@ -1265,6 +1265,7 @@
 #include "dwarfs\code\modules\cooking\recipes_verb.dm"
 #include "dwarfs\code\modules\cooking\stove.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_ai.dm"
+#include "dwarfs\code\modules\dwarf_ai\dwarf_farming.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_hauling.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_labour.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_movement.dm"

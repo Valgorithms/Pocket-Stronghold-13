@@ -2,7 +2,8 @@
 //
 // Once its needs are met, a dwarf the AI runs looks for work:
 // 1. finish carrying what it holds to a stockpile;
-// 1b. dig and fell what the fortress designated (dwarf_labour.dm);
+// 1b. dig and fell what the fortress designated (dwarf_labour.dm), then farm
+//     (dwarf_farming.dm);
 // 2. work a hauling order from the job board (its own claimed one first, else it
 //    claims an open one): it carries goods of the order's kind lying outside every
 //    stockpile to that stockpile, one at a time, until it sees none left, then the
@@ -39,6 +40,8 @@
 			return FALSE
 
 	if(dwarf_ai_labour(H, controller))
+		return TRUE
+	if(dwarf_ai_farm(H, controller))
 		return TRUE
 
 	if(!length(fort.stockpiles))

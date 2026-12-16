@@ -1,0 +1,86 @@
+// Dwarf AI phase 3, farming: dwarves the AI runs tend the farm plots in sight on
+// their storey, after designated digging and felling and before hauling:
+// 1. harvest a ripe crop (the produce and seeds fall at their feet for haulers);
+// 2. clear a dead plant from its plot;
+// 3. sow an empty plot (unless winter holds it) with seeds it may take: seeds it
+//    carries, or a bag lying in sight, fetched first.
+
+/// How far a farmer looks for plots and seeds.
+#define DWARF_FARM_SIGHT 15
+
+/// TRUE when seeds may be sown in plot.
+/proc/dwarf_farm_seeds_fit(obj/item/growable/seeds/seeds, obj/structure/farm_plot/plot)
+	if(!istype(seeds) || !seeds.plant)
+		return FALSE
+	return !length(plot.allowed_species) || (initial(seeds.plant.species) in plot.allowed_species)
+
+/// Seeds H carries that fit plot, or null.
+/proc/dwarf_farm_carried_seeds(mob/living/carbon/human/H, obj/structure/farm_plot/plot)
+	for(var/obj/item/growable/seeds/seeds in H.held_items)
+		if(dwarf_farm_seeds_fit(seeds, plot))
+			return seeds
+	for(var/obj/item/growable/seeds/seeds in H.GetAllContents())
+		if(dwarf_farm_seeds_fit(seeds, plot))
+			return seeds
+	return null
+
+/// Chooses farm work for H. Returns TRUE when it queued something.
+/proc/dwarf_ai_farm(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/obj/structure/farm_plot/empty_plot
+	var/best_empty = INFINITY
+	for(var/obj/structure/farm_plot/plot in range(DWARF_FARM_SIGHT, H))
+		if(!same_storey(H, plot) || controller.has_failed(plot))
+			continue
+		var/obj/structure/plant/crop = plot.myplant
+		if(crop)
+			if(crop.dead)
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_clear, plot)
+				return TRUE
+			if(crop.harvestable && !controller.has_failed(crop))
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_harvest, crop)
+				return TRUE
+			continue
+		if(winter_holds(plot))
+			continue
+		var/dist = get_dist(H, plot)
+		if(dist < best_empty)
+			best_empty = dist
+			empty_plot = plot
+	if(!empty_plot)
+		return FALSE
+	if(dwarf_farm_carried_seeds(H, empty_plot))
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_sow, empty_plot)
+		return TRUE
+	for(var/obj/item/growable/seeds/seeds in oview(DWARF_FARM_SIGHT, H))
+		if(isturf(seeds.loc) && same_storey(H, seeds) && !controller.has_failed(seeds) && dwarf_farm_seeds_fit(seeds, empty_plot))
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, seeds)
+			return TRUE
+	return FALSE
+
+/datum/ai_behavior/dwarf_need/farm_clear/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/farm_plot/plot)
+	return plot.myplant?.dead
+
+/datum/ai_behavior/dwarf_need/farm_clear/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/farm_plot/plot)
+	plot.attack_hand(H)
+	return !plot.myplant
+
+/datum/ai_behavior/dwarf_need/farm_harvest/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/crop)
+	return crop.harvestable && !crop.dead
+
+/datum/ai_behavior/dwarf_need/farm_harvest/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/crop)
+	// Harvesting takes a few seconds (do_after), so it runs on its own.
+	controller.blackboard["dwarf_busy_until"] = world.time + 10 SECONDS
+	INVOKE_ASYNC(crop, TYPE_PROC_REF(/obj/structure/plant, harvest), H)
+	return TRUE
+
+/datum/ai_behavior/dwarf_need/farm_sow/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/farm_plot/plot)
+	return !plot.myplant && !winter_holds(plot)
+
+/datum/ai_behavior/dwarf_need/farm_sow/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/farm_plot/plot)
+	var/obj/item/growable/seeds/seeds = dwarf_farm_carried_seeds(H, plot)
+	if(!seeds || !dwarf_ai_wield(H, seeds))
+		return FALSE
+	plot.attackby(seeds, H)
+	return !!plot.myplant
+
+#undef DWARF_FARM_SIGHT
