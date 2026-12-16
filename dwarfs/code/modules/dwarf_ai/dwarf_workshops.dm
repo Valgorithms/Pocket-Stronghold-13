@@ -1,0 +1,305 @@
+// Dwarf AI phase 4: workshops, mandates, workshop orders and strange moods.
+//
+// Workshop orders: the leader, the manager (anyone with no living leader) posts
+// "make N things" on the job board with the Workshop Orders verb. Each counts what
+// the fortress makes of that thing, by anyone, and is done when enough are made.
+//
+// A dwarf the AI runs, after its needs:
+// 1. works its strange mood, when struck by one (AI dwarves may be, like players):
+//    it claims a free workshop of the kind the mood wants, fetches each thing the
+//    mood demands from where it lies in sight, and makes the artifact there;
+// 2. works a workshop job: an open mandate first, else a workshop order (its own
+//    claimed one, else an open one it claims). It picks a recipe that makes the
+//    thing without a minigame, a free workshop that makes it, sets the recipe,
+//    fetches the parts one at a time and assembles it.
+// Jobs it can't get parts for are left alone for a while.
+
+#define BB_DWARF_BUSY_UNTIL "dwarf_busy_until"
+#define BB_DWARF_MAKE_ORDER "dwarf_make_order"
+
+/// How far a crafter looks for workshops and parts.
+#define DWARF_CRAFT_SIGHT 15
+#define WORKSHOP_ORDER_MAX_AMOUNT 20
+
+// ---- workshop orders ----------------------------------------------------------------
+
+/// Posts a workshop order for amount of the thing at path. Returns it, or null.
+/datum/fortress_state/proc/post_workshop_order(mob/user, item_name, path, amount)
+	amount = clamp(round(amount), 1, WORKSHOP_ORDER_MAX_AMOUNT)
+	if(!ispath(path, /obj))
+		return null
+	var/datum/job_order/order = post_order(user, "Make [amount] [item_name].")
+	if(!order)
+		return null
+	order.kind = JOB_ORDER_KIND_MAKE
+	order.make_path = path
+	order.amount = amount
+	return order
+
+/// Counts a newly made thing toward the workshop orders that ask for it.
+/datum/fortress_state/proc/count_workshop_orders(obj/O)
+	for(var/id in orders)
+		var/datum/job_order/order = orders[id]
+		if(order.kind != JOB_ORDER_KIND_MAKE || order.state == JOB_ORDER_DONE || !istype(O, order.make_path))
+			continue
+		var/count = 1
+		if(isstack(O))
+			var/obj/item/stack/S = O
+			count = S.amount
+		order.made += count
+		if(order.made < order.amount)
+			return
+		if(!order.claimant_name)
+			order.claimant_name = "the fortress"
+		complete_order(order)
+		return
+
+/mob/living/carbon/human/verb/fortress_workshop_orders()
+	set name = "Workshop Orders"
+	set category = "IC"
+	set desc = "Post an order on the job board to make things at the workshops."
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort.can_post_orders(src))
+		to_chat(src, span_warning("Only the fortress's leader or manager posts workshop orders."))
+		return
+	var/list/choices = fort.mandate_choices()
+	var/item_name = tgui_input_list(src, "What should the workshops make?", "Workshop order", choices)
+	if(!item_name)
+		return
+	var/amount = tgui_input_number(src, "How many?", "Workshop order", 3, WORKSHOP_ORDER_MAX_AMOUNT, 1)
+	if(!amount || !fort.can_post_orders(src))
+		return
+	if(fort.post_workshop_order(src, item_name, choices[item_name], amount))
+		to_chat(src, span_notice("You post an order to make [amount] [item_name]."))
+		for(var/obj/structure/job_board/board in GLOB.job_boards)
+			board.update_appearance()
+	else
+		to_chat(src, span_warning("The job board is full."))
+
+// ---- choosing work ---------------------------------------------------------------------
+
+/// A recipe type that makes path with no minigame, preferring one workshop_type uses.
+/proc/dwarf_craft_recipe_for(path, workshop_type)
+	for(var/datum/crafter_recipe/R as anything in subtypesof(/datum/crafter_recipe))
+		if(initial(R.minigame) || !initial(R.result) || !ispath(initial(R.result), path))
+			continue
+		if(workshop_type && !ispath(R, workshop_type))
+			continue
+		return R
+	return null
+
+/// TRUE when workshop can take recipe for H now.
+/proc/dwarf_craft_workshop_free(obj/structure/crafter/workshop, recipe)
+	if(workshop.busy || !ispath(recipe, workshop.used_recipe_type))
+		return FALSE
+	return !workshop.selected_recipe || workshop.selected_recipe.type == recipe
+
+/// The nearest free workshop on H's storey that makes recipe, or null.
+/proc/dwarf_craft_workshop(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, recipe)
+	var/best_dist = INFINITY
+	for(var/obj/structure/crafter/workshop in range(DWARF_CRAFT_SIGHT, H))
+		if(!same_storey(H, workshop) || controller.has_failed(workshop) || !dwarf_craft_workshop_free(workshop, recipe))
+			continue
+		var/dist = get_dist(H, workshop)
+		if(dist < best_dist)
+			best_dist = dist
+			. = workshop
+
+/// The nearest thing of type lying in sight on H's storey, or carried by H, or null.
+/proc/dwarf_craft_find_part(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, type)
+	for(var/obj/item/I in H.held_items)
+		if(istype(I, type))
+			return I
+	var/best_dist = INFINITY
+	for(var/obj/item/I in oview(DWARF_CRAFT_SIGHT, H))
+		if(!istype(I, type) || I.anchored || !isturf(I.loc) || !same_storey(H, I) || controller.has_failed(I))
+			continue
+		var/dist = get_dist(H, I)
+		if(dist < best_dist)
+			best_dist = dist
+			. = I
+
+/// Chooses mood or workshop work for H. Returns TRUE when it queued something.
+/proc/dwarf_ai_craft(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(fort.mood && fort.mood.dwarf?.resolve() == H)
+		return dwarf_ai_mood(H, controller)
+	for(var/datum/fortress_mandate/mandate as anything in fort.mandates)
+		if(!controller.has_failed(mandate) && dwarf_ai_make(H, controller, mandate.item_path, mandate))
+			return TRUE
+	var/datum/job_order/order = dwarf_make_order(H, controller)
+	if(order && dwarf_ai_make(H, controller, order.make_path, order))
+		return TRUE
+	return FALSE
+
+/// H's workshop order: the one it holds, else an open one it now claims.
+/proc/dwarf_make_order(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/key = fortress_member_key(H)
+	var/datum/job_order/held = controller.blackboard[BB_DWARF_MAKE_ORDER]
+	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held))
+		return held
+	controller.blackboard[BB_DWARF_MAKE_ORDER] = null
+	for(var/id in fort.orders)
+		var/datum/job_order/order = fort.orders[id]
+		if(order.kind != JOB_ORDER_KIND_MAKE || controller.has_failed(order))
+			continue
+		if(order.state == JOB_ORDER_OPEN && !fort.claim_order(H, order))
+			continue
+		if(order.state != JOB_ORDER_CLAIMED || order.claimant_key != key)
+			continue
+		controller.blackboard[BB_DWARF_MAKE_ORDER] = order
+		return order
+	return null
+
+/// One step towards making a thing at path for job. Returns TRUE when it queued something.
+/proc/dwarf_ai_make(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, path, datum/job)
+	var/recipe = dwarf_craft_recipe_for(path)
+	if(!recipe)
+		controller.note_failed(job)
+		return FALSE
+	var/obj/structure/crafter/workshop = dwarf_craft_workshop(H, controller, recipe)
+	if(!workshop)
+		return FALSE
+	if(workshop.selected_recipe && workshop.check_ready())
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/craft_assemble, workshop)
+		return TRUE
+	// The first part still missing.
+	var/list/reqs
+	if(workshop.selected_recipe)
+		reqs = workshop.selected_recipe.reqs
+	else
+		var/datum/crafter_recipe/sample = new recipe
+		reqs = sample.reqs.Copy()
+		qdel(sample)
+	for(var/type in reqs)
+		var/missing = reqs[type] - workshop.type_amount(type)
+		if(missing <= 0)
+			continue
+		var/obj/item/part = dwarf_craft_find_part(H, controller, type)
+		if(!part)
+			controller.note_failed(job)
+			return FALSE
+		if(part in H.held_items)
+			controller.blackboard["dwarf_craft_recipe"] = recipe
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/craft_add, workshop)
+		else
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, part)
+		return TRUE
+	return FALSE
+
+/// The strange mood's next step for H. Returns TRUE when it queued something.
+/proc/dwarf_ai_mood(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/datum/strange_mood/mood = fort.mood
+	if(mood.working)
+		return TRUE
+	var/obj/structure/crafter/workshop = mood.workshop?.resolve()
+	if(!workshop)
+		var/best_dist = INFINITY
+		for(var/obj/structure/crafter/C in range(DWARF_CRAFT_SIGHT, H))
+			if(!istype(C, mood.workshop_type) || C.busy || !same_storey(H, C) || controller.has_failed(C))
+				continue
+			var/dist = get_dist(H, C)
+			if(dist < best_dist)
+				best_dist = dist
+				workshop = C
+		if(!workshop)
+			return FALSE
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/mood_work, workshop)
+		return TRUE
+	if(!fort.mood_demands_met())
+		var/carrying = FALSE
+		for(var/obj/item/I in H.held_items)
+			for(var/path in mood.demands)
+				if(mood.demands[path] > 0 && istype(I, path))
+					carrying = TRUE
+		if(!carrying)
+			for(var/path in mood.demands)
+				if(mood.demands[path] <= 0)
+					continue
+				var/obj/item/part = dwarf_craft_find_part(H, controller, path)
+				if(part)
+					controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, part)
+					return TRUE
+			return FALSE
+	controller.queue_behavior(/datum/ai_behavior/dwarf_need/mood_work, workshop)
+	return TRUE
+
+// ---- behaviors ----------------------------------------------------------------------------
+
+/datum/ai_behavior/dwarf_need/craft_add/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
+	return dwarf_craft_workshop_free(workshop, controller.blackboard["dwarf_craft_recipe"])
+
+/datum/ai_behavior/dwarf_need/craft_add/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
+	var/recipe = controller.blackboard["dwarf_craft_recipe"]
+	if(!workshop.selected_recipe)
+		workshop.selected_recipe = new recipe(workshop)
+	var/added = FALSE
+	H.a_intent = INTENT_HELP
+	for(var/obj/item/I in H.held_items)
+		if(!workshop.is_item_required(I))
+			continue
+		// A stack goes in one at a time.
+		for(var/i in 1 to 20)
+			if(QDELETED(I) || !(I in H.held_items) || workshop.selected_recipe.reqs[I.type] - workshop.type_amount(I.type) <= 0)
+				break
+			var/before = workshop.type_amount(I.type)
+			workshop.attackby(I, H)
+			if(workshop.type_amount(I.type) <= before)
+				break
+			added = TRUE
+		if(!QDELETED(I) && (I in H.held_items))
+			// Refused (another material, or no longer needed): put it down here.
+			H.dropItemToGround(I)
+			controller.note_failed(I)
+	workshop.update_appearance()
+	return added
+
+/datum/ai_behavior/dwarf_need/craft_assemble/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
+	return workshop.ready && !workshop.busy
+
+/datum/ai_behavior/dwarf_need/craft_assemble/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
+	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 1 MINUTES
+	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(dwarf_ai_assemble), H, controller, workshop)
+	return TRUE
+
+/// Assembles the workshop's recipe, the way a player's click would.
+/proc/dwarf_ai_assemble(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
+	H.face_atom(workshop)
+	workshop.attack_hand(H)
+	if(!QDELETED(controller))
+		controller.blackboard[BB_DWARF_BUSY_UNTIL] = 0
+
+/datum/ai_behavior/dwarf_need/mood_work/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
+	var/datum/strange_mood/mood = GLOB.fortress.mood
+	return mood && mood.dwarf?.resolve() == H && !mood.working
+
+/datum/ai_behavior/dwarf_need/mood_work/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
+	var/datum/action/strange_mood/action = locate() in H.actions
+	if(!action)
+		return FALSE
+	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 1 MINUTES
+	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(dwarf_ai_mood_trigger), controller, action)
+	return TRUE
+
+/// Uses the Strange mood action beside the workshop: claims it, hands over what is
+/// carried or lying around it, and starts the artifact once all is there.
+/proc/dwarf_ai_mood_trigger(datum/ai_controller/dwarf/controller, datum/action/strange_mood/action)
+	action.Trigger()
+	if(!QDELETED(controller))
+		controller.blackboard[BB_DWARF_BUSY_UNTIL] = 0
+
+/datum/ai_controller/dwarf/proc/release_make_order()
+	var/datum/job_order/order = blackboard[BB_DWARF_MAKE_ORDER]
+	blackboard[BB_DWARF_MAKE_ORDER] = null
+	if(order && order.state == JOB_ORDER_CLAIMED && order.claimant_ref?.resolve() == pawn)
+		order.state = JOB_ORDER_OPEN
+		order.claimant_key = null
+		order.claimant_name = null
+		order.claimant_ref = null
+
+#undef BB_DWARF_BUSY_UNTIL
+#undef BB_DWARF_MAKE_ORDER
+#undef DWARF_CRAFT_SIGHT
+#undef WORKSHOP_ORDER_MAX_AMOUNT
