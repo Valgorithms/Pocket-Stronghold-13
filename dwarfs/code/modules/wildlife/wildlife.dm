@@ -13,6 +13,11 @@
 // or buckled animals, ones inside the fortress, and ones fighting someone are
 // never removed. An animal that was tamed, pulled, buckled or taken into the
 // fortress stops being wild for good.
+//
+// On a storey map each storey is its own place: a player on rock storey -3
+// gets that storey's cave animals around them on that storey, and animals are
+// counted, kept and removed by the storey they stand on. A place is
+// list(turf, storey).
 
 /datum/wildlife_kind
 	var/path
@@ -55,7 +60,7 @@ SUBSYSTEM_DEF(wildlife)
 	var/budget = 12
 	/// Site tries per player per cycle.
 	var/attempts = 24
-	/// Kinds per z level, filled on first use from the level's generator.
+	/// Kinds per "z:storey", filled on first use from that place's generator.
 	var/list/kinds_by_z = list()
 	var/last_report = "not started"
 
@@ -67,17 +72,20 @@ SUBSYSTEM_DEF(wildlife)
 	cap = embark_site().wildlife_cap(initial(cap)) // the site's savagery
 	cycle()
 
-/// The kinds of wild animal on level z: a list of /datum/wildlife_kind.
-/datum/controller/subsystem/wildlife/proc/kinds_for(z)
-	var/key = "[z]"
+/// The kinds of wild animal on level z, storey: a list of /datum/wildlife_kind.
+/datum/controller/subsystem/wildlife/proc/kinds_for(z, storey = 0)
+	var/key = "[z]:[storey]"
 	if(!(key in kinds_by_z))
-		kinds_by_z[key] = level_kinds(z)
+		kinds_by_z[key] = level_kinds(z, storey)
 	return kinds_by_z[key]
 
-/// Builds the kind table for level z from its map generator. Deeper caves
+/// Builds the kind table for level z (or its storey) from its map generator. Deeper caves
 /// (harder rock) get more trolls, like the boot spawner's troll_amount.
-/datum/controller/subsystem/wildlife/proc/level_kinds(z)
+/datum/controller/subsystem/wildlife/proc/level_kinds(z, storey = 0)
 	var/generator_type = SSmapping.level_trait(z, ZTRAIT_GENERATOR)
+	if(storey)
+		var/datum/map_generator/storey_gen = storey_rock_generator(storey)
+		generator_type = storey_gen?.type
 	if(istext(generator_type))
 		generator_type = text2path(generator_type)
 	if(ispath(generator_type, /datum/map_generator/surface))
@@ -94,20 +102,22 @@ SUBSYSTEM_DEF(wildlife)
 			new /datum/wildlife_kind(/mob/living/simple_animal/hostile/troll, 20 + depth * 10))
 	return list()
 
-/// Turfs of the living players wild animals spawn around.
+/// Places (list(turf, storey)) of the living players wild animals spawn around.
 /datum/controller/subsystem/wildlife/proc/visitors()
 	. = list()
 	for(var/mob/living/player as anything in GLOB.alive_player_list)
 		if(player.stat == DEAD || !player.client)
 			continue
 		var/turf/T = get_turf(player)
-		if(T && length(kinds_for(T.z)))
-			. += T
+		var/s = storey_of(player)
+		if(T && length(kinds_for(T.z, s)))
+			. += list(list(T, s))
 
-/// TRUE when a living player is within range tiles of T on its level.
-/datum/controller/subsystem/wildlife/proc/player_near(turf/T, range, list/visitors)
-	for(var/turf/V as anything in visitors)
-		if(V.z == T.z && get_dist(V, T) <= range)
+/// TRUE when a living player is within range tiles of T on its level and storey.
+/datum/controller/subsystem/wildlife/proc/player_near(turf/T, range, list/visitors, storey = 0)
+	for(var/list/place as anything in visitors)
+		var/turf/V = place[1]
+		if(V.z == T.z && place[2] == storey && get_dist(V, T) <= range)
 			return TRUE
 	return FALSE
 
@@ -132,8 +142,15 @@ SUBSYSTEM_DEF(wildlife)
 		return !isnull(H.target)
 	return FALSE
 
-/// TRUE when kind K may stand at T.
-/datum/controller/subsystem/wildlife/proc/site_ok(turf/T)
+/// TRUE when a wild animal may stand at T on storey.
+/datum/controller/subsystem/wildlife/proc/site_ok(turf/T, storey = 0)
+	if(storey)
+		if(!T || T.is_blocked_turf(storey = storey) || !(istype(T.loc, /area/cavesgen) || istype(T.loc, /area/surface)))
+			return FALSE
+		var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+		if(D?.fluid)
+			return FALSE
+		return !storey_locate_at(/mob/living, T, storey)
 	if(!isopenturf(T) || T.is_blocked_turf())
 		return FALSE
 	if(istype(T, /turf/open/water) || istype(T, /turf/open/lava) || istype(T, /turf/open/openspace))
@@ -142,9 +159,9 @@ SUBSYSTEM_DEF(wildlife)
 		return FALSE
 	return !(locate(/mob/living) in T)
 
-/// A free site in the ring around visitor turf V, out of every player's
+/// A free site in the ring around visitor turf V on storey, out of every player's
 /// sight, or null.
-/datum/controller/subsystem/wildlife/proc/find_site(turf/V, list/visitors)
+/datum/controller/subsystem/wildlife/proc/find_site(turf/V, list/visitors, storey = 0)
 	for(var/i in 1 to attempts)
 		var/r = rand(ring_min, ring_max)
 		var/dx = rand(-r, r)
@@ -154,7 +171,7 @@ SUBSYSTEM_DEF(wildlife)
 		else
 			dy = pick(-r, r)
 		var/turf/T = locate(V.x + dx, V.y + dy, V.z)
-		if(!T || !site_ok(T) || player_near(T, view_margin, visitors))
+		if(!T || !site_ok(T, storey) || player_near(T, view_margin, visitors, storey))
 			continue
 		return T
 	return null
@@ -194,24 +211,26 @@ SUBSYSTEM_DEF(wildlife)
 			release(A)
 			continue
 		var/turf/T = get_turf(A)
-		if(!busy(A) && !player_near(T, keep_range, visitors))
+		if(!busy(A) && !player_near(T, keep_range, visitors, storey_of(A)))
 			release(A)
 			qdel(A)
 			removed++
 	var/placed = 0
 	var/left = budget
-	for(var/turf/V as anything in shuffle(visitors.Copy()))
+	for(var/list/place as anything in shuffle(visitors.Copy()))
 		if(left <= 0 || length(wild) >= cap)
 			break
+		var/turf/V = place[1]
+		var/s = place[2]
 		var/near = 0
 		for(var/mob/living/simple_animal/A as anything in wild)
-			if(A.z == V.z && get_dist(A, V) <= local_range)
+			if(A.z == V.z && A.storey == s && get_dist(A, V) <= local_range)
 				near++
 		var/deficit = min(local_share - near, cap - length(wild), left)
 		if(deficit <= 0)
 			continue
-		var/datum/wildlife_kind/K = pick_kind(kinds_for(V.z))
-		var/turf/site = K && find_site(V, visitors)
+		var/datum/wildlife_kind/K = pick_kind(kinds_for(V.z, s))
+		var/turf/site = K && find_site(V, visitors, s)
 		if(!site)
 			continue
 		var/herd = min(deficit, rand(K.herd_min, K.herd_max))
@@ -219,9 +238,11 @@ SUBSYSTEM_DEF(wildlife)
 			var/turf/T = site
 			if(i > 1)
 				T = locate(site.x + rand(-herd_range, herd_range), site.y + rand(-herd_range, herd_range), site.z)
-				if(!T || !site_ok(T))
+				if(!T || !site_ok(T, s))
 					continue
 			var/mob/living/simple_animal/A = new K.path(T)
+			if(s)
+				A.set_storey(s)
 			adopt(A)
 			placed++
 			left--
