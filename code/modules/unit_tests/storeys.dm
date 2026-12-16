@@ -270,3 +270,31 @@
 	for(var/turf/T as anything in list(A, B))
 		for(var/obj/structure/storey/P in T)
 			qdel(P)
+
+/// Storeys over the surface: hills as floors and natural walls, and digging down from the surface.
+/datum/unit_test/storey_surface
+
+/datum/unit_test/storey_surface/Run()
+	var/turf/open/floor/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	TEST_ASSERT(istype(A) && B && C, "test floor too small")
+
+	storey_place_sky_cell(B, 1, TRUE, TRUE)
+	storey_place_sky_cell(C, 1, FALSE, FALSE)
+	TEST_ASSERT(!storey_walkable(B, 1), "hill rock blocks its storey")
+	TEST_ASSERT(storey_walkable(C, 1), "a hilltop is walked on")
+	TEST_ASSERT(storey_sky_grass(C, 1), "grass hilltops grow trees")
+	TEST_ASSERT(!B.is_blocked_turf(), "the hill over the surface leaves the surface free")
+
+	// Digging down from the surface opens stairs into rock storey -1.
+	var/mob/living/carbon/human/digger = allocate(/mob/living/carbon/human, B)
+	A.digdown(digger)
+	var/obj/structure/storey/stairs/S = storey_piece_at(A, 0, /obj/structure/storey/stairs)
+	TEST_ASSERT(S && S.from_storey == -1, "stairs down from the surface")
+	TEST_ASSERT(storey_dug(A, -1), "the cell under the surface is dug out")
+	TEST_ASSERT(istype(A, /turf/open/floor), "the surface turf stays")
+
+	for(var/turf/T as anything in list(A, B, C))
+		for(var/obj/structure/storey/P in T)
+			qdel(P)

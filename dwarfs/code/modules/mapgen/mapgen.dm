@@ -406,7 +406,9 @@ GLOBAL_VAR(surface_z)
 	var/start_timeofday = REALTIMEOFDAY
 	#endif
 	var/datum/mapgen_column/column = mapgen_column()
-	if(GLOB.surface_z)
+	if(storey > 0)
+		height_above = storey
+	else if(GLOB.surface_z)
 		height_above = max(z - GLOB.surface_z, 0)
 	var/cells = world.maxx * world.maxy
 	var/list/allowed = allowed_cells()
@@ -414,6 +416,17 @@ GLOBAL_VAR(surface_z)
 	for(var/i in 1 to cells)
 		solid[i] = column.elevation[i] > height_above
 	var/list/mask = new /list(cells)
+	// A storey over the surface (storey_surface.dm): hill rock is a floor and a natural wall, hilltops a floor.
+	if(storey > 0)
+		for(var/y in 1 to world.maxy)
+			for(var/x in 1 to world.maxx)
+				var/i = MAPGEN_INDEX(x, y)
+				mask[i] = "-"
+				if(!allowed[i] || column.elevation[i] < height_above)
+					continue
+				storey_place_sky_cell(locate(x, y, z), storey, column.elevation[i] > height_above, column.relief[i] >= column.bare_rock_relief)
+		rock_mask = jointext(mask, "")
+		return
 	var/list/sand_noise = mapgen_noise(column.level_seed(z, 1), 0.05, 2)
 	for(var/y in 1 to world.maxy)
 		for(var/x in 1 to world.maxx)
@@ -463,12 +476,16 @@ GLOBAL_VAR(surface_z)
 			if(column.elevation[i] != height_above || !prob(column.forest[i] * max_chance))
 				continue
 			var/turf/T = locate(x, y, z)
-			if(!istype(T, /turf/open/floor/dirt) || T.is_blocked_turf() || !(T.loc.type in allowed_areas))
+			if(storey)
+				if(!storey_sky_grass(T, storey) || !(T.loc.type in allowed_areas))
+					continue
+			else if(!istype(T, /turf/open/floor/dirt) || T.is_blocked_turf() || !(T.loc.type in allowed_areas))
 				continue
 			place_tree(T, prob(0.2) ? /obj/structure/plant/tree/apple : /obj/structure/plant/tree/pine)
 
-	for(var/turf/T in grid_turfs(z, 30, 4))
-		generate_wild_plants(T, SSplants.surface_plants, 3, 7)
+	if(!storey)
+		for(var/turf/T in grid_turfs(z, 30, 4))
+			generate_wild_plants(T, SSplants.surface_plants, 3, 7)
 
 	if(height_above)
 		place_slopes(column)
@@ -481,6 +498,9 @@ GLOBAL_VAR(surface_z)
 /// Natural stone stairs up the hillsides from the level below onto this
 /// level's hilltops, a few per hill edge, like Dwarf Fortress's ramps.
 /datum/map_generator/surface/proc/place_slopes(datum/mapgen_column/column)
+	if(storey)
+		storey_place_slopes(column)
+		return
 	var/below = z - 1
 	var/list/placed = list()
 	var/list/dirs = list(NORTH, SOUTH, EAST, WEST)

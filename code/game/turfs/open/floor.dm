@@ -43,6 +43,11 @@
 		digdown(user)
 
 /turf/open/floor/proc/digdown(mob/user)
+	// On a storey map the level below is rock storey -1: dig stairs down into it (dwarfs/code/modules/storeys/storey_rock.dm).
+	if(storey_map())
+		if(storey_dig_stairs_down(src, 0, user))
+			user.visible_message(span_notice("[user] digs stairs down into the rock."), span_notice("You dig stairs down into the rock."))
+		return
 	var/turf/TD = SSmapping.get_turf_below(src)
 	if(TD)
 		if(isclosedturf(TD))

@@ -15,6 +15,9 @@
 /// The storey a movable is on (0 for anything else).
 #define STOREY_OF(thing) (ismovable(thing) ? thing:storey : 0)
 
+/// Index of x, y in a row-by-row list of the world's cells.
+#define MAPGEN_INDEX_OF(x, y) (((y) - 1) * world.maxx + (x))
+
 /// Index key of a storey in a turf's storey_pieces list.
 #define STOREY_KEY(storey) "[storey]"
 

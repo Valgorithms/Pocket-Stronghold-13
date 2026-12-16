@@ -198,6 +198,10 @@
 	if(!(mob_turf.z in impacted_z_levels))
 		return
 
+	// Rock storeys are roofed by the whole surface (dwarfs/code/modules/storeys).
+	if(GLOB.storey_pieces_count && STOREY_IS_ROCK(storey_of(mob_to_check)))
+		return
+
 	if(istype(mob_to_check.loc, /obj/structure/closet))
 		var/obj/structure/closet/current_locker = mob_to_check.loc
 		if(current_locker.weather_protection)
