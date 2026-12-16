@@ -30,3 +30,6 @@
 #define EMBARK_TEMPLATE_LIMIT 10
 #define EMBARK_SUPPLY_LIMIT 99
 #define EMBARK_TEMPLATE_FOLDER "data/embark_templates/"
+
+// Home civilization (dwarfs/code/modules/fortress/home_civ.dm): fixed migrant waves before wealth counts.
+#define HOME_FIXED_WAVES 2

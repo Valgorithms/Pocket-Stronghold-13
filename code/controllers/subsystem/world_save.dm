@@ -96,9 +96,9 @@ SUBSYSTEM_DEF(world_save)
 		"render_target", "render_source", "world_save_tracked")
 
 /datum/controller/subsystem/world_save/Initialize(start_timeofday)
-	// A new Fortress Mode fortress gets its first wagon once the round starts
-	// (after any save is loaded, which says whether it already came).
-	SSticker.OnRoundstart(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(fortress_embark_arrive)))
+	// A Fortress Mode fortress takes its home civilization and, when new, its
+	// first wagon once the round starts (after any save is loaded).
+	SSticker.OnRoundstart(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(fortress_round_started)))
 	if(!CONFIG_GET(flag/persistent_world))
 		last_report = "off (PERSISTENT_WORLD not set)"
 		return ..()

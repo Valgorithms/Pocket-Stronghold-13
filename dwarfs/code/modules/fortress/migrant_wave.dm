@@ -14,7 +14,10 @@
 	. = ..()
 	if(!.)
 		return FALSE
-	return GLOB.fortress.created_wealth >= GLOB.fortress.next_migrant_wealth
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(fort.home) // Fortress Mode: after the fixed waves, by the wealth the liaison reported
+		return fort.fixed_waves >= HOME_FIXED_WAVES && fort.reported_wealth >= fort.next_migrant_wealth && fort.migrant_cap() > 0
+	return fort.created_wealth >= fort.next_migrant_wealth
 
 /datum/round_event/ghost_role/migrant_wave
 	announceChance = 0
@@ -24,15 +27,20 @@
 	var/turf/spawn_turf
 
 /datum/round_event/ghost_role/migrant_wave/pre_start()
-	spawns = clamp(2 + round(GLOB.fortress.created_wealth / 3000), 2, 6)
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/wealth = fort.home ? fort.reported_wealth : fort.created_wealth
+	spawns = clamp(2 + round(wealth / 3000), 2, 6)
 	// The next wave waits for the fortress to grow by half again, and at least 1000.
-	GLOB.fortress.next_migrant_wealth = GLOB.fortress.created_wealth + max(1000, round(GLOB.fortress.created_wealth / 2))
+	fort.next_migrant_wealth = wealth + max(1000, round(wealth / 2))
 	var/obj/landmark = pick(GLOB.start_landmarks_map_edge)
 	spawn_turf = get_turf(landmark)
 
 /datum/round_event/ghost_role/migrant_wave/spawn_role()
 	if(!spawn_turf)
 		return MAP_ERROR
+	if(GLOB.fortress.home) // Fortress Mode: migrants from the home civilization arrive asleep
+		spawned_mobs = GLOB.fortress.send_migrants(spawns)
+		return length(spawned_mobs) ? SUCCESSFUL_SPAWN : NOT_ENOUGH_PLAYERS
 	var/list/candidates = get_candidates("Dwarf", null, FALSE)
 	if(!candidates.len)
 		return NOT_ENOUGH_PLAYERS

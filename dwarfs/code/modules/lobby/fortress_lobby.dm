@@ -309,7 +309,11 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(plan_error)
 		to_chat(src, span_warning("The wagon can't leave: [plan_error]."))
 		return FALSE
-	var/result = GLOB.fortress_store.create(name, ckey, members, fortress_world.tile_site(tile_x, tile_y), public, list(tile_x, tile_y), fortress_world.seed, plan.to_list())
+	var/list/site = fortress_world.tile_site(tile_x, tile_y)
+	var/list/home = fortress_world.home_for(tile_x, tile_y)
+	if(home)
+		site["home"] = home
+	var/result = GLOB.fortress_store.create(name, ckey, members, site, public, list(tile_x, tile_y), fortress_world.seed, plan.to_list())
 	if(istext(result))
 		to_chat(src, span_warning(result))
 		return FALSE
