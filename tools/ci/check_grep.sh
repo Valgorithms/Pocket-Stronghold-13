@@ -104,6 +104,9 @@ do
     map_path=$(jq -r '.map_path' $json)
     while read map_file; do
         filename="_maps/$map_path/$map_file"
+        # Storey maps are built from their authored map (tools/build storeys) and not committed.
+        filename="${filename%.storeys.dmm}"
+        [[ "$filename" == *.dmm ]] || filename="$filename.dmm"
         if [ ! -f $filename ]
         then
             echo "found invalid file reference to $filename in _maps/$json"
