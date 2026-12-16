@@ -224,7 +224,10 @@ SUBSYSTEM_DEF(world_economy)
 	for(var/id in GLOB.fortress_store.records)
 		var/path = "[GLOB.fortress_store.root][id]/save/relations.json"
 		if(fexists(path))
-			current.absorb_fortress_trade(id, json_decode(file2text(path)))
+			var/list/relations = json_decode(file2text(path))
+			current.absorb_fortress_trade(id, relations)
+			var/datum/fortress_record/record = GLOB.fortress_store.records[id]
+			current.absorb_fortress_slain(relations, record?.name)
 	current.run_season()
 	current.save()
 

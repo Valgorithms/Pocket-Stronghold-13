@@ -77,7 +77,7 @@
 	for(var/list/site in w.sites)
 		var/i = site["tile"]
 		site_data += list(list("x" = (i - 1) % w.width + 1, "y" = round((i - 1) / w.width) + 1,
-			"type" = site["type"], "name" = site["name"], "civ" = site["civ"]))
+			"type" = site["type"], "name" = site["name"], "civ" = site["civ"], "slain" = site["slain"] ? TRUE : FALSE))
 	return list(
 		"name" = w.name,
 		"width" = w.width,
@@ -127,7 +127,10 @@
 	if(w.site_at["[i]"])
 		var/list/site = w.sites[w.site_at["[i]"]]
 		var/list/civ = site["civ"] ? w.civ_by_id(site["civ"]) : null
-		panel["site"] = "[site["name"]], [site["type"]][civ ? " of [civ["name"]]" : ""]"
+		if(site["type"] == "lair")
+			panel["site"] = "[site["name"]], lair of [lair_beast_text(site)][site["slain"] ? " (slain[site["slain_by"] ? " by [site["slain_by"]]" : ""])" : ""]"
+		else
+			panel["site"] = "[site["name"]], [site["type"]][civ ? " of [civ["name"]]" : ""]"
 	var/datum/fortress_record/record = occupied["[i]"]
 	if(record)
 		panel["fortress"] = "[record.name] ([record.owner], [record.state_text()])"
@@ -139,7 +142,7 @@
 		if(s == i || d > WORLD_MAP_RAID_RANGE)
 			continue
 		var/list/civ = site["civ"] ? w.civ_by_id(site["civ"]) : null
-		near += list(list("name" = site["name"], "type" = site["type"], "distance" = d,
+		near += list(list("name" = site["name"], "type" = site["type"] == "lair" ? "lair of [lair_beast_text(site)]" : site["type"], "distance" = d,
 			"civ" = civ ? civ["name"] : null, "hostile" = w.is_enemy_site(site) ? TRUE : FALSE))
 	sortTim(near, GLOBAL_PROC_REF(cmp_world_map_distance))
 	if(length(near) > 8)

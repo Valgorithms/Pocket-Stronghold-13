@@ -25,6 +25,7 @@ type Site = {
   type: string;
   name: string;
   civ: number | null;
+  slain?: boolean;
 };
 
 type Fortress = {
@@ -105,6 +106,8 @@ const RACE_COLORS = {
   goblin: [224, 48, 48],
   kobold: [176, 112, 48],
   tower: [176, 64, 208],
+  lair: [255, 140, 0],
+  slain: [120, 120, 120],
 };
 
 // Low and high colours for the number layers.
@@ -177,6 +180,9 @@ const tileColor = (data: Data, layer: string, i: number) => {
 };
 
 const siteColor = (data: Data, site: Site) => {
+  if (site.type === 'lair') {
+    return site.slain ? RACE_COLORS.slain : RACE_COLORS.lair;
+  }
   if (!site.civ) {
     return RACE_COLORS.tower;
   }

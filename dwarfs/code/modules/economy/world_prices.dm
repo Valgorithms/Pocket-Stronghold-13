@@ -70,7 +70,7 @@
 		record_civ_trade(caravan.civ_name, supply_trade_category(id), 0, caravan_price(id) * taking[id])
 
 /datum/fortress_state/proc/relations_record()
-	return list("trade" = civ_trade)
+	return list("trade" = civ_trade, "slain" = assoc_to_keys(slain_beasts))
 
 /datum/fortress_state/proc/load_relations_record(list/record)
 	civ_trade = list()

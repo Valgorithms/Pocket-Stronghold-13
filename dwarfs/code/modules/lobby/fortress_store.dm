@@ -173,6 +173,9 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 			for(var/list/entry in traders)
 				names += entry["civ"]
 		config["prices"] = current.prices_for(names)
+		// Fresh neighbours, so a lair slain from another fortress stays quiet.
+		if(islist(tile) && length(tile) >= 2)
+			config["neighbours"] = current.hostile_neighbours(tile[1], tile[2])
 	return config
 
 /datum/fortress_record/proc/state_text()

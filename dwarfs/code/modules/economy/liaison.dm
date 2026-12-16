@@ -160,7 +160,10 @@
 	var/list/neighbours = fortress_neighbours()
 	if(length(neighbours))
 		var/list/near = neighbours[1]
-		. += "The nearest danger is [near["name"]], [near["type"] || "a hostile site"] of the [race_plural(near["race"])], [near["distance"]] regions away."
+		if(near["race"] == "megabeast")
+			. += "The nearest danger is [near["beast"]] the [near["kind"]], whose lair, [near["name"]], is [near["distance"]] regions away."
+		else
+			. += "The nearest danger is [near["name"]], [near["type"] || "a hostile site"] of the [race_plural(near["race"])], [near["distance"]] regions away."
 	if(noble_rank)
 		. += "The fortress is a [noble_rank_name()] of the civilization."
 	var/list/prices = fortress_prices()[home["name"]]
