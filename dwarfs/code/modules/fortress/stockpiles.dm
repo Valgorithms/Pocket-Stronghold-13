@@ -127,6 +127,13 @@
 /datum/fortress_state/proc/can_manage_stockpiles(mob/user)
 	return is_leader(user) || holds_position(user, FORTRESS_POSITION_MANAGER) || check_rights_for(user.client, R_ADMIN) || !leader_alive()
 
+/// The stockpile called name, or null.
+/datum/fortress_state/proc/stockpile_named(name)
+	for(var/datum/stockpile/S as anything in stockpiles)
+		if(S.name == name)
+			return S
+	return null
+
 /// The stockpile on T (on storey), or null.
 /datum/fortress_state/proc/stockpile_at(turf/T, storey = 0)
 	for(var/datum/stockpile/S as anything in stockpiles)
@@ -221,7 +228,10 @@
 		if(amount < STOCKPILE_HAUL_MIN)
 			continue
 		var/what = S.kind == STOCKPILE_ANYTHING ? "goods" : S.kind
-		if(post_order(user, "Haul [amount] [what] to the [S.name] stockpile ([S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""])."))
+		var/datum/job_order/order = post_order(user, "Haul [amount] [what] to the [S.name] stockpile ([S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""]).")
+		if(order)
+			order.kind = JOB_ORDER_KIND_HAUL
+			order.stockpile_name = S.name
 			.++
 		if(S.kind == STOCKPILE_ANYTHING)
 			loose = list()

@@ -23,6 +23,10 @@ GLOBAL_LIST_EMPTY(job_boards)
 	var/claimant_name
 	/// The claimant's mob, while they live. Not saved; the key is.
 	var/datum/weakref/claimant_ref
+	/// null for a free-text order, or a typed kind such as JOB_ORDER_KIND_HAUL.
+	var/kind
+	/// For a hauling order: the name of the stockpile to haul to.
+	var/stockpile_name
 
 /// A stable key for a fortress member: their ckey, the ckey of the player
 /// who owns the dwarf while they are away, or the mob for a mob with no player.
@@ -101,10 +105,18 @@ GLOBAL_LIST_EMPTY(job_boards)
 	if(!accepted)
 		order.state = JOB_ORDER_CLAIMED
 		return TRUE
+	complete_order(order)
+	return TRUE
+
+/// Marks an order done: the chronicle notes it and the dwarf who did it feels better.
+/// Typed orders the dwarf AI finishes are done this way without waiting for a check,
+/// as the work speaks for itself.
+/datum/fortress_state/proc/complete_order(datum/job_order/order)
 	order.state = JOB_ORDER_DONE
 	add_chronicle("[order.claimant_name] finished the order \"[order.text]\".")
 	on_order_done(order)
-	return TRUE
+	for(var/obj/structure/job_board/board in GLOB.job_boards)
+		board.update_appearance()
 
 /// Called when an order is checked off: the dwarf who did it feels better for it.
 /datum/fortress_state/proc/on_order_done(datum/job_order/order)
