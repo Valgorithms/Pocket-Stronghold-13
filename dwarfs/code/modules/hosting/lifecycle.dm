@@ -16,6 +16,14 @@
 //   save_shutdown   session + operation (32 hex, never reused), optional warn=N seconds:
 //                   warn the players, save the world (dwarves and fortress included)
 //                   and shut down. "operation" in status names the request in progress.
+//   fortresses      a Fortress Mode lobby only (FORTRESS_ROLE lobby), optional
+//                   recommended=N: status plus the lobby's fortress store: every fortress
+//                   (id, name, owner, state, slot, queue_number, waiting players), the queue
+//                   of ids first come first served, max_running, running, allow_private.
+//                   recommended is the host's limit from free memory, shown to admins.
+//   fortress_slot   lobby only, id + state (queued, loading, running, parked), port while
+//                   loading or running: what the host did with a fortress. Running sends
+//                   the players waiting for it there.
 //
 // It is a fixed interface for the host on the same machine, not remote admin: it runs
 // no commands and takes no paths.
@@ -65,7 +73,8 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 
 /datum/host_lifecycle/proc/snapshot(ok = TRUE, error)
 	var/saving = SSworld_save.saving
-	var/ready = SSticker.current_state == GAME_STATE_PLAYING && !busy && !saving && !last_error
+	// A Fortress Mode lobby stays in the pregame lobby for good.
+	var/ready = SSticker.current_state == (fortress_lobby() ? GAME_STATE_PREGAME : GAME_STATE_PLAYING) && !busy && !saving && !last_error
 	return list(
 		"ok" = ok,
 		"game" = "ps13",
@@ -106,6 +115,14 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 			allowed = list("nomads_lifecycle", "token", "action", "session", "operation")
 			if("warn" in input)
 				allowed += "warn"
+		if("fortresses")
+			allowed = list("nomads_lifecycle", "token", "action")
+			if("recommended" in input)
+				allowed += "recommended"
+		if("fortress_slot")
+			allowed = list("nomads_lifecycle", "token", "action", "id", "state")
+			if("port" in input)
+				allowed += "port"
 		else
 			return json_encode(snapshot(FALSE, "malformed_request"))
 	if(input["nomads_lifecycle"] != "1" || length(input) != length(allowed))
@@ -125,7 +142,38 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 			return json_encode(state)
 		if("planned_notice")
 			return json_encode(planned_notice(input["seconds"]))
+		if("fortresses", "fortress_slot")
+			return json_encode(fortress_action(input))
 	return json_encode(save_shutdown(input))
+
+/// The lobby's fortress store actions.
+/datum/host_lifecycle/proc/fortress_action(list/input)
+	if(!fortress_lobby())
+		return snapshot(FALSE, "not_a_lobby")
+	var/datum/fortress_store/store = GLOB.fortress_store
+	if(input["action"] == "fortresses")
+		if("recommended" in input)
+			var/recommended = istext(input["recommended"]) && length(input["recommended"]) <= 2 ? text2num(input["recommended"]) : null
+			if(!isnum(recommended) || recommended != round(recommended) || recommended < 0)
+				return snapshot(FALSE, "malformed_request")
+			store.recommended = recommended
+		return snapshot_with_fortresses()
+	var/port = null
+	if("port" in input)
+		port = istext(input["port"]) && length(input["port"]) <= 5 ? text2num(input["port"]) : null
+		if(!isnum(port) || port != round(port))
+			return snapshot(FALSE, "malformed_request")
+	var/error = store.slot_report(input["id"], input["state"], port)
+	if(error)
+		return snapshot(FALSE, error)
+	return snapshot_with_fortresses()
+
+/datum/host_lifecycle/proc/snapshot_with_fortresses()
+	var/list/state = snapshot()
+	var/list/fortresses = GLOB.fortress_store.host_snapshot()
+	for(var/key in fortresses)
+		state[key] = fortresses[key]
+	return state
 
 /datum/host_lifecycle/proc/whole_seconds(value)
 	var/seconds = istext(value) && length(value) <= 4 ? text2num(value) : null

@@ -21,3 +21,18 @@ ROUNDSTART_NO_HARD_CHECK dwarf
 JOIN_WITH_MUTANT_HUMANS
 
 #DISABLE_GENERATION
+
+## FORTRESS MODE
+## What this world is: round (today's single round), lobby (the setup room where
+## players form parties and embark) or fort (a fortress slot). The host service sets
+## it for the worlds it runs.
+#FORTRESS_ROLE round
+## Address players are sent to between the lobby and fortress slots (blank: this
+## world's own public address).
+#FORTRESS_PUBLIC_ADDRESS
+## Lobby: how many fortresses may run at once until the host changes it in game.
+MAX_RUNNING_FORTRESSES 1
+## Lobby: let owners make a fortress private (only approved players). Off by default.
+#ALLOW_PRIVATE_FORTRESSES
+## Lobby: how many fortresses one player may own.
+FORTRESSES_PER_OWNER 3

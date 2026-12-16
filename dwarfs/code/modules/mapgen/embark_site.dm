@@ -14,7 +14,10 @@
 //   "evil": 10,               0 to 100 (recorded for later systems)
 //   "savagery": 80,           0 to 100: how many wild animals roam the map
 //   "save_root": "fortresses/hill-12",
-//   "roster": ["somekey", "otherkey"]
+//   "roster": ["somekey", "otherkey"],
+//   "public": false,          false: only the roster (and admins) may join
+//   "fortress_id": "a1b2c3d4", "fortress_name": "...", "owner": "somekey",
+//   "lobby_port": 4000         set by the Fortress Mode lobby for its slots
 // }
 
 #define EMBARK_SITE_FILE "fortress.json"
@@ -51,6 +54,13 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 	var/savagery
 	var/save_root
 	var/list/roster = list()
+	/// Anyone may join. A slot made by the lobby says; otherwise open as before.
+	var/open_to_all = TRUE
+	var/fortress_id
+	var/fortress_name
+	var/owner
+	/// The lobby's port, so players turned away or leaving can be sent back.
+	var/lobby_port
 
 /// Fills the site from decoded JSON. Returns null, or what is wrong.
 /datum/embark_site/proc/load(list/data)
@@ -86,6 +96,27 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 			if(!istext(key) || ckey(key) != key)
 				return "roster entries must be ckeys"
 			roster |= key
+	if(!isnull(data["public"]))
+		if(data["public"] != TRUE && data["public"] != FALSE)
+			return "public must be true or false"
+		open_to_all = data["public"]
+	if(!isnull(data["fortress_id"]))
+		if(!lifecycle_hex(data["fortress_id"], 8))
+			return "fortress_id must be 8 lowercase hex characters"
+		fortress_id = data["fortress_id"]
+	if(!isnull(data["fortress_name"]))
+		if(!istext(data["fortress_name"]) || length(data["fortress_name"]) > 64)
+			return "fortress_name must be text"
+		fortress_name = data["fortress_name"]
+	if(!isnull(data["owner"]))
+		if(!istext(data["owner"]) || ckey(data["owner"]) != data["owner"])
+			return "owner must be a ckey"
+		owner = data["owner"]
+		roster |= owner
+	if(!isnull(data["lobby_port"]))
+		if(!isnum(data["lobby_port"]) || data["lobby_port"] != round(data["lobby_port"]) || data["lobby_port"] < 1 || data["lobby_port"] > 65535)
+			return "lobby_port must be a port number"
+		lobby_port = data["lobby_port"]
 	return null
 
 /// A short text of everything that shapes the map, so a world save is only

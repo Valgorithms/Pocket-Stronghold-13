@@ -151,6 +151,10 @@ SUBSYSTEM_DEF(ticker)
 			if(start_immediately)
 				timeLeft = 0
 
+			if(fortress_lobby()) // the Fortress Mode lobby holds the lobby for good
+				timeLeft = -1
+				return
+
 			//countdown
 			if(timeLeft < 0)
 				return

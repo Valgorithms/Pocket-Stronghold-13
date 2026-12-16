@@ -34,6 +34,10 @@
 	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "planned_notice", "seconds" = "120"), "127.0.0.1:5000"))
 	TEST_ASSERT_EQUAL(reply["notice"], "started", "a planned restart notice starts")
 	TEST_ASSERT_EQUAL(reply["shutdown_in"], 120, "status counts down to it")
+	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "fortresses"), "127.0.0.1:5000"))
+	TEST_ASSERT_EQUAL(reply["error"], "not_a_lobby", "only a Fortress Mode lobby keeps a fortress store")
+	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "fortress_slot", "id" = "a1b2c3d4", "state" = "running", "port" = "4100", "extra" = "1"), "127.0.0.1:5000"))
+	TEST_ASSERT_EQUAL(reply["error"], "malformed_request", "fortress_slot takes no extra fields")
 
 /datum/unit_test/host_lifecycle/Destroy()
 	fdel("config/lifecycle-token.txt")

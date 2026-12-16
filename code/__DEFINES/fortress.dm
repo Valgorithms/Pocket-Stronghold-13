@@ -16,3 +16,9 @@
 // Fortress positions.
 #define FORTRESS_POSITION_MANAGER "manager"
 #define FORTRESS_POSITION_MAYOR "mayor"
+
+// Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
+#define FORTRESS_STATE_QUEUED "queued"
+#define FORTRESS_STATE_LOADING "loading"
+#define FORTRESS_STATE_RUNNING "running"
+#define FORTRESS_STATE_PARKED "parked"

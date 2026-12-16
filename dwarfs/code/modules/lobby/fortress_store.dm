@@ -1,0 +1,427 @@
+// The lobby's fortress store: one folder per fortress under data/fortresses/, each
+// with fortress.json. The host service reads the same files to start, park and
+// resume fortress slots, and copies the slot's world save beside them.
+//
+// fortress.json:
+// {
+//   "id": "a1b2c3d4",            8 lowercase hex, the folder name
+//   "name": "Boatmurdered",
+//   "owner": "somekey",
+//   "members": ["somekey", ...], everyone who embarked with the owner or joined later
+//   "whitelist": ["friendkey"],  may join a private fortress (approved requests too)
+//   "requests": {"key": "2026-12-16 02:10"}, asked to join, waiting on the owner
+//   "public": true,              anyone may join; private needs the host's allow-private
+//   "site": {...},               the embark site, as cfg/fortress.json takes it
+//   "state": "queued",           queued, loading, running or parked
+//   "slot": 0,                   the slot's port while loading or running
+//   "queue_number": 12,          rises each time a fortress asks for a slot: lowest
+//                                goes first (first come first served)
+//   "created": "2026-12-16 02:10"
+// }
+//
+// hosting.json beside the fortress folders keeps the host's in-game choices:
+// {"max_running": 1, "allow_private": false}.
+
+#define FORTRESS_REQUEST_LIMIT 20
+
+GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
+
+/// TRUE when id is 8 lowercase hex characters.
+/proc/fortress_id_valid(id)
+	return lifecycle_hex(id, 8)
+
+/datum/fortress_record
+	var/id
+	var/name
+	var/owner
+	var/list/members = list()
+	var/list/whitelist = list()
+	var/list/requests = list()
+	var/open_to_all = TRUE
+	var/list/site = list()
+	var/state = FORTRESS_STATE_QUEUED
+	var/slot = 0
+	var/queue_number = 0
+	var/created
+	/// Online players waiting for this fortress to start (not saved).
+	var/list/waiting = list()
+	/// The store it belongs to (not saved).
+	var/datum/fortress_store/store
+
+/datum/fortress_record/proc/to_list()
+	return list(
+		"id" = id,
+		"name" = name,
+		"owner" = owner,
+		"members" = members.Copy(),
+		"whitelist" = whitelist.Copy(),
+		"requests" = requests.Copy(),
+		"public" = open_to_all ? TRUE : FALSE,
+		"site" = site.Copy(),
+		"state" = state,
+		"slot" = slot,
+		"queue_number" = queue_number,
+		"created" = created)
+
+/// Fills the record from decoded JSON. Returns null, or what is wrong.
+/datum/fortress_record/proc/from_list(list/data)
+	if(!islist(data))
+		return "not a JSON object"
+	if(!fortress_id_valid(data["id"]))
+		return "bad id"
+	if(!istext(data["name"]) || !length(data["name"]))
+		return "bad name"
+	if(!istext(data["owner"]) || ckey(data["owner"]) != data["owner"])
+		return "bad owner"
+	if(!(data["state"] in list(FORTRESS_STATE_QUEUED, FORTRESS_STATE_LOADING, FORTRESS_STATE_RUNNING, FORTRESS_STATE_PARKED)))
+		return "bad state"
+	for(var/key in list("members", "whitelist"))
+		if(!islist(data[key]))
+			return "[key] must be a list"
+		for(var/entry in data[key])
+			if(!istext(entry) || ckey(entry) != entry)
+				return "[key] entries must be ckeys"
+	if(!islist(data["requests"]) || !islist(data["site"]))
+		return "requests and site must be objects"
+	var/datum/embark_site/check = new
+	var/site_error = check.load(data["site"])
+	if(site_error)
+		return "site: [site_error]"
+	id = data["id"]
+	name = data["name"]
+	owner = data["owner"]
+	members = uniqueList(data["members"])
+	whitelist = uniqueList(data["whitelist"])
+	requests = list()
+	for(var/key in data["requests"])
+		if(istext(key) && ckey(key) == key)
+			requests[key] = istext(data["requests"][key]) ? data["requests"][key] : ""
+	open_to_all = data["public"] ? TRUE : FALSE
+	site = data["site"]
+	state = data["state"]
+	slot = isnum(data["slot"]) ? data["slot"] : 0
+	queue_number = isnum(data["queue_number"]) ? data["queue_number"] : 0
+	created = istext(data["created"]) ? data["created"] : null
+	return null
+
+/datum/fortress_record/proc/home()
+	RETURN_TYPE(/datum/fortress_store)
+	return store || GLOB.fortress_store
+
+/// Public unless the owner made it private and the host allows private fortresses.
+/datum/fortress_record/proc/is_public()
+	return open_to_all || !home().allow_private
+
+/datum/fortress_record/proc/is_member(key)
+	return key == owner || (key in members)
+
+/// May this player go in without asking?
+/datum/fortress_record/proc/admits(key)
+	return is_member(key) || is_public() || (key in whitelist)
+
+/// The players a private slot lets in.
+/datum/fortress_record/proc/roster()
+	return uniqueList(list(owner) + members + whitelist)
+
+/// The slot's cfg/fortress.json: the site plus who may enter.
+/datum/fortress_record/proc/slot_config()
+	var/list/config = site.Copy()
+	config["fortress_id"] = id
+	config["fortress_name"] = name
+	config["owner"] = owner
+	config["roster"] = roster()
+	config["public"] = is_public() ? TRUE : FALSE
+	config["lobby_port"] = world.port
+	return config
+
+/datum/fortress_record/proc/state_text()
+	switch(state)
+		if(FORTRESS_STATE_QUEUED)
+			var/place = home().queue_place(src)
+			return place ? "waiting for a free slot ([place] in line)" : "waiting for a free slot"
+		if(FORTRESS_STATE_LOADING)
+			return "starting up"
+		if(FORTRESS_STATE_RUNNING)
+			return "running"
+	return "asleep"
+
+/datum/fortress_store
+	var/root = "data/fortresses/"
+	var/loaded = FALSE
+	/// id = /datum/fortress_record
+	var/list/records = list()
+	var/max_running = 1
+	var/allow_private = FALSE
+	/// The host's recommended limit from free memory, or null before it reports one.
+	var/recommended
+
+/datum/fortress_store/proc/load()
+	if(loaded)
+		return
+	loaded = TRUE
+	max_running = CONFIG_GET(number/max_running_fortresses)
+	allow_private = CONFIG_GET(flag/allow_private_fortresses) ? TRUE : FALSE
+	var/list/hosting = read_json("[root]hosting.json")
+	if(islist(hosting))
+		if(isnum(hosting["max_running"]) && hosting["max_running"] >= 0)
+			max_running = round(hosting["max_running"])
+		if(!isnull(hosting["allow_private"]))
+			allow_private = hosting["allow_private"] ? TRUE : FALSE
+	for(var/entry in flist(root))
+		if(copytext(entry, -1) != "/")
+			continue
+		var/id = copytext(entry, 1, -1)
+		if(!fortress_id_valid(id))
+			continue
+		var/datum/fortress_record/record = new
+		record.store = src
+		var/error = record.from_list(read_json("[root][id]/fortress.json"))
+		if(error || record.id != id)
+			log_world("ERROR: fortress store: [root][id]/fortress.json: [error || "id does not match its folder"]; skipped.")
+			continue
+		records[id] = record
+
+/datum/fortress_store/proc/read_json(path)
+	if(!fexists(path))
+		return null
+	var/text = file2text(path)
+	if(!length(text))
+		return null
+	return json_decode(text)
+
+/// Writes text to path whole: a temporary copy first, read back, then the real file.
+/datum/fortress_store/proc/write_json(path, list/data)
+	var/text = json_encode(data)
+	var/temp = "[path].tmp"
+	rustg_file_write(text, temp)
+	if(file2text(temp) != text)
+		log_world("ERROR: fortress store: could not write [temp].")
+		return FALSE
+	rustg_file_write(text, path)
+	fdel(temp)
+	return file2text(path) == text
+
+/datum/fortress_store/proc/save(datum/fortress_record/record)
+	return write_json("[root][record.id]/fortress.json", record.to_list())
+
+/datum/fortress_store/proc/save_hosting()
+	return write_json("[root]hosting.json", list("max_running" = max_running, "allow_private" = allow_private))
+
+/datum/fortress_store/proc/get(id)
+	RETURN_TYPE(/datum/fortress_record)
+	load()
+	return records[id]
+
+/datum/fortress_store/proc/new_id()
+	for(var/i in 1 to 100)
+		var/id = copytext(md5("[world.realtime]-[world.time]-[rand(1, 1000000000)]-[i]"), 1, 9)
+		if(!records[id] && !fexists("[root][id]/"))
+			return id
+	return null
+
+/datum/fortress_store/proc/owned_by(key)
+	load()
+	var/list/owned = list()
+	for(var/id in records)
+		var/datum/fortress_record/record = records[id]
+		if(record.owner == key)
+			owned += record
+	return owned
+
+/// Makes, saves and queues a fortress. Returns the record, or text saying why not.
+/datum/fortress_store/proc/create(name, owner, list/members, list/site, public)
+	load()
+	if(length(owned_by(owner)) >= CONFIG_GET(number/fortresses_per_owner))
+		return "You already own [CONFIG_GET(number/fortresses_per_owner)] fortresses."
+	var/id = new_id()
+	if(!id)
+		return "No free fortress name was found. Try again."
+	var/datum/fortress_record/record = new
+	record.store = src
+	record.id = id
+	record.name = name
+	record.owner = owner
+	record.members = uniqueList(list(owner) + members)
+	record.site = site.Copy()
+	record.open_to_all = (public || !allow_private) ? TRUE : FALSE
+	record.created = fortress_now()
+	record.queue_number = next_queue_number()
+	record.state = FORTRESS_STATE_QUEUED
+	if(!save(record))
+		return "The fortress could not be saved."
+	records[id] = record
+	return record
+
+/// Puts a parked fortress back in the queue. TRUE when it was parked.
+/datum/fortress_store/proc/wake(datum/fortress_record/record)
+	if(record.state != FORTRESS_STATE_PARKED)
+		return FALSE
+	record.state = FORTRESS_STATE_QUEUED
+	record.queue_number = next_queue_number()
+	record.slot = 0
+	save(record)
+	return TRUE
+
+/// One more than any fortress's queue number, so a newcomer is never ahead of one
+/// already waiting. (A count, not the clock: world.realtime is too big for BYOND's
+/// numbers to tell one decisecond from the next.)
+/datum/fortress_store/proc/next_queue_number()
+	var/latest = 1
+	for(var/id in records)
+		var/datum/fortress_record/record = records[id]
+		latest = max(latest, record.queue_number + 1)
+	return latest
+
+/// Queued fortresses, longest waiting first.
+/datum/fortress_store/proc/queue()
+	RETURN_TYPE(/list)
+	load()
+	var/list/queued = list()
+	for(var/id in records)
+		var/datum/fortress_record/record = records[id]
+		if(record.state != FORTRESS_STATE_QUEUED)
+			continue
+		var/at = 1
+		for(var/datum/fortress_record/other as anything in queued)
+			if(other.queue_number > record.queue_number || (other.queue_number == record.queue_number && other.id > record.id))
+				break
+			at++
+		queued.Insert(at, record)
+	return queued
+
+/datum/fortress_store/proc/queue_place(datum/fortress_record/record)
+	var/list/queued = queue()
+	return queued.Find(record)
+
+/datum/fortress_store/proc/running_count()
+	load()
+	var/count = 0
+	for(var/id in records)
+		var/datum/fortress_record/record = records[id]
+		if(record.state == FORTRESS_STATE_LOADING || record.state == FORTRESS_STATE_RUNNING)
+			count++
+	return count
+
+/// Adds a join request. Returns null, or why not.
+/datum/fortress_store/proc/request_access(datum/fortress_record/record, key)
+	if(record.admits(key))
+		return "You may already join [record.name]."
+	if(key in record.requests)
+		return "You already asked to join [record.name]."
+	if(length(record.requests) >= FORTRESS_REQUEST_LIMIT)
+		return "[record.name] has too many requests waiting. Try again later."
+	record.requests[key] = fortress_now()
+	save(record)
+	return null
+
+/datum/fortress_store/proc/answer_request(datum/fortress_record/record, key, approve)
+	if(!(key in record.requests))
+		return FALSE
+	record.requests -= key
+	if(approve)
+		record.whitelist |= key
+	save(record)
+	push_roster(record)
+	return TRUE
+
+/// Takes a player off a fortress. The owner can't be removed.
+/datum/fortress_store/proc/remove_player(datum/fortress_record/record, key)
+	if(key == record.owner)
+		return FALSE
+	if(!(key in record.members) && !(key in record.whitelist) && !(key in record.requests))
+		return FALSE
+	record.members -= key
+	record.whitelist -= key
+	record.requests -= key
+	save(record)
+	push_roster(record)
+	return TRUE
+
+/datum/fortress_store/proc/set_public(datum/fortress_record/record, value)
+	record.open_to_all = (value || !allow_private) ? TRUE : FALSE
+	save(record)
+	push_roster(record)
+
+/datum/fortress_store/proc/set_allow_private(value)
+	allow_private = value ? TRUE : FALSE
+	save_hosting()
+	// Every private fortress turns public or back; the whitelists stay on disk.
+	for(var/id in records)
+		var/datum/fortress_record/record = records[id]
+		if(!record.open_to_all)
+			push_roster(record)
+
+/datum/fortress_store/proc/set_max_running(value)
+	max_running = clamp(round(value), 0, 64)
+	save_hosting()
+
+/// Sends a running slot its new roster at once, so a removed player is let go
+/// and a newly approved one gets in without a restart.
+/datum/fortress_store/proc/push_roster(datum/fortress_record/record)
+	set waitfor = FALSE
+	if(record.state != FORTRESS_STATE_RUNNING || !record.slot)
+		return
+	var/token = fortress_link_token()
+	if(!token)
+		return
+	var/query = list2params(list(
+		"fortress_link" = "1",
+		"token" = token,
+		"id" = record.id,
+		"roster" = json_encode(record.roster()),
+		"public" = record.is_public() ? "1" : "0"))
+	world.Export("byond://127.0.0.1:[record.slot]?[query]")
+
+/// The host's state report for a fortress slot. Returns null, or what is wrong.
+/datum/fortress_store/proc/slot_report(id, state, port)
+	var/datum/fortress_record/record = fortress_id_valid(id) ? get(id) : null
+	if(!record)
+		return "unknown_fortress"
+	if(!(state in list(FORTRESS_STATE_LOADING, FORTRESS_STATE_RUNNING, FORTRESS_STATE_PARKED, FORTRESS_STATE_QUEUED)))
+		return "bad_state"
+	if((state == FORTRESS_STATE_LOADING || state == FORTRESS_STATE_RUNNING) && (!isnum(port) || port < 1 || port > 65535))
+		return "bad_port"
+	var/was = record.state
+	record.state = state
+	record.slot = (state == FORTRESS_STATE_LOADING || state == FORTRESS_STATE_RUNNING) ? port : 0
+	if(state == FORTRESS_STATE_QUEUED && was != FORTRESS_STATE_QUEUED)
+		record.queue_number = next_queue_number()
+	save(record)
+	if(state == FORTRESS_STATE_RUNNING && was != FORTRESS_STATE_RUNNING)
+		fortress_started(record)
+	return null
+
+/datum/fortress_store/proc/host_snapshot()
+	load()
+	var/list/entries = list()
+	for(var/id in records)
+		var/datum/fortress_record/record = records[id]
+		var/list/entry = list(
+			"id" = record.id,
+			"name" = record.name,
+			"owner" = record.owner,
+			"state" = record.state,
+			"slot" = record.slot,
+			"queue_number" = record.queue_number,
+			"waiting" = length(record.waiting))
+		entries += list(entry)
+	var/list/order = list()
+	for(var/datum/fortress_record/record as anything in queue())
+		order += record.id
+	return list(
+		"fortresses" = entries,
+		"queue" = order,
+		"max_running" = max_running,
+		"running" = running_count(),
+		"allow_private" = allow_private)
+
+/proc/fortress_now()
+	return time2text(world.realtime, "YYYY-MM-DD hh:mm")
+
+/// Token shared by the lobby and its fortress slots, written by the host.
+/proc/fortress_link_token()
+	var/path = "config/fortress-link-token.txt"
+	var/token = fexists(path) ? trim(file2text(path)) : null
+	return lifecycle_hex(token, 32) ? token : null
+
+#undef FORTRESS_REQUEST_LIMIT
