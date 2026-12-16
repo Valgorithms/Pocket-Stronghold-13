@@ -1,0 +1,265 @@
+// Drawbridges and cage traps, after Dwarf Fortress.
+//
+// Drawbridge: a timber span, built lowered, that a lever or pressure plate raises
+// into a wall and lowers again (mechanisms.dm). Segments side by side move as one
+// bridge, up to DRAWBRIDGE_MAX_SPAN of them, so one cord works the whole span.
+// A lowered bridge can be walked on, even over open air: build a lattice there
+// first and the bridge takes its place. Raised, it blocks the way and the sight,
+// and throws whatever stood on it aside.
+//
+// Cage trap: a set cage that snaps shut on the first creature to step in that is
+// not a dwarf of the fortress. Megabeasts and forgotten beasts are too big for it.
+// The captive stays inside until a dwarf releases it, or tames it if it is an
+// animal. An empty sprung cage is set again with an empty hand.
+//
+// Art: placeholders from the wooden floor, wooden wall and crate sprites.
+
+#define DRAWBRIDGE_MAX_SPAN 12
+#define DRAWBRIDGE_FLING_RANGE 3
+#define CAGE_RESET_TIME (3 SECONDS)
+#define CAGE_TAME_TIME (10 SECONDS)
+
+/obj/structure/drawbridge
+	name = "drawbridge"
+	desc = "A span of heavy timber on chains. A lever or pressure plate tied to it with string raises it into a wall and lowers it again; segments side by side move together."
+	icon = 'dwarfs/icons/turf/floors.dmi'
+	icon_state = "wooden"
+	anchored = TRUE
+	density = FALSE
+	opacity = FALSE
+	layer = LOW_OBJ_LAYER
+	obj_flags = CAN_BE_HIT | BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN
+	flags_cavein = CAVEIN_IGNORE
+	materials = /datum/material/wood/pine/treated
+	var/raised = FALSE
+
+/obj/structure/drawbridge/Initialize(mapload)
+	. = ..()
+	// The bridge takes the place of the lattice it was built on.
+	for(var/obj/structure/lattice/L in loc)
+		qdel(L)
+
+/obj/structure/drawbridge/update_icon_state()
+	. = ..()
+	if(raised)
+		icon = 'dwarfs/icons/turf/walls_wooden.dmi'
+		icon_state = "wooden_wall-0"
+	else
+		icon = 'dwarfs/icons/turf/floors.dmi'
+		icon_state = "wooden"
+
+/obj/structure/drawbridge/examine(mob/user)
+	. = ..()
+	. += span_notice("It is [raised ? "raised" : "lowered"].")
+
+/// Every segment of this bridge: this one and the lowered or raised segments joined to it side by side.
+/obj/structure/drawbridge/proc/span()
+	. = list(src)
+	var/list/queue = list(src)
+	while(length(queue) && length(.) < DRAWBRIDGE_MAX_SPAN)
+		var/obj/structure/drawbridge/here = queue[1]
+		queue.Cut(1, 2)
+		for(var/dir in GLOB.cardinals)
+			var/turf/T = get_step(here, dir)
+			for(var/obj/structure/drawbridge/next in T)
+				if(next.raised == raised && !(next in .) && length(.) < DRAWBRIDGE_MAX_SPAN)
+					. += next
+					queue += next
+
+/// Raises or lowers the whole span. state TRUE lowers, FALSE raises, null turns it. Returns TRUE if it moved.
+/obj/structure/drawbridge/proc/work(state)
+	var/want_raised = isnull(state) ? !raised : !state
+	if(want_raised == raised)
+		return FALSE
+	for(var/obj/structure/drawbridge/segment as anything in span())
+		segment.set_raised(want_raised)
+	playsound(src, 'sound/effects/break_stone.ogg', 50, TRUE)
+	visible_message(span_warning("[src] [want_raised ? "swings up with a rattle of chains" : "crashes down"]!"))
+	return TRUE
+
+/obj/structure/drawbridge/proc/set_raised(new_raised)
+	raised = new_raised
+	set_density(raised)
+	set_opacity(raised)
+	layer = raised ? ABOVE_MOB_LAYER : LOW_OBJ_LAYER
+	update_appearance()
+	if(raised)
+		obj_flags &= ~(BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN)
+		fling_off()
+	else
+		obj_flags |= BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN
+
+/// Throws whatever stood on the bridge to an open side.
+/obj/structure/drawbridge/proc/fling_off()
+	var/list/sides = list()
+	for(var/dir in GLOB.cardinals)
+		var/turf/T = get_step(src, dir)
+		if(T && !T.density && !(locate(/obj/structure/drawbridge) in T))
+			sides += dir
+	for(var/atom/movable/AM in loc)
+		if(AM == src || AM.anchored || (!isliving(AM) && !isitem(AM)))
+			continue
+		var/dir = length(sides) ? pick(sides) : pick(GLOB.cardinals)
+		var/turf/target = get_ranged_target_turf(src, dir, DRAWBRIDGE_FLING_RANGE)
+		var/turf/first = get_step(src, dir)
+		if(first)
+			AM.forceMove(first)
+		if(isliving(AM))
+			var/mob/living/L = AM
+			L.Knockdown(2 SECONDS)
+			to_chat(L, span_userdanger("The bridge rears up and throws you off!"))
+		AM.throw_at(target, DRAWBRIDGE_FLING_RANGE - 1, 2)
+
+/obj/structure/drawbridge/CanAllowThrough(atom/movable/mover, border_dir)
+	. = ..()
+	if(!raised)
+		return TRUE
+
+/obj/structure/blueprint/drawbridge
+	name = "drawbridge"
+	desc = "A timber span that a lever raises into a wall. Build a lattice first to span open air."
+	target_structure = /obj/structure/drawbridge
+	reqs = list(/obj/item/stack/sheet/planks=4, /obj/item/ingot=1, /obj/item/stack/sheet/string=1)
+	cat = BLUEPRINT_CAT_UTILS
+	build_exp = 70
+
+// ---- cage traps -----------------------------------------------------------------
+
+/obj/structure/cage_trap
+	name = "cage trap"
+	desc = "A cage of timber and iron bars on a hair trigger. It snaps shut on the first creature that steps in, unless that is a dwarf of the fortress."
+	icon = 'dwarfs/icons/structures/crate.dmi'
+	icon_state = "wooden_open"
+	anchored = TRUE
+	density = FALSE
+	layer = ABOVE_MOB_LAYER
+	materials = /datum/material/wood/pine/treated
+	var/loaded = TRUE
+	var/mob/living/captive
+
+/obj/structure/cage_trap/Initialize(mapload)
+	. = ..()
+	var/static/list/loc_connections = list(
+		COMSIG_ATOM_ENTERED = PROC_REF(on_entered),
+	)
+	AddElement(/datum/element/connect_loc, loc_connections)
+
+/obj/structure/cage_trap/Destroy()
+	release()
+	return ..()
+
+/obj/structure/cage_trap/update_icon_state()
+	. = ..()
+	icon_state = loaded ? "wooden_open" : "wooden"
+
+/obj/structure/cage_trap/examine(mob/user)
+	. = ..()
+	if(captive)
+		. += span_notice("[captive] is caught inside.")
+	else
+		. += span_notice(loaded ? "It is set." : "It is sprung and empty.")
+
+/// TRUE when the cage can catch L.
+/obj/structure/cage_trap/proc/catches(mob/living/L)
+	if(!istype(L) || L.stat == DEAD || (L in GLOB.dwarf_list))
+		return FALSE
+	if(istype(L, /mob/living/simple_animal/hostile/cave_dragon))
+		return FALSE // megabeasts and forgotten beasts break any cage
+	return TRUE
+
+/obj/structure/cage_trap/proc/on_entered(datum/source, atom/movable/arrived, atom/old_loc, list/atom/old_locs)
+	SIGNAL_HANDLER
+	if(!loaded || captive || !catches(arrived))
+		return
+	INVOKE_ASYNC(src, PROC_REF(catch_mob), arrived)
+
+/// Shuts the cage on L.
+/obj/structure/cage_trap/proc/catch_mob(mob/living/L)
+	if(!loaded || captive || QDELETED(L) || L.loc != loc)
+		return FALSE
+	loaded = FALSE
+	captive = L
+	L.forceMove(src)
+	set_density(TRUE)
+	update_appearance()
+	playsound(src, 'sound/effects/bang.ogg', 50, TRUE)
+	visible_message(span_danger("[src] snaps shut on [L]!"))
+	to_chat(L, span_userdanger("Bars slam shut around you!"))
+	return TRUE
+
+/// Lets the captive out beside the cage.
+/obj/structure/cage_trap/proc/release()
+	if(!captive)
+		return FALSE
+	var/mob/living/L = captive
+	captive = null
+	set_density(FALSE)
+	update_appearance()
+	if(!QDELETED(L) && L.loc == src)
+		L.forceMove(get_turf(src))
+	return TRUE
+
+/obj/structure/cage_trap/relaymove(mob/living/user, direction)
+	return
+
+/obj/structure/cage_trap/container_resist_act(mob/living/user)
+	to_chat(user, span_warning("The bars hold."))
+
+/obj/structure/cage_trap/attack_hand(mob/living/user)
+	. = ..()
+	if(.)
+		return
+	if(captive)
+		var/list/choices = list("Release")
+		if(isanimal(captive) && !captive.client)
+			choices += "Tame"
+		var/choice = tgui_input_list(user, "What do you do with [captive]?", "Cage trap", choices)
+		if(!choice || !captive || !user.Adjacent(src))
+			return TRUE
+		if(choice == "Tame")
+			tame(user)
+		else
+			user.visible_message(span_warning("[user] opens [src] and lets [captive] out!"))
+			release()
+		return TRUE
+	if(loaded)
+		to_chat(user, span_notice("[src] is set."))
+		return TRUE
+	user.visible_message(span_notice("[user] starts setting [src]."), span_notice("You start setting [src]."))
+	if(!do_after(user, CAGE_RESET_TIME, src) || QDELETED(src) || loaded || captive)
+		return TRUE
+	loaded = TRUE
+	update_appearance()
+	to_chat(user, span_notice("You set [src]."))
+	return TRUE
+
+/// Tames the caged animal, then lets it out as the fortress's own.
+/obj/structure/cage_trap/proc/tame(mob/living/user)
+	var/mob/living/simple_animal/animal = captive
+	if(!istype(animal))
+		return FALSE
+	user.visible_message(span_notice("[user] starts coaxing [animal] through the bars."), span_notice("You start coaxing [animal] through the bars."))
+	if(!do_after(user, CAGE_TAME_TIME, src) || captive != animal)
+		return FALSE
+	animal.tame = TRUE
+	animal.faction = user.faction.Copy()
+	if(istype(animal, /mob/living/simple_animal/hostile))
+		var/mob/living/simple_animal/hostile/H = animal
+		H.LoseTarget()
+	release()
+	to_chat(user, span_notice("[animal] is tame now."))
+	GLOB.fortress.add_chronicle("[user.real_name] tamed a caged [animal.name].")
+	return TRUE
+
+/obj/structure/blueprint/cage_trap
+	name = "cage trap"
+	desc = "A cage that snaps shut on the first intruder to step in."
+	target_structure = /obj/structure/cage_trap
+	reqs = list(/obj/item/stack/sheet/planks=4, /obj/item/ingot=2)
+	cat = BLUEPRINT_CAT_UTILS
+	build_exp = 80
+
+#undef DRAWBRIDGE_MAX_SPAN
+#undef DRAWBRIDGE_FLING_RANGE
+#undef CAGE_RESET_TIME
+#undef CAGE_TAME_TIME
