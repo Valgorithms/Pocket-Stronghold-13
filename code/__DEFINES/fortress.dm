@@ -28,6 +28,8 @@
 
 /// The stockpile kind of a pasture (husbandry.dm).
 #define FORTRESS_PASTURE "pasture"
+#define FORTRESS_TAVERN "tavern"
+#define FORTRESS_TEMPLE "temple"
 
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"
