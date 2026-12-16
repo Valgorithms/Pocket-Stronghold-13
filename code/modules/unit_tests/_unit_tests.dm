@@ -55,6 +55,7 @@
 #include "embark_site.dm"
 #include "fortress_lobby.dm"
 #include "fortress_save.dm"
+#include "fortress_world.dm"
 #include "host_lifecycle.dm"
 #include "emoting.dm"
 #include "fortress_mechanics.dm"
