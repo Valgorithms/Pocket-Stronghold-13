@@ -15,7 +15,9 @@ type OurGood = {
   ref: string;
   name: string;
   value: string;
+  weight: number;
   offered: boolean;
+  note: string | null;
 };
 
 type TheirGood = {
@@ -24,6 +26,7 @@ type TheirGood = {
   have: number;
   wanted: number;
   value: string;
+  weight: number;
 };
 
 type Data = {
@@ -37,12 +40,18 @@ type Data = {
   theirs?: TheirGood[];
   given?: string;
   taken?: string;
-  mood?: 'bad' | 'average' | 'good';
+  mood?: 'bad' | 'average' | 'good' | null;
+  home?: boolean;
+  merchant_mood?: string;
+  relations?: number;
+  counter?: string[];
+  load?: number;
+  capacity?: number;
 };
 
 const MOOD_TEXT = {
   bad: 'The merchants will not accept this.',
-  average: 'The merchants think this is barely fair.',
+  average: 'The merchants would just about accept this.',
   good: 'The merchants are pleased with this deal.',
 };
 
@@ -58,7 +67,18 @@ const OurGoods = () => {
       )}
       {ours.map((good) => (
         <Stack key={good.ref} align="center" mb={0.5}>
-          <Stack.Item grow>{good.name}</Stack.Item>
+          <Stack.Item grow>
+            {good.name}
+            {good.note && (
+              <Box
+                inline
+                ml={1}
+                color={good.note === 'stolen' ? 'bad' : 'label'}
+              >
+                ({good.note})
+              </Box>
+            )}
+          </Stack.Item>
           <Stack.Item color="label">{good.value}</Stack.Item>
           <Stack.Item>
             <Button.Checkbox
@@ -129,6 +149,26 @@ export const _TradeDepot = () => {
                 <LabeledList.Item label="Your appraisal">
                   {appraisal}
                 </LabeledList.Item>
+                {caravan && (
+                  <LabeledList.Item label="Merchants">
+                    {data.merchant_mood}; relations with home {data.relations}
+                    /100
+                  </LabeledList.Item>
+                )}
+                {caravan && (
+                  <LabeledList.Item label="Wagon load">
+                    <Box
+                      inline
+                      color={
+                        (data.load || 0) > (data.capacity || 0)
+                          ? 'bad'
+                          : undefined
+                      }
+                    >
+                      {data.load} of {data.capacity} after this deal
+                    </Box>
+                  </LabeledList.Item>
+                )}
               </LabeledList>
               {caravan && !can_trade && (
                 <NoticeBox mt={1}>Only the broker may trade.</NoticeBox>
@@ -147,6 +187,35 @@ export const _TradeDepot = () => {
                   </Stack.Item>
                 </Stack>
               </Stack.Item>
+              {!!data.counter?.length && (
+                <Stack.Item>
+                  <NoticeBox info>
+                    <Stack align="center">
+                      <Stack.Item grow>
+                        The merchants would take this deal if you added{' '}
+                        {data.counter.join(', ')}.
+                      </Stack.Item>
+                      <Stack.Item>
+                        <Button
+                          icon="check"
+                          color="good"
+                          disabled={!can_trade}
+                          onClick={() => act('accept_counter')}
+                        >
+                          Accept
+                        </Button>
+                        <Button
+                          icon="times"
+                          disabled={!can_trade}
+                          onClick={() => act('reject_counter')}
+                        >
+                          Reject
+                        </Button>
+                      </Stack.Item>
+                    </Stack>
+                  </NoticeBox>
+                </Stack.Item>
+              )}
               <Stack.Item>
                 <Section>
                   <Stack align="center">
@@ -177,6 +246,24 @@ export const _TradeDepot = () => {
                       >
                         Clear
                       </Button>
+                      <Button
+                        icon="gift"
+                        disabled={!can_trade}
+                        tooltip="Give the offered goods away. Only the fortress's own goods can be gifts."
+                        onClick={() => act('gift')}
+                      >
+                        Gift
+                      </Button>
+                      {!data.home && (
+                        <Button.Confirm
+                          icon="hand-fist"
+                          color="bad"
+                          disabled={!can_trade}
+                          onClick={() => act('seize')}
+                        >
+                          Seize
+                        </Button.Confirm>
+                      )}
                       <Button
                         icon="handshake"
                         color="good"

@@ -67,3 +67,73 @@
 	for(var/name in saved_vars)
 		fort.vars[name] = saved_vars[name]
 	fort.chronicle.Cut(chronicle_len + 1)
+
+/// The trade window's rules: margins by appraisal, counteroffers, annoyance at a
+/// repeated offer, gifts, seizing and the wagon's weight.
+/datum/unit_test/fortress_trade_rules/Run()
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/saved_vars = list()
+	for(var/name in list("exported_wealth", "trade_enabled", "caravans_traded", "merchant_profit", "home_relations", "gift_credit"))
+		saved_vars[name] = fort.vars[name]
+	var/chronicle_len = length(fort.chronicle)
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/middle = locate(base.x + 2, base.y + 2, base.z)
+	var/obj/structure/trade_depot/depot = allocate(/obj/structure/trade_depot, middle)
+	var/datum/caravan/caravan = fort.caravan_arrive(list("copper" = 3))
+	var/mob/living/carbon/human/trader = allocate(/mob/living/carbon/human, base)
+	trader.set_species(/datum/species/dwarf)
+
+	TEST_ASSERT(!fort.deal_acceptable(110, 100, trader), "An unskilled trader should need more than 10% profit")
+	TEST_ASSERT(fort.deal_acceptable(150, 100, trader), "50% profit should always be taken")
+	trader.set_experience(/datum/skill/appraisal, SKILL_EXP_LEGEND, TRUE)
+	TEST_ASSERT(fort.deal_acceptable(110, 100, trader), "A legendary appraiser should get by with 10% profit")
+
+	var/obj/item/ingot/iron = allocate(/obj/item/ingot, locate(middle.x + 1, middle.y, middle.z))
+	iron.grade = 6
+	caravan.wanted["copper"] = 1
+	TEST_ASSERT(!fort.make_trade(trader), "Taking without giving should be refused")
+	TEST_ASSERT(caravan.counter[REF(iron)], "The merchants should counter by asking for the iron at the depot")
+	var/mood = caravan.mood
+	TEST_ASSERT(!fort.make_trade(trader), "The same refused deal should be refused again")
+	TEST_ASSERT_EQUAL(caravan.mood, mood - 1, "Repeating a refused offer straight away should annoy the merchants")
+	TEST_ASSERT(fort.accept_counteroffer(trader), "Accepting the counteroffer should make the trade")
+	TEST_ASSERT(QDELETED(iron), "The countered goods should leave with the caravan")
+	TEST_ASSERT_EQUAL(caravan.stock["copper"], 2, "One copper ingot should have been bought")
+	var/obj/item/ingot/bought = locate(/obj/item/ingot) in middle
+	TEST_ASSERT(bought?.foreign_goods, "Bought goods should be marked as the caravan's")
+
+	caravan.offered[REF(bought)] = WEAKREF(bought)
+	TEST_ASSERT(!fort.give_gift(trader), "Goods bought from a caravan should not be gifted")
+	caravan.offered.Cut()
+	var/obj/item/ingot/gift = allocate(/obj/item/ingot, locate(middle.x - 1, middle.y, middle.z))
+	var/relations = fort.home_relations
+	caravan.offered[REF(gift)] = WEAKREF(gift)
+	TEST_ASSERT(fort.give_gift(trader), "The fortress's own goods should be gifted")
+	TEST_ASSERT(fort.home_relations > relations, "A gift should raise relations")
+	TEST_ASSERT(fort.gift_credit > 0, "A gift should count toward next year's caravan")
+
+	var/obj/item/ingot/heavy = allocate(/obj/item/ingot, locate(middle.x, middle.y + 1, middle.z))
+	heavy.grade = 6
+	caravan.capacity = caravan.load()
+	caravan.offered[REF(heavy)] = WEAKREF(heavy)
+	TEST_ASSERT(!fort.give_gift(trader), "A full wagon should not take more goods")
+	caravan.capacity = CARAVAN_CAPACITY
+	caravan.offered.Cut()
+
+	caravan.wanted["copper"] = 1
+	TEST_ASSERT(!fort.seize_goods(trader), "The home caravan should not be robbed")
+	caravan.home = FALSE
+	TEST_ASSERT(fort.seize_goods(trader), "A foreign caravan can be robbed")
+	TEST_ASSERT(isnull(fort.caravan), "Robbed merchants should leave at once")
+	var/found_stolen = FALSE
+	for(var/obj/item/ingot/I in middle)
+		if(I.stolen_goods)
+			found_stolen = TRUE
+		qdel(I)
+	TEST_ASSERT(found_stolen, "Seized goods should be marked stolen")
+
+	QDEL_NULL(fort.caravan)
+	qdel(depot)
+	for(var/name in saved_vars)
+		fort.vars[name] = saved_vars[name]
+	fort.chronicle.Cut(chronicle_len + 1)
