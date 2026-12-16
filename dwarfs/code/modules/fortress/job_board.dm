@@ -33,9 +33,14 @@ GLOBAL_LIST_EMPTY(job_boards)
 	var/made = 0
 
 /// A stable key for a fortress member: their ckey, the ckey of the player
-/// who owns the dwarf while they are away, or the mob for a mob with no player.
+/// who owns the dwarf while they are away, or for a dwarf nobody has claimed an id
+/// saved with it (so squads keep AI-run dwarves across saves).
 /proc/fortress_member_key(mob/M)
-	return M.ckey || M.fortress_owner || REF(M)
+	if(M.ckey || M.fortress_owner)
+		return M.ckey || M.fortress_owner
+	if(!M.fortress_uid)
+		M.fortress_uid = "dwarf-[num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)]"
+	return M.fortress_uid
 
 /// TRUE for whoever leads the expedition.
 /proc/is_expedition_leader(mob/M)

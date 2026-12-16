@@ -1268,6 +1268,7 @@
 #include "dwarfs\code\modules\dwarf_ai\dwarf_farming.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_hauling.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_labour.dm"
+#include "dwarfs\code\modules\dwarf_ai\dwarf_military.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_movement.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_workshops.dm"
 #include "dwarfs\code\modules\economy\caravan.dm"

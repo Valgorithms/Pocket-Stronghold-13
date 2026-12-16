@@ -23,6 +23,8 @@
 	/// Set while a returning player is put back in their saved dwarf, so the
 	/// spawn code leaves the dwarf where it is.
 	var/fortress_keep_place = FALSE
+	/// A dwarf nobody has claimed: its fortress key (fortress_member_key), saved with it.
+	var/fortress_uid
 
 /// Worn slots in the order a dwarf is dressed, so pockets and belts find
 /// their uniform first.
@@ -58,6 +60,8 @@
 		"hydration" = round(H.hydration, 0.1))
 	if(H.fortress_profession)
 		record["profession"] = H.fortress_profession
+	if(H.fortress_uid && !record["owner"])
+		record["uid"] = H.fortress_uid
 	var/list/look = list()
 	for(var/name in fortress_dwarf_look_vars())
 		look[name] = H.vars[name]
@@ -110,6 +114,8 @@
 	H.fortress_owner = record["owner"]
 	if(istext(record["profession"]))
 		H.fortress_profession = record["profession"]
+	if(istext(record["uid"]))
+		H.fortress_uid = record["uid"]
 	// Asleep before anything goes in its hands: falling asleep drops what is held.
 	if(!record["dead"])
 		ADD_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)

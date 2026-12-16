@@ -17,9 +17,6 @@
 
 #define SQUAD_MAX_MEMBERS 10
 #define SQUAD_MAX_NAME 32
-#define SQUAD_ORDER_NONE "none"
-#define SQUAD_ORDER_STATION "station"
-#define SQUAD_ORDER_ARMS "call to arms"
 
 /datum/squad
 	var/id
@@ -32,6 +29,8 @@
 	var/order = SQUAD_ORDER_NONE
 	/// list(x, y, z) of the order's spot.
 	var/list/order_spot
+	/// The storey of the order's spot.
+	var/order_storey = 0
 
 /datum/squad/proc/order_turf()
 	return length(order_spot) == 3 ? locate(order_spot[1], order_spot[2], order_spot[3]) : null
@@ -124,6 +123,21 @@
 		to_chat(M, span_boldnotice("You are now the captain of [S.name]. You can give it orders from Squads."))
 	return TRUE
 
+/// A dwarf's fortress key changed (a player claimed an unclaimed dwarf): its squad
+/// place follows it.
+/datum/fortress_state/proc/rekey_squad_member(old_key, new_key)
+	if(!old_key || !new_key || old_key == new_key)
+		return
+	for(var/id in squads)
+		var/datum/squad/S = squads[id]
+		if(!(old_key in S.members))
+			continue
+		var/name = S.members[old_key]
+		S.members -= old_key
+		S.members[new_key] = name
+		if(S.captain_key == old_key)
+			S.captain_key = new_key
+
 /// The commander sets a squad's uniform from what they are wearing.
 /datum/fortress_state/proc/set_squad_uniform(mob/living/carbon/human/user, datum/squad/S)
 	if(!S || !is_commander(user))
@@ -160,6 +174,7 @@
 		return FALSE
 	S.order = order
 	S.order_spot = order == SQUAD_ORDER_NONE ? null : list(T.x, T.y, T.z)
+	S.order_storey = order == SQUAD_ORDER_NONE ? 0 : storey_of(user)
 	for(var/key in S.members)
 		var/mob/living/M = dwarf_by_key(key)
 		if(!M)
@@ -228,7 +243,7 @@
 		var/list/uniform = list()
 		for(var/path in S.uniform)
 			uniform += "[path]"
-		squad_records += list(list("id" = S.id, "name" = S.name, "captain_key" = S.captain_key, "members" = S.members.Copy(), "uniform" = uniform, "order" = S.order, "order_spot" = S.order_spot ? S.order_spot.Copy() : null))
+		squad_records += list(list("id" = S.id, "name" = S.name, "captain_key" = S.captain_key, "members" = S.members.Copy(), "uniform" = uniform, "order" = S.order, "order_spot" = S.order_spot ? S.order_spot.Copy() : null, "order_storey" = S.order_storey))
 	record["squads"] = squad_records
 	record["next_squad_id"] = next_squad_id
 	return record
@@ -253,6 +268,7 @@
 		var/list/spot = entry["order_spot"]
 		if(islist(spot) && length(spot) == 3 && isnum(spot[1]) && isnum(spot[2]) && isnum(spot[3]))
 			S.order_spot = spot.Copy()
+			S.order_storey = isnum(entry["order_storey"]) ? entry["order_storey"] : 0
 		else
 			S.order = SQUAD_ORDER_NONE
 		squads[S.id] = S
@@ -367,6 +383,3 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 
 #undef SQUAD_MAX_MEMBERS
 #undef SQUAD_MAX_NAME
-#undef SQUAD_ORDER_NONE
-#undef SQUAD_ORDER_STATION
-#undef SQUAD_ORDER_ARMS

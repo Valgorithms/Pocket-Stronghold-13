@@ -63,3 +63,8 @@
 
 /// Trait source that keeps an unplayed dwarf asleep until a player takes it.
 #define FORTRESS_ASLEEP_TRAIT "fortress_asleep"
+
+// Squad orders (dwarfs/code/modules/fortress/squads.dm), read by the dwarf AI too.
+#define SQUAD_ORDER_NONE "none"
+#define SQUAD_ORDER_STATION "station"
+#define SQUAD_ORDER_ARMS "call to arms"

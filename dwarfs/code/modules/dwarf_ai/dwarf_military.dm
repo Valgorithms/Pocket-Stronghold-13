@@ -1,0 +1,206 @@
+// Dwarf AI, phase 5: the military. An AI-run dwarf in a squad follows its orders
+// the way a player in the squad would (squads.dm):
+// - With the squad on station or called to arms, it fights any enemy it sees instead
+//   of running, with the best weapon it carries, or its fists. A badly hurt soldier
+//   runs and seeks a hospital bed like anyone else.
+// - Before it goes, it picks up loose pieces of the squad's uniform and a weapon it
+//   can see, and puts them on.
+// - Then it walks to the order's spot and stands there until the order is cleared,
+//   leaving only to fight, eat or drink.
+// With no order the squad's dwarves go about their usual work.
+
+#define BB_DWARF_TARGET "dwarf_target"
+/// How close to the order's spot a soldier stands.
+#define DWARF_STATION_RANGE 1
+/// How far a soldier looks for loose uniform pieces and weapons.
+#define DWARF_GEAR_SIGHT 12
+/// How far an enemy may get before a soldier stops chasing it.
+#define DWARF_CHASE_RANGE 14
+/// Below this share of health a soldier leaves the fight.
+#define DWARF_SOLDIER_HURT 0.6
+
+/// H's squad when it has an order and H is fit to follow it, else null.
+/proc/dwarf_ai_on_duty(mob/living/carbon/human/H)
+	var/datum/squad/S = GLOB.fortress?.squad_of(H)
+	if(!S || S.order == SQUAD_ORDER_NONE || !S.order_turf())
+		return null
+	if(H.health < H.maxHealth * DWARF_SOLDIER_HURT)
+		return null
+	return S
+
+/// The weapon H would fight with: one in hand, else one worn or carried, or null.
+/proc/dwarf_ai_weapon(mob/living/carbon/human/H)
+	var/best_force = 0
+	for(var/obj/item/I in H.held_items)
+		if(trade_category(I) == "weapons" && I.force > best_force)
+			best_force = I.force
+			. = I
+	if(.)
+		return
+	for(var/obj/item/I in H.get_equipped_items(TRUE))
+		if(trade_category(I) == "weapons" && I.force > best_force)
+			best_force = I.force
+			. = I
+
+/// A loose piece of S's uniform H lacks, or a weapon if H has none, lying in sight on
+/// H's storey, or null.
+/proc/dwarf_ai_loose_gear(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/squad/S)
+	var/list/missing = GLOB.fortress.missing_uniform(H, S)
+	var/want_weapon = !dwarf_ai_weapon(H)
+	if(!length(missing) && !want_weapon)
+		return null
+	var/best_dist = INFINITY
+	for(var/obj/item/I in oview(DWARF_GEAR_SIGHT, H))
+		if(I.anchored || !isturf(I.loc) || !same_storey(H, I) || controller.has_failed(I))
+			continue
+		var/wanted = want_weapon && trade_category(I) == "weapons"
+		if(!wanted)
+			for(var/path in missing)
+				if(istype(I, path))
+					wanted = TRUE
+					break
+		if(!wanted)
+			continue
+		var/dist = get_dist(H, I)
+		if(dist < best_dist)
+			best_dist = dist
+			. = I
+
+/// Chooses squad duty for H: gear first, then the order's spot. Returns TRUE when H
+/// is busy with it, including standing at its post.
+/proc/dwarf_ai_duty(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/squad/S)
+	var/obj/item/gear = dwarf_ai_loose_gear(H, controller, S)
+	if(gear)
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/take_gear, gear)
+		return TRUE
+	var/turf/spot = S.order_turf()
+	// The walk only crosses one storey of one level; a spot elsewhere is out of reach.
+	if(!spot || spot.z != H.z || (GLOB.storey_pieces_count && S.order_storey != storey_of(H)))
+		return FALSE
+	if(get_dist(H, spot) <= DWARF_STATION_RANGE)
+		return TRUE
+	if(controller.has_failed(spot))
+		return FALSE
+	controller.queue_behavior(/datum/ai_behavior/dwarf_march, spot)
+	return TRUE
+
+/// Puts on a uniform piece, or takes a weapon in hand. Returns TRUE when it worked.
+/proc/dwarf_ai_put_on(mob/living/carbon/human/H, obj/item/I)
+	if(trade_category(I) == "weapons")
+		return H.put_in_hands(I)
+	var/datum/squad/S = GLOB.fortress.squad_of(H)
+	var/list/uniform = S?.uniform
+	for(var/slot in fortress_dress_order())
+		if(!(I.slot_flags & slot))
+			continue
+		var/obj/item/worn = H.get_item_by_slot(slot)
+		if(worn)
+			var/keep = FALSE
+			for(var/path in uniform)
+				if(istype(worn, path))
+					keep = TRUE
+					break
+			if(keep || !H.dropItemToGround(worn))
+				continue
+		if(H.equip_to_slot_if_possible(I, slot, disable_warning = TRUE, bypass_equip_delay_self = TRUE))
+			return TRUE
+	return FALSE
+
+/// One blow at target, the way a player's click would land it.
+/proc/dwarf_ai_strike(mob/living/carbon/human/H, mob/living/target)
+	if(H.next_move > world.time)
+		return FALSE
+	// The best weapon carried; else whatever is in hand (a pick hits too); else fists.
+	var/obj/item/weapon = dwarf_ai_weapon(H)
+	if(weapon && !dwarf_ai_wield(H, weapon))
+		weapon = null
+	weapon ||= H.get_active_held_item()
+	H.face_atom(target)
+	H.a_intent = INTENT_HARM
+	H.changeNext_move(weapon ? weapon.melee_cd : CLICK_CD_MELEE)
+	if(!H.CanReach(target, weapon))
+		return FALSE
+	if(weapon)
+		INVOKE_ASYNC(weapon, TYPE_PROC_REF(/obj/item, melee_attack_chain), H, target)
+	else
+		INVOKE_ASYNC(H, TYPE_PROC_REF(/mob, UnarmedAttack), target, TRUE)
+	return TRUE
+
+// ---- behaviors ------------------------------------------------------------------------
+
+/datum/ai_behavior/dwarf_need/take_gear/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/I)
+	return isturf(I.loc) && !I.anchored && same_storey(H, I) && !controller.has_failed(I)
+
+/datum/ai_behavior/dwarf_need/take_gear/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/I)
+	if(dwarf_ai_put_on(H, I))
+		return TRUE
+	if(I.loc == H)
+		H.dropItemToGround(I)
+	return FALSE
+
+/// Walks to the squad's spot.
+/datum/ai_behavior/dwarf_march
+	behavior_flags = AI_BEHAVIOR_REQUIRE_MOVEMENT
+	required_distance = DWARF_STATION_RANGE
+	action_cooldown = 1 SECONDS
+
+/datum/ai_behavior/dwarf_march/setup(datum/ai_controller/controller, turf/spot)
+	. = ..()
+	if(!spot)
+		return FALSE
+	controller.current_movement_target = spot
+	controller.blackboard[BB_DWARF_TARGET] = spot
+
+/datum/ai_behavior/dwarf_march/perform(delta_time, datum/ai_controller/dwarf/controller, turf/spot)
+	. = ..()
+	finish_action(controller, get_dist(controller.pawn, spot) <= required_distance)
+
+// A walk or fight the path search gave up on is not tried again for a while.
+/datum/ai_behavior/dwarf_march/finish_action(datum/ai_controller/dwarf/controller, succeeded)
+	var/atom/target = controller.blackboard[BB_DWARF_TARGET]
+	controller.blackboard[BB_DWARF_TARGET] = null
+	if(!succeeded && istype(controller))
+		controller.note_failed(target)
+	return ..()
+
+/// Closes with an enemy and strikes it until it falls, flees out of reach, or the
+/// soldier is too hurt to go on.
+/datum/ai_behavior/dwarf_fight
+	behavior_flags = AI_BEHAVIOR_REQUIRE_MOVEMENT | AI_BEHAVIOR_MOVE_AND_PERFORM
+	required_distance = 1
+	action_cooldown = 0.2 SECONDS
+
+/datum/ai_behavior/dwarf_fight/setup(datum/ai_controller/controller, mob/living/target)
+	. = ..()
+	if(QDELETED(target))
+		return FALSE
+	controller.current_movement_target = target
+	controller.blackboard[BB_DWARF_TARGET] = target
+
+/datum/ai_behavior/dwarf_fight/perform(delta_time, datum/ai_controller/dwarf/controller, mob/living/target)
+	. = ..()
+	var/mob/living/carbon/human/H = controller.pawn
+	if(QDELETED(target) || target.stat != CONSCIOUS)
+		finish_action(controller, TRUE)
+		return
+	if(!dwarf_ai_on_duty(H) || !same_storey(H, target) || get_dist(H, target) > DWARF_CHASE_RANGE)
+		finish_action(controller, FALSE)
+		return
+	if(get_dist(H, target) <= 1)
+		dwarf_ai_strike(H, target)
+
+/datum/ai_behavior/dwarf_fight/finish_action(datum/ai_controller/dwarf/controller, succeeded)
+	var/mob/living/carbon/human/H = controller.pawn
+	if(istype(H))
+		H.a_intent = INTENT_HELP
+	var/atom/target = controller.blackboard[BB_DWARF_TARGET]
+	controller.blackboard[BB_DWARF_TARGET] = null
+	if(!succeeded && istype(controller))
+		controller.note_failed(target)
+	return ..()
+
+#undef BB_DWARF_TARGET
+#undef DWARF_STATION_RANGE
+#undef DWARF_GEAR_SIGHT
+#undef DWARF_CHASE_RANGE
+#undef DWARF_SOLDIER_HURT
