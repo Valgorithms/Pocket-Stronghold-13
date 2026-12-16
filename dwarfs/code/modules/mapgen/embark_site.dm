@@ -22,7 +22,8 @@
 //   "embark": {...},           the first wagon's dwarves and supplies (embark_plan.dm)
 //   "home": {...},             the home civilization (home_civ.dm)
 //   "neighbours": [...],       hostile sites in raid range (neighbours.dm)
-//   "traders": [...]           peaceful civilizations that may trade (foreign_trade.dm)
+//   "traders": [...],          peaceful civilizations that may trade (foreign_trade.dm)
+//   "prices": {...}            civilization name to kind of goods to price (world_economy.dm)
 // }
 
 #define EMBARK_SITE_FILE "fortress.json"
@@ -76,6 +77,8 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 	var/list/neighbours
 	/// Peaceful civilizations that may send caravans (see foreign_trade.dm).
 	var/list/traders
+	/// Civilization name to kind of goods to price, from the lobby's world economy.
+	var/list/prices
 
 /// Fills the site from decoded JSON. Returns null, or what is wrong.
 /datum/embark_site/proc/load(list/data)
@@ -154,6 +157,11 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(traders_error)
 			return "traders: [traders_error]"
 		traders = data["traders"]
+	if(!isnull(data["prices"]))
+		var/prices_error = prices_check(data["prices"])
+		if(prices_error)
+			return "prices: [prices_error]"
+		prices = data["prices"]
 	if(!isnull(data["embark"]))
 		var/datum/embark_plan/plan = new
 		var/plan_error = plan.from_list(data["embark"])

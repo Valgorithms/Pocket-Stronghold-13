@@ -276,9 +276,12 @@
 
 /datum/controller/subsystem/world_save/proc/save_fortress(folder)
 	text2file(json_encode(GLOB.fortress.save_record()), "[folder]fortress.json")
+	text2file(json_encode(GLOB.fortress.relations_record()), "[folder]relations.json")
 
 /datum/controller/subsystem/world_save/proc/load_fortress(folder)
 	if(fexists("[folder]fortress.json"))
 		GLOB.fortress.load_record(json_decode(file2text("[folder]fortress.json")))
+	if(fexists("[folder]relations.json"))
+		GLOB.fortress.load_relations_record(json_decode(file2text("[folder]relations.json")))
 
 #undef FORTRESS_ASLEEP_TRAIT

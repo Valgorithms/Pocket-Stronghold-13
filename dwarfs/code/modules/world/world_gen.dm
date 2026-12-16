@@ -755,7 +755,7 @@ GLOBAL_VAR_INIT(fortress_world_generating, FALSE)
 		"elevation" = elevation, "rainfall" = rainfall, "temperature" = temperature, "drainage" = drainage,
 		"volcanism" = volcanism, "savagery" = savagery, "evil" = evil, "trees" = trees,
 		"biome" = biome, "river" = river, "lake" = lake,
-		"civs" = civs, "sites" = sites)
+		"civs" = civs, "sites" = sites, "economy" = economy_to_list())
 
 /datum/fortress_world/proc/from_list(list/data)
 	if(!islist(data) || data["format"] != WORLD_FORMAT)
@@ -782,6 +782,7 @@ GLOBAL_VAR_INIT(fortress_world_generating, FALSE)
 	for(var/n in 1 to length(sites))
 		var/list/site = sites[n]
 		site_at["[site["tile"]]"] = n
+	economy_from_list(data["economy"])
 	return null
 
 /datum/fortress_world/proc/save(path = WORLD_FILE)
