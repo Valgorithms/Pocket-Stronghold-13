@@ -21,7 +21,8 @@
 //   "lobby_port": 4000,        set by the Fortress Mode lobby for its slots
 //   "embark": {...},           the first wagon's dwarves and supplies (embark_plan.dm)
 //   "home": {...},             the home civilization (home_civ.dm)
-//   "neighbours": [...]        hostile sites in raid range (neighbours.dm)
+//   "neighbours": [...],       hostile sites in raid range (neighbours.dm)
+//   "traders": [...]           peaceful civilizations that may trade (foreign_trade.dm)
 // }
 
 #define EMBARK_SITE_FILE "fortress.json"
@@ -73,6 +74,8 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 	var/list/home
 	/// Hostile sites in raid range (see neighbours.dm); null outside Fortress Mode.
 	var/list/neighbours
+	/// Peaceful civilizations that may send caravans (see foreign_trade.dm).
+	var/list/traders
 
 /// Fills the site from decoded JSON. Returns null, or what is wrong.
 /datum/embark_site/proc/load(list/data)
@@ -146,6 +149,11 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(neighbour_error)
 			return "neighbours: [neighbour_error]"
 		neighbours = data["neighbours"]
+	if(!isnull(data["traders"]))
+		var/traders_error = traders_check(data["traders"])
+		if(traders_error)
+			return "traders: [traders_error]"
+		traders = data["traders"]
 	if(!isnull(data["embark"]))
 		var/datum/embark_plan/plan = new
 		var/plan_error = plan.from_list(data["embark"])

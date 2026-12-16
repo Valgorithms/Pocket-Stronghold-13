@@ -38,6 +38,8 @@
 // NPC economy (dwarfs/code/modules/economy/).
 /// How much a caravan wagon carries, in trade weight.
 #define CARAVAN_CAPACITY 300
+/// Minutes of play in a caravan year.
+#define CARAVAN_YEAR_MINUTES 120
 /// Caravan merchants' mood bounds: at the bottom they leave insulted.
 #define CARAVAN_MOOD_MIN -5
 #define CARAVAN_MOOD_MAX 10
