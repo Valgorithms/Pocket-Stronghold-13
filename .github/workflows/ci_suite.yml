@@ -79,7 +79,7 @@ jobs:
       - name: Compile All Maps
         run: |
           bash tools/ci/install_byond.sh
-          source $HOME/BYOND/byond/bin/byondsetup
+          source "$HOME/BYOND/byond/bin/byondsetup"
           tools/build/build --ci dm -DCIBUILDING -DCITESTING -DALL_MAPS
 
   run_all_tests:
@@ -123,7 +123,7 @@ jobs:
       - name: Compile and run tests
         run: |
           bash tools/ci/install_byond.sh
-          source $HOME/BYOND/byond/bin/byondsetup
+          source "$HOME/BYOND/byond/bin/byondsetup"
           tools/build/build --ci dm -DCIBUILDING
           bash tools/ci/run_server.sh
 
