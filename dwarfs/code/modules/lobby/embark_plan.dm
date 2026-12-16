@@ -65,7 +65,8 @@
 		"spear" = list("Spear", /datum/skill/melee/spear),
 		"hammer" = list("Hammer", /datum/skill/melee/hammer),
 		"shield" = list("Shield", /datum/skill/melee/shield),
-		"crossbow" = list("Crossbow", /datum/skill/ranged/crossbow))
+		"crossbow" = list("Crossbow", /datum/skill/ranged/crossbow),
+		"appraisal" = list("Appraisal", /datum/skill/appraisal))
 	return skills
 
 /// Embark points for one skill at level (SKILL_LEVEL_NONE costs nothing).

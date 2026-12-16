@@ -2,6 +2,8 @@
 //
 // Positions are player roles, never run by the game. A position nobody holds
 // stays empty.
+// - Broker (from the start): appointed by the fortress's leader. Trades with
+//   caravans at the trade depot; while someone holds it, nobody else may.
 // - Manager (from hamlet): appointed by the fortress's leader. Posts job board
 //   orders and checks them off.
 // - Mayor (from village): elected by the living dwarves, and re-elected every
@@ -63,7 +65,7 @@
 
 /// Which title each position needs.
 /datum/fortress_state/proc/position_titles()
-	return list(FORTRESS_POSITION_MANAGER = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_MAYOR = FORTRESS_TITLE_VILLAGE)
+	return list(FORTRESS_POSITION_BROKER = FORTRESS_TITLE_OUTPOST, FORTRESS_POSITION_MANAGER = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_MAYOR = FORTRESS_TITLE_VILLAGE)
 
 /datum/fortress_state/proc/position_holder(id)
 	var/datum/fortress_position/P = positions[id]
@@ -106,6 +108,9 @@
 		var/datum/fortress_position/manager = positions[FORTRESS_POSITION_MANAGER]
 		if(manager?.holder_key == fortress_member_key(M))
 			set_position(FORTRESS_POSITION_MANAGER, null)
+		var/datum/fortress_position/broker = positions[FORTRESS_POSITION_BROKER]
+		if(broker?.holder_key == fortress_member_key(M))
+			set_position(FORTRESS_POSITION_BROKER, null)
 	P.holder = WEAKREF(M)
 	P.holder_key = fortress_member_key(M)
 	P.holder_name = M.real_name
@@ -126,7 +131,9 @@
 		if(FORTRESS_POSITION_MANAGER)
 			return "Post work orders on the job board and check them off when they are done."
 		if(FORTRESS_POSITION_MAYOR)
-			return "You lead the fortress: appoint its manager, speak to every dwarf and issue mandates."
+			return "You lead the fortress: appoint its manager and broker, speak to every dwarf and issue mandates."
+		if(FORTRESS_POSITION_BROKER)
+			return "Trade with caravans at the trade depot. The better your appraisal, the better you know what goods are worth."
 	return ""
 
 /datum/fortress_state/proc/on_holder_examine(mob/living/source, mob/user, list/examine_list)
@@ -161,7 +168,7 @@
 		return FALSE
 	var/list/ids = fort.appointable_positions()
 	if(!ids.len)
-		to_chat(owner, span_warning("The fortress must be a hamlet before it has positions to fill."))
+		to_chat(owner, span_warning("The fortress has no positions to fill yet."))
 		return FALSE
 	var/id = tgui_input_list(owner, "Which position?", "Appoint", ids)
 	if(!id)
