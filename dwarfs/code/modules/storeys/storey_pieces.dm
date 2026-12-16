@@ -5,14 +5,14 @@
  * byond-devtools' ps13 profile into one level: storey 0 is the surface tile itself, storeys
  * 1, 2, ... are over it and rock storeys -1, -2, ... are under it. Undug rock is no object at
  * all; a dug cell, a floor or a wall is one of these pieces on the surface tile, carrying its
- * storey. Things that stood on another level keep it in storey_fitting.
+ * storey. Everything else that stood on another level carries its storey the same way.
  *
  * For now the pieces only hold that data: nothing loads a storey map yet. Drawing a storey,
  * walking it, digging and building on it come with the storey core.
  */
 
-/// Storey this thing stands on when it was folded from another level (0 = the surface).
-/obj/var/storey_fitting = 0
+/// Storey this thing is on: 0 is the surface, positive over it, negative rock storeys under it.
+/atom/movable/var/storey = 0
 
 /obj/structure/storey
 	name = "storey"
@@ -20,8 +20,6 @@
 	density = FALSE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	invisibility = INVISIBILITY_ABSTRACT
-	/// Storey of this piece: over the surface when positive, rock storeys when negative.
-	var/storey = 0
 
 /// A cell dug out of the rock under the surface, with the floor of the turf it was folded from.
 /obj/structure/storey/dug
