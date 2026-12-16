@@ -67,6 +67,13 @@ GLOBAL_VAR(restart_counter)
 	if(NO_INIT_PARAMETER in params)
 		return
 
+	// A Fortress Mode slot is empty until the lobby sends its party there, and the lobby
+	// sends them only once the slot reports ready, which is once its round has started.
+	// So a slot keeps running with nobody in it and starts its round straight away.
+	if(fortress_slot_world())
+		Master.sleep_offline_after_initializations = FALSE
+		SSticker.start_immediately = TRUE
+
 	Master.Initialize(10, FALSE, TRUE)
 	#ifdef UNIT_TESTS
 	HandleTestRun()
