@@ -28,6 +28,14 @@
 	allocate(/obj/item/food/meat, locate(base.x + 3, base.y + 2, base.z))
 	var/obj/item/food/meat/loose = allocate(/obj/item/food/meat, locate(base.x + 1, base.y, base.z))
 
+	// The test map may put the floor at world.maxz, which is above the fortress's
+	// surface level; a loose count only looks at the fortress's own levels, so sit
+	// at the surface level while counting. Everything below is put back.
+	var/saved_surface = GLOB.surface_z
+	var/saved_cave = GLOB.bottom_cave_z
+	GLOB.surface_z = base.z
+	GLOB.bottom_cave_z = base.z
+
 	var/list/counts = fort.work_goods_counts()
 	TEST_ASSERT_EQUAL(counts[WORK_COUNTS_STOCKPILE]["food"], 2, "two loaves lie in the stockpile")
 	TEST_ASSERT_EQUAL(counts[WORK_COUNTS_LOOSE]["food"], 1, "one loaf lies outside every stockpile")
@@ -149,6 +157,8 @@
 	fort.stockpiles = old_piles
 	fort.orders = old_orders
 	fort.caravan_minutes = saved_minutes
+	GLOB.surface_z = saved_surface
+	GLOB.bottom_cave_z = saved_cave
 
 /// A condition the test can build without touching the fortress.
 /datum/unit_test/fortress_work_orders/proc/work_condition(check, kind, comparison, amount)
