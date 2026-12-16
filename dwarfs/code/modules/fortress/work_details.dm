@@ -84,10 +84,6 @@
 	var/own = labor_modes[labor]
 	return isnull(own) ? mode : own
 
-/// TRUE when this detail applies to the dwarf key at all.
-/datum/work_detail/proc/applies_to(key)
-	return mode == WORK_DETAIL_EVERYONE || (key in members)
-
 /// TRUE when this detail gives the dwarf key the labor, FALSE when it refuses it, null
 /// when it says nothing about it.
 /datum/work_detail/proc/allows(labor, key)
@@ -146,7 +142,11 @@
 	// A fortress that has organised nothing simply does not rule on a labor, so the
 	// default detail lists every labor and leaves each to the mode: an unlisted
 	// labor must never be decided by the default detail's Nobody mode by accident.
+	// A labor whose mode was set on its own keeps that mode; the rest are Everyone,
+	// which is what the fortress did before anyone organised it.
 	for(var/labor in fortress_labors())
+		if(isnull(detail.labor_modes[labor]))
+			detail.labor_modes[labor] = WORK_DETAIL_EVERYONE
 		if(!(labor in detail.labors))
 			detail.labors += labor
 	return detail
@@ -165,16 +165,18 @@
 	// A ban on a named detail the dwarf is ticked into stops it, whatever else says.
 	for(var/name in fort.work_details)
 		var/datum/work_detail/detail = fort.work_details[name]
-		if(detail.name == WORK_DETAIL_DEFAULT || !detail.applies_to(key))
+		if(detail.name == WORK_DETAIL_DEFAULT)
 			continue
-		if(detail.allows(labor, key) == FALSE && detail.mode == WORK_DETAIL_NOBODY)
+		if(detail.allows(labor, key) == FALSE && detail.labor_mode(labor) == WORK_DETAIL_NOBODY)
 			return FALSE
 	var/list/overrides = fort.work_overrides[key]
 	if(islist(overrides) && !isnull(overrides[labor]))
 		return overrides[labor]
+	// A named detail that rules on the labor settles it; the fortress's default detail
+	// is only the fallback for a labor no named detail speaks for.
 	for(var/name in fort.work_details)
 		var/datum/work_detail/detail = fort.work_details[name]
-		if(detail.name == WORK_DETAIL_DEFAULT || !detail.applies_to(key))
+		if(detail.name == WORK_DETAIL_DEFAULT)
 			continue
 		var/allowed = detail.allows(labor, key)
 		if(!isnull(allowed))
