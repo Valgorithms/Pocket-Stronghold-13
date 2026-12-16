@@ -284,21 +284,34 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	var/public = TRUE
 	if(GLOB.fortress_store.allow_private)
 		public = tgui_alert(src, "Who may join [name]?", "Embark", list("Anyone", "Only players I approve")) != "Only players I approve"
-	party = fortress_party_of(ckey)
-	if(party && party.leader != ckey)
+	if(QDELETED(src))
 		return
+	var/datum/embark_prep_view/prep = new(src, fortress_world, tile_x, tile_y, name, public)
+	prep.ui_interact(src)
+
+/// Founds the party's fortress on a tile with an embark plan. Returns TRUE
+/// when it was founded.
+/mob/dead/new_player/proc/fortress_found(datum/fortress_world/fortress_world, tile_x, tile_y, name, public, datum/embark_plan/plan)
+	var/datum/fortress_party/party = fortress_party_of(ckey)
+	if(party && party.leader != ckey)
+		to_chat(src, span_warning("Only the party leader can embark."))
+		return FALSE
 	var/list/members = party ? party.members.Copy() : list(ckey)
 	if(fortress_world != fortress_world())
 		to_chat(src, span_warning("The world changed while you were choosing. Pick your site again."))
-		return
+		return FALSE
 	var/refusal = fortress_world.embark_refusal(tile_x, tile_y, GLOB.fortress_store.occupied(fortress_world))
 	if(refusal)
 		to_chat(src, span_warning(refusal))
-		return
-	var/result = GLOB.fortress_store.create(name, ckey, members, fortress_world.tile_site(tile_x, tile_y), public, list(tile_x, tile_y), fortress_world.seed)
+		return FALSE
+	var/plan_error = plan.from_list(plan.to_list())
+	if(plan_error)
+		to_chat(src, span_warning("The wagon can't leave: [plan_error]."))
+		return FALSE
+	var/result = GLOB.fortress_store.create(name, ckey, members, fortress_world.tile_site(tile_x, tile_y), public, list(tile_x, tile_y), fortress_world.seed, plan.to_list())
 	if(istext(result))
 		to_chat(src, span_warning(result))
-		return
+		return FALSE
 	var/datum/fortress_record/record = result
 	record.waiting |= members
 	var/message = "[ckey] embarked for [html_encode(name)]. It is [record.state_text()]; you'll be sent there when it starts."
@@ -307,6 +320,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		qdel(party)
 	else
 		to_chat(src, span_notice(message))
+	return TRUE
 
 /mob/dead/new_player/proc/fortress_board()
 	var/datum/fortress_store/store = GLOB.fortress_store

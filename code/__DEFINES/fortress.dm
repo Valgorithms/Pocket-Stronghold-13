@@ -22,3 +22,11 @@
 #define FORTRESS_STATE_LOADING "loading"
 #define FORTRESS_STATE_RUNNING "running"
 #define FORTRESS_STATE_PARKED "parked"
+
+// Embark preparation (dwarfs/code/modules/lobby/embark_plan.dm).
+#define EMBARK_DWARVES 7
+#define EMBARK_POINTS 1000
+#define EMBARK_MAX_SKILL SKILL_LEVEL_PROFICIENT
+#define EMBARK_TEMPLATE_LIMIT 10
+#define EMBARK_SUPPLY_LIMIT 99
+#define EMBARK_TEMPLATE_FOLDER "data/embark_templates/"
