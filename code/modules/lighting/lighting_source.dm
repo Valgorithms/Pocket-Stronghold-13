@@ -58,6 +58,7 @@
 
 /datum/light_source/Destroy(force)
 	remove_lum()
+	GLOB.storey_lights -= src
 	if (source_atom)
 		LAZYREMOVE(source_atom.light_sources, src)
 
@@ -192,10 +193,17 @@
 			pixel_turf = pixel_loc
 			update = TRUE
 
-	if (!isturf(source_turf))
+	// Off the surface a light lights its own storey only (dwarfs/code/modules/storeys/storey_sight.dm).
+	if (!isturf(source_turf) || (GLOB.storey_pieces_count && storey_of(top_atom)))
 		if (applied)
 			remove_lum()
+		if (isturf(source_turf))
+			GLOB.storey_lights |= src
+		else if (length(GLOB.storey_lights))
+			GLOB.storey_lights -= src
 		return
+	if (length(GLOB.storey_lights))
+		GLOB.storey_lights -= src
 
 	if (light_range && light_power && !applied)
 		update = TRUE

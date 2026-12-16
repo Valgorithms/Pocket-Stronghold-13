@@ -63,3 +63,60 @@
 	qdel(S)
 	TEST_ASSERT_EQUAL(GLOB.storey_pieces_count, before, "pieces leave the count")
 	TEST_ASSERT(!A.storey_pieces && !B.storey_pieces, "index emptied")
+
+/// Storey sight: hidden from the surface, what a viewer off it sees, and its own lights.
+/datum/unit_test/storey_sight
+
+/datum/unit_test/storey_sight/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	var/turf/D = get_step(A, NORTH)
+	var/turf/E = get_step(D, NORTH)
+	TEST_ASSERT(A && B && C && D && E, "test floor too small")
+
+	// A tunnel A-B-C on storey -1; D and E stay undug rock.
+	allocate(/obj/structure/storey/dug, A, -1)
+	allocate(/obj/structure/storey/dug, B, -1)
+	allocate(/obj/structure/storey/dug, C, -1)
+
+	var/mob/living/carbon/human/miner = allocate(/mob/living/carbon/human, A)
+	var/base = miner.invisibility
+	miner.set_storey(-1)
+	TEST_ASSERT_EQUAL(miner.invisibility, STOREY_INVISIBILITY, "off the surface is hidden from it")
+	TEST_ASSERT(miner.see_invisible >= STOREY_INVISIBILITY, "off the surface sees its storey")
+
+	// Things picked up leave their storey; put down they join the holder's.
+	var/obj/item/rock = allocate(/obj/item/stack/ore/stone, A)
+	rock.set_storey(-1)
+	TEST_ASSERT_EQUAL(rock.invisibility, STOREY_INVISIBILITY, "items off the surface are hidden")
+	rock.forceMove(miner)
+	TEST_ASSERT_EQUAL(rock.storey, 0, "held things leave their storey")
+	TEST_ASSERT(rock.invisibility != STOREY_INVISIBILITY, "held things are not storey-hidden")
+	TEST_ASSERT_EQUAL(storey_of(rock), -1, "held things are on the holder's storey")
+	rock.forceMove(A)
+	TEST_ASSERT_EQUAL(rock.storey, -1, "put down on the holder's storey")
+
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, B)
+	TEST_ASSERT(storey_hidden_from(walker, -1), "the surface is blanked for the storey below")
+	TEST_ASSERT(!storey_hidden_from(rock, -1), "own storey is shown")
+	var/obj/structure/storey/stairs/S = allocate(/obj/structure/storey/stairs, B, 0, -1)
+	TEST_ASSERT(!storey_hidden_from(S, -1) && !storey_hidden_from(S, 0), "stairs show at both ends")
+	qdel(S)
+
+	// What the miner sees from A, with a light of range 2 on C.
+	var/list/tiles = storey_view_tiles(A, -1, 2, 2, list(list(C, 2, 1)))
+	var/list/at_c = tiles[C]
+	var/list/at_d = tiles[D]
+	var/list/at_e = tiles[E]
+	TEST_ASSERT(at_c && at_d && at_e, "tiles in view are described")
+	TEST_ASSERT(at_c[1] != "h" && at_c[1] != "r", "the tunnel is in sight")
+	TEST_ASSERT_EQUAL(at_c[2], 0, "the light lights its own tile")
+	TEST_ASSERT_EQUAL(at_d[1], "r", "the rock face beside the tunnel shows")
+	TEST_ASSERT_EQUAL(at_e[1], "h", "rock behind rock is out of sight")
+	var/list/dark_tiles = storey_view_tiles(A, -1, 2, 2, list())
+	var/list/dark_c = dark_tiles[C]
+	TEST_ASSERT_EQUAL(dark_c[2], 255, "no light, no sight")
+
+	miner.set_storey(0)
+	TEST_ASSERT_EQUAL(miner.invisibility, base, "back on the surface is seen again")

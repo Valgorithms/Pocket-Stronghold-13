@@ -504,6 +504,7 @@
 		var/atom/A = client.eye
 		if(A.update_remote_sight(src)) //returns 1 if we override all other sight updates.
 			return
+	storey_sight_apply()
 	sync_lighting_plane_alpha()
 
 /mob/living/simple_animal/can_hold_items(obj/item/I)
