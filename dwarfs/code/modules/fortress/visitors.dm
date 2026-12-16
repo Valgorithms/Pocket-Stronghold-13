@@ -1,0 +1,147 @@
+// Tavern visitors (dwarf AI plan, phase 6), after Dwarf Fortress's visitors.
+//
+// Once the fortress has a furnished tavern (a tavern zone with a table, locations.dm),
+// a performer or traveller from the home civilization or a trade partner at peace
+// comes every VISITOR_INTERVAL minutes of play, unless the fortress is under attack.
+// The visitor turns up in the tavern, performs there every half minute while any
+// dwarf is in to watch, which cheers them, and leaves after VISITOR_STAY.
+//
+// Visitors are not fortress dwarves: they never work, are not saved and leave when
+// their stay is over. Elves come in human shape until they have a body of their own.
+
+/// Minutes of play between visitors.
+#define VISITOR_INTERVAL 20
+#define VISITOR_STAY (10 MINUTES)
+/// Most visitors in the fortress at once.
+#define VISITOR_MAX 2
+
+/mob/living/carbon/human
+	/// For a tavern visitor: list("civ", "race", "kind", "leaves_at").
+	var/list/visitor_info
+
+/datum/fortress_state
+	/// Play minutes (caravan_minutes) when the next visitor may come.
+	var/next_visitor = VISITOR_INTERVAL
+	/// Visitors in the fortress now.
+	var/list/visitors = list()
+
+/// The kinds of visitor, with what they do when they perform.
+/proc/visitor_kinds()
+	var/static/list/kinds = list(
+		"poet" = "recites a poem about distant mountains",
+		"bard" = "plays a lively tune on a lute",
+		"dancer" = "dances a whirling dance between the tables",
+		"storyteller" = "tells the tale of a great battle",
+	)
+	return kinds
+
+/// Where visitors may come from: the home civilization and trade partners at peace,
+/// as list("civ", "race") entries.
+/datum/fortress_state/proc/visitor_sources()
+	. = list()
+	if(home && !home["at_war"])
+		. += list(list("civ" = home["name"], "race" = "dwarf"))
+	for(var/list/trader in fortress_traders())
+		if(istext(trader["civ"]) && !(trader["civ"] in civ_wars))
+			. += list(list("civ" = trader["civ"], "race" = trader["race"] || "human"))
+	if(!length(.) && !home)
+		. += list(list("civ" = caravan_civ_name(), "race" = "dwarf"))
+
+/// The first furnished tavern, or null.
+/datum/fortress_state/proc/fortress_tavern()
+	for(var/datum/stockpile/S as anything in stockpiles)
+		if(S.kind == FORTRESS_TAVERN && S.tavern_furnished())
+			return S
+	return null
+
+/// Every half minute: visitors perform or leave, and a new one may come.
+/datum/fortress_state/proc/check_visitors()
+	for(var/mob/living/carbon/human/H as anything in visitors.Copy())
+		if(QDELETED(H) || H.stat == DEAD)
+			visitors -= H
+		else if(world.time >= H.visitor_info["leaves_at"])
+			visitor_leave(H)
+		else
+			visitor_perform(H)
+	if(siege || length(visitors) >= VISITOR_MAX || caravan_minutes < next_visitor || !anyone_playing())
+		return
+	var/datum/stockpile/tavern = fortress_tavern()
+	var/list/sources = visitor_sources()
+	if(!tavern || !length(sources))
+		return
+	next_visitor = caravan_minutes + VISITOR_INTERVAL
+	visitor_arrive(pick(sources), tavern)
+
+/// A visitor from source (list("civ", "race")) turns up in tavern. Returns the visitor.
+/datum/fortress_state/proc/visitor_arrive(list/source, datum/stockpile/tavern, kind)
+	var/list/spots = list()
+	for(var/turf/T as anything in tavern.turfs())
+		if(storey_floor_at(T, tavern.storey) && !T.is_blocked_turf(TRUE, storey = tavern.storey))
+			spots += T
+	var/turf/spot = length(spots) ? pick(spots) : tavern.turfs()[1]
+	var/mob/living/carbon/human/H = new(spot)
+	if(tavern.storey)
+		H.set_storey(tavern.storey)
+	randomize_human(H)
+	if(source["race"] == "dwarf")
+		H.set_species(/datum/species/dwarf, icon_update = FALSE)
+		// A guest, not one of the fortress's dwarves.
+		GLOB.dwarf_list -= H
+	else if(!ishumanbasic(H))
+		H.set_species(/datum/species/human, icon_update = FALSE)
+	H.real_name = H.dna.species.random_name(H.gender, TRUE)
+	H.name = H.real_name
+	H.dna.real_name = H.real_name
+	H.equipOutfit(/datum/outfit/dwarf)
+	H.update_body()
+	H.update_hair()
+	H.update_body_parts()
+	kind = kind || pick(visitor_kinds())
+	H.visitor_info = list("civ" = source["civ"], "race" = source["race"], "kind" = kind, "leaves_at" = world.time + VISITOR_STAY)
+	visitors += H
+	var/text = "[H.real_name], a travelling [kind] from [source["civ"]], has come to [tavern.name]."
+	add_chronicle(text)
+	tell_dwarves(span_notice(text))
+	return H
+
+/// The visitor performs for the dwarves in the tavern it stands in, if any.
+/datum/fortress_state/proc/visitor_perform(mob/living/carbon/human/H)
+	if(H.stat != CONSCIOUS)
+		return FALSE
+	var/datum/stockpile/tavern = location_at(get_turf(H), storey_of(H), FORTRESS_TAVERN)
+	if(!tavern)
+		return FALSE
+	var/list/audience = tavern.dwarves_inside()
+	if(!length(audience))
+		return FALSE
+	var/kind = H.visitor_info["kind"]
+	H.visible_message(span_notice("[H] [visitor_kinds()[kind]]."))
+	for(var/mob/living/carbon/human/D as anything in audience)
+		SEND_SIGNAL(D, COMSIG_ADD_MOOD_EVENT, "tavern_performance", /datum/mood_event/tavern_performance, null, null, kind, tavern.name)
+	return TRUE
+
+/// The visitor's stay is over: it sets off home.
+/datum/fortress_state/proc/visitor_leave(mob/living/carbon/human/H)
+	visitors -= H
+	H.visible_message(span_notice("[H] waves goodbye and sets off for [H.visitor_info["civ"]]."))
+	for(var/obj/item/I in H.get_equipped_items(TRUE) + H.held_items)
+		qdel(I)
+	qdel(H)
+
+/datum/fortress_state/proc/visitors_save_record(list/record)
+	record["next_visitor"] = next_visitor
+
+/datum/fortress_state/proc/visitors_load_record(list/record)
+	if(isnum(record["next_visitor"]))
+		next_visitor = record["next_visitor"]
+
+/datum/mood_event/tavern_performance
+	mood_change = 3
+	timeout = 10 MINUTES
+
+/datum/mood_event/tavern_performance/add_effects(kind, name)
+	description = span_nicegreen("A visiting [kind] performed in the [name].\n")
+
+#undef VISITOR_INTERVAL
+#undef VISITOR_STAY
+#undef VISITOR_MAX

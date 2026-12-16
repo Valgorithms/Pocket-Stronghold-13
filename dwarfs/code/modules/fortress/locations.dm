@@ -80,12 +80,16 @@
 		for(var/mob/living/carbon/human/H as anything in inside)
 			SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "tavern", /datum/mood_event/tavern_company, null, null, S.name)
 
+/// TRUE when H may pray again.
+/datum/fortress_state/proc/prayer_ready(mob/living/carbon/human/H)
+	return !H.last_prayed || world.time >= H.last_prayed + TEMPLE_PRAYER_COOLDOWN
+
 /// user prays in the temple they stand in. Returns the rank of the temple, or a reason they cannot.
 /datum/fortress_state/proc/pray(mob/living/carbon/human/user)
 	var/datum/stockpile/S = location_at(get_turf(user), storey_of(user), FORTRESS_TEMPLE)
 	if(!S)
 		return "There is no temple here. Mark one out in Stockpiles."
-	if(user.last_prayed && world.time < user.last_prayed + TEMPLE_PRAYER_COOLDOWN)
+	if(!prayer_ready(user))
 		return "You prayed a short while ago."
 	user.last_prayed = world.time
 	var/rank = temple_rank(S.location_value())
