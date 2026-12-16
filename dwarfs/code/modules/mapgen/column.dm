@@ -26,7 +26,7 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 /// The column for this round, built on first use.
 /proc/mapgen_column()
 	if(!GLOB.mapgen_column)
-		GLOB.mapgen_column = new /datum/mapgen_column(world_seed())
+		GLOB.mapgen_column = new /datum/mapgen_column(world_seed(), embark_site())
 	return GLOB.mapgen_column
 
 /// Noise grid of world.maxx * world.maxy numbers, row by row.
@@ -66,6 +66,8 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 
 /datum/mapgen_column
 	var/seed
+	/// The embark site's settings (embark_site.dm).
+	var/datum/embark_site/site
 	var/width
 	var/height
 	var/cells
@@ -95,8 +97,9 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 	/// Fraction of the magma level that is the magma sea.
 	var/magma_sea = 0.27
 
-/datum/mapgen_column/New(world_seed)
+/datum/mapgen_column/New(world_seed, datum/embark_site/site)
 	seed = world_seed
+	src.site = site || new /datum/embark_site
 	width = world.maxx
 	height = world.maxy
 	cells = width * height
@@ -151,7 +154,7 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 	var/list/ridges = mapgen_noise(sub_seed(2), 0.011, 4)
 	var/list/mountains = mapgen_noise(sub_seed(3), 0.004, 3)
 	// Some embarks are flat, some are ringed by mountains.
-	var/mountain_bias = rand(-30, 30) / 100
+	var/mountain_bias = site.mountain_bias()
 	relief = new /list(cells)
 	for(var/i in 1 to cells)
 		var/ridge = 1 - abs(ridges[i])
@@ -271,7 +274,8 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 			flow[r] += flow[c]
 
 	water = new /list(cells)
-	var/river_flow = max(12, cells / 90) * rand(60, 160) / 100
+	var/river_flow = max(12, cells / 90) * site.river_scale()
+	var/lakes = site.has_lakes()
 	var/lake_depth = span * 0.02
 	for(var/i in 1 to cells)
 		if(embark[i])
@@ -279,7 +283,7 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 			continue
 		if(flow[i] >= river_flow)
 			water[i] = MAPGEN_WATER_RIVER
-		else if(filled[i] - relief[i] > lake_depth && !elevation[i])
+		else if(lakes && filled[i] - relief[i] > lake_depth && !elevation[i])
 			water[i] = MAPGEN_WATER_LAKE
 		else
 			water[i] = MAPGEN_WATER_NONE
@@ -332,7 +336,7 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 /// Groves: clearing noise plus moisture, none on the embark site.
 /datum/mapgen_column/proc/build_forest()
 	var/list/noise = mapgen_noise(sub_seed(5), 0.012, 4)
-	var/woodland = rand(-15, 15) / 100
+	var/woodland = site.woodland()
 	forest = new /list(cells)
 	for(var/i in 1 to cells)
 		if(embark[i] || water[i])

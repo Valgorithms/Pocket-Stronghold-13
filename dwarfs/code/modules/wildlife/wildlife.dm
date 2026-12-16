@@ -64,6 +64,7 @@ SUBSYSTEM_DEF(wildlife)
 	return ..()
 
 /datum/controller/subsystem/wildlife/fire(resumed)
+	cap = embark_site().wildlife_cap(initial(cap)) // the site's savagery
 	cycle()
 
 /// The kinds of wild animal on level z: a list of /datum/wildlife_kind.
