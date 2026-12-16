@@ -53,6 +53,7 @@
 		"x" = T.x,
 		"y" = T.y,
 		"z" = T.z,
+		"storey" = storey_of(H),
 		"dead" = H.stat == DEAD,
 		"brute" = round(H.getBruteLoss(), 0.1),
 		"burn" = round(H.getFireLoss(), 0.1),
@@ -95,6 +96,8 @@
 	if(!T)
 		return null
 	var/mob/living/carbon/human/H = new(T)
+	if(isnum(record["storey"]) && record["storey"])
+		H.set_storey(record["storey"])
 	if(!isdwarf(H))
 		H.set_species(/datum/species/dwarf, icon_update = FALSE)
 	var/list/look = record["look"]

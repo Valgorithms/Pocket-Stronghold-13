@@ -1,0 +1,24 @@
+{
+	"version": 1,
+	"map_name": "Fortress (storeys)",
+	"map_path": "map_files/Fortress",
+	"map_file": "Fortress.storeys.dmm",
+	"traits": [
+		{
+			"Mining": true,
+			"Gravity": true,
+			"Linkage": null,
+			"Baseturf": "/turf/open/openspace",
+			"Generator": "/datum/map_generator/surface",
+			"Rock Storeys": [
+				"/datum/map_generator/caves/upper",
+				"/datum/map_generator/caves/middle_upper",
+				"/datum/map_generator/caves/middle",
+				"/datum/map_generator/caves/middle_bottom",
+				"/datum/map_generator/caves/bottom"
+			],
+			"Above Ground": true,
+			"Surface": true
+		}
+	]
+}

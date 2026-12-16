@@ -16,3 +16,7 @@ endmap
 map df
 	default
 endmap
+
+map df_storeys
+	voteweight 0
+endmap

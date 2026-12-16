@@ -330,6 +330,10 @@
 
 /obj/projectile/Bump(atom/A)
 	SEND_SIGNAL(src, COMSIG_MOVABLE_BUMP, A)
+	// Off the surface a turf in the way is that storey's rock or wall, not the surface turf: the shot stops there.
+	if(GLOB.storey_pieces_count && storey && isturf(A))
+		qdel(src)
+		return
 	if(!can_hit_target(A, A == original, TRUE, TRUE))
 		return
 	Impact(A)
@@ -479,6 +483,8 @@
 //If direct target is true it's the originally clicked target.
 /obj/projectile/proc/can_hit_target(atom/target, direct_target = FALSE, ignore_loc = FALSE, cross_failed = FALSE)
 	if(QDELETED(target) || impacted[target])
+		return FALSE
+	if(GLOB.storey_pieces_count && storey_projectile_misses(src, target))
 		return FALSE
 	if(!ignore_loc && (loc != target.loc))
 		return FALSE
@@ -649,6 +655,8 @@
 
 /obj/projectile/proc/fire(angle, atom/direct_target)
 	LAZYINITLIST(impacted)
+	if(GLOB.storey_pieces_count && firer)
+		set_storey(storey_of(firer))
 	if(fired_from)
 		SEND_SIGNAL(fired_from, COMSIG_PROJECTILE_BEFORE_FIRE, src, original)
 	//If no angle needs to resolve it from xo/yo!

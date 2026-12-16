@@ -27,6 +27,9 @@
 /// Lays the dug cell of storey at T for generator cell kind ("." stone, "d" dirt, "~" water, "!" lava) in stone layer.
 /proc/storey_place_cell(turf/T, storey, kind = ".", layer = "e")
 	var/obj/structure/storey/dug/D = new(T, storey)
+	// Made before atoms initialize (generation), Initialize later runs without our arguments.
+	if(!(D.flags_1 & INITIALIZED_1))
+		D.storey = storey
 	storey_dress_cell(D, storey_ground_type(kind, layer))
 	if(kind == "~")
 		D.fluid = "water"

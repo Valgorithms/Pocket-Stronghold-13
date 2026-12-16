@@ -50,11 +50,15 @@ GLOBAL_LIST_EMPTY(storey_lights)
 		update_sight()
 		storey_view_update(client)
 		return
-	// No client to run update_sight: keep what the mob can see (and target) on its storey.
+	// No client to run update_sight: keep what the mob can see (and target) on its storey,
+	// past the surface turfs over it.
 	if(storey_of(src))
 		see_invisible = max(see_invisible, STOREY_INVISIBILITY)
-	else if(see_invisible == STOREY_INVISIBILITY)
-		see_invisible = initial(see_invisible)
+		sight |= (SEE_TURFS|SEE_MOBS|SEE_OBJS)
+	else
+		if(see_invisible == STOREY_INVISIBILITY)
+			see_invisible = initial(see_invisible)
+		sight = initial(sight)
 
 /// Called from Moved: a thing put in a holder leaves its storey; a thing taken out onto a turf joins the holder's.
 /atom/movable/proc/storey_after_move(atom/old_loc)

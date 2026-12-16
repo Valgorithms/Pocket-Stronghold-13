@@ -93,7 +93,7 @@ SUBSYSTEM_DEF(world_save)
 		"appearance", "transform", "filters", "tag", "gc_destroyed",
 		"datum_flags", "flags_1", "opacity", "light_on", "smoothing_junction",
 		"materials", "reagents", "key", "ckey", "client", "move_stacks",
-		"render_target", "render_source", "world_save_tracked")
+		"render_target", "render_source", "world_save_tracked", "storey_base_invisibility", "storey_pending")
 
 /datum/controller/subsystem/world_save/Initialize(start_timeofday)
 	// A Fortress Mode fortress takes its home civilization and, when new, its
@@ -122,6 +122,8 @@ SUBSYSTEM_DEF(world_save)
 
 /// TRUE when movable A is stored with its cell.
 /datum/controller/subsystem/world_save/proc/saveable(atom/movable/A)
+	if(istype(A, /obj/structure/storey))
+		return !QDELETED(A) // storey pieces are abstract but are the storey's ground
 	return isobj(A) && A.world_save_tracked && A.invisibility < INVISIBILITY_ABSTRACT && !QDELETED(A)
 
 /// TRUE for var names that hold world.time stamps, which mean nothing in the
@@ -143,6 +145,9 @@ SUBSYSTEM_DEF(world_save)
 		if(isnum(value))
 			if(value != value || value > 1e30 || value < -1e30)
 				continue
+		else if(name == "icon" && !istext(value) && !isnull(value))
+			// Icons are kept by name (storey pieces wear the look of the turf they stand for).
+			value = "icon:[value]"
 		else if(!istext(value) && !ispath(value) && !isnull(value))
 			continue
 		saved[name] = value
@@ -261,8 +266,21 @@ SUBSYSTEM_DEF(world_save)
 
 // ---- Loading ----
 
+/// The icon file some atom type uses whose name is name, or null. Looked up once per name.
+/proc/icon_named(name)
+	var/static/list/icons_by_name
+	if(!icons_by_name)
+		icons_by_name = list()
+		for(var/atom/type as anything in typesof(/atom))
+			var/found = initial(type.icon)
+			if(found && !icons_by_name["[found]"])
+				icons_by_name["[found]"] = found
+	return icons_by_name[name]
+
 /// value as saved, with type paths turned back from text.
 /datum/controller/subsystem/world_save/proc/load_value(value)
+	if(istext(value) && copytext(value, 1, 6) == "icon:")
+		return icon_named(copytext(value, 6))
 	if(istext(value) && copytext(value, 1, 2) == "/")
 		var/path = text2path(value)
 		if(path)
@@ -306,7 +324,17 @@ SUBSYSTEM_DEF(world_save)
 	for(var/atom/movable/inner as anything in A.contents)
 		if(saveable(inner))
 			qdel(inner)
+	var/obj/structure/storey/piece = A
+	if(istype(piece))
+		piece.storey_index_remove()
 	load_vars(A, record)
+	if(istype(piece))
+		piece.storey_index_add()
+	if(A.storey)
+		// Saved invisibility is the storey's; start again from the type's own.
+		A.invisibility = initial(A.invisibility)
+		A.storey_base_invisibility = null
+		A.storey_visibility_update()
 	for(var/list/inner in record["c"])
 		load_atom(inner, A)
 	A.update_appearance()
