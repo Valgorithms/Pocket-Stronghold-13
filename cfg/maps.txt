@@ -14,9 +14,9 @@ Format:
 endmap
 
 map df
-	default
+	voteweight 0
 endmap
 
 map df_storeys
-	voteweight 0
+	default
 endmap
