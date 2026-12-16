@@ -230,6 +230,10 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(party && party.leader != ckey)
 		to_chat(src, span_warning("Only the party leader can embark."))
 		return
+	var/lead_refusal = GLOB.fortress_store.lead_refusal(ckey)
+	if(lead_refusal)
+		to_chat(src, span_warning(lead_refusal))
+		return
 	var/datum/fortress_world/fortress_world = fortress_world()
 	if(!fortress_world)
 		fortress_world_ensure()
@@ -270,6 +274,10 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	var/datum/fortress_party/party = fortress_party_of(ckey)
 	if(party && party.leader != ckey)
 		to_chat(src, span_warning("Only the party leader can embark."))
+		return
+	var/lead_refusal = GLOB.fortress_store.lead_refusal(ckey)
+	if(lead_refusal)
+		to_chat(src, span_warning(lead_refusal))
 		return
 	var/datum/fortress_world/fortress_world = fortress_world()
 	if(!fortress_world)

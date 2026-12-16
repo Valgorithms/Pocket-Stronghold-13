@@ -34,5 +34,6 @@ JOIN_WITH_MUTANT_HUMANS
 MAX_RUNNING_FORTRESSES 1
 ## Lobby: let owners make a fortress private (only approved players). Off by default.
 #ALLOW_PRIVATE_FORTRESSES
-## Lobby: how many fortresses one player may own.
-FORTRESSES_PER_OWNER 3
+## Lobby: how many fortresses one player may lead at once (founded, reclaimed or
+## handed over). A fallen fortress nobody has reclaimed doesn't count.
+FORTRESSES_PER_OWNER 1

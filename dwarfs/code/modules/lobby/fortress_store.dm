@@ -275,11 +275,28 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 			owned += record
 	return owned
 
+/// TRUE when key leads as many fortresses as one player may (fortresses_per_owner).
+/// A fallen fortress nobody has reclaimed doesn't count.
+/datum/fortress_store/proc/at_lead_limit(key)
+	var/count = 0
+	for(var/datum/fortress_record/record as anything in owned_by(key))
+		if(!is_fallen(record))
+			count++
+	return count >= CONFIG_GET(number/fortresses_per_owner)
+
+/// Why key can't found or take over one more fortress, or null.
+/datum/fortress_store/proc/lead_refusal(key)
+	if(!at_lead_limit(key))
+		return null
+	var/limit = CONFIG_GET(number/fortresses_per_owner)
+	return "You already lead [limit == 1 ? "a fortress" : "[limit] fortresses"], the most one player may lead. Hand over the lead from the Fortress roster first."
+
 /// Makes, saves and queues a fortress. Returns the record, or text saying why not.
 /datum/fortress_store/proc/create(name, owner, list/members, list/site, public, list/tile, world_seed, list/embark)
 	load()
-	if(length(owned_by(owner)) >= CONFIG_GET(number/fortresses_per_owner))
-		return "You already own [CONFIG_GET(number/fortresses_per_owner)] fortresses."
+	var/refusal = lead_refusal(owner)
+	if(refusal)
+		return refusal
 	var/id = new_id()
 	if(!id)
 		return "No free fortress name was found. Try again."
