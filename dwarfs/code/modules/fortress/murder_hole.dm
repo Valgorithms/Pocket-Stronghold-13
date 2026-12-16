@@ -10,10 +10,13 @@
 
 #define MURDER_HOLE_POUR 30
 
-/// The tile things dropped or poured through a murder hole at T land on, or null.
-/proc/murder_hole_drop_turf(turf/T)
+/// The tile things dropped or poured through a murder hole at T on storey land on, or null.
+/// On a storey map that is T itself, one storey down (murder_hole_drop_storey()).
+/proc/murder_hole_drop_turf(turf/T, storey = 0)
 	if(!T)
 		return null
+	if(storey_map())
+		return storey_walkable(T, storey - 1) ? T : null
 	var/turf/below = SSmapping.get_turf_below(T)
 	if(!below || isclosedturf(below))
 		return null
@@ -47,8 +50,8 @@
 
 /// Shows the tile under the hole inside its rim.
 /obj/structure/murder_hole/proc/show_below()
-	var/turf/below = murder_hole_drop_turf(get_turf(src))
-	if(!below || view)
+	var/turf/below = murder_hole_drop_turf(get_turf(src), storey)
+	if(!below || view || storey_map())
 		return
 	view = new
 	view.vis_contents += below
@@ -56,19 +59,19 @@
 
 /obj/structure/murder_hole/examine(mob/user)
 	. = ..()
-	var/turf/below = murder_hole_drop_turf(get_turf(src))
+	var/turf/below = murder_hole_drop_turf(get_turf(src), storey)
 	if(!below)
 		. += "<br>There is nothing open under it."
 	else
 		var/list/names = list()
-		for(var/mob/living/L in below)
+		for(var/mob/living/L as anything in murder_hole_victims(below))
 			names += L.name
 		. += "<br>[names.len ? "Below it you see [english_list(names)]." : "Nobody stands below it."]"
 
 /obj/structure/murder_hole/attackby(obj/item/I, mob/living/user, params)
 	if(user.a_intent == INTENT_HARM)
 		return ..()
-	var/turf/below = murder_hole_drop_turf(get_turf(src))
+	var/turf/below = murder_hole_drop_turf(get_turf(src), storey)
 	if(!below)
 		to_chat(user, span_warning("There is nothing open under [src]."))
 		return
@@ -80,11 +83,18 @@
 	drop(I, user, below)
 
 /// Empties up to MURDER_HOLE_POUR units of I's contents onto below and everyone there.
+/// The living under this hole on below: on a storey map only those on the storey under it.
+/obj/structure/murder_hole/proc/murder_hole_victims(turf/below)
+	. = list()
+	for(var/mob/living/L in below)
+		if(!storey_map() || L.storey == storey - 1)
+			. += L
+
 /obj/structure/murder_hole/proc/pour(obj/item/I, mob/living/user, turf/below)
 	var/amount = min(I.reagents.total_volume, MURDER_HOLE_POUR)
 	var/fraction = amount / I.reagents.total_volume
 	user.visible_message(span_warning("[user] pours [I] through [src]!"), span_warning("You pour [I] through [src]."))
-	for(var/mob/living/L in below)
+	for(var/mob/living/L as anything in murder_hole_victims(below))
 		I.reagents.expose(L, TOUCH, fraction)
 		to_chat(L, span_userdanger("Something pours down on you from above!"))
 	I.reagents.expose(below, TOUCH, fraction)
@@ -95,9 +105,11 @@
 /obj/structure/murder_hole/proc/drop(obj/item/I, mob/living/user, turf/below)
 	if(!user.transferItemToLoc(I, below))
 		return
+	if(storey_map())
+		I.set_storey(storey - 1)
 	user.visible_message(span_warning("[user] drops [I] through [src]!"), span_warning("You drop [I] through [src]."))
 	var/damage = I.throwforce + I.w_class * 3
-	for(var/mob/living/L in below)
+	for(var/mob/living/L as anything in murder_hole_victims(below))
 		if(L.stat == DEAD)
 			continue
 		L.apply_damage(damage, BRUTE, BODY_ZONE_HEAD, L.run_armor_check(BODY_ZONE_HEAD, BLUNT))
@@ -117,7 +129,7 @@
 
 /obj/structure/blueprint/murder_hole/can_build(mob/user)
 	. = ..()
-	if(. && !murder_hole_drop_turf(get_turf(src)))
+	if(. && !murder_hole_drop_turf(get_turf(src), storey))
 		to_chat(user, span_warning("[src] must be over an open tile on the level below."))
 		return FALSE
 

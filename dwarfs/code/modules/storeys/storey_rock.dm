@@ -157,9 +157,11 @@
 /// A pick used by someone off the surface on tile T: digs that storey's rock instead of touching the surface turf.
 /// Returns TRUE when the attack was handled.
 /proc/storey_cell_attackby(turf/T, storey, obj/item/I, mob/user, right_click)
-	if(!STOREY_IS_ROCK(storey))
+	if(!storey)
 		return FALSE
-	if(I?.tool_behaviour != TOOL_PICKAXE)
+	if(I?.tool_behaviour == TOOL_BUILDER_HAMMER && istype(I, /obj/item/builder_hammer))
+		return storey_place_blueprint(T, storey, I, user)
+	if(!STOREY_IS_ROCK(storey) || I?.tool_behaviour != TOOL_PICKAXE)
 		return TRUE
 	if(!ISADVANCEDTOOLUSER(user))
 		to_chat(user, span_warning("You don't have the dexterity to do this!"))

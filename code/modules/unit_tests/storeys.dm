@@ -173,3 +173,57 @@
 			qdel(O)
 	SSmapping.storey_generators = saved
 	qdel(G)
+
+/// Makes type at T as if this mob made it (for storey_made_by).
+/mob/proc/storey_test_make(type, turf/T)
+	return new type(T)
+
+/// Building and falling on storeys: things made off the surface, floors, walls, stairs, falls, murder holes.
+/datum/unit_test/storey_build
+
+/datum/unit_test/storey_build/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	TEST_ASSERT(A && B && C, "test floor too small")
+	var/list/made = list()
+	made += storey_place_cell(A, -1)
+	made += storey_place_cell(B, -1)
+
+	var/mob/living/carbon/human/miner = allocate(/mob/living/carbon/human, A)
+	miner.set_storey(-1)
+	var/obj/item/stack/ore/stone/rock = miner.storey_test_make(/obj/item/stack/ore/stone, B)
+	TEST_ASSERT_EQUAL(rock.storey, -1, "things made beside someone off the surface join their storey")
+	qdel(rock)
+
+	// A wall built on storey -1 is a piece there, not a surface wall; the surface stays clear.
+	var/obj/structure/storey/wall/W = storey_build_turf(B, -1, /turf/closed/wall/stone)
+	TEST_ASSERT(W && storey_wall_at(B, -1), "wall built on the storey")
+	TEST_ASSERT(!B.density, "surface turf untouched")
+	TEST_ASSERT(B.is_blocked_turf(storey = -1) && !B.is_blocked_turf(), "only the storey is blocked")
+	qdel(W)
+	// A tile floor laid on storey -1 changes the dug cell's look.
+	var/obj/structure/storey/dug/floor = storey_build_turf(A, -1, /turf/open/floor/tiles)
+	TEST_ASSERT(floor && floor.icon_state == initial(/turf/open/floor/tiles::icon_state), "floor laid in the built look")
+
+	// Stairs from the surface to storey 1 lay their landing floor.
+	var/obj/structure/storey/stairs/S = storey_build_stairs(B, 0, EAST)
+	TEST_ASSERT(S && S.storey == 1 && S.from_storey == 0, "stairs to storey 1")
+	TEST_ASSERT(storey_floor_at(C, 1), "landing floor laid over the surface")
+	TEST_ASSERT_EQUAL(S.invisibility, 0, "stairs from the surface are seen from it")
+	made += S
+	made += storey_piece_at(C, 1, /obj/structure/storey/floor)
+
+	// Someone on storey 1 whose floor goes falls to the surface.
+	var/mob/living/carbon/human/roofer = allocate(/mob/living/carbon/human, C)
+	roofer.set_storey(1)
+	qdel(storey_piece_at(C, 1, /obj/structure/storey/floor))
+	TEST_ASSERT_EQUAL(roofer.storey, 0, "fell to the surface")
+
+	// A murder hole on the surface over the cell on storey -1.
+	TEST_ASSERT_EQUAL(murder_hole_drop_turf(A, 0), A, "murder holes drop to the storey under them")
+	TEST_ASSERT(!murder_hole_drop_turf(C, 0), "nothing open under undug rock")
+
+	for(var/obj/structure/storey/P as anything in made)
+		if(!QDELETED(P))
+			qdel(P)

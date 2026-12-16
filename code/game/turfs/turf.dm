@@ -197,13 +197,22 @@ GLOBAL_LIST_EMPTY(station_turfs)
  * * source_atom - If this is not null, will check whether any contents on the turf can block this atom specifically. Also ignores itself on the turf.
  * * ignore_atoms - Check will ignore any atoms in this list. Useful to prevent an atom from blocking itself on the turf.
  */
-/turf/proc/is_blocked_turf(exclude_mobs = FALSE, source_atom = null, list/ignore_atoms)
-	if(density)
+/turf/proc/is_blocked_turf(exclude_mobs = FALSE, source_atom = null, list/ignore_atoms, storey = null)
+	// On a storey map only the asked storey counts (dwarfs/code/modules/storeys): source_atom's, or the surface.
+	var/check_storey = 0
+	if(GLOB.storey_pieces_count)
+		check_storey = isnull(storey) ? storey_of(source_atom) : storey
+	if(check_storey)
+		if(!storey_walkable(src, check_storey))
+			return TRUE
+	else if(density)
 		return TRUE
 
 	for(var/atom/movable/movable_content as anything in contents)
 		// We don't want to block ourselves or consider any ignored atoms.
 		if((movable_content == source_atom) || (movable_content in ignore_atoms))
+			continue
+		if(GLOB.storey_pieces_count && !storey_shares(movable_content, check_storey))
 			continue
 		// If the thing is dense AND we're including mobs or the thing isn't a mob AND if there's a source atom and
 		// it cannot pass through the thing on the turf,  we consider the turf blocked.
