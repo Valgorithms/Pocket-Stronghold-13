@@ -94,12 +94,14 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	var/mob/broker = fort.position_holder(FORTRESS_POSITION_BROKER)
 	data["broker"] = broker ? broker.real_name : null
 	data["can_trade"] = !!(C && fort.may_trade(user))
+	data["partners"] = fort.partners_data(user)
 	if(!C)
 		return data
 	data["leaves_in"] = DisplayTimeText(max(C.leaves_at - world.time, 0))
 	data["home"] = C.home
 	data["merchant_mood"] = caravan_mood_words(C.mood)
-	data["relations"] = fort.home_relations
+	data["relations"] = fort.caravan_relations()
+	data["race"] = race_plural(C.race)
 	var/list/ours = list()
 	var/list/counter_names = list()
 	for(var/obj/item/I as anything in fort.depot_goods())
@@ -141,6 +143,8 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	var/mob/user = usr
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/datum/caravan/C = fort.caravan
+	if(action == "messenger")
+		return fort.send_messenger(user, "[params["civ"]]")
 	if(!C)
 		return FALSE
 	switch(action)

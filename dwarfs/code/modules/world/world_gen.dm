@@ -497,6 +497,38 @@ GLOBAL_VAR_INIT(fortress_world_generating, FALSE)
 		found.Cut(limit + 1)
 	return found
 
+/// Peaceful civilizations other than the home one with a settlement within range
+/// regions of (x, y), nearest first, at most limit: what a fortress slot reads as
+/// "traders" for other races' caravans (foreign_trade.dm).
+/datum/fortress_world/proc/trade_partners(x, y, home_name, range = 24, limit = 4)
+	RETURN_TYPE(/list)
+	var/list/found = list()
+	for(var/list/civ in civs)
+		if(civ["at_war"] || civ["name"] == home_name || !(civ["race"] in list("dwarf", "human", "elf")))
+			continue
+		var/list/best_site
+		var/best_distance
+		for(var/list/site in sites)
+			if(site["civ"] != civ["id"])
+				continue
+			var/i = site["tile"]
+			var/distance = max(abs((i - 1) % width + 1 - x), abs(round((i - 1) / width) + 1 - y))
+			if(isnull(best_distance) || distance < best_distance)
+				best_distance = distance
+				best_site = site
+		if(!best_site || best_distance > range)
+			continue
+		var/list/entry = list("civ" = civ["name"], "race" = civ["race"], "nearest" = best_site["name"], "distance" = best_distance)
+		var/at = 1
+		for(var/list/other in found)
+			if(other["distance"] > best_distance)
+				break
+			at++
+		found.Insert(at, list(entry))
+	if(length(found) > limit)
+		found.Cut(limit + 1)
+	return found
+
 /datum/fortress_world/proc/nearest_site_distance(i)
 	var/x = (i - 1) % width + 1
 	var/y = round((i - 1) / width) + 1

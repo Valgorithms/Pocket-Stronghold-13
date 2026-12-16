@@ -202,3 +202,97 @@
 	for(var/name in saved_vars)
 		fort.vars[name] = saved_vars[name]
 	fort.chronicle.Cut(chronicle_len + 1)
+
+/// Other civilizations: the world lists trade partners, their caravans come once the
+/// fortress is worth the trip, elves refuse wood, nobody takes back goods seized from
+/// them, and a big loss means war.
+/datum/unit_test/fortress_foreign_trade/Run()
+	var/datum/world_params/params = new
+	params.size = 33
+	var/datum/fortress_world/world_made
+	for(var/seed in 4242 to 4249)
+		var/datum/fortress_world/candidate = new
+		if(!candidate.generate(params, seed))
+			world_made = candidate
+			break
+	TEST_ASSERT(world_made, "A world should be made")
+	var/list/home = world_made.home_for(16, 16)
+	var/list/partners = world_made.trade_partners(16, 16, home["name"], 64)
+	TEST_ASSERT(length(partners) > 0, "A world should have trade partners in reach")
+	for(var/list/entry in partners)
+		TEST_ASSERT(entry["civ"] != home["name"], "The home civilization should not be a foreign trade partner")
+		TEST_ASSERT(entry["race"] in list("dwarf", "human", "elf"), "Only peaceful races should trade")
+	TEST_ASSERT(isnull(traders_check(partners)), "The world's trade partners should pass the site check")
+	TEST_ASSERT(traders_check(list(list("civ" = 5))), "A bad trade partner should be refused")
+
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/saved_vars = list()
+	for(var/name in list("civ_relations", "civ_losses", "civ_wars", "foreign_next", "messengers", "called_caravans", "caravan_minutes", "created_wealth", "exported_wealth", "merchant_profit", "trade_enabled", "caravans_traded"))
+		saved_vars[name] = fort.vars[name]
+	var/chronicle_len = length(fort.chronicle)
+	fort.civ_relations = list()
+	fort.civ_losses = list()
+	fort.civ_wars = list()
+	fort.foreign_next = list()
+	fort.called_caravans = list()
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/middle = locate(base.x + 2, base.y + 2, base.z)
+	var/obj/structure/trade_depot/depot = allocate(/obj/structure/trade_depot, middle)
+	var/mob/living/carbon/human/trader = allocate(/mob/living/carbon/human, base)
+	trader.set_species(/datum/species/dwarf)
+	var/list/elves = list("civ" = "The Test Groves", "race" = "elf", "nearest" = "Leafhome", "distance" = 4)
+
+	fort.created_wealth = 0
+	fort.exported_wealth = 0
+	TEST_ASSERT(fort.foreign_refusal(elves), "A poor fortress should not be worth the elves' trip")
+	TEST_ASSERT(isnull(fort.foreign_refusal(elves, TRUE)), "A messenger's call should bring them anyway")
+	fort.caravan_minutes = race_season_offset("elf")
+	fort.check_foreign_caravans(list(elves))
+	TEST_ASSERT(isnull(fort.caravan), "The elves should stay home while the fortress is poor")
+	fort.created_wealth = 100000
+	fort.caravan_minutes = CARAVAN_YEAR_MINUTES + race_season_offset("elf")
+	fort.check_foreign_caravans(list(elves))
+	var/datum/caravan/caravan = fort.caravan
+	TEST_ASSERT(caravan && !caravan.home && caravan.race == "elf", "The elves' caravan should come in its season once the fortress is worth it")
+	for(var/id in caravan.stock)
+		TEST_ASSERT(id in race_goods("elf"), "Elves should only sell goods elves make")
+
+	var/obj/item/stack/sheet/planks/wood = allocate(/obj/item/stack/sheet/planks, locate(middle.x + 1, middle.y, middle.z))
+	TEST_ASSERT(race_refuses("elf", wood), "Elves should refuse wood")
+	caravan.stock = list("plump_helmet" = 3)
+	caravan.wanted["plump_helmet"] = 1
+	caravan.offered[REF(wood)] = WEAKREF(wood)
+	TEST_ASSERT(!fort.make_trade(trader), "Offering wood to elves should end the trade")
+	TEST_ASSERT(isnull(fort.caravan), "Offended elves should leave at once")
+	TEST_ASSERT_EQUAL(fort.civ_relation("The Test Groves"), 25, "Offending the elves should cost relations")
+
+	caravan = fort.caravan_arrive(list("plump_helmet" = 3), from = elves)
+	var/obj/item/ingot/loot = allocate(/obj/item/ingot, locate(middle.x - 1, middle.y, middle.z))
+	loot.grade = 6
+	loot.stolen_goods = TRUE
+	loot.foreign_goods = "The Test Groves"
+	caravan.wanted["plump_helmet"] = 1
+	caravan.offered[REF(loot)] = WEAKREF(loot)
+	TEST_ASSERT(!fort.make_trade(trader), "Merchants should not take back goods seized from them")
+	TEST_ASSERT(fort.caravan == caravan, "Recognising their stolen goods should not drive them off")
+	caravan.offered.Cut()
+
+	fort.civ_losses["The Test Groves"] = 499
+	caravan.wanted["plump_helmet"] = 1
+	TEST_ASSERT(fort.seize_goods(trader), "A foreign caravan can be robbed")
+	TEST_ASSERT("The Test Groves" in fort.civ_wars, "A big loss should mean war")
+	TEST_ASSERT(fort.foreign_refusal(elves, TRUE), "A civilization at war should not trade, even when called")
+
+	var/list/record = fort.foreign_save_record(list())
+	fort.civ_wars = list()
+	fort.foreign_load_record(json_decode(json_encode(record)))
+	TEST_ASSERT("The Test Groves" in fort.civ_wars, "Wars should survive a save")
+	TEST_ASSERT(fort.civ_losses["The Test Groves"] >= 500, "Losses should survive a save")
+
+	for(var/obj/item/I in middle)
+		qdel(I)
+	QDEL_NULL(fort.caravan)
+	qdel(depot)
+	for(var/name in saved_vars)
+		fort.vars[name] = saved_vars[name]
+	fort.chronicle.Cut(chronicle_len + 1)

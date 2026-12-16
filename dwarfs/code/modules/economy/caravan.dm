@@ -20,7 +20,6 @@
 // caravan that is still at the depot.
 
 #define CARAVAN_FIRST_MINUTES 40
-#define CARAVAN_YEAR_MINUTES 120
 #define CARAVAN_STAY (15 MINUTES)
 #define CARAVAN_WARNING (3 MINUTES)
 /// Kinds of goods a caravan carries.
@@ -43,6 +42,8 @@
 	var/list/wanted = list()
 	/// TRUE for the home civilization's caravan, which cannot be robbed.
 	var/home = TRUE
+	/// The merchants' race, for taboos.
+	var/race = "dwarf"
 	/// How the merchants feel: gifts raise it, haggling with the same refused offer lowers it.
 	var/mood = 0
 	/// The merchants' counteroffer: extra fortress goods (REF to weakref) they want added.
@@ -113,6 +114,8 @@
 	if(caravan_minutes >= next_caravan)
 		next_caravan = caravan_minutes + CARAVAN_YEAR_MINUTES
 		caravan_arrive()
+		return
+	check_foreign_caravans()
 
 /proc/tell_dwarves(text)
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
@@ -127,9 +130,11 @@
 	return null
 
 /// A caravan reaches the depot. Returns the caravan, or null if it turned back.
-/// Quiet skips the chronicle and messages, for a caravan brought back by the save.
-/datum/fortress_state/proc/caravan_arrive(list/stock, stay = CARAVAN_STAY, quiet = FALSE)
-	var/civ = caravan_civ_name()
+/// From is a trade partner (foreign_trade.dm) for another civilization's caravan;
+/// null for the home civilization's. Quiet skips the chronicle and messages, for a
+/// caravan brought back by the save.
+/datum/fortress_state/proc/caravan_arrive(list/stock, stay = CARAVAN_STAY, quiet = FALSE, list/from)
+	var/civ = from ? from["civ"] : caravan_civ_name()
 	var/obj/structure/trade_depot/D = fortress_trade_depot()
 	if(!D)
 		if(quiet)
@@ -137,12 +142,17 @@
 		var/text = "A caravan from [civ] came, found no trade depot and turned back."
 		add_chronicle(text)
 		tell_dwarves(span_warning("[text] Build one before next year's caravan."))
-		liaison_arrives()
+		if(!from)
+			liaison_arrives()
 		return null
 	caravan = new
 	caravan.civ_name = civ
-	caravan.requests = requests.Copy()
-	caravan.stock = islist(stock) ? stock : caravan_stock()
+	if(from)
+		caravan.home = FALSE
+		caravan.race = from["race"]
+	else
+		caravan.requests = requests.Copy()
+	caravan.stock = islist(stock) ? stock : (from ? foreign_stock(from) : caravan_stock())
 	caravan.leaves_at = world.time + stay
 	caravan.depot = WEAKREF(D)
 	park_wagon()
@@ -151,7 +161,8 @@
 	var/text = "A caravan from [civ] has arrived at the trade depot."
 	add_chronicle(text)
 	tell_dwarves(span_boldnotice("[text] It will trade for [DisplayTimeText(stay)]."))
-	liaison_arrives()
+	if(!from)
+		liaison_arrives()
 	return caravan
 
 /// What a new caravan carries: what the agreement asked for, what the fortress has
@@ -212,9 +223,10 @@
 	record["home_relations"] = home_relations
 	record["gift_credit"] = gift_credit
 	liaison_save_record(record)
+	foreign_save_record(record)
 	if(caravan)
 		record["caravan"] = list("civ" = caravan.civ_name, "stock" = caravan.stock.Copy(), "traded" = caravan.traded, "mood" = caravan.mood, "left" = max(caravan.leaves_at - world.time, 0),
-			"liaison" = caravan.liaison, "signed" = caravan.signed, "wants" = caravan.wants.Copy(), "requests" = caravan.requests.Copy(), "draft" = caravan.draft.Copy(), "profit" = caravan.profit)
+			"liaison" = caravan.liaison, "signed" = caravan.signed, "wants" = caravan.wants.Copy(), "requests" = caravan.requests.Copy(), "draft" = caravan.draft.Copy(), "profit" = caravan.profit, "home" = caravan.home, "race" = caravan.race)
 	return record
 
 /datum/fortress_state/proc/caravan_load_record(list/record)
@@ -222,6 +234,7 @@
 		if(isnum(record[name]))
 			vars[name] = record[name]
 	liaison_load_record(record)
+	foreign_load_record(record)
 	var/list/saved = record["caravan"]
 	if(!islist(saved) || !isnum(saved["left"]) || saved["left"] <= 0)
 		return
@@ -232,7 +245,10 @@
 		for(var/id in saved_stock)
 			if(known[id] && isnum(saved_stock[id]) && saved_stock[id] > 0)
 				stock[id] = round(saved_stock[id])
-	if(!caravan_arrive(stock, saved["left"], TRUE))
+	var/list/from
+	if(!isnull(saved["home"]) && !saved["home"] && istext(saved["civ"]) && istext(saved["race"]))
+		from = list("civ" = saved["civ"], "race" = saved["race"])
+	if(!caravan_arrive(stock, saved["left"], TRUE, from))
 		return
 	caravan.traded = !!saved["traded"]
 	if(isnum(saved["mood"]))
@@ -280,7 +296,6 @@
 	return "The next caravan from [caravan_civ_name()] sets out in about [max(round(next_caravan - caravan_minutes), 0)] minutes of play."
 
 #undef CARAVAN_FIRST_MINUTES
-#undef CARAVAN_YEAR_MINUTES
 #undef CARAVAN_STAY
 #undef CARAVAN_WARNING
 #undef CARAVAN_KINDS

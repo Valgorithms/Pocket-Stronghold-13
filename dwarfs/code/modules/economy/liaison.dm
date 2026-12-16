@@ -155,7 +155,7 @@
 	var/list/neighbours = fortress_neighbours()
 	if(length(neighbours))
 		var/list/near = neighbours[1]
-		. += "The nearest danger is [near["name"]], [near["type"] || "a hostile site"] of the [near["race"]]s, [near["distance"]] regions away."
+		. += "The nearest danger is [near["name"]], [near["type"] || "a hostile site"] of the [race_plural(near["race"])], [near["distance"]] regions away."
 	if(noble_rank)
 		. += "The fortress is a [noble_rank_name()] of the civilization."
 	if(last_caravan_profit > 0)

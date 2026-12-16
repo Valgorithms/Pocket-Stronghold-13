@@ -42,6 +42,17 @@ type DraftGood = {
 
 const LEVELS = ['None', 'Some', 'Many', 'Lots'];
 
+type Partner = {
+  civ: string;
+  race: string;
+  nearest: string | null;
+  distance: number;
+  season: string;
+  relations: number;
+  status: string;
+  can_message: boolean;
+};
+
 type Data = {
   caravan: string | null;
   status: string;
@@ -66,6 +77,8 @@ type Data = {
   can_agree?: boolean;
   news?: string[];
   draft?: DraftGood[];
+  partners?: Partner[];
+  race?: string;
 };
 
 const MOOD_TEXT = {
@@ -217,12 +230,54 @@ const Liaison = () => {
   );
 };
 
+const Partners = () => {
+  const { act, data } = useBackend<Data>();
+  const { partners = [] } = data;
+  return (
+    <Section fill scrollable title="Other civilizations that may trade">
+      {partners.map((partner) => (
+        <Section
+          key={partner.civ}
+          title={partner.civ}
+          buttons={
+            <Button
+              icon="envelope"
+              disabled={!partner.can_message}
+              tooltip="The fortress's leader can send a messenger once a year to ask for a caravan."
+              onClick={() => act('messenger', { civ: partner.civ })}
+            >
+              Send messenger
+            </Button>
+          }
+        >
+          <LabeledList>
+            <LabeledList.Item label="People">
+              {partner.race}, from {partner.nearest || 'afar'},{' '}
+              {partner.distance} regions away
+            </LabeledList.Item>
+            <LabeledList.Item label="Comes in">
+              {partner.season}
+            </LabeledList.Item>
+            <LabeledList.Item label="Relations">
+              {partner.relations}/100
+            </LabeledList.Item>
+            <LabeledList.Item label="Status">{partner.status}</LabeledList.Item>
+          </LabeledList>
+        </Section>
+      ))}
+    </Section>
+  );
+};
+
 export const _TradeDepot = () => {
   const { act, data } = useBackend<Data>();
   const { caravan, status, appraisal, broker, can_trade, given, taken, mood } =
     data;
   const [tab, setTab] = useState('trade');
+  const partners = data.partners || [];
   const showLiaison = !!data.liaison && tab === 'liaison';
+  const showPartners = partners.length > 0 && tab === 'partners';
+  const showTrade = !!caravan && !showLiaison && !showPartners;
   return (
     <Window width={720} height={560}>
       <Window.Content>
@@ -246,7 +301,8 @@ export const _TradeDepot = () => {
                 )}
                 {caravan && (
                   <LabeledList.Item label="Merchants">
-                    {data.merchant_mood}; relations with home {data.relations}
+                    {data.merchant_mood} {data.race}; relations{' '}
+                    {data.relations}
                     /100
                   </LabeledList.Item>
                 )}
@@ -270,22 +326,39 @@ export const _TradeDepot = () => {
               )}
             </Section>
           </Stack.Item>
-          {!!data.liaison && (
+          {(!!data.liaison || partners.length > 0) && (
             <Stack.Item>
               <Tabs>
-                <Tabs.Tab
-                  selected={tab === 'trade'}
-                  onClick={() => setTab('trade')}
-                >
-                  Trade
-                </Tabs.Tab>
-                <Tabs.Tab
-                  selected={tab === 'liaison'}
-                  onClick={() => setTab('liaison')}
-                >
-                  Liaison
-                </Tabs.Tab>
+                {!!caravan && (
+                  <Tabs.Tab
+                    selected={showTrade}
+                    onClick={() => setTab('trade')}
+                  >
+                    Trade
+                  </Tabs.Tab>
+                )}
+                {!!data.liaison && (
+                  <Tabs.Tab
+                    selected={showLiaison}
+                    onClick={() => setTab('liaison')}
+                  >
+                    Liaison
+                  </Tabs.Tab>
+                )}
+                {partners.length > 0 && (
+                  <Tabs.Tab
+                    selected={showPartners}
+                    onClick={() => setTab('partners')}
+                  >
+                    Partners
+                  </Tabs.Tab>
+                )}
               </Tabs>
+            </Stack.Item>
+          )}
+          {(showPartners || (!caravan && partners.length > 0)) && (
+            <Stack.Item grow>
+              <Partners />
             </Stack.Item>
           )}
           {showLiaison && (
@@ -293,7 +366,7 @@ export const _TradeDepot = () => {
               <Liaison />
             </Stack.Item>
           )}
-          {caravan && !showLiaison && (
+          {showTrade && (
             <>
               <Stack.Item grow>
                 <Stack fill>

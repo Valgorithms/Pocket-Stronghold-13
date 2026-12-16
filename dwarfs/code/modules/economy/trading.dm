@@ -11,8 +11,10 @@
 // - Gift: goods the fortress made (not goods bought from a caravan) given for nothing.
 //   Gifts cheer the merchants, raise relations, count as exported wealth and make next
 //   year's caravan bring more.
-// - Seize: takes the goods asked for and the merchants leave at once. Relations fall
-//   and the goods are marked stolen. The home civilization's caravan cannot be robbed.
+// - Seize: takes the goods asked for and the merchants leave at once. Relations fall,
+//   the goods are marked stolen and count as the civilization's loss
+//   (foreign_trade.dm). The home civilization's caravan cannot be robbed.
+// - Goods a caravan's race refuses (foreign_trade.dm) stop the deal.
 // - Weight: the wagon carries CARAVAN_CAPACITY. What it has, less what it sells, plus
 //   what it buys must fit.
 
@@ -144,7 +146,7 @@
 		return
 	caravan.mood = clamp(caravan.mood + amount, CARAVAN_MOOD_MIN, CARAVAN_MOOD_MAX)
 	if(caravan.mood <= CARAVAN_MOOD_MIN)
-		home_relations = clamp(home_relations - 5, 0, 100)
+		caravan_relations_change(-5)
 		caravan_leave("The merchants from [caravan.civ_name] have had enough haggling and leave insulted.")
 
 /// Makes the deal. Returns TRUE if the merchants agree. A refusal may leave a
@@ -160,6 +162,8 @@
 	if(!caravan.wanted.len)
 		if(giving.len)
 			to_chat(user, span_warning("You ask for nothing in return. To give the goods away, offer them as a gift."))
+		return FALSE
+	if(check_refused_goods(user, giving))
 		return FALSE
 	var/list/values = deal_values()
 	var/given = values[1]
@@ -191,7 +195,7 @@
 	caravan.profit += given - taken
 	if((given - taken) / taken >= TRADE_BASE_MARGIN)
 		change_caravan_mood(1)
-		home_relations = clamp(home_relations + 1, 0, 100)
+		caravan_relations_change(1)
 	if(!caravan.traded)
 		caravan.traded = TRUE
 		caravans_traded++
@@ -279,6 +283,8 @@
 		if(I.foreign_goods)
 			to_chat(user, span_warning("[I] came from a caravan. Only the fortress's own goods can be given as gifts."))
 			return FALSE
+	if(check_refused_goods(user, giving))
+		return FALSE
 	var/value = 0
 	var/weight = 0
 	for(var/obj/item/I as anything in giving)
@@ -293,7 +299,7 @@
 	caravan.offered.Cut()
 	exported_wealth += value
 	gift_credit += value
-	home_relations = clamp(home_relations + clamp(round(value / 100), 1, 10), 0, 100)
+	caravan_relations_change(clamp(round(value / 100), 1, 10))
 	change_caravan_mood(clamp(round(value / 50), 1, 5))
 	add_chronicle("The fortress gave the caravan from [caravan.civ_name] gifts worth [round(value)].")
 	train_appraisal(user, value)
@@ -318,8 +324,12 @@
 				seized.foreign_goods = caravan.civ_name
 				seized.stolen_goods = TRUE
 		taken += caravan_good_value(id) * count
-	add_chronicle("The fortress seized goods worth [round(taken)] from the caravan of [caravan.civ_name].")
+	var/civ = caravan.civ_name
+	add_chronicle("The fortress seized goods worth [round(taken)] from the caravan of [civ].")
 	log_game("Caravan goods seized by [key_name(user)]: [taken].")
+	record_caravan_loss(civ, taken)
+	if(!caravan)
+		return TRUE
 	caravan_leave("The merchants of [caravan.civ_name] flee the depot, robbed.")
 	return TRUE
 
