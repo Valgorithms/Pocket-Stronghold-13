@@ -1288,6 +1288,7 @@
 #include "dwarfs\code\modules\leatherworking\storage.dm"
 #include "dwarfs\code\modules\leatherworking\tanning_rack.dm"
 #include "dwarfs\code\modules\mapgen\column.dm"
+#include "dwarfs\code\modules\mapgen\embark_site.dm"
 #include "dwarfs\code\modules\mapgen\mapgen.dm"
 #include "dwarfs\code\modules\mechanisms\mechanisms.dm"
 #include "dwarfs\code\modules\tailoring\cloth.dm"

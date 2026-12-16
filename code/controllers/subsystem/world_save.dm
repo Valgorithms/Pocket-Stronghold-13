@@ -43,10 +43,11 @@ GLOBAL_VAR(world_seed)
 /proc/world_seed()
 	if(isnull(GLOB.world_seed))
 		var/list/meta = world_save_read_meta(WORLD_SAVE_CURRENT)
-		if(CONFIG_GET(flag/persistent_world) && meta && world_save_meta_fits(meta))
+		var/datum/embark_site/site = embark_site()
+		if(CONFIG_GET(flag/persistent_world) && meta && world_save_meta_fits(meta) && (!site.seed || meta["seed"] == site.seed))
 			GLOB.world_seed = meta["seed"]
 		else
-			GLOB.world_seed = rand(1, 999999)
+			GLOB.world_seed = site.seed || rand(1, 999999)
 	return GLOB.world_seed
 
 /// The meta file of the save in folder, or null when it is absent or not
@@ -61,7 +62,7 @@ GLOBAL_VAR(world_seed)
 
 /// TRUE when a save's meta matches the map loaded now.
 /proc/world_save_meta_fits(list/meta)
-	return meta["map"] == SSmapping.config?.map_name && meta["maxx"] == world.maxx && meta["maxy"] == world.maxy && meta["mapgen"] == MAPGEN_VERSION
+	return meta["map"] == SSmapping.config?.map_name && meta["maxx"] == world.maxx && meta["maxy"] == world.maxy && meta["mapgen"] == MAPGEN_VERSION && meta["site"] == embark_site().signature()
 
 SUBSYSTEM_DEF(world_save)
 	name = "World Save"
@@ -219,6 +220,7 @@ SUBSYSTEM_DEF(world_save)
 		"maxx" = world.maxx,
 		"maxy" = world.maxy,
 		"mapgen" = MAPGEN_VERSION,
+		"site" = embark_site().signature(),
 		"seed" = world_seed(),
 		"levels" = levels,
 		"cells" = counts,
