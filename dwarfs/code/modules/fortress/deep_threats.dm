@@ -27,6 +27,14 @@ GLOBAL_VAR(deep_breach_turf)
 
 /turf/closed/wall/stone/attackby(obj/item/I, mob/user, params)
 	if(I.tool_behaviour == TOOL_CHISEL && user.a_intent != INTENT_HARM)
+		// An unengraved wall without a slit can be engraved instead (engraving.dm).
+		if(!fortified_dir && !GLOB.fortress.engravings[engraving_key(src)])
+			var/choice = tgui_input_list(user, "What will you carve?", "Chisel", list("Engraving", "Arrow slit"))
+			if(!choice || !user.Adjacent(src))
+				return
+			if(choice == "Engraving")
+				try_engrave(src, I, user)
+				return
 		carve_fortification(I, user)
 		return
 	return ..()

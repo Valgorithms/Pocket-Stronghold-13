@@ -1,0 +1,49 @@
+/// Engravings: tiled floors take an engraving with a subject from the chronicle,
+/// it adds beauty and wealth, shows when examined, is saved, and goes with the stone.
+/datum/unit_test/fortress_engraving/Run()
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/saved_vars = list()
+	for(var/name in list("engravings", "applied_engravings", "created_wealth"))
+		saved_vars[name] = fort.vars[name]
+	var/chronicle_len = length(fort.chronicle)
+	fort.engravings = list()
+	fort.applied_engravings = list()
+
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/spot = locate(base.x + 1, base.y + 1, base.z)
+	var/old_type = spot.type
+	var/turf/open/floor/tiles/floor = spot.ChangeTurf(/turf/open/floor/tiles)
+	TEST_ASSERT(can_engrave_turf(floor), "A tiled floor can be engraved")
+	var/mob/living/carbon/human/mason = allocate(/mob/living/carbon/human, base)
+	mason.set_species(/datum/species/dwarf)
+	fort.add_chronicle("The test fortress was founded.")
+	TEST_ASSERT("The test fortress was founded." in fort.engraving_subjects(), "Chronicle entries can be engraved")
+	var/grade = fort.engraving_grade(mason)
+	TEST_ASSERT(grade >= 1 && grade <= 6, "The grade should be between 1 and 6")
+
+	var/area/A = get_area(floor)
+	var/beauty_before = A.totalbeauty
+	var/wealth_before = fort.created_wealth
+	TEST_ASSERT(fort.engrave(floor, mason, "the fortress itself", 3), "The floor takes an engraving")
+	TEST_ASSERT(!fort.engrave(floor, mason, "again", 3), "A floor takes one engraving")
+	TEST_ASSERT(A.totalbeauty > beauty_before, "An engraving makes the room more beautiful")
+	TEST_ASSERT(fort.created_wealth > wealth_before, "An engraving adds wealth")
+	TEST_ASSERT(findtext(fort.engraving_text(floor), "superior engraving of the fortress itself"), "Examining shows the engraving")
+
+	var/list/record = fort.engravings_save_record(list())
+	fort.engravings_load_record(json_decode(json_encode(record)))
+	TEST_ASSERT(fort.engravings[engraving_key(floor)], "Engravings should survive a save")
+	fort.check_engravings()
+	TEST_ASSERT(engraving_key(floor) in fort.applied_engravings, "A loaded engraving is put back on its stone")
+
+	fort.engravings = list()
+	fort.applied_engravings = list()
+	fort.engrave(floor, mason, "the fortress itself", 2)
+	var/beauty_engraved = A.totalbeauty
+	floor.ChangeTurf(old_type)
+	TEST_ASSERT(isnull(fort.engravings[engraving_key(spot)]), "Rebuilding the stone destroys the engraving")
+	TEST_ASSERT(A.totalbeauty < beauty_engraved, "A destroyed engraving takes its beauty away")
+
+	for(var/name in saved_vars)
+		fort.vars[name] = saved_vars[name]
+	fort.chronicle.Cut(chronicle_len + 1)
