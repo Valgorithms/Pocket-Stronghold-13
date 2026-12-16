@@ -244,71 +244,70 @@
 		requirements += R.reqs
 	if(R.machinery)
 		requirements += R.machinery
-	main_loop:
-		for(var/path_key in requirements)
-			amt = R.reqs[path_key] || R.machinery[path_key]
-			if(!amt)//since machinery can have 0 aka CRAFTING_MACHINERY_USE - i.e. use it, don't consume it!
-				continue main_loop
-			surroundings = get_environment(a, R.blacklist)
-			surroundings -= Deletion
-			if(ispath(path_key, /datum/reagent))
-				var/datum/reagent/RG = new path_key
-				var/datum/reagent/RGNT
-				while(amt > 0)
-					var/obj/item/reagent_containers/RC = locate() in surroundings
-					RG = RC.reagents.get_reagent(path_key)
-					if(RG)
-						if(!locate(RG.type) in Deletion)
-							Deletion += new RG.type()
-						if(RG.volume > amt)
-							RG.volume -= amt
-							data = RG.data
-							RC.reagents.conditional_update(RC)
-							RG = locate(RG.type) in Deletion
-							RG.volume = amt
-							RG.data += data
-							continue main_loop
-						else
-							surroundings -= RC
-							amt -= RG.volume
-							RC.reagents.reagent_list -= RG
-							RC.reagents.conditional_update(RC)
-							RGNT = locate(RG.type) in Deletion
-							RGNT.volume += RG.volume
-							RGNT.data += RG.data
-							qdel(RG)
-						SEND_SIGNAL(RC.reagents, COMSIG_REAGENTS_CRAFTING_PING) // - [] TODO: Make this entire thing less spaghetti
+	for(var/path_key in requirements)
+		amt = R.reqs[path_key] || R.machinery[path_key]
+		if(!amt)//since machinery can have 0 aka CRAFTING_MACHINERY_USE - i.e. use it, don't consume it!
+			continue
+		surroundings = get_environment(a, R.blacklist)
+		surroundings -= Deletion
+		if(ispath(path_key, /datum/reagent))
+			var/datum/reagent/RG = new path_key
+			var/datum/reagent/RGNT
+			while(amt > 0)
+				var/obj/item/reagent_containers/RC = locate() in surroundings
+				RG = RC.reagents.get_reagent(path_key)
+				if(RG)
+					if(!locate(RG.type) in Deletion)
+						Deletion += new RG.type()
+					if(RG.volume > amt)
+						RG.volume -= amt
+						data = RG.data
+						RC.reagents.conditional_update(RC)
+						RG = locate(RG.type) in Deletion
+						RG.volume = amt
+						RG.data += data
+						break // ends this requirement; nothing follows the while
 					else
 						surroundings -= RC
-			else if(ispath(path_key, /obj/item/stack))
-				var/obj/item/stack/S
-				var/obj/item/stack/SD
-				while(amt > 0)
-					S = locate(path_key) in surroundings
-					if(S.amount >= amt)
-						if(!locate(S.type) in Deletion)
-							SD = new S.type()
-							Deletion += SD
-						S.use(amt)
-						SD = locate(S.type) in Deletion
-						SD.amount += amt
-						continue main_loop
+						amt -= RG.volume
+						RC.reagents.reagent_list -= RG
+						RC.reagents.conditional_update(RC)
+						RGNT = locate(RG.type) in Deletion
+						RGNT.volume += RG.volume
+						RGNT.data += RG.data
+						qdel(RG)
+					SEND_SIGNAL(RC.reagents, COMSIG_REAGENTS_CRAFTING_PING) // - [] TODO: Make this entire thing less spaghetti
+				else
+					surroundings -= RC
+		else if(ispath(path_key, /obj/item/stack))
+			var/obj/item/stack/S
+			var/obj/item/stack/SD
+			while(amt > 0)
+				S = locate(path_key) in surroundings
+				if(S.amount >= amt)
+					if(!locate(S.type) in Deletion)
+						SD = new S.type()
+						Deletion += SD
+					S.use(amt)
+					SD = locate(S.type) in Deletion
+					SD.amount += amt
+					break // ends this requirement; nothing follows the while
+				else
+					amt -= S.amount
+					if(!locate(S.type) in Deletion)
+						Deletion += S
 					else
-						amt -= S.amount
-						if(!locate(S.type) in Deletion)
-							Deletion += S
-						else
-							data = S.amount
-							S = locate(S.type) in Deletion
-							S.add(data)
-						surroundings -= S
-			else
-				var/atom/movable/I
-				while(amt > 0)
-					I = locate(path_key) in surroundings
-					Deletion += I
-					surroundings -= I
-					amt--
+						data = S.amount
+						S = locate(S.type) in Deletion
+						S.add(data)
+					surroundings -= S
+		else
+			var/atom/movable/I
+			while(amt > 0)
+				I = locate(path_key) in surroundings
+				Deletion += I
+				surroundings -= I
+				amt--
 	var/list/partlist = list(R.parts.len)
 	for(var/M in R.parts)
 		partlist[M] = R.parts[M]
