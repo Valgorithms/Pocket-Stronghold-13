@@ -102,16 +102,24 @@
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_DONE, "a one-time order does not reopen a day later")
 
-	// A daily order reopens once a game day has passed, not before.
+	// A daily order reopens once a game day has passed, not before. Start from the
+	// beginning of a game day, so the arithmetic does not depend on what time the
+	// fortress happens to keep when the tests run.
+	var/day_minutes = CARAVAN_YEAR_MINUTES / 12
+	fort.caravan_minutes = round(saved_minutes / day_minutes) * day_minutes
+	var/day_start = fort.caravan_minutes
 	order = fort.post_order(poster, "Keep the larder stocked, daily.")
 	fort.add_order_condition(order, WORK_CHECK_ANYWHERE, "food", WORK_COMP_AT_LEAST, 1)
 	TEST_ASSERT(fort.set_order_frequency(poster, order, WORK_FREQUENCY_DAILY), "the order is made a daily repeat order")
 	complete(fort, poster, order)
 	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_DONE, "the daily order is done for now")
-	fort.caravan_minutes = saved_minutes + 1
+	fort.caravan_minutes = day_start + 1
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_DONE, "a daily order does not reopen in the same day")
-	fort.caravan_minutes = saved_minutes + (CARAVAN_YEAR_MINUTES / 12) + 1
+	fort.caravan_minutes = day_start + day_minutes - 1
+	fort.tick_work_orders()
+	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_DONE, "it waits until the day has turned")
+	fort.caravan_minutes = day_start + day_minutes
 	TEST_ASSERT(work_period_changed(order), "the next day is a new period for a daily order")
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_OPEN, "a day later the daily order reopens")
