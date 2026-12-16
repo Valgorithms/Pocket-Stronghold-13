@@ -123,8 +123,14 @@
 		detail = new
 		detail.name = WORK_DETAIL_DEFAULT
 		detail.mode = WORK_DETAIL_EVERYONE
-		detail.labors = fortress_labors()
+		detail.labors = list()
 		work_details[WORK_DETAIL_DEFAULT] = detail
+	// A fortress that has organised nothing simply does not rule on a labor, so the
+	// default detail lists every labor and leaves each to the mode: an unlisted
+	// labor must never be decided by the default detail's Nobody mode by accident.
+	for(var/labor in fortress_labors())
+		if(!(labor in detail.labors))
+			detail.labors += labor
 	return detail
 
 /// TRUE when H may be given a kind of work now.
