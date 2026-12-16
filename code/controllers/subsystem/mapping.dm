@@ -40,6 +40,8 @@ SUBSYSTEM_DEF(mapping)
 	/// List of map generator datums associated to z levels.
 	var/list/map_generators = list(
 	)
+	/// Generators of rock storeys by STOREY_KEY(storey): they keep each storey's undug rock (ore, layers, trolls).
+	var/list/storey_generators = list()
 
 	/// True when in the process of adding a new Z-level, global locking
 	var/adding_new_zlevel = FALSE
@@ -229,7 +231,28 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 		gen.generate_turfs()
 		rand_seed(world_seed() + z * 7919 + 1)
 		gen.generate_rest()
+		run_storey_generation(z)
 	rand_seed(rand(1, 999999) + world.realtime % 1000003)
+
+/// Runs the generators of the rock storeys under level z (its "Rock Storeys" trait), storey -1 first.
+/datum/controller/subsystem/mapping/proc/run_storey_generation(z)
+	var/list/types = SSmapping.level_trait(z, ZTRAIT_ROCK_STOREYS)
+	if(!islist(types))
+		return
+	for(var/k in 1 to length(types))
+		var/generator_type = types[k]
+		if(!ispath(generator_type))
+			generator_type = text2path(generator_type)
+		if(!ispath(generator_type, /datum/map_generator))
+			continue
+		var/datum/map_generator/gen = new generator_type(z)
+		gen.storey = -k
+		storey_generators[STOREY_KEY(-k)] = gen
+		// Seeded like the cave level it stands for, so a storey map and a z-level map match.
+		rand_seed(world_seed() + gen.level_z() * 7919)
+		gen.generate_turfs()
+		rand_seed(world_seed() + gen.level_z() * 7919 + 1)
+		gen.generate_rest()
 
 /datum/controller/subsystem/mapping/proc/run_map_generation_in_z(desired_z_level)
 	var/datum/map_generator/gen = map_generators[desired_z_level]

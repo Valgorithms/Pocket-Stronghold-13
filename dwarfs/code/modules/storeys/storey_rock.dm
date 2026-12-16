@@ -1,0 +1,199 @@
+/*
+ * Rock storeys: the cave levels under the surface, folded into storeys of the surface level.
+ *
+ * A level's "Rock Storeys" trait names one cave generator per storey, storey -1 first
+ * (SSmapping.run_storey_generation). Each generator runs in storey mode: open ground becomes a
+ * dug cell (/obj/structure/storey/dug) wearing the ground's look, undug rock is nothing at all.
+ * The generator stays in SSmapping.storey_generators and keeps that storey's undug rock: its
+ * stone layer per cell (rock_mask), hardness, ore (buried_ore) and trolls (buried_trolls), all
+ * read only when a dwarf digs a cell out.
+ *
+ * Digging: someone on a rock storey with a pick works on the tile beside them (storey_cell_attackby):
+ * left click digs undug rock out; right click on undug rock digs stairs up to the storey above;
+ * right click on dug ground digs stairs down to the storey below.
+ */
+
+/// Ground kinds a rock storey's dug cells can wear, from the cave generator's cell kinds.
+/proc/storey_ground_type(kind, layer)
+	switch(kind)
+		if("~")
+			return /turf/open/water
+		if("!")
+			return /turf/open/lava
+		if("d")
+			return /turf/open/floor/dirt
+	return layer == "s" ? /turf/open/floor/sand : /turf/open/floor/rock
+
+/// Lays the dug cell of storey at T for generator cell kind ("." stone, "d" dirt, "~" water, "!" lava) in stone layer.
+/proc/storey_place_cell(turf/T, storey, kind = ".", layer = "e")
+	var/obj/structure/storey/dug/D = new(T, storey)
+	storey_dress_cell(D, storey_ground_type(kind, layer))
+	if(kind == "~")
+		D.fluid = "water"
+	else if(kind == "!")
+		D.fluid = "lava"
+	return D
+
+/// Gives dug cell D the look of ground type.
+/proc/storey_dress_cell(obj/structure/storey/dug/D, ground)
+	var/turf/G = ground
+	D.icon = initial(G.icon)
+	D.icon_state = initial(G.icon_state)
+	D.name = initial(G.name)
+
+/// Returns the generator that keeps the undug rock of storey, or null.
+/proc/storey_rock_generator(storey)
+	return SSmapping.storey_generators[STOREY_KEY(storey)]
+
+/// Stone layer letter of the undug rock at T on storey ("s" sandstone and so on), or null when not known.
+/proc/storey_rock_layer(turf/T, storey)
+	var/datum/map_generator/G = storey_rock_generator(storey)
+	if(!G?.rock_mask)
+		return null
+	var/index = (T.y - 1) * world.maxx + T.x
+	var/letter = copytext(G.rock_mask, index, index + 1)
+	return letter == "-" ? null : letter
+
+/// Hardness of the undug rock of storey.
+/proc/storey_rock_hardness(storey)
+	var/datum/map_generator/G = storey_rock_generator(storey)
+	return G ? G.hardness_level : 1
+
+/// A vein of ore in the undug rock of this generator's storey, centred on center: a cluster of radius (0 = one cell).
+/datum/map_generator/proc/storey_rock_vein(turf/center, ore, radius, check = TRUE)
+	if(check)
+		for(var/key in buried_ore)
+			var/list/xy = splittext(key, ",")
+			if(abs(text2num(xy[1]) - center.x) <= 12 && abs(text2num(xy[2]) - center.y) <= 12)
+				return
+	for(var/turf/T as anything in RANGE_TURFS(radius, center))
+		if(get_dist(T, center) > radius || storey_dug(T, storey))
+			continue
+		if(T != center && !prob(get_dist(T, center) <= 1 ? 90 : 40))
+			continue
+		LAZYSET(buried_ore, "[T.x],[T.y]", list(ore, rand(1, 5)))
+
+/// Makes type at T on storey: things dug, dropped or grown off the surface start on their storey.
+/proc/storey_new(type, turf/T, storey)
+	var/atom/movable/AM = new type(T)
+	if(storey)
+		AM.set_storey(storey)
+	return AM
+
+/// Digs the undug rock of storey at T out, dropping its stone and ore and waking its troll. Returns the dug cell.
+/proc/storey_dig_rock(turf/T, storey, mob/user)
+	if(!STOREY_IS_ROCK(storey) || storey_dug(T, storey))
+		return storey_piece_at(T, storey, /obj/structure/storey/dug)
+	var/layer = storey_rock_layer(T, storey) || "e"
+	var/obj/structure/storey/dug/D = storey_place_cell(T, storey, ".", layer)
+	var/datum/map_generator/G = storey_rock_generator(storey)
+	var/key = "[T.x],[T.y]"
+	var/list/ore = LAZYACCESS(G?.buried_ore, key)
+	var/mined = 0
+	if(ore)
+		LAZYREMOVE(G.buried_ore, key)
+		var/amount = ore[2]
+		if(user)
+			amount = rand(amount + user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MIN_MODIFIER), amount + user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MAX_MODIFIER))
+		if(amount > 0)
+			var/obj/item/stack/S = storey_new(ore[1], T, storey)
+			S.amount = amount
+			S.update_appearance()
+			mined = amount
+	if(layer != "s" && prob(40))
+		for(var/i in 1 to rand(1, 4))
+			storey_new(/obj/item/stack/ore/stone/stone, T, storey)
+	if(LAZYACCESS(G?.buried_trolls, key))
+		LAZYREMOVE(G.buried_trolls, key)
+		if(user)
+			to_chat(user, span_userdanger("THIS ROCK APPEARS TO BE ESPECIALLY SOFT!"))
+		storey_new(/mob/living/simple_animal/hostile/troll, T, storey)
+	if(ishuman(user))
+		var/mob/living/carbon/human/H = user
+		var/obj/item/stack/ore/mined_type = ore?[1]
+		H.adjust_experience(/datum/skill/mining, mined ? initial(mined_type.mine_experience) * mined : 0.8)
+	// The first dig into the deepest storey wakes the deep (deep_threats.dm).
+	if(user && !GLOB.deep_breach_turf && G && istype(G, /datum/map_generator/caves/bottom) && (user in GLOB.dwarf_list))
+		GLOB.deep_breach_turf = T
+		GLOB.deep_breach_storey = storey
+	playsound(T, 'sound/effects/break_stone.ogg', 50, TRUE)
+	return D
+
+/// Digs stairs at T from storey down to storey - 1: the cell below is dug out and the stairs climb towards user.
+/proc/storey_dig_stairs_down(turf/T, storey, mob/user)
+	var/below = storey - 1
+	if(!STOREY_VALID(below) || !STOREY_IS_ROCK(below))
+		return null
+	storey_dig_rock(T, below, user)
+	// The cell on storey becomes the stairwell: open, so it is only entered down the stairs.
+	var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+	if(D)
+		D.open = TRUE
+		D.floor = FALSE
+		D.icon = null
+		D.icon_state = null
+	var/obj/structure/storey/stairs/S = new(T, storey, below)
+	S.setDir(get_dir(T, user) || NORTH)
+	return S
+
+/// Digs stairs at T on storey up to storey + 1, climbing the way user faces: T and the landing beyond are dug out.
+/proc/storey_dig_stairs_up(turf/T, storey, mob/user)
+	var/above = storey + 1
+	var/dir = user ? get_dir(user, T) : NORTH
+	if(!(dir in GLOB.cardinals))
+		dir = user?.dir || NORTH
+	var/turf/landing = get_step(T, dir)
+	if(!landing)
+		return null
+	storey_dig_rock(T, storey, user)
+	if(STOREY_IS_ROCK(above))
+		storey_dig_rock(landing, above, user)
+	else if(!storey_walkable(landing, above))
+		return null
+	var/obj/structure/storey/stairs/S = new(T, above, storey)
+	S.setDir(dir)
+	return S
+
+/// A pick used by someone off the surface on tile T: digs that storey's rock instead of touching the surface turf.
+/// Returns TRUE when the attack was handled.
+/proc/storey_cell_attackby(turf/T, storey, obj/item/I, mob/user, right_click)
+	if(!STOREY_IS_ROCK(storey))
+		return FALSE
+	if(I?.tool_behaviour != TOOL_PICKAXE)
+		return TRUE
+	if(!ISADVANCEDTOOLUSER(user))
+		to_chat(user, span_warning("You don't have the dexterity to do this!"))
+		return TRUE
+	var/dug = storey_dug(T, storey)
+	var/hardness = storey_rock_hardness(dug ? storey - 1 : storey)
+	var/hardness_mod = hardness / max(I.hardness, 1)
+	if(hardness_mod >= MAX_HARDNESS_QUOTIENT)
+		playsound(T, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
+		to_chat(user, span_warning("\The [I] is too soft to mine this rock."))
+		return TRUE
+	var/time = 3 SECONDS * hardness_mod
+	if(dug)
+		if(!right_click)
+			return TRUE
+		if(!STOREY_VALID(storey - 1) || storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs) || !storey_floor_at(T, storey))
+			to_chat(user, span_warning("You can't dig down here."))
+			return TRUE
+		var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+		if(D?.fluid)
+			to_chat(user, span_warning("You can't dig down here."))
+			return TRUE
+		to_chat(user, span_notice("You start digging stairs down..."))
+		if(I.use_tool(T, user, time * 2, volume = 50, used_skill = /datum/skill/mining) && storey_dug(T, storey))
+			storey_dig_stairs_down(T, storey, user)
+			to_chat(user, span_notice("You finish the stairs down."))
+		return TRUE
+	to_chat(user, span_notice(right_click ? "You start carving stairs up out of the rock..." : "You start picking the rock..."))
+	if(!I.use_tool(T, user, right_click ? time * 2 : time, volume = 50, used_skill = /datum/skill/mining) || storey_dug(T, storey))
+		return TRUE
+	if(right_click)
+		if(storey_dig_stairs_up(T, storey, user))
+			to_chat(user, span_notice("You finish the stairs up."))
+		return TRUE
+	storey_dig_rock(T, storey, user)
+	to_chat(user, span_notice("You finish cutting into the rock."))
+	return TRUE

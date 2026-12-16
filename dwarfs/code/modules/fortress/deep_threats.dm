@@ -11,6 +11,8 @@
 GLOBAL_VAR(bottom_cave_z)
 /// Where dwarves first dug on the deepest level, or null.
 GLOBAL_VAR(deep_breach_turf)
+/// Rock storey of the breach on a storey map (0 on a z-level map).
+GLOBAL_VAR_INIT(deep_breach_storey, 0)
 
 #define CAVE_IN_SPAN 3
 #define CAVE_IN_WARNING (3 SECONDS)
@@ -187,6 +189,8 @@ GLOBAL_VAR(deep_breach_turf)
 	if(!lair)
 		return
 	beast = new(lair)
+	if(GLOB.deep_breach_storey)
+		beast.set_storey(GLOB.deep_breach_storey)
 	beast.lair_goal = breach
 	announce_to_ghosts(beast)
 	GLOB.fortress.add_chronicle("[beast.name] woke in the deep caverns.")
@@ -195,7 +199,12 @@ GLOBAL_VAR(deep_breach_turf)
 /datum/round_event/forgotten_beast/proc/find_lair(turf/breach)
 	for(var/attempt in 1 to 60)
 		var/turf/T = locate(clamp(breach.x + rand(-40, 40), 1, world.maxx), clamp(breach.y + rand(-40, 40), 1, world.maxy), breach.z)
-		if(!isopenturf(T) || islava(T) || isopenspace(T) || T.is_blocked_turf() || get_dist(T, breach) < 20)
+		if(get_dist(T, breach) < 20)
+			continue
+		if(GLOB.deep_breach_storey)
+			if(!storey_walkable(T, GLOB.deep_breach_storey))
+				continue
+		else if(!isopenturf(T) || islava(T) || isopenspace(T) || T.is_blocked_turf())
 			continue
 		var/near_dwarf = FALSE
 		for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)

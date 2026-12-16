@@ -135,6 +135,14 @@
 
 /turf/closed/mineral/Bumped(atom/movable/AM)
 	..()
+	// Someone off the surface bumped into their own storey's rock, not this turf.
+	if(GLOB.storey_pieces_count && storey_of(AM))
+		if(ishuman(AM))
+			var/mob/living/carbon/human/digger = AM
+			var/obj/item/pick = digger.is_holding_tool(TOOL_PICKAXE)
+			if(pick)
+				storey_cell_attackby(src, storey_of(digger), pick, digger, FALSE)
+		return
 	if(ishuman(AM))
 		var/mob/living/carbon/human/H = AM
 		var/obj/item/I = H.is_holding_tool(TOOL_PICKAXE)

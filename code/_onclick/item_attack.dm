@@ -10,6 +10,11 @@
 /obj/item/proc/melee_attack_chain(mob/user, atom/target, params)
 	var/is_right_clicking = LAZYACCESS(params2list(params), RIGHT_CLICK)
 
+	// Off the surface a tile means that storey's cell, not the surface turf (dwarfs/code/modules/storeys/storey_rock.dm).
+	if(GLOB.storey_pieces_count && isturf(target) && storey_of(user))
+		if(storey_cell_attackby(target, storey_of(user), src, user, is_right_clicking))
+			return TRUE
+
 	if(tool_behaviour && (target.tool_act(user, src, tool_behaviour, is_right_clicking) & TOOL_ACT_MELEE_CHAIN_BLOCKING))
 		return TRUE
 

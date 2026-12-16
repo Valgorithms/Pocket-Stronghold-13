@@ -120,3 +120,56 @@
 
 	miner.set_storey(0)
 	TEST_ASSERT_EQUAL(miner.invisibility, base, "back on the surface is seen again")
+
+/// Rock storeys: digging undug rock out of a storey, its ore, and stairs dug up and down.
+/datum/unit_test/storey_rock
+
+/datum/unit_test/storey_rock/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	var/turf/D = get_step(C, EAST)
+	TEST_ASSERT(A && B && C && D, "test floor too small")
+	var/list/saved = SSmapping.storey_generators.Copy()
+	var/datum/map_generator/G = new /datum/map_generator(A.z)
+	G.storey = -1
+	SSmapping.storey_generators[STOREY_KEY(-1)] = G
+	LAZYSET(G.buried_ore, "[B.x],[B.y]", list(/obj/item/stack/ore/coal, 3))
+
+	var/mob/living/carbon/human/miner = allocate(/mob/living/carbon/human, A)
+	storey_place_cell(A, -1)
+	miner.set_storey(-1)
+
+	// A pick that is not a pick does nothing to the rock.
+	var/obj/item/rock = allocate(/obj/item/stack/ore/stone, A)
+	TEST_ASSERT(storey_cell_attackby(B, -1, rock, miner, FALSE), "storey cells take the click off the surface")
+	TEST_ASSERT(!storey_dug(B, -1), "only a pick digs")
+
+	TEST_ASSERT(storey_dig_rock(B, -1, null), "dug the rock out")
+	TEST_ASSERT(storey_dug(B, -1) && storey_walkable(B, -1), "a dug cell is walkable")
+	var/obj/item/stack/ore/coal/coal = storey_locate_at(/obj/item/stack/ore/coal, B, -1)
+	TEST_ASSERT(coal, "its ore dropped on its storey")
+	TEST_ASSERT_EQUAL(coal.invisibility, STOREY_INVISIBILITY, "dropped ore is hidden from the surface")
+	TEST_ASSERT(!LAZYACCESS(G.buried_ore, "[B.x],[B.y]"), "ore is taken once")
+
+	// Stairs down from A towards the miner on B; stairs up out of C climbing east onto the surface at D.
+	miner.forceMove(B)
+	var/obj/structure/storey/stairs/down = storey_dig_stairs_down(A, -1, miner)
+	TEST_ASSERT(down && down.from_storey == -2 && down.storey == -1, "stairs down join -1 and -2")
+	TEST_ASSERT(storey_dug(A, -2), "the cell below is dug out")
+	TEST_ASSERT(!storey_floor_at(A, -1), "the stairwell is open on the storey above")
+	var/obj/structure/storey/stairs/up = storey_dig_stairs_up(C, -1, miner)
+	TEST_ASSERT(up && up.from_storey == -1 && up.storey == 0, "stairs up join -1 and the surface")
+	TEST_ASSERT(storey_dug(C, -1) && up.dir == EAST, "stairs up climb away from the digger")
+
+	var/obj/structure/storey/dug/lava = storey_place_cell(D, -1, "!")
+	TEST_ASSERT(!storey_walkable(D, -1), "lava cannot be walked")
+	qdel(lava)
+
+	for(var/turf/T as anything in list(A, B, C, D))
+		for(var/obj/structure/storey/P in T)
+			qdel(P)
+		for(var/obj/item/stack/ore/O in T)
+			qdel(O)
+	SSmapping.storey_generators = saved
+	qdel(G)
