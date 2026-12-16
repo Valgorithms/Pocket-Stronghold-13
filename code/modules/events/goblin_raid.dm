@@ -11,6 +11,9 @@
 	. = ..()
 	if(!.)
 		return FALSE
+	// In Fortress Mode goblins only come from a goblin neighbour in raid range.
+	if(fortress_neighbours() && !fortress_nearest_neighbour("goblin"))
+		return FALSE
 	// Goblins leave outposts alone and start raiding once the fortress is a hamlet.
 	return GLOB.fortress.title >= FORTRESS_TITLE_HAMLET
 
@@ -22,6 +25,8 @@
 	var/leader_outfit = /datum/outfit/goblin_raid_leader
 	var/warrior_outfit = /datum/outfit/goblin_raid_warrior
 	var/turf/spawn_turf
+	/// The goblin neighbour the raid comes from (Fortress Mode), or null.
+	var/list/source
 
 /datum/round_event/ghost_role/goblin_raid/pre_start()
 	var/live_dwarves = 0
@@ -33,7 +38,8 @@
 		live_dwarves++
 	// Bigger fortresses draw bigger raids; from town on they come as sieges.
 	var/list/siege_extra = list(0, 0, 1, 4, 6, 8)
-	spawns = 2 + round(live_dwarves / 8) + siege_extra[clamp(GLOB.fortress.title, 1, siege_extra.len)]
+	source = fortress_nearest_neighbour("goblin")
+	spawns = 2 + round(live_dwarves / 8) + siege_extra[clamp(GLOB.fortress.title, 1, siege_extra.len)] + fortress_neighbour_bonus(source)
 
 	// Gear follows the fortress's title, or the number of raids so far, whichever is higher.
 	var/title = GLOB.fortress.title
@@ -71,7 +77,7 @@
 			warrior.ai_controller = new /datum/ai_controller/goblin(warrior)
 		// spawned_mobs += warrior // we want to announce goblin leader only
 		goblins += warrior
-		to_chat(warrior, span_announce("You are a goblin raider. Your tribe spotted a nearby fortress and sent out your group to deal with it."))
+		to_chat(warrior, span_announce("You are a goblin raider[fortress_neighbour_from(source)]. Your tribe spotted a nearby fortress and sent out your group to deal with it."))
 		spawns--
 	var/client/C = pick_n_take(candidates)
 	var/mob/living/carbon/human/species/goblin/leader = new(select_spawn(rand(-5,5), rand(-5,5)))
@@ -91,6 +97,6 @@
 			var/datum/ai_controller/goblin/goblin_controller = goblin.ai_controller
 			if(goblin_controller)
 				goblin_controller.add_teammate(other_goblin)
-	GLOB.fortress.add_chronicle(GLOB.fortress.title >= FORTRESS_TITLE_TOWN ? "A goblin siege of [goblins.len] came." : "A goblin raid of [goblins.len] came.")
+	GLOB.fortress.add_chronicle(GLOB.fortress.title >= FORTRESS_TITLE_TOWN ? "A goblin siege of [goblins.len] came[fortress_neighbour_from(source)]." : "A goblin raid of [goblins.len] came[fortress_neighbour_from(source)].")
 	return SUCCESSFUL_SPAWN
 
