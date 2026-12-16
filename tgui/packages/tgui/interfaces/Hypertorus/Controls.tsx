@@ -94,7 +94,8 @@ const ComboKnob = (props: ComboProps) => {
         maxValue={maxValue}
         step={step}
         stepPixelSize={1}
-        onDrag={(_, v) => act(parameter, { [parameter]: v })}
+        tickWhileDragging
+        onChange={(_, v) => act(parameter, { [parameter]: v })}
         {...rest}
       />
       <Button
@@ -240,7 +241,8 @@ export const HypertorusWasteRemove = (props) => {
             step={1}
             minValue={5}
             maxValue={200}
-            onDrag={(value) =>
+            tickWhileDragging
+            onChange={(value) =>
               act('mod_filtering_rate', {
                 mod_filtering_rate: value,
               })

@@ -82,7 +82,7 @@ export const ChemPress = (props) => {
               <Input
                 value={product_name}
                 placeholder={product_name}
-                onChange={(e, value) =>
+                onBlur={(value) =>
                   act('change_product_name', {
                     name: value,
                   })

@@ -29,7 +29,8 @@ const FilterIntegerEntry = (props) => {
       step={1}
       stepPixelSize={5}
       width="39px"
-      onDrag={(value) =>
+      tickWhileDragging
+      onChange={(value) =>
         act('modify_filter_value', {
           name: filterName,
           new_data: {
@@ -56,7 +57,8 @@ const FilterFloatEntry = (props) => {
         step={step}
         format={(value) => toFixed(value, numberOfDecimalDigits(step))}
         width="80px"
-        onDrag={(value) =>
+        tickWhileDragging
+        onChange={(value) =>
           act('transition_filter_value', {
             name: filterName,
             new_data: {
@@ -87,7 +89,7 @@ const FilterTextEntry = (props) => {
     <Input
       value={value}
       width="250px"
-      onChange={(e, value) =>
+      onBlur={(value) =>
         act('modify_filter_value', {
           name: filterName,
           new_data: {
@@ -116,7 +118,7 @@ const FilterColorEntry = (props) => {
       <Input
         value={value}
         width="90px"
-        onChange={(e, value) =>
+        onBlur={(value) =>
           act('transition_filter_value', {
             name: filterName,
             new_data: {
@@ -243,9 +245,8 @@ const FilterEntry = (props) => {
             }
           />
           <Button.Input
-            content="Rename"
-            placeholder={name}
-            onCommit={(e, new_name) =>
+            buttonText="Rename"
+            onCommit={(new_name) =>
               act('rename_filter', {
                 name: name,
                 new_name: new_name,
@@ -309,7 +310,7 @@ export const Filteriffic = (props) => {
                 <Input
                   value={massApplyPath}
                   width="100px"
-                  onChange={(e, value) => setMassApplyPath(value)}
+                  onBlur={(value) => setMassApplyPath(value)}
                 />
                 <Button.Confirm
                   content="Apply"

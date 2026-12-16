@@ -78,7 +78,7 @@ const CentComName = (props) => {
           mt={1}
           value={command_name}
           placeholder={command_name}
-          onChange={(_, value) => sendName(value)}
+          onBlur={(value) => sendName(value)}
         />
       )}
     </Section>
@@ -98,7 +98,7 @@ const SubHeader = (props) => {
         mt={1}
         value={subheader}
         placeholder={subheader}
-        onChange={(_, value) =>
+        onBlur={(value) =>
           act('set_subheader', {
             new_subheader: value,
           })
@@ -159,9 +159,10 @@ const ReportText = (props) => {
   return (
     <Section title="Set report text" textAlign="center">
       <TextArea
+        fluid
         height="200px"
         mb={1}
-        onChange={(_, value) => setCommandReport(value)}
+        onBlur={(value) => setCommandReport(value)}
         value={commandReport}
       />
       <Stack vertical>

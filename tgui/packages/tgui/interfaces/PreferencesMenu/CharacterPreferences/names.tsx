@@ -93,8 +93,8 @@ export function MultiNameInput(props: MultiNameProps) {
                       content = (
                         <Input
                           autoSelect
-                          onEnter={(e, value) => updateName(key, value)}
-                          onChange={(e, value) => updateName(key, value)}
+                          onEnter={(value) => updateName(key, value)}
+                          onBlur={(value) => updateName(key, value)}
                           onEscape={() => {
                             setCurrentlyEditingName(null);
                           }}
@@ -163,7 +163,7 @@ export function NameInput(props: NameInputProps) {
   );
   const editing = lastNameBeforeEdit === props.name;
 
-  function updateName(e, value) {
+  function updateName(value) {
     setLastNameBeforeEdit(null);
     props.handleUpdateName(value);
   }
@@ -196,7 +196,7 @@ export function NameInput(props: NameInputProps) {
             <Input
               autoSelect
               onEnter={updateName}
-              onChange={updateName}
+              onBlur={updateName}
               onEscape={() => {
                 setLastNameBeforeEdit(null);
               }}

@@ -1,4 +1,7 @@
-import { Placement } from '@popperjs/core';
+import type { ComponentProps } from 'react';
+import type { Button } from 'tgui-core/components';
+
+type Placement = ComponentProps<typeof Button>['tooltipPosition'];
 
 import { TabBay, TabDrop, TabPod } from './Tabs';
 import { PodDelay, PodEffect } from './types';

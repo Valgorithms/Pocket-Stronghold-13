@@ -93,7 +93,7 @@ export const FaxMainPanel = (props) => {
             placeholder="Paper name..."
             value={paperName}
             width="100%"
-            onChange={(_, v) => setPaperName(v)}
+            onBlur={(v) => setPaperName(v)}
           />
           <Button
             icon="n"
@@ -120,7 +120,7 @@ export const FaxMainPanel = (props) => {
               tooltip="Name what be user in fax history"
               value={fromWho}
               width="100%"
-              onChange={(_, v) => setFromWho(v)}
+              onBlur={(v) => setFromWho(v)}
             />
           </Tooltip>
           <Button
@@ -138,10 +138,11 @@ export const FaxMainPanel = (props) => {
         <Divider />
         <Box mt="5px">
           <TextArea
+            fluid
             placeholder="Your message here..."
             height="200px"
             value={rawText}
-            onChange={(e, value) => {
+            onBlur={(value) => {
               setRawText(value);
             }}
           />

@@ -60,7 +60,7 @@ export function LootPanel(props) {
       buttons={
         <Box align={'left'}>
           <Input
-            onInput={(event, value) => setSearchText(value)}
+            onChange={(value) => setSearchText(value)}
             placeholder={`Search items...`}
           />
           <Button

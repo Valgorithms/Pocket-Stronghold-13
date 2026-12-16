@@ -287,16 +287,15 @@ const AutolatheRecipe = (props: AutolatheRecipeProps) => {
         ])}
       >
         <Button.Input
+          buttonText={`[Max: ${maxmult}]`}
           color="transparent"
-          onCommit={(_e, value: string) =>
+          onCommit={(value: string) =>
             act('make', {
               id: design.id,
               multiplier: value,
             })
           }
-        >
-          [Max: {maxmult}]
-        </Button.Input>
+        />
       </div>
     </div>
   );

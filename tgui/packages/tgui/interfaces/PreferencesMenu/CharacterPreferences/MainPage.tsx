@@ -156,7 +156,7 @@ function ChoicedSelection(props: ChoicedSelectionProps) {
                 margin: '0px 5px',
                 width: '95%',
               }}
-              onInput={(_, value) => searchTextSet(value)}
+              onChange={(value) => searchTextSet(value)}
             />
             <Flex wrap>
               {searchInCatalog(getSearchText, catalog.icons).map(

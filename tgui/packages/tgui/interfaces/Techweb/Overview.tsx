@@ -79,7 +79,7 @@ export function TechwebOverview(props) {
           <Flex.Item align="center">
             <Input
               value={searchText}
-              onInput={(e, value) => setSearchText(value)}
+              onChange={(value) => setSearchText(value)}
               placeholder="Search..."
             />
           </Flex.Item>

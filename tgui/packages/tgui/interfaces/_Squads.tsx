@@ -212,7 +212,7 @@ export const _Squads = () => {
                   value={name}
                   maxLength={31}
                   placeholder="Squad name"
-                  onInput={(e, value) => setName(value)}
+                  onChange={(value) => setName(value)}
                 />
               </Stack.Item>
               <Stack.Item>

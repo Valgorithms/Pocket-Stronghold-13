@@ -94,7 +94,7 @@ function CheckoutItems(props) {
                   minValue={0}
                   maxValue={max_order}
                   value={entry.amount}
-                  onEnter={(e, value) =>
+                  onEnter={(value) =>
                     act('modify', {
                       order_name: entry.object,
                       amount: value,
@@ -110,7 +110,7 @@ function CheckoutItems(props) {
                 />
               </>
             ) : (
-              <Input width="40px" value={entry.amount} disabled />
+              <Input width="40px" value={String(entry.amount)} disabled />
             )}
           </Table.Cell>
 

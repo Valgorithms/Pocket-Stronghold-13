@@ -119,7 +119,7 @@ function SenderInfo(props: SenderInfoProps) {
         <Input
           placeholder="Sender name..."
           fluid
-          onChange={(e, value) => {
+          onBlur={(value) => {
             setName(value);
           }}
         />
@@ -128,7 +128,7 @@ function SenderInfo(props: SenderInfoProps) {
         <Input
           placeholder="Sender's job..."
           fluid
-          onChange={(e, value) => {
+          onBlur={(value) => {
             setJob(value);
           }}
         />
@@ -177,10 +177,11 @@ function MessageInput(props: MessageInputProps) {
     <Section title="Message" textAlign="center">
       <Box>
         <TextArea
+          fluid
           placeholder="Type the message you want to send..."
           height="200px"
           mb={1}
-          onInput={(e, value) => {
+          onChange={(value) => {
             setMessageText(value);
           }}
         />

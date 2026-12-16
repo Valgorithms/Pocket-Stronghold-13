@@ -13,7 +13,7 @@ type PaperSheetStamperState = {
 };
 
 type PaperSheetStamperProps = {
-  scrollableRef: RefObject<HTMLDivElement>;
+  scrollableRef: RefObject<HTMLDivElement | null>;
 };
 
 type StampPosition = {
@@ -27,7 +27,7 @@ type StampPosition = {
 export class PaperSheetStamper extends Component<PaperSheetStamperProps> {
   style: null;
   state: PaperSheetStamperState = { x: 0, y: 0, rotation: 0, yOffset: 0 };
-  scrollableRef: RefObject<HTMLDivElement>;
+  scrollableRef: RefObject<HTMLDivElement | null>;
 
   constructor(props) {
     super(props);

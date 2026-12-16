@@ -57,7 +57,7 @@ export const NetpodOutfits = (props) => {
               buttons={
                 <Input
                   autoFocus
-                  onChange={(event, value) => setSearch(value)}
+                  onBlur={(value) => setSearch(value)}
                   placeholder="Search"
                   value={search}
                 />

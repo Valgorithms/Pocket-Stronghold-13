@@ -51,7 +51,8 @@ export const AtmosFilter = (props) => {
                 unit="L/s"
                 minValue={0}
                 maxValue={max_rate}
-                onDrag={(value) =>
+                tickWhileDragging
+                onChange={(value) =>
                   act('rate', {
                     rate: value,
                   })

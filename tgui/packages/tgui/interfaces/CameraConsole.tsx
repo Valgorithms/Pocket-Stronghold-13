@@ -120,7 +120,7 @@ const CameraSelector = (props) => {
           fluid
           mt={1}
           placeholder="Search for a camera"
-          onInput={(e, value) => setSearchText(value)}
+          onChange={(value) => setSearchText(value)}
           value={searchText}
         />
       </Stack.Item>
