@@ -56,6 +56,6 @@
 	if(!.)
 		return FALSE
 	var/datum/fortress_state/fort = GLOB.fortress
-	to_chat(owner, span_notice("By the work done so far this is [fortress_wealth_words()], worth about [round(fort.created_wealth)]. It is a [fort.title_name()] of [fort.population()] dwarves. Wealth draws migrants, and goblins. [fort.positions_words()]"))
+	to_chat(owner, span_notice("By the work done so far this is [fortress_wealth_words()], worth about [round(fort.created_wealth)]. It is a [fort.title_name()] of [fort.population()] dwarves. Wealth draws migrants, and goblins. [fort.positions_words()] [fort.caravan_words()]"))
 
 #undef FORTRESS_GRADE_MULTIPLIERS
