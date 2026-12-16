@@ -1327,6 +1327,7 @@
 #include "dwarfs\code\modules\storeys\storey_core.dm"
 #include "dwarfs\code\modules\storeys\storey_movement.dm"
 #include "dwarfs\code\modules\storeys\storey_pieces.dm"
+#include "dwarfs\code\modules\storeys\storey_rock.dm"
 #include "dwarfs\code\modules\storeys\storey_sight.dm"
 #include "dwarfs\code\modules\tailoring\cloth.dm"
 #include "dwarfs\code\modules\tailoring\loom.dm"

@@ -17,6 +17,12 @@
 	var/list/buried_ore
 	/// Trolls in dormant rock, "x,y" = TRUE. Lazy.
 	var/list/buried_trolls
+	/// Rock storey this generator writes (negative), or 0 for a whole z-level. See dwarfs/code/modules/storeys/storey_rock.dm.
+	var/storey = 0
+
+/// The z-level this generator's noise is seeded for: its own, or for a rock storey the level it stands for.
+/datum/map_generator/proc/level_z()
+	return z + storey
 
 /datum/map_generator/New(zlevel=null)
 	if(!zlevel)

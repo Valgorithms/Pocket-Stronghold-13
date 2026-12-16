@@ -74,6 +74,8 @@
 	name = "dug cell"
 	/// Open air under the surface: a dug cell with no floor.
 	var/open = FALSE
+	/// "water" or "lava" when the cell holds them (from the cave generator); lava cannot be walked.
+	var/fluid
 
 /obj/structure/storey/dug/Initialize(mapload, new_storey, new_from_storey)
 	if(open)

@@ -94,6 +94,9 @@
 		return !T.density
 	if(storey_wall_at(T, storey))
 		return FALSE
+	var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+	if(D?.fluid == "lava")
+		return FALSE
 	return storey_floor_at(T, storey)
 
 /// Returns the first atom of type on T on who's storey, or null.
