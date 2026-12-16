@@ -60,6 +60,7 @@
 #include "fortress_dwarf_hauling.dm"
 #include "fortress_dwarf_labour.dm"
 #include "fortress_dwarf_military.dm"
+#include "fortress_dwarf_social.dm"
 #include "fortress_dwarf_workshops.dm"
 #include "fortress_engraving.dm"
 #include "fortress_fire.dm"

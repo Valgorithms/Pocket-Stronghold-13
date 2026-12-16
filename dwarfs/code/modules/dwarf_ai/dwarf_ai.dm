@@ -10,7 +10,8 @@
 // 6. work: moods, mandates and workshop orders, digging and felling, farming,
 //    hauling and tidying (dwarf_hauling.dm, dwarf_workshops.dm, dwarf_labour.dm,
 //    dwarf_farming.dm);
-// 7. otherwise potter about.
+// 7. otherwise go out: pray in a temple, sit in a tavern (dwarf_social.dm), or potter
+//    about. A dwarf that has worked too long without going out goes before work.
 //
 // Who the AI runs (dwarf_ai_allowed):
 // - an unclaimed embark or migrant dwarf, when the fortress lets unclaimed dwarves
@@ -106,6 +107,8 @@
 	if(!ishuman(new_pawn))
 		return AI_CONTROLLER_INCOMPATIBLE
 	blackboard[BB_DWARF_FAILED] = list()
+	// Counts as just back from an outing, so a dwarf the AI takes over starts with work.
+	blackboard["dwarf_social_at"] = world.time
 	RegisterSignal(new_pawn, COMSIG_MOB_MOVESPEED_UPDATED, PROC_REF(update_movespeed))
 	update_movespeed(new_pawn)
 	return ..()
@@ -206,7 +209,13 @@
 	if(duty && dwarf_ai_duty(H, controller, duty))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(dwarf_ai_social(H, controller, overdue_only = TRUE))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_work(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(dwarf_ai_social(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(prob(30))

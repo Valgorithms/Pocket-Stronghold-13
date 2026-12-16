@@ -226,6 +226,7 @@
 	stockpiles_save_record(record)
 	relationships_save_record(record)
 	designations_save_record(record)
+	visitors_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -265,6 +266,7 @@
 	stockpiles_load_record(record)
 	relationships_load_record(record)
 	designations_load_record(record)
+	visitors_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])
