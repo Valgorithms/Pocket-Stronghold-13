@@ -9,13 +9,16 @@
 	. = PB
 	if(light_range > 0 && light_intensity > 0)
 		var/list/turf/line = get_line(starting.return_turf(), ending.return_turf())
-		tracing_line:
-			for(var/i in line)
-				var/turf/T = i
-				for(var/obj/effect/projectile_lighting/PL in T)
-					if(PL.owner == instance_key)
-						continue tracing_line
-				QDEL_IN(new /obj/effect/projectile_lighting(T, light_color_override, light_range, light_intensity, instance_key), qdel_in > 0? qdel_in : 5)
+		for(var/i in line)
+			var/turf/T = i
+			var/lit = FALSE
+			for(var/obj/effect/projectile_lighting/PL in T)
+				if(PL.owner == instance_key)
+					lit = TRUE
+					break
+			if(lit)
+				continue
+			QDEL_IN(new /obj/effect/projectile_lighting(T, light_color_override, light_range, light_intensity, instance_key), qdel_in > 0? qdel_in : 5)
 		line = null
 	if(qdel_in)
 		QDEL_IN(PB, qdel_in)
