@@ -162,6 +162,17 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	if(embark)
 		config["embark"] = embark.Copy()
 	config["banned"] = assoc_to_keys(banned)
+	var/datum/fortress_world/current = fortress_world()
+	if(current && current.seed == world_seed)
+		var/list/names = list()
+		var/list/home = site["home"]
+		if(islist(home))
+			names += home["name"]
+		var/list/traders = site["traders"]
+		if(islist(traders))
+			for(var/list/entry in traders)
+				names += entry["civ"]
+		config["prices"] = current.prices_for(names)
 	return config
 
 /datum/fortress_record/proc/state_text()

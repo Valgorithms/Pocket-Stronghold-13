@@ -17,7 +17,8 @@
 	TEST_ASSERT(world_made, "a world is made")
 	var/list/home = world_made.home_for(16, 16)
 	TEST_ASSERT(islist(home), "a site has a home civilization")
-	TEST_ASSERT_EQUAL(home["name"], world_made.civ_of_race("dwarf")["name"], "the home is a dwarf civilization")
+	var/list/home_civ = world_made.civ_by_name(home["name"])
+	TEST_ASSERT(home_civ && home_civ["race"] == "dwarf", "the home is a dwarf civilization")
 	TEST_ASSERT(isnull(home_civ_check(home)), "the home block is valid")
 	var/datum/embark_site/site = new
 	TEST_ASSERT(isnull(site.load(list("seed" = 77, "home" = home))), "the slot's site file takes the home")

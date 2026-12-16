@@ -296,3 +296,64 @@
 	for(var/name in saved_vars)
 		fort.vars[name] = saved_vars[name]
 	fort.chronicle.Cut(chronicle_len + 1)
+
+/// The world economy: seasons make, use and trade goods, prices follow stock, a
+/// fortress's trade flows into the buying civilization's stock once, and caravans
+/// trade at the world's prices.
+/datum/unit_test/world_economy/Run()
+	var/datum/world_params/params = new
+	params.size = 33
+	var/datum/fortress_world/world_made
+	for(var/seed in 4242 to 4249)
+		var/datum/fortress_world/candidate = new
+		if(!candidate.generate(params, seed))
+			world_made = candidate
+			break
+	TEST_ASSERT(world_made, "A world should be made")
+	for(var/n in 1 to 4)
+		world_made.run_season()
+	TEST_ASSERT_EQUAL(world_made.economy_season, 4, "Four seasons should have run")
+	for(var/list/civ in world_made.civs)
+		var/list/prices = world_made.civ_prices(civ)
+		for(var/kind in trade_categories())
+			TEST_ASSERT(prices[kind] >= 0.5 && prices[kind] <= 2, "Prices should stay between 0.5 and 2")
+	var/list/dwarves = world_made.civ_of_race("dwarf")
+	var/list/stock = world_made.stock_of(dwarves)
+	stock["metal bars"] = 10
+	var/dear = world_made.civ_prices(dwarves)["metal bars"]
+	TEST_ASSERT_EQUAL(world_made.absorb_fortress_trade("abcd1234", list("trade" = list("[dwarves["name"]]" = list("metal bars" = list(1000, 0))))), 100, "Goods a fortress sold should enter the buyer's stock")
+	TEST_ASSERT_EQUAL(stock["metal bars"], 110, "1000 worth of bars should be 100 units")
+	TEST_ASSERT(world_made.civ_prices(dwarves)["metal bars"] <= dear, "More stock should not raise the price")
+	TEST_ASSERT_EQUAL(world_made.absorb_fortress_trade("abcd1234", list("trade" = list("[dwarves["name"]]" = list("metal bars" = list(1000, 0))))), 0, "The same trade should only be taken in once")
+	world_made.absorb_fortress_trade("abcd1234", list("trade" = list("[dwarves["name"]]" = list("metal bars" = list(1500, 200)))))
+	TEST_ASSERT_EQUAL(stock["metal bars"], 140, "Only what is new should be taken in, less what was bought")
+	var/list/prices_for = world_made.prices_for(list(dwarves["name"], "Nobody"))
+	TEST_ASSERT(islist(prices_for[dwarves["name"]]) && isnull(prices_for["Nobody"]), "Prices should be given for known civilizations only")
+	TEST_ASSERT(isnull(prices_check(prices_for)), "The world's prices should pass the site check")
+	TEST_ASSERT(prices_check(list("X" = list("food" = 99))), "Bad prices should be refused")
+	var/datum/fortress_world/reloaded = new
+	TEST_ASSERT(isnull(reloaded.from_list(json_decode(json_encode(world_made.to_list())))), "The world should reload")
+	TEST_ASSERT_EQUAL(reloaded.economy_season, 4, "The economy should survive a save")
+	TEST_ASSERT_EQUAL(reloaded.stock_of(reloaded.civ_of_race("dwarf"))["metal bars"], 140, "Stocks should survive a save")
+
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/saved_trade = fort.civ_trade
+	fort.civ_trade = list()
+	fort.price_override = list("The Test Halls" = list("metal bars" = 2))
+	var/turf/middle = locate(run_loc_floor_bottom_left.x + 2, run_loc_floor_bottom_left.y + 2, run_loc_floor_bottom_left.z)
+	var/obj/structure/trade_depot/depot = allocate(/obj/structure/trade_depot, middle)
+	var/datum/caravan/caravan = fort.caravan_arrive(list("iron" = 2), quiet = TRUE)
+	caravan.civ_name = "The Test Halls"
+	var/obj/item/ingot/iron = allocate(/obj/item/ingot)
+	TEST_ASSERT_EQUAL(fort.trade_value_of(iron), fortress_item_value(iron) * 2, "Scarce goods should fetch the civilization's higher price")
+	TEST_ASSERT_EQUAL(fort.caravan_price("iron"), caravan_good_value("iron") * 2, "The caravan should ask its civilization's price")
+	fort.record_deal(list(iron), list("iron" = 1))
+	var/list/totals = fort.civ_trade["The Test Halls"]["metal bars"]
+	TEST_ASSERT(totals[1] > 0 && totals[2] > 0, "Both sides of a deal should be recorded for the lobby")
+	var/datum/fortress_state/loaded = new
+	loaded.load_relations_record(json_decode(json_encode(fort.relations_record())))
+	TEST_ASSERT_EQUAL(loaded.civ_trade["The Test Halls"]["metal bars"][1], totals[1], "The trade record should survive a save")
+	QDEL_NULL(fort.caravan)
+	qdel(depot)
+	fort.price_override = null
+	fort.civ_trade = saved_trade

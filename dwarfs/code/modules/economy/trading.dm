@@ -175,6 +175,7 @@
 	if(!deal_acceptable(given, taken, user))
 		refuse_trade(user, giving)
 		return FALSE
+	record_deal(giving, caravan.wanted)
 	var/obj/structure/trade_depot/D = caravan.depot_obj()
 	var/turf/drop = get_turf(D)
 	for(var/obj/item/I as anything in giving)
@@ -294,6 +295,7 @@
 	if(over)
 		to_chat(user, span_warning("The wagon cannot carry that much: it is [over] over what it can take."))
 		return FALSE
+	record_deal(giving, list())
 	for(var/obj/item/I as anything in giving)
 		qdel(I)
 	caravan.offered.Cut()

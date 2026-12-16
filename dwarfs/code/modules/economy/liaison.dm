@@ -63,18 +63,23 @@
 				return name
 	return null
 
-/// What the merchants count fortress goods I as worth: its value, more if the
-/// civilization wants its kind this year.
+/// What the merchants count fortress goods I as worth: its value at their
+/// civilization's price for its kind, more if the civilization wants it this year.
 /datum/fortress_state/proc/trade_value_of(obj/item/I)
 	var/value = fortress_item_value(I)
-	if(caravan && length(caravan.wants) && (trade_category(I) in caravan.wants))
+	var/kind = trade_category(I)
+	if(caravan)
+		value *= civ_price(caravan.civ_name, kind)
+	if(caravan && length(caravan.wants) && (kind in caravan.wants))
 		value *= LIAISON_WANT_BONUS
 	return value
 
-/// What the merchants ask for one unit of good id, with the agreement's mark-up.
+/// What the merchants ask for one unit of good id: at their civilization's price
+/// for its kind, with the agreement's mark-up.
 /datum/fortress_state/proc/caravan_price(id)
 	var/level = caravan ? (caravan.requests[id] || 0) : 0
-	return caravan_good_value(id) * (1 + LIAISON_REQUEST_PRICE * level)
+	var/price = caravan ? civ_price(caravan.civ_name, supply_trade_category(id)) : 1
+	return caravan_good_value(id) * price * (1 + LIAISON_REQUEST_PRICE * level)
 
 /proc/request_level_name(level)
 	var/static/list/names = list("none", "some", "many", "lots")
@@ -158,6 +163,19 @@
 		. += "The nearest danger is [near["name"]], [near["type"] || "a hostile site"] of the [race_plural(near["race"])], [near["distance"]] regions away."
 	if(noble_rank)
 		. += "The fortress is a [noble_rank_name()] of the civilization."
+	var/list/prices = fortress_prices()[home["name"]]
+	if(islist(prices))
+		var/list/dear = list()
+		var/list/cheap = list()
+		for(var/kind in prices)
+			if(prices[kind] >= 1.5)
+				dear += kind
+			else if(prices[kind] <= 0.7)
+				cheap += kind
+		if(length(dear))
+			. += "[capitalize(english_list(dear))] [length(dear) == 1 ? "is" : "are"] scarce at home and fetch[length(dear) == 1 ? "es" : ""] a high price."
+		if(length(cheap))
+			. += "[capitalize(english_list(cheap))] [length(cheap) == 1 ? "is" : "are"] plentiful at home and sell[length(cheap) == 1 ? "s" : ""] cheaply."
 	if(last_caravan_profit > 0)
 		. += "The merchants did well here last year and will bring more."
 	else if(last_caravan_profit < 0)
