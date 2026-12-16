@@ -104,6 +104,9 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	var/token = read_token()
 	if(peer[1] != "127.0.0.1" || !lifecycle_hex(token, 32) || input["token"] != token || !lifecycle_hex(read_revision(), 40))
 		return json_encode(list("ok" = FALSE, "error" = "unauthorized_or_disabled"))
+	// The host's regular requests keep the bot's status record moving while an empty
+	// world sleeps (serverdata.dm).
+	write_serverdata()
 	var/action = input["action"]
 	var/list/allowed
 	switch(action)

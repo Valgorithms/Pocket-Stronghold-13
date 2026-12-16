@@ -1,0 +1,22 @@
+/// serverdata.txt keeps the field order and shape Civilizationbot reads (Civ13's record).
+/datum/unit_test/serverdata
+
+/datum/unit_test/serverdata/Run()
+	var/text = serverdata_text()
+	TEST_ASSERT(findtext(text, "<b>Server Status</b>: Online;") == 1, "the record starts with the online status")
+	TEST_ASSERT_EQUAL(copytext(text, -1), ";", "the record ends with a separator")
+	var/list/fields = splittext(copytext(text, 1, -1), ";")
+	TEST_ASSERT(length(fields) >= 15, "every field is there")
+	TEST_ASSERT_EQUAL(fields[5], "<b>Players</b>: [length(GLOB.clients)]", "the player count is the fifth field")
+	TEST_ASSERT(findtext(fields[6], "realtime=") == 1, "realtime is the sixth field")
+	TEST_ASSERT(text2num(copytext(fields[6], 10)) > 0, "realtime is a number")
+	TEST_ASSERT(findtext(fields[8], "round_timer=") == 1, "the round timer is the eighth field")
+	TEST_ASSERT(findtext(fields[12], "ckey_list=") == 1, "the ckey list is the twelfth field")
+	TEST_ASSERT_EQUAL(fields[14], "game=ps13", "the record names the game")
+	TEST_ASSERT_EQUAL(fields[15], "fortress_role=[fortress_role()]", "the record names the world's Fortress Mode role")
+	var/first = copytext(fields[6], 10)
+	var/list/later = splittext(serverdata_text(), ";")
+	TEST_ASSERT(text2num(copytext(later[6], 10)) >= text2num(first), "realtime never goes back")
+	write_serverdata()
+	TEST_ASSERT(fexists("serverdata.txt"), "the record is written to serverdata.txt")
+	fdel("serverdata.txt")

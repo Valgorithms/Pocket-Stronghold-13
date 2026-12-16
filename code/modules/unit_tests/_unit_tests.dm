@@ -98,6 +98,7 @@
 #include "say.dm"
 #include "cooking.dm"
 #include "grades.dm"
+#include "serverdata.dm"
 #include "serving_tray.dm"
 #include "siunit.dm"
 #include "spawn_humans.dm"
