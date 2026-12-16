@@ -24,6 +24,8 @@
 	var/log = TRUE
 	var/key_valid
 	var/require_comms_key = FALSE
+	/// The caller's address, as world/Topic got it.
+	var/addr
 
 /datum/world_topic/proc/TryRun(list/input)
 	key_valid = config && (CONFIG_GET(string/comms_key) == input["key"])
