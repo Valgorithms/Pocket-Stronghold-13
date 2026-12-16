@@ -59,6 +59,7 @@
 #include "fortress_ghosts.dm"
 #include "fortress_justice.dm"
 #include "fortress_lobby.dm"
+#include "fortress_megabeasts.dm"
 #include "fortress_neighbours.dm"
 #include "fortress_reclaim.dm"
 #include "fortress_roster.dm"

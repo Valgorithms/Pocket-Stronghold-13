@@ -263,6 +263,7 @@ GLOBAL_VAR_INIT(fortress_world_generating, FALSE)
 	var/rejected = place_civilizations(params)
 	if(rejected)
 		return rejected
+	place_megabeasts()
 	name = world_name()
 	return null
 
@@ -485,8 +486,12 @@ GLOBAL_VAR_INIT(fortress_world_generating, FALSE)
 		if(distance > range)
 			continue
 		var/list/civ = site["civ"] ? civ_by_id(site["civ"]) : null
+		var/race = civ ? civ["race"] : (site["type"] == "lair" ? "megabeast" : "necromancer")
 		var/list/entry = list("name" = site["name"], "type" = site["type"],
-			"race" = civ ? civ["race"] : "necromancer", "civ" = civ ? civ["name"] : null, "distance" = distance)
+			"race" = race, "civ" = civ ? civ["name"] : null, "distance" = distance)
+		if(site["type"] == "lair")
+			entry["beast"] = site["beast"]
+			entry["kind"] = site["kind"]
 		var/at = 1
 		for(var/list/other in found)
 			if(other["distance"] > distance)
@@ -557,7 +562,9 @@ GLOBAL_VAR_INIT(fortress_world_generating, FALSE)
 
 /datum/fortress_world/proc/is_enemy_site(list/site)
 	var/list/civ = site["civ"] ? civ_by_id(site["civ"]) : null
-	return civ ? civ["at_war"] : site["type"] == "tower"
+	if(civ)
+		return civ["at_war"]
+	return site["type"] == "tower" || (site["type"] == "lair" && !site["slain"])
 
 /// Fills enemy_distance: a breadth-first spread from every enemy site, which on a
 /// grid with diagonal steps gives the same count of tiles as nearest_enemy.
