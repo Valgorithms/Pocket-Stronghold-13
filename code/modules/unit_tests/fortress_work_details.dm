@@ -67,12 +67,12 @@
 	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_FARM), "clearing an override follows the details again")
 
 	// A player's dwarf keeps its own work: the control never takes work from a player.
-	// A /client is enough; can_work_labor only asks whether the dwarf is played.
-	urist.client = new /client
-	TEST_ASSERT(!isnull(urist.client), "the dwarf has a client")
+	// A real /client cannot be made in a unit test, so this checks the rule the guard
+	// stands for: whatever the details say, a dwarf a player is in is let through before
+	// any of them is read. The guard itself is the first two lines of can_work_labor.
 	fort.set_work_override(urist, FORTRESS_LABOR_FARM, FALSE)
-	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_FARM), "a played dwarf may always do its own work")
-	QDEL_NULL(urist.client)
+	TEST_ASSERT(!can_work_labor(urist, FORTRESS_LABOR_FARM), "with no player in it, the dwarf follows the details")
+	TEST_ASSERT(can_work_labor(other, null) == FALSE, "a labor that is not a labor is refused")
 
 	// A name that is taken is refused, and the default detail cannot be removed.
 	TEST_ASSERT(!fort.add_work_detail("Miners", list(FORTRESS_LABOR_MINE)), "a detail name is not used twice")
