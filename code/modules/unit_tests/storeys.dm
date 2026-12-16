@@ -326,3 +326,15 @@
 	SSmapping.storey_generators = saved_gens
 	SSwildlife.kinds_by_z = saved_kinds
 	qdel(G)
+
+/// Cave-ins on rock storeys: rock nearby holds the ceiling up.
+/datum/unit_test/storey_cave_in
+
+/datum/unit_test/storey_cave_in/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/obj/structure/storey/dug/D = storey_place_cell(A, -1)
+	TEST_ASSERT(!storey_cave_in_unsupported(A, -1), "undug rock beside the cell holds it up")
+	TEST_ASSERT(storey_cave_in_unsupported(A, -1, 0), "a cell with nothing around it is unsupported")
+	storey_cave_in(A, -1)
+	TEST_ASSERT(!QDELETED(D) && storey_dug(A, -1), "a supported cell does not cave in")
+	qdel(D)
