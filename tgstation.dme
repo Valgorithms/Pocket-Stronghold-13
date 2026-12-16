@@ -1318,6 +1318,7 @@
 #include "dwarfs\code\modules\mapgen\embark_site.dm"
 #include "dwarfs\code\modules\mapgen\mapgen.dm"
 #include "dwarfs\code\modules\mechanisms\mechanisms.dm"
+#include "dwarfs\code\modules\storeys\storey_pieces.dm"
 #include "dwarfs\code\modules\tailoring\cloth.dm"
 #include "dwarfs\code\modules\tailoring\loom.dm"
 #include "dwarfs\code\modules\tailoring\tailor_table.dm"

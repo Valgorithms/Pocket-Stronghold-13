@@ -10,6 +10,7 @@ import fs from 'fs';
 import Juke from './juke/index.js';
 import { DreamDaemon, DreamMaker } from './lib/byond.js';
 import { yarn } from './lib/yarn.js';
+import { STOREY_MAPS, buildStoreyMaps } from './lib/storeys.js';
 
 Juke.chdir('../..', import.meta.url);
 Juke.setup({ file: import.meta.url }).then((code) => {
@@ -56,6 +57,22 @@ export const DmMapsIncludeTarget = new Juke.Target({
       .join('\n') + '\n';
     fs.writeFileSync('_maps/templates.dm', content);
   },
+});
+
+/**
+ * Storey maps built from the authored Fortress maps (see lib/storeys.js).
+ * The types the converter reads come from the code, so code changes rebuild them too.
+ */
+export const StoreysTarget = new Juke.Target({
+  inputs: [
+    ...STOREY_MAPS.flatMap(({ config, map }) => [config, map]),
+    'dependencies.sh',
+    'code/**',
+    'dwarfs/**',
+    `${DME_NAME}.dme`,
+  ],
+  outputs: STOREY_MAPS.map(({ out }) => out),
+  executes: () => buildStoreyMaps(),
 });
 
 export const DmTarget = new Juke.Target({
@@ -245,7 +262,7 @@ export const LintTarget = new Juke.Target({
 });
 
 export const BuildTarget = new Juke.Target({
-  dependsOn: [TguiTarget, DmTarget],
+  dependsOn: [TguiTarget, DmTarget, StoreysTarget],
 });
 
 export const ServerTarget = new Juke.Target({
@@ -281,6 +298,7 @@ export const CleanTarget = new Juke.Target({
     Juke.rm('*.mdme*');
     Juke.rm('*.m.*');
     Juke.rm('_maps/templates.dm');
+    Juke.rm('_maps/map_files/Fortress/*.storeys.dmm');
   },
 });
 

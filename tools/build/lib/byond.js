@@ -59,6 +59,23 @@ const getDmPath = async () => {
 };
 
 /**
+ * Folder holding the DM compiler (for tools that run it themselves).
+ */
+export const getDmBinDir = async () => {
+  const dm = await getDmPath();
+  if (dm.includes('/') || dm.includes('\\')) {
+    return path.dirname(dm);
+  }
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+    if (dir && fs.existsSync(path.join(dir, dm))) {
+      return dir;
+    }
+  }
+  Juke.logger.error(`Could not find ${dm}: put BYOND's bin folder on PATH or set DM_EXE`);
+  throw new Juke.ExitCode(1);
+};
+
+/**
  * @param {string} dmeFile
  * @param {{
  *   defines?: string[];
