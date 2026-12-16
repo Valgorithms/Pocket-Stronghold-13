@@ -34,3 +34,10 @@
 
 // Home civilization (dwarfs/code/modules/fortress/home_civ.dm): fixed migrant waves before wealth counts.
 #define HOME_FIXED_WAVES 2
+
+// NPC economy (dwarfs/code/modules/economy/).
+/// How much a caravan wagon carries, in trade weight.
+#define CARAVAN_CAPACITY 300
+/// Caravan merchants' mood bounds: at the bottom they leave insulted.
+#define CARAVAN_MOOD_MIN -5
+#define CARAVAN_MOOD_MAX 10

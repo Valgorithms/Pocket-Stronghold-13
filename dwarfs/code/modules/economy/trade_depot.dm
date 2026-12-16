@@ -8,8 +8,8 @@
 // - adequate and competent: to the nearest 10, marked "~"
 // - proficient and better: exact
 //
-// The merchants' mood shows how the deal stands for them: red refuses, yellow is
-// barely fair, green is a good deal.
+// The deal's colour shows how it stands for the merchants: red refuses, yellow is
+// barely enough, green is a good deal. The rules are in trading.dm.
 
 GLOBAL_LIST_EMPTY(trade_depots)
 
@@ -24,13 +24,30 @@ GLOBAL_LIST_EMPTY(trade_depots)
 		return "~[max(round(value, 10), 10)]"
 	return "~[max(round(value, 50), 50)]?"
 
-/// How the merchants feel about a deal: "bad", "average" or "good".
-/proc/trade_mood(given, taken)
-	if(given < taken)
+/// How the merchants feel about a deal when they want margin profit: "bad"
+/// (refused), "average" (barely enough) or "good".
+/proc/trade_mood(given, taken, margin = 0)
+	if(taken <= 0)
+		return given > 0 ? "good" : null
+	var/profit = (given - taken) / taken
+	if(profit < margin && profit < 0.5)
 		return "bad"
-	if(given < taken * 1.1)
+	if(profit < margin + 0.1)
 		return "average"
 	return "good"
+
+/// The merchants' mood as words.
+/proc/caravan_mood_words(mood)
+	switch(mood)
+		if(-INFINITY to -3)
+			return "angry"
+		if(-2 to -1)
+			return "annoyed"
+		if(0 to 2)
+			return "calm"
+		if(3 to 6)
+			return "pleased"
+	return "delighted"
 
 /obj/structure/trade_depot
 	name = "trade depot"
@@ -80,20 +97,30 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	if(!C)
 		return data
 	data["leaves_in"] = DisplayTimeText(max(C.leaves_at - world.time, 0))
+	data["home"] = C.home
+	data["merchant_mood"] = caravan_mood_words(C.mood)
+	data["relations"] = fort.home_relations
 	var/list/ours = list()
+	var/list/counter_names = list()
 	for(var/obj/item/I as anything in fort.depot_goods())
 		var/ref = REF(I)
-		ours += list(list("ref" = ref, "name" = I.name, "value" = appraised_value_text(fortress_item_value(I), level), "offered" = !!C.offered[ref]))
+		var/note = I.stolen_goods ? "stolen" : (I.foreign_goods ? "from [I.foreign_goods]" : null)
+		ours += list(list("ref" = ref, "name" = I.name, "value" = appraised_value_text(fortress_item_value(I), level), "weight" = trade_weight(I), "offered" = !!C.offered[ref], "note" = note))
+		if(C.counter[ref])
+			counter_names += I.name
 	data["ours"] = ours
+	data["counter"] = counter_names
 	var/list/theirs = list()
 	var/list/supplies = embark_supplies()
 	for(var/id in C.stock)
-		theirs += list(list("id" = id, "name" = supplies[id][1], "have" = C.stock[id], "wanted" = C.wanted[id] || 0, "value" = appraised_value_text(caravan_good_value(id), level)))
+		theirs += list(list("id" = id, "name" = supplies[id][1], "have" = C.stock[id], "wanted" = C.wanted[id] || 0, "value" = appraised_value_text(caravan_good_value(id), level), "weight" = caravan_good_weight(id)))
 	data["theirs"] = theirs
 	var/list/values = fort.deal_values()
 	data["given"] = appraised_value_text(values[1], level)
 	data["taken"] = appraised_value_text(values[2], level)
-	data["mood"] = trade_mood(values[1], values[2])
+	data["mood"] = trade_mood(values[1], values[2], fort.trade_margin(user))
+	data["load"] = C.load() - values[4] + values[3]
+	data["capacity"] = C.capacity
 	return data
 
 /obj/structure/trade_depot/ui_act(action, params)
@@ -105,6 +132,8 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	var/datum/caravan/C = fort.caravan
 	if(!C || !fort.may_trade(user))
 		return FALSE
+	if(action != "accept_counter")
+		C.counter.Cut()
 	switch(action)
 		if("offer")
 			var/ref = "[params["ref"]]"
@@ -130,7 +159,17 @@ GLOBAL_LIST_EMPTY(trade_depots)
 			C.wanted.Cut()
 			return TRUE
 		if("trade")
-			return fort.make_trade(user)
+			fort.make_trade(user)
+			return TRUE
+		if("accept_counter")
+			fort.accept_counteroffer(user)
+			return TRUE
+		if("reject_counter")
+			return TRUE
+		if("gift")
+			return fort.give_gift(user)
+		if("seize")
+			return fort.seize_goods(user)
 	return FALSE
 
 /obj/structure/blueprint/trade_depot

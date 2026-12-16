@@ -41,6 +41,17 @@
 	/// The deal being put together: fortress goods (REF to weakref) and caravan goods (id to count).
 	var/list/offered = list()
 	var/list/wanted = list()
+	/// TRUE for the home civilization's caravan, which cannot be robbed.
+	var/home = TRUE
+	/// How the merchants feel: gifts raise it, haggling with the same refused offer lowers it.
+	var/mood = 0
+	/// The merchants' counteroffer: extra fortress goods (REF to weakref) they want added.
+	var/list/counter = list()
+	/// The last refused offer, and when, so repeating it straight away annoys them.
+	var/last_refused
+	var/last_refused_at = 0
+	/// How much the wagon can carry, in trade weight.
+	var/capacity = CARAVAN_CAPACITY
 
 /datum/caravan/Destroy()
 	var/obj/structure/caravan_wagon/W = wagon?.resolve()
@@ -63,6 +74,11 @@
 	var/caravans_traded = 0
 	/// What merchants have made from the fortress over all trades, at true values.
 	var/merchant_profit = 0
+	/// Relations with the home civilization, 0 to 100. Gifts raise them; trades the
+	/// merchants enjoy raise them a little.
+	var/home_relations = 50
+	/// Worth of gifts given to this year's caravan; next year's brings more goods for it.
+	var/gift_credit = 0
 
 /// Worth of one unit of a caravan good, at its true value.
 /proc/caravan_good_value(id)
@@ -142,6 +158,8 @@
 	var/most = 3
 	if(home)
 		most = clamp(round(home["population"] / 60), 2, 8)
+	most += min(round(gift_credit / 100), 4)
+	gift_credit = 0
 	for(var/i in 1 to min(CARAVAN_KINDS, ids.len))
 		.[ids[i]] = rand(1, most)
 
@@ -168,100 +186,6 @@
 	QDEL_NULL(caravan)
 	SStgui.update_uis(fortress_trade_depot())
 
-// ---- trading ----------------------------------------------------------------
-
-/// TRUE when user may trade: the broker, or anyone while the fortress has no broker.
-/datum/fortress_state/proc/may_trade(mob/user)
-	if(!isliving(user) || user.stat != CONSCIOUS)
-		return FALSE
-	if(position_holder(FORTRESS_POSITION_BROKER))
-		return holds_position(user, FORTRESS_POSITION_BROKER)
-	return TRUE
-
-/// Fortress goods the merchants could take: items on the depot's tiles and in
-/// crates there. Items holding other items must be emptied first.
-/datum/fortress_state/proc/depot_goods()
-	. = list()
-	var/obj/structure/trade_depot/D = caravan?.depot_obj() || fortress_trade_depot()
-	if(!D)
-		return
-	for(var/turf/T in range(1, D))
-		for(var/atom/movable/A as anything in T)
-			if(isitem(A))
-				var/obj/item/I = A
-				if(!I.anchored && !(locate(/obj/item) in I))
-					. += I
-			else if(istype(A, /obj/structure/closet))
-				for(var/obj/item/I in A)
-					if(!(locate(/obj/item) in I))
-						. += I
-
-/// True value of what the deal gives and takes: list(given, taken).
-/datum/fortress_state/proc/deal_values()
-	var/given = 0
-	var/taken = 0
-	if(!caravan)
-		return list(0, 0)
-	var/list/goods = depot_goods()
-	for(var/ref in caravan.offered)
-		var/datum/weakref/W = caravan.offered[ref]
-		var/obj/item/I = W?.resolve()
-		if(I && (I in goods))
-			given += fortress_item_value(I)
-	for(var/id in caravan.wanted)
-		taken += caravan_good_value(id) * caravan.wanted[id]
-	return list(given, taken)
-
-/// Makes the deal. Returns TRUE if the merchants agree.
-/datum/fortress_state/proc/make_trade(mob/user)
-	if(!caravan || !may_trade(user))
-		return FALSE
-	var/list/goods = depot_goods()
-	var/list/giving = list()
-	for(var/ref in caravan.offered)
-		var/datum/weakref/W = caravan.offered[ref]
-		var/obj/item/I = W?.resolve()
-		if(I && (I in goods))
-			giving += I
-	caravan.offered.Cut()
-	for(var/obj/item/I as anything in giving)
-		caravan.offered[REF(I)] = WEAKREF(I)
-	var/list/values = deal_values()
-	var/given = values[1]
-	var/taken = values[2]
-	if(!giving.len && !caravan.wanted.len)
-		return FALSE
-	if(given < taken)
-		to_chat(user, span_warning("The merchants shake their heads: that is not a fair trade."))
-		return FALSE
-	var/obj/structure/trade_depot/D = caravan.depot_obj()
-	var/turf/drop = get_turf(D)
-	for(var/obj/item/I as anything in giving)
-		qdel(I)
-	for(var/id in caravan.wanted)
-		var/count = min(caravan.wanted[id], caravan.stock[id] || 0)
-		for(var/n in 1 to count)
-			embark_make_supply(id, drop)
-		caravan.stock[id] -= count
-		if(caravan.stock[id] <= 0)
-			caravan.stock -= id
-	caravan.offered.Cut()
-	caravan.wanted.Cut()
-	exported_wealth += given
-	merchant_profit += given - taken
-	if(!caravan.traded)
-		caravan.traded = TRUE
-		caravans_traded++
-	if(!trade_enabled)
-		trade_enabled = TRUE
-		add_chronicle("The fortress traded with a caravan for the first time.")
-	if(isliving(user))
-		var/mob/living/L = user
-		L.adjust_experience(/datum/skill/appraisal, max(round((given + taken) / 10), 5))
-	to_chat(user, span_notice("The merchants agree. They load the fortress's goods and leave theirs at the depot."))
-	log_game("Caravan trade by [key_name(user)]: gave [given], took [taken].")
-	return TRUE
-
 // ---- saving -----------------------------------------------------------------
 
 /datum/fortress_state/proc/caravan_save_record(list/record)
@@ -269,12 +193,14 @@
 	record["next_caravan"] = next_caravan
 	record["caravans_traded"] = caravans_traded
 	record["merchant_profit"] = merchant_profit
+	record["home_relations"] = home_relations
+	record["gift_credit"] = gift_credit
 	if(caravan)
-		record["caravan"] = list("civ" = caravan.civ_name, "stock" = caravan.stock.Copy(), "traded" = caravan.traded, "left" = max(caravan.leaves_at - world.time, 0))
+		record["caravan"] = list("civ" = caravan.civ_name, "stock" = caravan.stock.Copy(), "traded" = caravan.traded, "mood" = caravan.mood, "left" = max(caravan.leaves_at - world.time, 0))
 	return record
 
 /datum/fortress_state/proc/caravan_load_record(list/record)
-	for(var/name in list("caravan_minutes", "next_caravan", "caravans_traded", "merchant_profit"))
+	for(var/name in list("caravan_minutes", "next_caravan", "caravans_traded", "merchant_profit", "home_relations", "gift_credit"))
 		if(isnum(record[name]))
 			vars[name] = record[name]
 	var/list/saved = record["caravan"]
@@ -290,6 +216,8 @@
 	if(!caravan_arrive(stock, saved["left"], TRUE))
 		return
 	caravan.traded = !!saved["traded"]
+	if(isnum(saved["mood"]))
+		caravan.mood = clamp(saved["mood"], CARAVAN_MOOD_MIN, CARAVAN_MOOD_MAX)
 	if(istext(saved["civ"]))
 		caravan.civ_name = saved["civ"]
 		var/obj/structure/caravan_wagon/W = caravan.wagon?.resolve()
