@@ -207,7 +207,9 @@
 		"artifacts" = artifacts,
 		"artifact_makers" = artifact_makers,
 		"next_order_id" = next_order_id,
-		"embarked" = embarked)
+		"embarked" = embarked,
+		"fallen" = fallen,
+		"reclaims" = reclaims)
 	home_save_record(record)
 	caravan_save_record(record)
 	justice_save_record(record)
@@ -241,6 +243,8 @@
 			vars[name] = record[name]
 	trade_enabled = !!record["trade_enabled"]
 	embarked = !!record["embarked"]
+	fallen = !!record["fallen"]
+	reclaims = isnum(record["reclaims"]) ? max(record["reclaims"], 0) : 0
 	home_load_record(record)
 	caravan_load_record(record)
 	justice_load_record(record)

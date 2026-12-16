@@ -162,6 +162,8 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(prices_error)
 			return "prices: [prices_error]"
 		prices = data["prices"]
+	if(isnum(data["reclaim"]))
+		reclaim = max(round(data["reclaim"]), 0)
 	if(!isnull(data["embark"]))
 		var/datum/embark_plan/plan = new
 		var/plan_error = plan.from_list(data["embark"])

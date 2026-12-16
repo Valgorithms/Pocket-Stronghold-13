@@ -336,6 +336,9 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	for(var/id in store.records)
 		var/datum/fortress_record/record = store.records[id]
 		var/access = record.is_member(ckey) ? "yours" : (record.admits(ckey) ? "open" : "private")
+		if(store.is_fallen(record))
+			labels["[record.name] - fallen, [record.owner]'s fortress"] = id
+			continue
 		labels["[record.name] - [record.owner], [length(record.members)] dwarves, [access], [record.state_text()]"] = id
 	if(!length(labels))
 		to_chat(src, span_notice("No fortress has been founded yet. Embark to found the first."))
@@ -345,6 +348,20 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		return
 	var/datum/fortress_record/record = store.get(labels[label])
 	if(!record)
+		return
+	var/list/actions = list("Read the chronicle")
+	if(store.is_fallen(record))
+		actions.Insert(1, "Reclaim it")
+	else
+		actions.Insert(1, record.admits(ckey) ? "Join" : "Ask to join")
+	var/action = tgui_input_list(src, "[record.name]", "Fortress board", actions)
+	if(!action || QDELETED(src))
+		return
+	if(action == "Read the chronicle")
+		fortress_read_chronicle(record)
+		return
+	if(action == "Reclaim it")
+		fortress_reclaim(record)
 		return
 	if(!record.admits(ckey))
 		if(tgui_alert(src, "[record.name] is private. Ask [record.owner] to let you in?", "Request access", list("Ask", "Cancel")) != "Ask")

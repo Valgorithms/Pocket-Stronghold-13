@@ -74,6 +74,7 @@
 	var/datum/embark_site/site = embark_site()
 	if(!GLOB.fortress.home && site.from_file && islist(site.home))
 		GLOB.fortress.home = site.home.Copy()
+	fortress_reclaim_check()
 	fortress_embark_arrive()
 
 /datum/fortress_state/proc/noble_rank_name(rank = noble_rank)

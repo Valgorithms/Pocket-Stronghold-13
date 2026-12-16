@@ -1309,6 +1309,7 @@
 #include "dwarfs\code\modules\lobby\fortress_roster.dm"
 #include "dwarfs\code\modules\lobby\fortress_roster_ui.dm"
 #include "dwarfs\code\modules\lobby\fortress_store.dm"
+#include "dwarfs\code\modules\lobby\reclaim.dm"
 #include "dwarfs\code\modules\leatherworking\reagents.dm"
 #include "dwarfs\code\modules\leatherworking\storage.dm"
 #include "dwarfs\code\modules\leatherworking\tanning_rack.dm"
