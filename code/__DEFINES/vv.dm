@@ -76,6 +76,7 @@
 #define VV_HK_DELETE "delete"
 #define VV_HK_EXPOSE "expose"
 #define VV_HK_CALLPROC "proc_call"
+#define VV_HK_PROC_BROWSER "proc_browser"
 #define VV_HK_MARK "mark"
 #define VV_HK_ADDCOMPONENT "addcomponent"
 #define VV_HK_REMOVECOMPONENT "removecomponent"
