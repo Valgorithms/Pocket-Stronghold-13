@@ -13,6 +13,7 @@ else
   mkdir -p "$HOME/BYOND"
   cd "$HOME/BYOND"
   curl -fsSL "https://byond-builds.dm-lang.org/${BYOND_MAJOR}/${BYOND_MAJOR}.${BYOND_MINOR}_byond_linux.zip" -o byond.zip
+  echo "${BYOND_LINUX_SHA256}  byond.zip" | sha256sum -c -
   unzip byond.zip
   rm byond.zip
   cd byond

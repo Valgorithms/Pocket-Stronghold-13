@@ -140,10 +140,17 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 	var/procname = input("Proc name, eg: fake_blood","Proc:", null) as text|null
 	if(!procname)
 		return
+	. = callproc_datum_named(A, procname)
+
+/// Calls proc `procname` on A with the arguments the admin enters. `arg_hint` is the
+/// proc's argument list, shown in the prompt (the proc browser passes it).
+/client/proc/callproc_datum_named(datum/A, procname, arg_hint)
+	if(!check_rights(R_DEBUG))
+		return
 	if(!hascall(A,procname))
 		to_chat(usr, span_red("Error: callproc_datum(): type [A.type] has no proc named [procname]."), confidential = TRUE)
 		return
-	var/list/lst = get_callproc_args()
+	var/list/lst = get_callproc_args(procname, arg_hint)
 	if(!lst)
 		return
 
@@ -161,8 +168,29 @@ GLOBAL_PROTECT(LastAdminCalledProc)
 	if(.)
 		to_chat(usr, ., confidential = TRUE)
 
-/client/proc/get_callproc_args()
-	var/argnum = input("Number of arguments","Number:",0) as num|null
+/// Calls global proc `procname` with the arguments the admin enters; `arg_hint` as for callproc_datum_named().
+/client/proc/callproc_global_named(procname, arg_hint)
+	if(!check_rights(R_DEBUG))
+		return
+	if(!text2path("/proc/[procname]"))
+		to_chat(usr, span_warning("Error: callproc(): /proc/[procname] does not exist."), confidential = TRUE)
+		return
+	var/list/lst = get_callproc_args(procname, arg_hint)
+	if(!lst)
+		return
+	var/msg = "[key_name(src)] called [procname]() with [lst.len ? "the arguments [list2params(lst)]":"no arguments"]."
+	log_admin(msg)
+	message_admins(msg)
+	SSblackbox.record_feedback("tally", "admin_verb", 1, "Proc Browser Call")
+	var/returnval = WrapAdminProcCall(GLOBAL_PROC, procname, lst)
+	. = get_callproc_returnval(returnval, procname)
+	if(.)
+		to_chat(usr, ., confidential = TRUE)
+
+/// Asks for a proc's arguments. `procname` and `arg_hint` (its argument list), when
+/// known, are shown in the first prompt.
+/client/proc/get_callproc_args(procname, arg_hint)
+	var/argnum = input(procname ? "Number of arguments for [procname]([arg_hint])" : "Number of arguments","Number:",0) as num|null
 	if(isnull(argnum))
 		return
 

@@ -798,6 +798,7 @@
 #include "code\modules\admin\topic.dm"
 #include "code\modules\admin\whitelist.dm"
 #include "code\modules\admin\callproc\callproc.dm"
+#include "code\modules\admin\callproc\proc_browser.dm"
 #include "code\modules\admin\smites\bad_luck.dm"
 #include "code\modules\admin\smites\brain_damage.dm"
 #include "code\modules\admin\smites\bsa.dm"

@@ -4,6 +4,9 @@
 /data/**/*
 /tmp/**/*
 
+# The admin proc browser's index, built by tools/build (lib/proc_index.js).
+/strings/proc_index.json
+
 #Ignore byond config folder.
 #/cfg/
 
