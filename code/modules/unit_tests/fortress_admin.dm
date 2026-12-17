@@ -3,7 +3,8 @@
 /// reads as shutting down until the host parks it; a running one's update is passed
 /// to its slot's host and followed, a sleeping one is woken to save on the latest
 /// build and sleep again; a deleted one is gone from the store and the disk for good;
-/// and nobody but an admin gets any of it.
+/// a slot that calls its stop off leaves its fortress running and joinable; and nobody
+/// but an admin gets any of it.
 /datum/unit_test/fortress_admin
 	var/root = "data/test_fortress_admin/"
 
@@ -58,6 +59,17 @@
 	TEST_ASSERT_EQUAL(store.asked[length(store.asked)], "[record.id]:4100", "its own slot was asked")
 	TEST_ASSERT(record.stopping(), "it is shutting down")
 	TEST_ASSERT_EQUAL(record.state_text(), "shutting down", "and says so")
+
+	// The slot may call the stop off; the fortress then just runs again.
+	TEST_ASSERT(!store.stop_answered(record, null), "a slot that does not answer is still shutting down")
+	TEST_ASSERT(!store.stop_answered(record, list("boot" = "b1", "state" = "idle")), "so is a slot on a build that says nothing of its stop")
+	TEST_ASSERT(!store.stop_answered(record, list("boot" = "b1", "state" = "idle", "stop" = "stopping")), "and one that is saving")
+	TEST_ASSERT(record.stopping(), "it is still shutting down")
+	TEST_ASSERT(store.stop_answered(record, list("boot" = "b1", "state" = "idle", "stop" = "called_off", "stop_result" = "its save failed")), "a slot that called the stop off is heard")
+	TEST_ASSERT(!record.stopping(), "the fortress is no longer shutting down")
+	TEST_ASSERT_EQUAL(record.state_text(), "running", "it runs, and can be joined again")
+	TEST_ASSERT(isnull(store.shut_down(record)), "and can be shut down again")
+	TEST_ASSERT(record.stopping(), "it is shutting down once more")
 	TEST_ASSERT(store.shut_down(record), "it can't be shut down twice")
 	TEST_ASSERT(store.delete(record), "a fortress that still runs can't be deleted")
 	TEST_ASSERT(fexists("[root][record.id]/fortress.json"), "and its record stays on disk")
@@ -204,6 +216,55 @@
 	fdel(status)
 	if(old_status)
 		text2file(old_status, status)
+	slot_calls_stop_off()
+
+/// The fortress slot's side of a stop it does not go through with: it keeps running,
+/// is free for the next request and tells the lobby why.
+/datum/unit_test/fortress_admin/proc/slot_calls_stop_off()
+	var/datum/host_lifecycle/slot = new
+	var/list/report = slot.update_report()
+	TEST_ASSERT(isnull(report["stop"]), "a slot nobody asked to stop reports no stop")
+
+	// A stop asked for only while nobody is here is checked again after the warning.
+	TEST_ASSERT(!slot.lobby_stop_occupied(FALSE), "an admin's shut down does not mind who is here")
+	var/before = length(GLOB.clients)
+	var/datum/visitor = new
+	GLOB.clients += visitor
+	var/unasked = slot.lobby_stop_occupied(FALSE)
+	var/occupied = slot.lobby_stop_occupied(TRUE)
+	var/answer = slot.lobby_stop(TRUE)
+	GLOB.clients -= visitor
+	qdel(visitor)
+	TEST_ASSERT_EQUAL(length(GLOB.clients), before, "the stand-in visitor is gone again")
+	TEST_ASSERT(!unasked, "nor does it with somebody here")
+	TEST_ASSERT(occupied, "a stop for an empty fortress sees who walked in")
+	TEST_ASSERT_EQUAL(answer, "occupied", "and is refused outright while somebody is here")
+	TEST_ASSERT(!slot.busy && isnull(slot.stop_state), "a refused stop changes nothing")
+	if(!before)
+		TEST_ASSERT(!slot.lobby_stop_occupied(TRUE), "an empty fortress is not occupied")
+
+	// Called off: the world is free again and the lobby hears why.
+	slot.busy = TRUE
+	slot.stop_state = "stopping"
+	slot.shutdown_at = world.time + 10 SECONDS
+	report = slot.update_report()
+	TEST_ASSERT_EQUAL(report["stop"], "stopping", "a stop under way is reported")
+	slot.lobby_stop_off("somebody joined it first")
+	TEST_ASSERT(!slot.busy, "a stop that is called off frees the world for the next request")
+	TEST_ASSERT(isnull(slot.shutdown_at), "no shut down is announced any more")
+	report = slot.update_report()
+	TEST_ASSERT_EQUAL(report["stop"], "called_off", "the lobby hears that the stop is off")
+	TEST_ASSERT_EQUAL(report["stop_result"], "somebody joined it first", "and why")
+
+	// The marker that tells the host the exit is a stop: its writer says whether it is there.
+	var/marker = "data/stopped_in_game.json"
+	var/old_marker = fexists(marker) ? file2text(marker) : null
+	TEST_ASSERT(slot.write_stop_marker("unit test"), "the stop marker is written")
+	var/list/written = json_decode(file2text(marker))
+	TEST_ASSERT_EQUAL(written["by"], "unit test", "with who stopped the world")
+	fdel(marker)
+	if(old_marker)
+		text2file(old_marker, marker)
 
 /datum/unit_test/fortress_admin/Destroy()
 	fdel(root)

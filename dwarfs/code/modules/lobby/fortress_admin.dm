@@ -8,7 +8,10 @@
 //   sends them back to the lobby and shuts down. The host service then parks it like
 //   any slot that stopped: the world save is copied beside the record and the lobby
 //   hears "parked". Until then the lobby shows it as "shutting down" and lets nobody
-//   join.
+//   join. A slot can call its stop off (its save failed, it could not leave the
+//   host its stop marker, or somebody walked into a fortress that was to stop only
+//   while empty): the lobby keeps asking the slot, and then the fortress just runs
+//   again and admins are told why.
 // - A fortress waiting for a slot leaves the line and sleeps.
 // - One that is still starting up can't take the request yet; one asleep needs none.
 // A shut down fortress is asleep, not closed: a member can wake it again.
@@ -37,6 +40,8 @@
 #define FORTRESS_STOP_TIMEOUT (5 MINUTES)
 /// How often the lobby asks a slot how its update is going.
 #define FORTRESS_UPDATE_POLL (15 SECONDS)
+/// How often the lobby asks a slot that took a stop whether it called it off.
+#define FORTRESS_STOP_POLL (15 SECONDS)
 /// How long the lobby follows an update: the host may spend a long time building it.
 #define FORTRESS_UPDATE_TIMEOUT (3 HOURS)
 /// How often a slot that is busy saving is asked again to stop after its update run.
@@ -83,7 +88,8 @@
 /// Asks the slot on port, which runs fortress id, to have its host save, update and
 /// restart it (ask "start", by the admin's ckey) or how that is going (ask "status").
 /// Returns the slot's answer as a list ("answer" for a start; "boot", "state" and
-/// "result"), or null when it did not answer.
+/// "result"; "stop" and "stop_result" for its last stop), or null when it did not
+/// answer.
 /datum/fortress_store/proc/slot_update(id, port, ask, by)
 	var/token = fortress_link_token()
 	if(!token)
@@ -133,6 +139,7 @@
 		if("ok")
 			if(record.state == FORTRESS_STATE_RUNNING)
 				record.stopping_until = world.time + FORTRESS_STOP_TIMEOUT
+				watch_stop(record)
 			tell_waiting(record, "An admin is shutting [html_encode(record.name)] down. Wake it from the Fortress roster once it is asleep.")
 			return null
 		if("busy")
@@ -140,6 +147,35 @@
 		if("no_token")
 			return "The lobby has no link to its fortress slots (config/fortress-link-token.txt), so [record.name] can't be shut down from here."
 	return answer ? "[record.name]'s slot refused the request ([answer])." : "[record.name]'s slot did not answer."
+
+/// Follows a fortress whose slot took a stop until the host has parked it, the slot
+/// calls the stop off, or the wait for it runs out.
+/datum/fortress_store/proc/watch_stop(datum/fortress_record/record)
+	set waitfor = FALSE
+	var/port = record.slot
+	var/until = record.stopping_until
+	while(TRUE)
+		sleep(FORTRESS_STOP_POLL)
+		if(record.deleted || record.slot != port || record.stopping_until != until || !record.stopping())
+			return
+		var/list/answer = slot_update(record.id, port, "status")
+		// The call waited for the slot's answer; the fortress may have moved on meanwhile.
+		if(record.deleted || record.slot != port || record.stopping_until != until || !record.stopping())
+			return
+		if(stop_answered(record, answer))
+			return
+
+/// Reads a slot's report while its fortress is shutting down. A slot that called the
+/// stop off keeps running: the fortress is no longer shutting down and admins are told
+/// why. Returns TRUE then.
+/datum/fortress_store/proc/stop_answered(datum/fortress_record/record, list/answer)
+	if(!islist(answer) || answer["stop"] != "called_off")
+		return FALSE // still saving, or already down: the host parks it next
+	var/why = istext(answer["stop_result"]) ? answer["stop_result"] : "its slot gave no reason"
+	record.stopping_until = 0
+	log_world("Fortress store: fortress [record.id] ([record.name]) did not shut down: [why].")
+	message_admins("The fortress [html_encode(record.name)] did not shut down: [html_encode(why)]. It keeps running.")
+	return TRUE
 
 /// Updates a fortress for an admin (by: their ckey): a running one is saved, updated
 /// and restarted by the host, a sleeping one is woken on the latest build to save and
@@ -235,6 +271,7 @@
 		if(answer == "ok")
 			if(record.state == FORTRESS_STATE_RUNNING && record.slot == port)
 				record.stopping_until = world.time + FORTRESS_STOP_TIMEOUT
+				watch_stop(record)
 			log_world("Fortress store: fortress [record.id] ([record.name]) started on the latest build; it saves and sleeps again.")
 			message_admins("The fortress [html_encode(record.name)] started on the latest build and is saving. It sleeps again once the host has put it away.")
 			return
@@ -409,5 +446,6 @@
 
 #undef FORTRESS_STOP_TIMEOUT
 #undef FORTRESS_UPDATE_POLL
+#undef FORTRESS_STOP_POLL
 #undef FORTRESS_UPDATE_TIMEOUT
 #undef FORTRESS_UPDATE_STOP_TRIES
