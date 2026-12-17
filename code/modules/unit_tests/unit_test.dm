@@ -108,8 +108,15 @@ GLOBAL_VAR(test_log)
 
 	qdel(test)
 
+/// Timer entry point. It exists so the log can tell a timer that never fired from
+/// work that started and then stalled.
+/proc/RunUnitTestsTimerEntry()
+	log_world("TESTRUN: timer fired")
+	RunUnitTests()
+
 /proc/RunUnitTests()
 	CHECK_TICK
+	log_world("TESTRUN: RunUnitTests entered")
 
 	var/list/tests_to_run = subtypesof(/datum/unit_test)
 	for (var/_test_to_run in tests_to_run)
@@ -118,11 +125,14 @@ GLOBAL_VAR(test_log)
 			tests_to_run = list(test_to_run)
 			break
 
+	log_world("TESTRUN: sorting [length(tests_to_run)] tests")
 	tests_to_run = sortTim(tests_to_run, GLOBAL_PROC_REF(cmp_unit_test_priority))
+	log_world("TESTRUN: sorted, starting")
 
 	var/list/test_results = list()
 
 	for(var/unit_path in tests_to_run)
+		log_world("TESTRUN: starting [unit_path]")
 		CHECK_TICK //We check tick first because the unit test we run last may be so expensive that checking tick will lock up this loop forever
 		RunUnitTest(unit_path, test_results)
 
@@ -132,5 +142,6 @@ GLOBAL_VAR(test_log)
 
 	SSticker.ready_for_reboot = TRUE
 	SSticker.force_ending = TRUE
+	log_world("TESTRUN: all [length(test_results)] tests done, rebooting")
 	//We have to call this manually because del_text can preceed us, and SSticker doesn't fire in the post game
 	SSticker.standard_reboot()

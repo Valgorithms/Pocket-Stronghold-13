@@ -87,16 +87,18 @@ GLOBAL_VAR(restart_counter)
 
 /world/proc/HandleTestRun()
 	//trigger things to run the whole process
+	log_world("TESTRUN: HandleTestRun reached")
 	Master.sleep_offline_after_initializations = FALSE
 	SSticker.start_immediately = TRUE
 	CONFIG_SET(number/round_end_countdown, 0)
 	var/datum/callback/cb
 #ifdef UNIT_TESTS
-	cb = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(RunUnitTests))
+	cb = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(RunUnitTestsTimerEntry))
 #else
 	cb = VARSET_CALLBACK(SSticker, force_ending, TRUE)
 #endif
 	SSticker.OnRoundstart(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(_addtimer), cb, 10 SECONDS))
+	log_world("TESTRUN: OnRoundstart callback queued")
 
 
 /world/proc/SetupLogs()
@@ -193,6 +195,7 @@ GLOBAL_VAR(restart_counter)
 
 /world/proc/FinishTestRun()
 	set waitfor = FALSE
+	log_world("TESTRUN: FinishTestRun reached")
 	var/list/fail_reasons
 	if(GLOB)
 		if(GLOB.total_runtimes != 0)
@@ -213,6 +216,7 @@ GLOBAL_VAR(restart_counter)
 	qdel(src)	//shut it down
 
 /world/Reboot(reason = 0, fast_track = FALSE)
+	log_world("TESTRUN: world.Reboot reached, reason=[reason]")
 	if (reason || fast_track) //special reboot, do none of the normal stuff
 		if (usr)
 			log_admin("[key_name(usr)] Has requested an immediate world restart via client side debugging tools")
