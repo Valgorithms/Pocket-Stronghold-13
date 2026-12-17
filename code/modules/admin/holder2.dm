@@ -185,10 +185,24 @@ you will have to do something like if(client.rights & R_ADMIN) yourself.
 		return subject.holder.check_for_rights(rights_required)
 	return FALSE
 
+/// The rust-g call on its own, because a missing library or symbol aborts the proc
+/// that asks for it: call_ext returns immediately, so nothing after the call runs.
+/// Keeping the lookup here lets GenerateToken() see the empty result and fall back.
+/proc/CsprngToken()
+	return rustg_csprng_chacha20(RUSTG_RNG_FORMAT_HEX, 32)
+
+/// Returns a fresh href token: 32 bytes from rust-g's ChaCha20 CSPRNG, as 64 hex
+/// characters. The token only has to be unguessable, and rand() cannot be trusted
+/// for that: Dream Maker seeds it from random_seed, which is itself rand(1, 1e9).
+/// A build without rust-g still gets a token, marked so the weakness is visible.
 /proc/GenerateToken()
+	var/token = CsprngToken()
+	if(istext(token) && length(token) == 64 && !findtext(token, "ERROR"))
+		return token
 	. = ""
 	for(var/I in 1 to 32)
 		. += "[rand(10)]"
+	return "weak:[.]"
 
 /proc/RawHrefToken(forceGlobal = FALSE)
 	var/tok = GLOB.href_token
