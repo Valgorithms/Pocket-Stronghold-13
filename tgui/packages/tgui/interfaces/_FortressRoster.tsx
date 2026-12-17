@@ -40,6 +40,9 @@ type Fortress = {
   name: string;
   owner: string;
   state: string;
+  status: 'queued' | 'loading' | 'running' | 'parked';
+  stopping: BooleanLike;
+  updating: BooleanLike;
   public: BooleanLike;
   open_to_all: BooleanLike;
   leader_only: BooleanLike;
@@ -121,6 +124,45 @@ export const _FortressRoster = () => {
       </Window.Content>
     </Window>
   );
+};
+
+// Why an admin can't shut this fortress down right now, or null.
+const stopRefusal = (fortress: Fortress) => {
+  if (fortress.stopping) {
+    return 'It is already shutting down.';
+  }
+  if (fortress.status === 'parked') {
+    return 'It is already asleep.';
+  }
+  if (fortress.status === 'loading') {
+    return 'It is still starting up. Shut it down once it is running.';
+  }
+  return null;
+};
+
+// Why an admin can't update this fortress right now, or null.
+const updateRefusal = (fortress: Fortress) => {
+  if (fortress.stopping) {
+    return 'It is shutting down, and starts on the latest build when woken.';
+  }
+  if (fortress.updating) {
+    return 'It is already updating.';
+  }
+  if (fortress.status === 'loading') {
+    return 'It is starting up, on the latest build already.';
+  }
+  if (fortress.status === 'queued') {
+    return 'It starts on the latest build when it gets a slot.';
+  }
+  return null;
+};
+
+// Why an admin can't delete this fortress right now, or null.
+const deleteRefusal = (fortress: Fortress) => {
+  if (fortress.status === 'running' || fortress.status === 'loading') {
+    return 'Shut it down first. It can be deleted once it is asleep.';
+  }
+  return null;
 };
 
 const FortressPanel = (props: { fortress: Fortress }) => {
@@ -205,6 +247,51 @@ const FortressPanel = (props: { fortress: Fortress }) => {
             </Button>
           )}
         </LabeledList.Item>
+        {!!data.admin && (
+          <LabeledList.Item label="Admin">
+            <Button
+              compact
+              icon="power-off"
+              disabled={!!stopRefusal(fortress)}
+              tooltip={
+                stopRefusal(fortress) ||
+                (fortress.status === 'queued'
+                  ? 'Take it out of the line for a slot'
+                  : 'Save it and put it to sleep')
+              }
+              onClick={() => act('shut_down')}
+            >
+              Shut down
+            </Button>
+            <Button
+              compact
+              icon="rotate"
+              disabled={!!updateRefusal(fortress)}
+              tooltip={
+                updateRefusal(fortress) ||
+                (fortress.status === 'parked'
+                  ? 'Start it on the latest build, save it and let it sleep'
+                  : 'Save it, update it and start it again')
+              }
+              onClick={() => act('update')}
+            >
+              Update
+            </Button>
+            <Button
+              compact
+              icon="trash"
+              color="bad"
+              disabled={!!deleteRefusal(fortress)}
+              tooltip={
+                deleteRefusal(fortress) ||
+                'Erase the fortress and its world save for good'
+              }
+              onClick={() => act('delete')}
+            >
+              Delete
+            </Button>
+          </LabeledList.Item>
+        )}
       </LabeledList>
       <Box mt={1} color="label">
         If the leader is away for {data.away_days} days, the member seen most
