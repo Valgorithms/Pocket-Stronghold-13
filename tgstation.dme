@@ -1349,6 +1349,7 @@
 #include "dwarfs\code\modules\storeys\storey_rock.dm"
 #include "dwarfs\code\modules\storeys\storey_sight.dm"
 #include "dwarfs\code\modules\storeys\storey_surface.dm"
+#include "dwarfs\code\modules\storeys\storey_view_rule.dm"
 #include "dwarfs\code\modules\storeys\storey_world.dm"
 #include "dwarfs\code\modules\tailoring\cloth.dm"
 #include "dwarfs\code\modules\tailoring\loom.dm"

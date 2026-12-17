@@ -335,6 +335,8 @@ SUBSYSTEM_DEF(world_save)
 		A.invisibility = initial(A.invisibility)
 		A.storey_base_invisibility = null
 		A.storey_visibility_update()
+	if(istype(piece))
+		piece.storey_loaded()
 	for(var/list/inner in record["c"])
 		load_atom(inner, A)
 	A.update_appearance()

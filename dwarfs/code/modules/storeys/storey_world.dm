@@ -10,16 +10,22 @@
  */
 
 /// Hearers on storey within view_radius of center: hearing things whose storey is storey and
-/// whom sight on that storey reaches (storey_line_clear), plus whatever they carry.
+/// whom sight on that storey reaches (storey_seen_turfs, the rule view() follows on a z-level),
+/// plus whatever they carry.
 /proc/storey_hearers(view_radius, turf/center, storey)
 	. = list()
-	var/list/clear = list()
+	var/rx = view_radius
+	var/ry = view_radius
+	if(!isnum(view_radius))
+		var/list/size = getviewsize(view_radius)
+		rx = round(size[1] / 2)
+		ry = round(size[2] / 2)
+	var/list/seen = storey_seen_turfs(center, storey, rx, ry)
 	for(var/atom/movable/movable in range(view_radius, center))
 		var/list/recursive_contents = LAZYACCESS(movable.important_recursive_contents, RECURSIVE_CONTENTS_HEARING_SENSITIVE)
 		if(!recursive_contents || !storey_shares(movable, storey))
 			continue
-		var/turf/at = get_turf(movable)
-		if(at != center && get_dist(at, center) > 1 && !storey_line_clear(center, at, storey, clear))
+		if(!seen[get_turf(movable)])
 			continue
 		. += recursive_contents
 		SEND_SIGNAL(movable, COMSIG_ATOM_HEARER_IN_VIEW, .)
