@@ -54,6 +54,7 @@
 // Disabled due to being very inconsistent with random atoms getting false positives(?) Likely due to some kind of race conditions
 #include "embark_site.dm"
 #include "embark_plan.dm"
+#include "fortress_admin.dm"
 #include "fortress_calendar.dm"
 #include "fortress_dwarf_ai.dm"
 #include "fortress_dwarf_farming.dm"
@@ -84,6 +85,7 @@
 #include "fortress_stockpiles.dm"
 #include "fortress_trade.dm"
 #include "fortress_world.dm"
+#include "game_switch.dm"
 #include "home_civ.dm"
 #include "host_lifecycle.dm"
 #include "emoting.dm"
@@ -99,6 +101,7 @@
 #include "say.dm"
 #include "cooking.dm"
 #include "grades.dm"
+#include "serverdata.dm"
 #include "serving_tray.dm"
 #include "siunit.dm"
 #include "spawn_humans.dm"

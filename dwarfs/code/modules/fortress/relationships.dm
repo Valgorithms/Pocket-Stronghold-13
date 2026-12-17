@@ -61,7 +61,7 @@
 /datum/fortress_state/proc/check_relationships()
 	if(!relationships_registered)
 		relationships_registered = TRUE
-		RegisterSignal(SSdcs, COMSIG_GLOB_MOB_DEATH, PROC_REF(on_death_grief))
+		listen_for_deaths()
 	var/list/dwarves = list()
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(relationship_dwarf(H))
@@ -79,6 +79,23 @@
 				SEND_SIGNAL(A, COMSIG_ADD_MOOD_EVENT, "friends_near", /datum/mood_event/friends_near)
 				SEND_SIGNAL(B, COMSIG_ADD_MOOD_EVENT, "friends_near", /datum/mood_event/friends_near)
 		CHECK_TICK
+
+/// One listener for every death in the world: a datum keeps one handler per signal, so
+/// justice and grief share it (two registrations replaced each other, and murders went unreported).
+/datum/fortress_state/var/deaths_registered = FALSE
+
+/datum/fortress_state/proc/listen_for_deaths()
+	if(deaths_registered)
+		return
+	deaths_registered = TRUE
+	RegisterSignal(SSdcs, COMSIG_GLOB_MOB_DEATH, PROC_REF(on_fortress_death))
+
+/datum/fortress_state/proc/on_fortress_death(datum/source, mob/living/dead, gibbed)
+	SIGNAL_HANDLER
+	if(justice_registered)
+		on_mob_death(source, dead, gibbed)
+	if(relationships_registered)
+		on_death_grief(source, dead, gibbed)
 
 /// A dwarf or a companion animal died: those close to them grieve.
 /datum/fortress_state/proc/on_death_grief(datum/source, mob/living/dead, gibbed)
