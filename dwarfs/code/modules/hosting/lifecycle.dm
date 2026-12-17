@@ -32,7 +32,10 @@
 // the Fortress Roster (lobby_stop below, asked for over the fortress link in
 // fortress_admin.dm). That exit leaves data/stopped_in_game.json, the marker Civ13's
 // host reads as a stop and not a crash, so its watchdog leaves the world down and the
-// host parks the fortress from the save.
+// host parks the fortress from the save. A stop is called off, and the world keeps
+// running, when its save fails, when that marker can't be written, or when it was
+// asked for only while nobody is here and somebody has walked in since. The lobby
+// reads that from the slot's report (update_report below).
 //
 // An admin's update from the roster (lobby_update below) goes the other way: the slot
 // asks its own host, through data/host_request.json as the game-mode vote does, for
@@ -70,6 +73,11 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	var/last_error
 	/// world.time the announced restart happens at, or null.
 	var/shutdown_at
+	/// The lobby's last stop request: null, "stopping" while it is under way, or
+	/// "called_off" when this world keeps running after all.
+	var/stop_state
+	/// Why that stop was called off, in words for the lobby's admins.
+	var/stop_result
 	/// The lobby's update request to the host: null, "pending" until the host answers,
 	/// "accepted" while the host works on it, "refused" or "failed".
 	var/update_state
@@ -280,10 +288,27 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	if(only_empty && length(GLOB.clients))
 		return "occupied"
 	busy = TRUE // Reserved before the warning can yield.
-	run_lobby_stop()
+	stop_state = "stopping"
+	stop_result = null
+	run_lobby_stop(only_empty)
 	return "ok"
 
-/datum/host_lifecycle/proc/run_lobby_stop()
+/// TRUE when a stop asked for only while nobody is here has somebody here now.
+/datum/host_lifecycle/proc/lobby_stop_occupied(only_empty)
+	return only_empty && length(GLOB.clients) ? TRUE : FALSE
+
+/// Calls the lobby's stop off: the world keeps running, and the lobby reads why (in
+/// words for its admins) from update_report. tell is said to the players here.
+/datum/host_lifecycle/proc/lobby_stop_off(why, tell)
+	busy = FALSE
+	shutdown_at = null
+	stop_state = "called_off"
+	stop_result = why
+	log_world("Host lifecycle: the lobby's shut down is off ([why]); the world keeps running.")
+	if(tell)
+		to_chat(world, span_warning(tell))
+
+/datum/host_lifecycle/proc/run_lobby_stop(only_empty = FALSE)
 	set waitfor = FALSE
 	shutdown_at = world.time + FORTRESS_STOP_WARNING
 	to_chat(world, span_boldannounce("An admin is shutting this fortress down in [DisplayTimeText(FORTRESS_STOP_WARNING)]. Your dwarf and the fortress are saved first, then you are sent back to the lobby."))
@@ -293,16 +318,25 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	while(SSworld_save.saving && waited < LIFECYCLE_SAVE_WAIT)
 		sleep(1 SECONDS)
 		waited += 1 SECONDS
+	// Somebody may have walked in during the warning.
+	if(lobby_stop_occupied(only_empty))
+		lobby_stop_off("somebody joined it first")
+		return
 	to_chat(world, span_boldannounce("Saving the fortress and shutting down..."))
 	if(CONFIG_GET(flag/persistent_world))
 		var/written = SSworld_save.save_world("admin shutdown")
 		if(written < 0 && !SSworld_save.wiped)
-			busy = FALSE
-			shutdown_at = null
-			log_world("Host lifecycle: the save for the lobby's shut down failed; the world keeps running.")
-			to_chat(world, span_warning("The save failed, so the fortress keeps running."))
+			lobby_stop_off("its save failed", "The save failed, so the fortress keeps running.")
 			return
-	write_stop_marker("lobby admin")
+	// Or during the save, which is kept either way.
+	if(lobby_stop_occupied(only_empty))
+		lobby_stop_off("somebody joined it first", "The fortress was saved and stays awake.")
+		return
+	// Without the marker the host would read the exit as a crash and start the world
+	// again, so the world is not stopped without it.
+	if(!write_stop_marker("lobby admin"))
+		lobby_stop_off("it could not leave the host its stop marker ([LIFECYCLE_STOP_MARKER])", "The fortress was saved, but could not be shut down. It keeps running.")
+		return
 	log_world("Host lifecycle: saved and shutting down for the lobby.")
 	var/port = embark_site().lobby_port
 	if(port)
@@ -312,7 +346,8 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 		sleep(2 SECONDS)
 	shutdown()
 
-/// Tells Civ13's host that the exit that follows is a stop, not a crash.
+/// Tells Civ13's host that the exit that follows is a stop, not a crash. Returns
+/// whether the marker is there.
 /datum/host_lifecycle/proc/write_stop_marker(stopped_by)
 	fdel(LIFECYCLE_STOP_MARKER)
 	text2file(json_encode(list("generation" = generation(), "by" = "[stopped_by]", "realtime" = world.realtime)), LIFECYCLE_STOP_MARKER)
@@ -393,9 +428,10 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	log_world("Host lifecycle: the host did not answer the lobby's update.")
 
 /// How the lobby's update is going, for the lobby: this boot of the world (a new one
-/// means it restarted), the request's state and the host's words about it.
+/// means it restarted), the request's state and the host's words about it. "stop" and
+/// "stop_result" say the same of the lobby's last stop request (stop_state above).
 /datum/host_lifecycle/proc/update_report()
-	return list("boot" = md5("update-[boot_session()]"), "state" = update_progress(), "result" = update_result)
+	return list("boot" = md5("update-[boot_session()]"), "state" = update_progress(), "result" = update_result, "stop" = stop_state, "stop_result" = stop_result)
 
 /datum/world_topic/nomads_lifecycle
 	keyword = "nomads_lifecycle"
