@@ -390,8 +390,17 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 
 /mob/dead/new_player/proc/fortress_join(datum/fortress_record/record)
 	var/datum/fortress_store/store = GLOB.fortress_store
+	if(record.deleted)
+		to_chat(src, span_warning("[html_encode(record.name)] no longer exists."))
+		return
 	if(!record.admits(ckey))
 		to_chat(src, span_warning("You can't join [html_encode(record.name)]."))
+		return
+	if(record.stopping())
+		to_chat(src, span_warning("[html_encode(record.name)] is shutting down. Try again once it is asleep."))
+		return
+	if(record.state == FORTRESS_STATE_RUNNING && record.update_down)
+		to_chat(src, span_warning("[html_encode(record.name)] is restarting for an update. Try again in a minute or two."))
 		return
 	if(record.state == FORTRESS_STATE_PARKED)
 		var/refusal = record.wake_refusal(ckey)
