@@ -27,11 +27,36 @@
 //
 // It is a fixed interface for the host on the same machine, not remote admin: it runs
 // no commands and takes no paths.
+//
+// A fortress slot also stops for its lobby when an admin shuts the fortress down from
+// the Fortress Roster (lobby_stop below, asked for over the fortress link in
+// fortress_admin.dm). That exit leaves data/stopped_in_game.json, the marker Civ13's
+// host reads as a stop and not a crash, so its watchdog leaves the world down and the
+// host parks the fortress from the save.
+//
+// An admin's update from the roster (lobby_update below) goes the other way: the slot
+// asks its own host, through data/host_request.json as the game-mode vote does, for
+// the host's "update-handover" action. For a Pocket Stronghold world that is: build
+// the latest revision beside the running world, warn the players, save and stop,
+// install the build and start again from the save. The world only passes the request
+// on; the host decides, and answers in data/host_reply.json.
 
 #define LIFECYCLE_TOKEN_FILE "config/lifecycle-token.txt"
 #define LIFECYCLE_REVISION_FILE "config/lifecycle-revision.txt"
 #define LIFECYCLE_MAX_OPERATIONS 64
 #define LIFECYCLE_MAX_WARNING 3600
+#define LIFECYCLE_STOP_MARKER "data/stopped_in_game.json"
+#define LIFECYCLE_HOST_STATUS "data/host_status.json"
+#define LIFECYCLE_HOST_REQUEST "data/host_request.json"
+#define LIFECYCLE_HOST_REPLY "data/host_reply.json"
+/// The host action that saves, updates and restarts this world.
+#define LIFECYCLE_UPDATE_ACTION "update-handover"
+/// A host status older than this many minutes is a host that is not serving this world.
+#define LIFECYCLE_HOST_STALE_MINUTES 5
+/// How long the host gets to answer an update request (it looks about every 30 seconds).
+#define LIFECYCLE_UPDATE_ANSWER_WAIT (3 MINUTES)
+/// How long lobby_stop waits for a save already under way before it saves again.
+#define LIFECYCLE_SAVE_WAIT (2 MINUTES)
 
 GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 
@@ -45,6 +70,13 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	var/last_error
 	/// world.time the announced restart happens at, or null.
 	var/shutdown_at
+	/// The lobby's update request to the host: null, "pending" until the host answers,
+	/// "accepted" while the host works on it, "refused" or "failed".
+	var/update_state
+	/// The host's answer to it, or why it failed.
+	var/update_result
+	/// When the host answered (its clock, unix seconds).
+	var/update_answered
 
 /// TRUE when value is size lowercase hex characters.
 /proc/lifecycle_hex(value, size)
@@ -239,6 +271,132 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	log_world("Host lifecycle: saved and shutting down (operation [operation]).")
 	shutdown()
 
+/// The lobby's admin shut down of this fortress slot: warn the players, save, send
+/// them back to the lobby and stop. Returns "ok", "busy" while a save or another
+/// stop is under way, or "occupied" when only_empty is set and somebody is here.
+/datum/host_lifecycle/proc/lobby_stop(only_empty = FALSE)
+	if(busy || SSworld_save.saving)
+		return "busy"
+	if(only_empty && length(GLOB.clients))
+		return "occupied"
+	busy = TRUE // Reserved before the warning can yield.
+	run_lobby_stop()
+	return "ok"
+
+/datum/host_lifecycle/proc/run_lobby_stop()
+	set waitfor = FALSE
+	shutdown_at = world.time + FORTRESS_STOP_WARNING
+	to_chat(world, span_boldannounce("An admin is shutting this fortress down in [DisplayTimeText(FORTRESS_STOP_WARNING)]. Your dwarf and the fortress are saved first, then you are sent back to the lobby."))
+	sleep(FORTRESS_STOP_WARNING)
+	// An autosave that began during the warning finishes first.
+	var/waited = 0
+	while(SSworld_save.saving && waited < LIFECYCLE_SAVE_WAIT)
+		sleep(1 SECONDS)
+		waited += 1 SECONDS
+	to_chat(world, span_boldannounce("Saving the fortress and shutting down..."))
+	if(CONFIG_GET(flag/persistent_world))
+		var/written = SSworld_save.save_world("admin shutdown")
+		if(written < 0 && !SSworld_save.wiped)
+			busy = FALSE
+			shutdown_at = null
+			log_world("Host lifecycle: the save for the lobby's shut down failed; the world keeps running.")
+			to_chat(world, span_warning("The save failed, so the fortress keeps running."))
+			return
+	write_stop_marker("lobby admin")
+	log_world("Host lifecycle: saved and shutting down for the lobby.")
+	var/port = embark_site().lobby_port
+	if(port)
+		var/lobby = fortress_server_link(port)
+		for(var/client/C as anything in GLOB.clients)
+			C << link(lobby)
+		sleep(2 SECONDS)
+	shutdown()
+
+/// Tells Civ13's host that the exit that follows is a stop, not a crash.
+/datum/host_lifecycle/proc/write_stop_marker(stopped_by)
+	fdel(LIFECYCLE_STOP_MARKER)
+	text2file(json_encode(list("generation" = generation(), "by" = "[stopped_by]", "realtime" = world.realtime)), LIFECYCLE_STOP_MARKER)
+	return fexists(LIFECYCLE_STOP_MARKER)
+
+/// The host's status file for this world when it is fresh, or null: no host service
+/// is looking after this world right now.
+/datum/host_lifecycle/proc/host_status()
+	var/list/host = game_switch_read(LIFECYCLE_HOST_STATUS)
+	if(!host || !isnum(host["at_minute"]) || round(world.realtime / 600) - host["at_minute"] > LIFECYCLE_HOST_STALE_MINUTES)
+		return null
+	return host
+
+/// Brings update_state up to date: an accepted update whose host action has ended
+/// while this world still runs did not happen (its build failed, or the world could
+/// not save), so it reads as failed with the host's reason.
+/datum/host_lifecycle/proc/update_progress()
+	if(update_state != "accepted")
+		return update_state
+	var/list/host = host_status()
+	// Only a status written after the host's answer tells how the action is going.
+	if(!host || !isnum(host["at"]) || !isnum(update_answered) || host["at"] < update_answered || host["busy"])
+		return update_state
+	var/list/last = host["operation"]
+	update_state = "failed"
+	update_result = islist(last) && last["error"] ? copytext("[last["error"]]", 1, 201) : "the host ended the update without restarting the world"
+	log_world("Host lifecycle: the update the lobby asked for failed ([update_result]).")
+	to_chat(world, span_warning("The update did not go through, so the fortress keeps running as it is."))
+	return update_state
+
+/// The lobby's admin update of this fortress slot: asks the host service to save the
+/// world, update it to the latest build and start it again. Returns "ok", "busy"
+/// while this world is saving, stopping or already updating, "no_host" when no host
+/// service takes that request here, "host_busy" while the host runs another action on
+/// this world, or "write_failed".
+/datum/host_lifecycle/proc/lobby_update(by)
+	if(busy || SSworld_save.saving || update_state == "pending" || update_progress() == "accepted")
+		return "busy"
+	var/list/host = host_status()
+	if(!host || !islist(host["actions"]) || !(LIFECYCLE_UPDATE_ACTION in host["actions"]))
+		return "no_host"
+	if(host["busy"])
+		return "host_busy"
+	var/id = game_switch_send(LIFECYCLE_UPDATE_ACTION, "lobby:[ckey(by)]")
+	if(!id)
+		return "write_failed"
+	update_state = "pending"
+	update_result = null
+	update_answered = null
+	log_world("Host lifecycle: asked the host to save, update and restart for the lobby ([ckey(by) || "unknown"]).")
+	await_update(id)
+	return "ok"
+
+/// Waits for the host's answer to the update request and tells the players.
+/datum/host_lifecycle/proc/await_update(id)
+	set waitfor = FALSE
+	var/deadline = world.time + LIFECYCLE_UPDATE_ANSWER_WAIT
+	while(world.time < deadline)
+		sleep(5 SECONDS)
+		var/list/reply = game_switch_read(LIFECYCLE_HOST_REPLY)
+		if(!reply || reply["id"] != id)
+			continue
+		update_result = copytext("[reply["result"]]", 1, 201)
+		update_answered = reply["answered"]
+		if(reply["ok"])
+			update_state = "accepted"
+			to_chat(world, span_boldannounce("An admin is updating this fortress. The server builds the update first; then you get a countdown, the fortress is saved and it starts again on the new build."))
+		else
+			update_state = "refused"
+			log_world("Host lifecycle: the host refused the lobby's update ([update_result]).")
+		return
+	// Never run late, but leave a newer request alone.
+	var/list/pending = game_switch_read(LIFECYCLE_HOST_REQUEST)
+	if(pending && pending["id"] == id)
+		fdel(LIFECYCLE_HOST_REQUEST)
+	update_state = "refused"
+	update_result = "the host did not answer"
+	log_world("Host lifecycle: the host did not answer the lobby's update.")
+
+/// How the lobby's update is going, for the lobby: this boot of the world (a new one
+/// means it restarted), the request's state and the host's words about it.
+/datum/host_lifecycle/proc/update_report()
+	return list("boot" = md5("update-[boot_session()]"), "state" = update_progress(), "result" = update_result)
+
 /datum/world_topic/nomads_lifecycle
 	keyword = "nomads_lifecycle"
 	log = FALSE
@@ -250,3 +408,11 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 #undef LIFECYCLE_REVISION_FILE
 #undef LIFECYCLE_MAX_OPERATIONS
 #undef LIFECYCLE_MAX_WARNING
+#undef LIFECYCLE_STOP_MARKER
+#undef LIFECYCLE_HOST_STATUS
+#undef LIFECYCLE_HOST_REQUEST
+#undef LIFECYCLE_HOST_REPLY
+#undef LIFECYCLE_UPDATE_ACTION
+#undef LIFECYCLE_HOST_STALE_MINUTES
+#undef LIFECYCLE_UPDATE_ANSWER_WAIT
+#undef LIFECYCLE_SAVE_WAIT

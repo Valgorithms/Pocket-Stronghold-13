@@ -54,6 +54,7 @@
 // Disabled due to being very inconsistent with random atoms getting false positives(?) Likely due to some kind of race conditions
 #include "embark_site.dm"
 #include "embark_plan.dm"
+#include "fortress_admin.dm"
 #include "fortress_calendar.dm"
 #include "fortress_dwarf_ai.dm"
 #include "fortress_dwarf_farming.dm"

@@ -1326,6 +1326,7 @@
 #include "dwarfs\code\modules\hosting\serverdata.dm"
 #include "dwarfs\code\modules\lobby\embark_plan.dm"
 #include "dwarfs\code\modules\lobby\embark_prep_ui.dm"
+#include "dwarfs\code\modules\lobby\fortress_admin.dm"
 #include "dwarfs\code\modules\lobby\fortress_gate.dm"
 #include "dwarfs\code\modules\lobby\fortress_lobby.dm"
 #include "dwarfs\code\modules\lobby\fortress_role.dm"

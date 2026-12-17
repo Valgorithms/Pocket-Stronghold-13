@@ -7,6 +7,7 @@
 //   ask to join, even a public fortress, and is sent back to the lobby from a
 //   running one. Banning the owner is refused; hand over the lead first;
 // - hand the lead to another member.
+// Admins alone can shut a fortress down, update it and delete it (fortress_admin.dm).
 //
 // Leader away: by default any member can wake a parked fortress. The leader can turn
 // on "only while I am online"; then other members can wake it only while the leader

@@ -24,6 +24,9 @@
 //   "activity": {"key": {"last": 9480, "visits": 3}}, day last seen and times seen
 // }
 //
+// An admin can shut a fortress down, update it or delete its folder from the Fortress
+// Roster (fortress_admin.dm).
+//
 // hosting.json beside the fortress folders keeps the host's in-game choices:
 // {"max_running": 1, "allow_private": false}.
 
@@ -184,10 +187,15 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	switch(state)
 		if(FORTRESS_STATE_QUEUED)
 			var/place = home().queue_place(src)
-			return place ? "waiting for a free slot ([place] in line)" : "waiting for a free slot"
+			var/waits = update_run ? "waiting for a free slot to update" : "waiting for a free slot"
+			return place ? "[waits] ([place] in line)" : waits
 		if(FORTRESS_STATE_LOADING)
-			return "starting up"
+			return update_run ? "starting up to update" : "starting up"
 		if(FORTRESS_STATE_RUNNING)
+			if(stopping())
+				return "shutting down"
+			if(update_boot)
+				return update_down ? "restarting for an update" : "running, update on the way"
 			return "running"
 	return "asleep"
 
@@ -249,6 +257,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	return file2text(path) == text
 
 /datum/fortress_store/proc/save(datum/fortress_record/record)
+	if(record.deleted)
+		return FALSE // an admin deleted it (fortress_admin.dm): its folder must not come back
 	return write_json("[root][record.id]/fortress.json", record.to_list())
 
 /datum/fortress_store/proc/save_hosting()
@@ -461,6 +471,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 /datum/fortress_store/proc/slot_report(id, state, port)
 	var/datum/fortress_record/record = fortress_id_valid(id) ? get(id) : null
 	if(!record)
+		if((id in deleted) && state == FORTRESS_STATE_RUNNING && isnum(port) && port >= 1 && port <= 65535)
+			stop_deleted(id, port)
 		return "unknown_fortress"
 	if(!(state in list(FORTRESS_STATE_LOADING, FORTRESS_STATE_RUNNING, FORTRESS_STATE_PARKED, FORTRESS_STATE_QUEUED)))
 		return "bad_state"
@@ -468,12 +480,24 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		return "bad_port"
 	var/was = record.state
 	record.state = state
+	record.stopping_until = 0
+	if(state != FORTRESS_STATE_RUNNING)
+		// It left its slot, so an admin's update of the running world is over.
+		record.update_boot = null
+		record.update_down = FALSE
+	if(state == FORTRESS_STATE_PARKED)
+		record.update_run = FALSE
 	record.slot = (state == FORTRESS_STATE_LOADING || state == FORTRESS_STATE_RUNNING) ? port : 0
 	if(state == FORTRESS_STATE_QUEUED && was != FORTRESS_STATE_QUEUED)
 		record.queue_number = next_queue_number()
 	save(record)
 	if(state == FORTRESS_STATE_RUNNING && was != FORTRESS_STATE_RUNNING)
+		// Woken only to update (fortress_admin.dm): it sleeps again unless somebody wants in.
+		var/sleep_again = record.update_run && !length(record.waiting)
+		record.update_run = FALSE
 		fortress_started(record)
+		if(sleep_again)
+			stop_after_update(record)
 	return null
 
 /datum/fortress_store/proc/host_snapshot()
