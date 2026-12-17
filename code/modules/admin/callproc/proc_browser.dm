@@ -80,11 +80,12 @@ GLOBAL_PROTECT(proc_browser_index)
 		rows += list(proc_browser_row(name, "", "", "proc", entry ? entry[1] : null, entry ? entry[2] : "", href))
 	return rows
 
-/// Rows for the admin verbs `C` has, grouped by verb category.
-/proc/proc_browser_verb_rows(client/C)
+/// Rows for the admin verbs in `verb_list` (a client's `verbs`), grouped by verb category.
+/proc/proc_browser_verb_rows(list/verb_list)
 	var/list/rows = list()
 	var/list/seen = list()
-	for(var/procpath/P in C.verbs)
+	// `as anything`: proc paths fail the istype filter of a typed loop (see /procpath).
+	for(var/procpath/P as anything in verb_list)
 		if(seen["[P]"])
 			continue
 		seen["[P]"] = TRUE
@@ -95,7 +96,8 @@ GLOBAL_PROTECT(proc_browser_index)
 		if(!owner_end)
 			continue
 		var/owner = copytext(text, 1, owner_end)
-		if(owner != "/client" && owner != "/datum/admins")
+		// /datum/verbs/Admin owns the Player Panel verb.
+		if(owner != "/client" && owner != "/datum/admins" && owner != "/datum/verbs/Admin")
 			continue
 		var/category = P.category ? "[P.category]" : "Other"
 		var/name = proc_browser_proc_name(text)
@@ -112,8 +114,9 @@ GLOBAL_PROTECT(proc_browser_index)
 	var/list/data = list("title" = title, "subtitle" = subtitle, "mode" = mode, "rows" = rows,
 		"manual" = manual ? manual : "", "group_label" = group_label)
 	var/page = file2text('code/modules/admin/callproc/proc_browser.html')
-	// The JSON sits inside a script block, so "</" must not close it early.
-	var/json = replacetext(json_encode(data), "</", "<\\/")
+	// The JSON sits inside a script block, so no "<" may reach the HTML parser: "</script"
+	// would close the block and "<!--" would keep it from closing.
+	var/json = replacetext(json_encode(data), "<", "\\u003c")
 	page = replacetext(page, "/*PROC_BROWSER_DATA*/null", json)
 	user << browse(page, "window=proc_browser;size=640x760")
 
@@ -140,7 +143,7 @@ GLOBAL_PROTECT(proc_browser_index)
 	set desc = "Browse all your admin and debug verbs with their descriptions, and run one."
 	if(!check_rights(NONE))
 		return
-	proc_browser_show(usr, "Admin and debug verbs", "Every admin verb you have, by category", "verbs", "Category", proc_browser_verb_rows(src), "")
+	proc_browser_show(usr, "Admin and debug verbs", "Every admin verb you have, by category", "verbs", "Category", proc_browser_verb_rows(verbs), "")
 
 /// Handles the browser's links; called from view_var_Topic() once the admin href is checked. TRUE when it was one.
 /client/proc/proc_browser_topic(list/href_list)

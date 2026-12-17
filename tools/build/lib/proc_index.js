@@ -27,7 +27,13 @@ const KEYWORDS = new Set(['if', 'for', 'while', 'switch', 'return', 'spawn', 'de
 
 const squash = (text) => text.replace(/\s+/g, ' ').trim();
 
-/** The text between the definition's parentheses (may span up to 8 more lines). */
+/** A definition's argument list never runs this many lines; past it the parentheses don't match. */
+const MAX_ARG_LINES = 64;
+
+/**
+ * The text between the definition's parentheses, read through the closing one on whatever
+ * line it is. If it is never found, only the first line is kept, marked as cut short.
+ */
 const splitArgs = (rest, lines, index) => {
   let text = rest;
   let depth = 1;
@@ -56,8 +62,8 @@ const splitArgs = (rest, lines, index) => {
       out += ch;
     }
     i++;
-    if (i >= lines.length || i - index > 8) {
-      return squash(out);
+    if (i >= lines.length || i - index > MAX_ARG_LINES) {
+      return `${squash(rest)} ...`;
     }
     text = lines[i];
     out += ' ';

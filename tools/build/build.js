@@ -80,7 +80,15 @@ export const StoreysTarget = new Juke.Target({
  * The admin proc browser's argument and description index (see lib/proc_index.js).
  */
 export const ProcIndexTarget = new Juke.Target({
-  inputs: ['code/**', 'dwarfs/**', `${DME_NAME}.dme`],
+  // Every folder the .dme includes code from, and the script that reads them.
+  inputs: [
+    '_maps/_basemap.dm',
+    'code/**',
+    'dwarfs/**',
+    'interface/**',
+    `${DME_NAME}.dme`,
+    'tools/build/lib/proc_index.js',
+  ],
   outputs: [PROC_INDEX_OUTPUT],
   executes: () => {
     Juke.logger.info(`Proc index: ${buildProcIndex(`${DME_NAME}.dme`)} documented procs`);
