@@ -16,9 +16,12 @@
 //
 // 1. a dwarf a player is in is theirs: it may always do its own work, so the
 //    control never takes work away from the person playing;
-// 2. a ban in any named detail the dwarf is ticked into refuses it;
+// 2. a ban (Nobody) in any named detail that lists the labor refuses it, ticked
+//    or not;
 // 3. the dwarf's own override, set with the verb;
-// 4. a named detail the dwarf is ticked into;
+// 4. a named detail that grants the labor (an Only detail the dwarf is ticked
+//    into, or an Everybody detail), whichever detail was made first; a named
+//    Only detail it is not ticked into refuses it when no detail grants it;
 // 5. the fortress's default detail;
 // 6. with none of those, it may, so a fortress nobody has organised works the
 //    way it always has.
@@ -162,25 +165,34 @@
 	if(!fort)
 		return TRUE
 	var/key = fortress_member_key(H)
-	// A ban on a named detail the dwarf is ticked into stops it, whatever else says.
+	// A ban on a named detail listing the labor stops everyone, ticked or not:
+	// Nobody does this wins over every other detail.
 	for(var/name in fort.work_details)
 		var/datum/work_detail/detail = fort.work_details[name]
 		if(detail.name == WORK_DETAIL_DEFAULT)
 			continue
-		if(detail.allows(labor, key) == FALSE && detail.labor_mode(labor) == WORK_DETAIL_NOBODY)
+		if((labor in detail.labors) && detail.labor_mode(labor) == WORK_DETAIL_NOBODY)
 			return FALSE
 	var/list/overrides = fort.work_overrides[key]
 	if(islist(overrides) && !isnull(overrides[labor]))
 		return overrides[labor]
-	// A named detail that rules on the labor settles it; the fortress's default detail
-	// is only the fallback for a labor no named detail speaks for.
+	// What the named details say does not depend on the order they were made in:
+	// any detail that gives the dwarf the labor lets it, and a detail that keeps
+	// it to its own ticked dwarves refuses only when no detail gave it.
+	// The fortress's default detail is the fallback for a labor no named detail
+	// has an opinion on.
+	var/refused_by_only = FALSE
 	for(var/name in fort.work_details)
 		var/datum/work_detail/detail = fort.work_details[name]
 		if(detail.name == WORK_DETAIL_DEFAULT)
 			continue
 		var/allowed = detail.allows(labor, key)
-		if(!isnull(allowed))
-			return allowed
+		if(allowed)
+			return TRUE
+		if(allowed == FALSE)
+			refused_by_only = TRUE
+	if(refused_by_only)
+		return FALSE
 	var/datum/work_detail/default_detail = fort.work_details[WORK_DETAIL_DEFAULT]
 	if(default_detail)
 		var/allowed = default_detail.allows(labor, key)

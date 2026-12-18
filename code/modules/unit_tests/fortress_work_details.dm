@@ -58,6 +58,26 @@
 	TEST_ASSERT(!can_work_labor(urist, FORTRESS_LABOR_MINE), "a named ban wins over being ticked in")
 	fort.set_work_detail_mode(mining, WORK_DETAIL_ONLY)
 
+	// Two details can list the same labor, and the answer does not depend on
+	// which was made first: a dwarf ticked into the second may dig even though
+	// the first, made earlier, only lets its own ticked dwarves dig.
+	var/datum/work_detail/tunnellers = fort.add_work_detail("Tunnellers", list(FORTRESS_LABOR_MINE))
+	TEST_ASSERT(tunnellers, "a second detail lists the same labor")
+	fort.toggle_work_detail_member(mining, urist)
+	fort.toggle_work_detail_member(tunnellers, urist)
+	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_MINE), "a dwarf ticked into the second detail mines even though the first refuses")
+	TEST_ASSERT(!can_work_labor(other, FORTRESS_LABOR_MINE), "a dwarf in neither detail still may not mine")
+	fort.toggle_work_detail_member(tunnellers, urist)
+	fort.toggle_work_detail_member(mining, urist)
+	fort.remove_work_detail(tunnellers)
+
+	// A named detail that does not list a labor says nothing about it, whatever
+	// its mode.
+	fort.set_work_detail_mode(mining, WORK_DETAIL_NOBODY)
+	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_FARM), "a named ban on digging does not stop farming")
+	fort.set_work_detail_mode(mining, WORK_DETAIL_ONLY)
+	TEST_ASSERT(can_work_labor(urist, FORTRESS_LABOR_FARM), "a named detail that only digs says nothing about farming")
+
 	// A dwarf's own override beats the details, both ways.
 	fort.set_work_override(other, FORTRESS_LABOR_MINE, TRUE)
 	TEST_ASSERT(can_work_labor(other, FORTRESS_LABOR_MINE), "an override lets an unticked dwarf dig")

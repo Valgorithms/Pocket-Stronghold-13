@@ -41,14 +41,19 @@ dwarf on its own detail.
 
 ## What this port takes
 
-- Seven **labors** in PS13's own idiom: workshop work, dig and fell, farming,
+- Six **labors** in PS13's own idiom: workshop work, dig and fell, farming,
   hauling, tidying, and socialising.
 - **Work details** with the three-way mode above, and the override rule.
-- **Work orders** on the fortress that stand above the defaults:
-  1. a working dwarf may not be given an order (a player's dwarf is theirs),
-  2. a named detail beats the default,
+- **Work details** on the fortress that stand above the defaults:
+  1. a player's dwarf keeps its own work (a dwarf with a client is let through),
+  2. a `Nobody` detail that lists the labor refuses everyone, ticked or not,
   3. per-dwarf overrides beat a named detail,
-  4. the default applies to everyone else.
+  4. a named detail that lists the labor settles it: its ticked dwarves may do
+     it with `Only selected do this`, everyone with `Everybody does this`, no one
+     with `Nobody does this`. If several named details list the same labor a
+     grant wins over another detail's `Only selected` refusal, and the answer
+     does not depend on the order the details were made in,
+  5. the default detail applies to everyone else.
 - A **work detail verb** where the leader, the manager, or anyone while there is
   no living leader sets the mode, names a detail and ticks its members.
 - A dwarf that may not do a kind of work **skips it and moves on down the
@@ -63,20 +68,22 @@ have an embark profession, but no profession-to-labor mapping).
 
 ```
 can_work_labor(H, labor):
-  if H.client and not AI-running           -> TRUE   (players do their own work)
-  if H.labor_overrides has labor           -> that value
-  if a named detail applies to H           -> that detail may do it, minus bans
-  if the default detail is assigned        -> the default detail's rule
-  -> TRUE                                            (a fresh fortress works as before)
+  if H.client                       -> TRUE   (players do their own work)
+  if a named detail bans labor      -> FALSE  (Nobody wins over every detail)
+  if H.labor_overrides has labor    -> that value
+  if a named detail grants labor    -> TRUE   (ticked into an Only detail, or Everybody)
+  if a named detail only-selects it -> FALSE  (Only selected and not ticked)
+  if the default detail rules       -> the default's rule for that labor
+  -> TRUE                                     (a fresh fortress works as before)
 ```
 
-The mode rules apply to a single detail:
+The mode rules apply to a single detail that lists the labor:
 
 - `Nobody` refuses, no matter who is ticked.
 - `Everybody` allows.
-- `Only selected` allows the ticked citizens and nobody else.
+- `Only selected` allows the ticked citizens and refuses everyone else.
 
-A **named detail** applies to a dwarf when the dwarf is ticked into it.
+A detail that does not list a labor says nothing about it, whatever its mode.
 
 Because the default mode is *Everybody* and a dwarf with no orders works, **a
 fortress that never opens the verb behaves exactly as it does today**. That
@@ -87,8 +94,8 @@ matters: this is a control, not a change to the AI's balance.
 | File | Change |
 | --- | --- |
 | `code/__DEFINES/fortress.dm` | Labor names, detail modes |
-| `dwarfs/code/modules/fortress/work_details.dm` | New: `/datum/work_detail`, the assignment rules, saving, the verb |
-| `dwarfs/code/modules/dwarf_ai/dwarf_ai.dm` | `can_work_labor()`, gate each rung of the ladder |
+| `dwarfs/code/modules/fortress/work_details.dm` | New: `/datum/work_detail`, `can_work_labor()`, saving, the verb |
+| `dwarfs/code/modules/dwarf_ai/dwarf_ai.dm` | Gate each rung of the ladder |
 | `dwarfs/code/modules/dwarf_ai/dwarf_hauling.dm` | Gate workshop, labour, farming, hauling and tidying |
 | `dwarfs/code/modules/fortress/fortress_save.dm` | Save and load details and overrides |
 | `code/modules/unit_tests/fortress_work_details.dm` | Tests |
@@ -98,6 +105,8 @@ matters: this is a control, not a change to the AI's balance.
 - a detail in *Nobody* mode refuses everyone, even a ticked dwarf,
 - a detail in *Everybody* mode allows everyone,
 - *Only selected* allows only the ticked dwarf,
+- two named details listing the same labor do not depend on the order they were
+  made in, and a detail that does not list a labor says nothing about it,
 - a per-dwarf override beats a detail,
 - a player's dwarf keeps its own work,
 - a fortress with no details lets every dwarf do every labor, as today,
