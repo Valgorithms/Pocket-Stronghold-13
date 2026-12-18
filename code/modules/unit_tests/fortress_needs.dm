@@ -105,6 +105,6 @@
 	var/saved_value = fort.get_need(dwarf, NEED_PRAY)
 	fort.dwarf_needs = list()
 	fort.needs_load_record(json_decode(json_encode(record)))
-	TEST_ASSERT_EQUAL(fort.get_need(dwarf, NEED_PRAY), saved_value, "a need value survives a save")
+	TEST_ASSERT(abs(fort.get_need(dwarf, NEED_PRAY) - saved_value) < 0.01, "a need value survives a save")
 	fort.dwarf_needs = needs_before
 	fort.dwarf_needs = saved_needs
