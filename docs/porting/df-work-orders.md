@@ -50,15 +50,20 @@ Out of scope, and why:
 | `yearly` | once a year |
 
 The calendar lives in `dwarfs/code/modules/fortress/calendar.dm`. A period is
-identified by `calendar_period_id(frequency)`, a string such as `"27"` (day
-27), `"27-3"` (day 27 of month 3) or `"27-3-4"`, so a restart happens at most
+identified by `work_period_id(frequency)` in `work_orders.dm`, a string such as
+`"27"` for day 27, `"1-3"` for month 3 of year 1, `"1-2"` for season 2 of year 1
+or `"1"` for year 1. A period only turns with the unit its frequency counts:
+the season for a seasonal order, never the day, so a restart happens at most
 once per period no matter how often the order is ticked.
 
 **Restart check:** when an order is completed, it records the current period for
-its frequency. On a later tick, if the period has changed the order reopens,
-clears its progress, and parks on a fresh period, so the next check is a period
-away. Time is measured in game days through `fort.fortress_day()` so a save and
-load does not restart everything.
+its frequency (`complete_order`). On a later tick, if the period has changed the
+order reopens, clears its progress, and parks on a fresh period, so the next
+check is a period away. A repeat order finished late therefore waits a full
+period from the finish, not from when it was posted. Time is measured in game
+days through `fort.fortress_day()` so a save and load does not restart
+everything. A full board (as many open orders as `JOB_BOARD_MAX_OPEN`) holds a
+repeat order back until a place frees up.
 
 **Condition check:** conditions are evaluated on their own frequency before
 work is claimed. An order whose conditions do not hold is skipped, and its
@@ -68,7 +73,7 @@ claim is released so another order can use the dwarf.
 
 ```dm
 /datum/work_condition
-	var/check = WORK_CHECK_STOCKPILE   // stockpile | anywhere | fortress
+	var/check = WORK_CHECK_STOCKPILE   // stockpile | anywhere
 	var/kind = "food"                  // a trade_categories() kind
 	var/comparison = WORK_COMP_AT_LEAST
 	var/amount = 30
@@ -80,14 +85,18 @@ report uses: stacks count by their amount, and items inside crates and bags on a
 stockpile tile count too.
 
 `WORK_CHECK_ANYWHERE` counts loose goods outside every stockpile, which is what
-`loose_goods()` already returns. `WORK_CHECK_FORTRESS` counts both.
+`loose_goods()` already returns. There are only these two scopes: a condition
+counts the stockpiles or the loose goods, never both together.
 
 ### Ownership of edits
 
-An order is edited by whoever could post it: the leader, the manager, an admin,
-or anyone while the fortress has no living leader (`can_post_orders`). A
-restarted order keeps its poster, so a repeat order does not become the claim of
-whoever happens to be leading when it restarts.
+Posting and editing are two different permissions. An order is posted by the
+leader, the manager, an admin, or anyone while the fortress has no living leader
+(`can_post_orders`). It is edited by its poster, the leader, the manager or an
+admin (`can_manage_order`), so a dwarf who posted an order while no leader
+lived cannot edit someone else's order once a leader does. A restarted order
+keeps its poster, so a repeat order does not become the claim of whoever happens
+to be leading when it restarts.
 
 ### Bounded work
 
@@ -103,10 +112,9 @@ grow an unbounded list. Here:
 
 | File | Change |
 | --- | --- |
-| `code/__DEFINES/fortress.dm` | Frequency, condition type, equality and scope defines |
-| `dwarfs/code/modules/fortress/work_orders.dm` | New: `/datum/work_condition`, conditions, frequency, restart, partition, UI data |
+| `code/__DEFINES/fortress.dm` | Frequency, condition type, equality and scope defines, and the board cap |
+| `dwarfs/code/modules/fortress/work_orders.dm` | New: `/datum/work_condition`, conditions, frequency, `work_period_id()`, `fortress_day()`, restart, UI data |
 | `dwarfs/code/modules/fortress/job_board.dm` | Order fields, verbs, UI actions, panel |
-| `dwarfs/code/modules/fortress/calendar.dm` | `calendar_period_id()`, `fortress_day()` |
 | `dwarfs/code/modules/fortress/fortress_save.dm` | Save and load the new order fields |
 | `dwarfs/code/modules/dwarf_ai/dwarf_workshops.dm` | Skip orders whose conditions fail |
 | `tgui/packages/tgui/interfaces/_JobBoard.tsx` | Show conditions, frequency and the repeat toggle |
@@ -122,4 +130,8 @@ grow an unbounded list. Here:
 - a daily order reopens one game day later and not before,
 - a one-time order never reopens,
 - a restarted order keeps its poster and loses its claimant,
-- the repeat cap refuses the next repeat order.
+- a seasonal period holds from one day to the next and turns with the season, and
+  a yearly period holds across seasons and turns with the year,
+- an order finished in a later period does not reopen in that same period,
+- a finished repeat order still counts against the repeat cap,
+- a full board holds a repeat order back until a place frees up.

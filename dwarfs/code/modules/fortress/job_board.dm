@@ -6,8 +6,6 @@
 // off. Finished orders go into the fortress chronicle with the name of whoever
 // did them. When the fortress has no living leader, any dwarf may post. Orders live on GLOB.fortress, so every board shows the same list.
 
-/// Most orders on the board that are not yet done.
-#define JOB_BOARD_MAX_OPEN 20
 /// Longest order text.
 #define JOB_ORDER_MAX_LENGTH 120
 
@@ -129,6 +127,10 @@ GLOBAL_LIST_EMPTY(job_boards)
 /// as the work speaks for itself.
 /datum/fortress_state/proc/complete_order(datum/job_order/order)
 	order.state = JOB_ORDER_DONE
+	// A repeat order waits a full period from when it was finished, not from when
+	// it was last posted or set, so finishing late does not reopen it at once.
+	if(order.frequency != WORK_FREQUENCY_ONE_TIME)
+		order.last_period = work_period_id(order.frequency)
 	add_chronicle("[order.claimant_name] finished the order \"[order.text]\".")
 	on_order_done(order)
 	for(var/obj/structure/job_board/board in GLOB.job_boards)
@@ -300,5 +302,4 @@ GLOBAL_LIST_EMPTY(job_boards)
 	cat = BLUEPRINT_CAT_CONSTRUCTION
 	build_exp = 20
 
-#undef JOB_BOARD_MAX_OPEN
 #undef JOB_ORDER_MAX_LENGTH

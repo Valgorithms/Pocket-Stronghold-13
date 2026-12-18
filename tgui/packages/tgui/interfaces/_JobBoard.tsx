@@ -102,8 +102,8 @@ const OrderRules = (props: { order: Order }) => {
   }
   return (
     <Box mt={0.5}>
-      {order.canEdit && (
-        <Stack align="center" mb={0.5}>
+      <Stack align="center" mb={0.5}>
+        {order.canEdit && (
           <Stack.Item>
             <Dropdown
               width="9rem"
@@ -117,23 +117,23 @@ const OrderRules = (props: { order: Order }) => {
               }
             />
           </Stack.Item>
-          <Stack.Item grow color="label">
-            {order.frequency === 'one-time'
-              ? 'Done once'
-              : `Comes round again ${order.frequencyText}`}
+        )}
+        <Stack.Item grow color="label">
+          {order.frequency === 'one-time'
+            ? 'Done once'
+            : `Comes round again ${order.frequencyText}`}
+        </Stack.Item>
+        {order.canEdit && order.conditions.length < maxConditions && (
+          <Stack.Item>
+            <Button
+              icon={editing ? 'chevron-up' : 'plus'}
+              onClick={() => setEditing(!editing)}
+            >
+              Condition
+            </Button>
           </Stack.Item>
-          {order.conditions.length < maxConditions && (
-            <Stack.Item>
-              <Button
-                icon={editing ? 'chevron-up' : 'plus'}
-                onClick={() => setEditing(!editing)}
-              >
-                Condition
-              </Button>
-            </Stack.Item>
-          )}
-        </Stack>
-      )}
+        )}
+      </Stack>
       {order.conditions.map((condition, index) => (
         <Stack key={index} align="center">
           <Stack.Item color={condition.met ? 'good' : 'bad'}>

@@ -8,11 +8,17 @@
 	var/datum/stockpile/pile
 	var/datum/job_order/order
 	var/saved_minutes = 0
+	// What the fortress had before the test, put back in Destroy() so a failed
+	// assertion still leaves the fortress as every test after this one expects.
+	var/list/old_piles
+	var/list/old_orders
+	var/saved_surface
+	var/saved_cave
 
 /datum/unit_test/fortress_work_orders/Run()
 	var/datum/fortress_state/fort = GLOB.fortress
-	var/list/old_piles = fort.stockpiles
-	var/list/old_orders = fort.orders
+	old_piles = fort.stockpiles
+	old_orders = fort.orders
 	fort.stockpiles = list()
 	fort.orders = list()
 	saved_minutes = fort.caravan_minutes
@@ -31,8 +37,8 @@
 	// The test map may put the floor at world.maxz, which is above the fortress's
 	// surface level; a loose count only looks at the fortress's own levels, so sit
 	// at the surface level while counting. Everything below is put back.
-	var/saved_surface = GLOB.surface_z
-	var/saved_cave = GLOB.bottom_cave_z
+	saved_surface = GLOB.surface_z
+	saved_cave = GLOB.bottom_cave_z
 	GLOB.surface_z = base.z
 	GLOB.bottom_cave_z = base.z
 
@@ -130,7 +136,41 @@
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_OPEN, "it stays open until that day's work is done")
 
-	// The repeat cap refuses the next repeat order.
+	// A period turns only with the unit its frequency counts. A seasonal order
+	// stays in its period from one day to the next, and a yearly one from one
+	// season to the next, so neither reopens early.
+	fort.caravan_minutes = 20
+	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_DAILY), "2", "day 2 is its own daily period")
+	var/seasonal_id = work_period_id(WORK_FREQUENCY_SEASONALLY)
+	var/yearly_id = work_period_id(WORK_FREQUENCY_YEARLY)
+	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_MONTHLY), "1-3", "the monthly period names the year and the month")
+	TEST_ASSERT_EQUAL(seasonal_id, "1-2", "the seasonal period names the year and the season")
+	TEST_ASSERT_EQUAL(yearly_id, "1", "the yearly period names the year")
+	fort.caravan_minutes = 40
+	TEST_ASSERT(work_period_id(WORK_FREQUENCY_DAILY) != "2", "the day has turned")
+	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_SEASONALLY), seasonal_id, "a seasonal order holds its period from one day to the next")
+	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_YEARLY), yearly_id, "a yearly order holds its period from one day to the next")
+	fort.caravan_minutes = 50
+	TEST_ASSERT(work_period_id(WORK_FREQUENCY_SEASONALLY) != seasonal_id, "a seasonal order gets a new period when the season turns")
+	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_YEARLY), yearly_id, "a yearly order keeps its period as the season turns")
+	fort.caravan_minutes = 140
+	TEST_ASSERT(work_period_id(WORK_FREQUENCY_YEARLY) != yearly_id, "a yearly order gets a new period when the year turns")
+
+	// A repeat order finished late waits a full period from the finish, not from
+	// when it was posted, so it is not reopened at once.
+	fort.caravan_minutes = 20
+	var/datum/job_order/late = fort.post_order(poster, "Finished late.")
+	TEST_ASSERT(fort.set_order_frequency(poster, late, WORK_FREQUENCY_DAILY), "the late order is a daily repeat order")
+	fort.caravan_minutes = 50
+	complete(fort, poster, late)
+	TEST_ASSERT_EQUAL(late.state, JOB_ORDER_DONE, "the late order is done")
+	fort.tick_work_orders()
+	TEST_ASSERT_EQUAL(late.state, JOB_ORDER_DONE, "an order finished in a later period does not reopen in that same period")
+	fort.caravan_minutes = 60
+	fort.tick_work_orders()
+	TEST_ASSERT_EQUAL(late.state, JOB_ORDER_OPEN, "it reopens when the next period comes round")
+
+	// A finished repeat order still holds its place: the fortress keeps its cap.
 	var/list/kept = fort.orders
 	fort.orders = list()
 	for(var/i in 1 to WORK_ORDER_MAX_REPEATING)
@@ -139,6 +179,30 @@
 	var/datum/job_order/extra = fort.post_order(poster, "One too many.")
 	TEST_ASSERT(!fort.set_order_frequency(poster, extra, WORK_FREQUENCY_MONTHLY), "the fortress keeps no more repeat orders than the cap")
 	TEST_ASSERT(fort.set_order_frequency(poster, extra, WORK_FREQUENCY_ONE_TIME), "a one-time order is still allowed at the cap")
+	for(var/id in fort.orders)
+		var/datum/job_order/repeat = fort.orders[id]
+		if(repeat != extra)
+			fort.claim_order(poster, repeat)
+			fort.complete_order(repeat)
+	TEST_ASSERT_EQUAL(fort.repeating_order_count(), WORK_ORDER_MAX_REPEATING, "finished repeat orders still count against the cap")
+	TEST_ASSERT(!fort.set_order_frequency(poster, extra, WORK_FREQUENCY_MONTHLY), "a finished repeat order keeps its place at the cap")
+
+	// A full board holds a repeat order back until a place frees up.
+	fort.orders = list()
+	fort.caravan_minutes = 20
+	var/datum/job_order/waiting = fort.post_order(poster, "Waits for a board place.")
+	fort.set_order_frequency(poster, waiting, WORK_FREQUENCY_DAILY)
+	complete(fort, poster, waiting)
+	fort.caravan_minutes = 30
+	for(var/i in 1 to JOB_BOARD_MAX_OPEN)
+		fort.post_order(poster, "Open [i].")
+	TEST_ASSERT_EQUAL(fort.open_order_count(), JOB_BOARD_MAX_OPEN, "the board is full of open orders")
+	fort.tick_work_orders()
+	TEST_ASSERT_EQUAL(waiting.state, JOB_ORDER_DONE, "a full board holds a repeat order back")
+	var/first_key = fort.orders[1]
+	fort.cancel_order(poster, fort.orders[first_key])
+	fort.tick_work_orders()
+	TEST_ASSERT_EQUAL(waiting.state, JOB_ORDER_OPEN, "with a place free the repeat order reopens")
 	fort.orders = kept
 
 	// The rules survive a save and load round trip.
@@ -162,11 +226,6 @@
 	order = null
 	if(loose)
 		qdel(loose)
-	fort.stockpiles = old_piles
-	fort.orders = old_orders
-	fort.caravan_minutes = saved_minutes
-	GLOB.surface_z = saved_surface
-	GLOB.bottom_cave_z = saved_cave
 
 /// A condition the test can build without touching the fortress.
 /datum/unit_test/fortress_work_orders/proc/work_condition(check, kind, comparison, amount)
@@ -180,12 +239,22 @@
 	fort.finish_order(who, done)
 	fort.confirm_order(who, done, TRUE)
 
+// Put the fortress back the way it was found, whether Run() finished or an
+// assertion returned early, so no later test sees this one's books.
 /datum/unit_test/fortress_work_orders/Destroy()
 	var/datum/fortress_state/fort = GLOB.fortress
 	for(var/datum/stockpile/S as anything in piles)
 		fort.remove_stockpile(S)
-	if(order)
-		fort.orders -= order.id
+	if(islist(old_piles))
+		fort.stockpiles = old_piles
+	if(islist(old_orders))
+		fort.orders = old_orders
+	fort.caravan_minutes = saved_minutes
+	fort.work_counts = null
+	if(saved_surface)
+		GLOB.surface_z = saved_surface
+	if(saved_cave)
+		GLOB.bottom_cave_z = saved_cave
 	for(var/atom/movable/A as anything in made)
 		if(!QDELETED(A))
 			qdel(A)

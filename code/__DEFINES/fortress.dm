@@ -21,6 +21,8 @@
 #define JOB_ORDER_KIND_HAUL "haul"
 /// A typed order: make an amount of a workshop recipe's result.
 #define JOB_ORDER_KIND_MAKE "make"
+/// Most orders on the board that are not yet done.
+#define JOB_BOARD_MAX_OPEN 20
 
 // Work order rules (work_orders.dm), after Dwarf Fortress's work orders.
 /// Never restarts.

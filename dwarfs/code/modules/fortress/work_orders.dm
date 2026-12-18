@@ -86,22 +86,23 @@
 	return value >= amount
 
 /// A lasting identity for the period frequency is currently in, such as "27" for
-/// day 27 or "27-3-4" for day 27 of month 3 of year 4. An order restarted in one
-/// period is not restarted again in it, however often it is checked.
+/// day 27, "1-3" for month 3 of year 1, "1-4" for season 4 of year 1 or "1" for
+/// year 1. Only the unit that frequency counts changes it: nothing finer, so a
+/// monthly order does not restart every day of its month. An order restarted in
+/// one period is not restarted again in it, however often it is checked.
 /proc/work_period_id(frequency)
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(!fort)
 		return null
-	var/day = fort.fortress_day()
 	switch(frequency)
 		if(WORK_FREQUENCY_DAILY)
-			return "[day]"
+			return "[fort.fortress_day()]"
 		if(WORK_FREQUENCY_MONTHLY)
-			return "[day]-[fort.fortress_month()]"
+			return "[fort.calendar_year()]-[fort.fortress_month()]"
 		if(WORK_FREQUENCY_SEASONALLY)
-			return "[day]-[fort.fortress_month()]-[fort.calendar_season()]"
+			return "[fort.calendar_year()]-[fort.calendar_season()]"
 		if(WORK_FREQUENCY_YEARLY)
-			return "[day]-[fort.fortress_month()]-[fort.calendar_year()]"
+			return "[fort.calendar_year()]"
 	return null
 
 /// How often the order's conditions are checked: always, or once a period.
@@ -149,15 +150,21 @@
 		var/list/counts = S.count()
 		for(var/kind in counts)
 			in_piles[kind] = (in_piles[kind] || 0) + counts[kind]
-	work_counts = list(WORK_COUNTS_STOCKPILE = in_piles, WORK_COUNTS_LOOSE = loose_goods())
+	// Counting loose goods yields (CHECK_TICK), so a second reader may finish
+	// first. The first reading published this tick is the one every question
+	// gets, rather than each caller seeing a different one.
+	var/list/reading = list(WORK_COUNTS_STOCKPILE = in_piles, WORK_COUNTS_LOOSE = loose_goods())
+	if(!islist(work_counts))
+		work_counts = reading
 	return work_counts
 
-/// How many repeat orders the fortress keeps.
+/// How many repeat orders the fortress keeps. A finished one is kept too, since
+/// it comes round again, so it holds its place against the cap.
 /datum/fortress_state/proc/repeating_order_count()
 	. = 0
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
-		if(order.state != JOB_ORDER_DONE && order.frequency != WORK_FREQUENCY_ONE_TIME)
+		if(order.frequency != WORK_FREQUENCY_ONE_TIME)
 			.++
 
 /// TRUE when every condition of the order holds now. An order with no conditions always holds.
@@ -234,6 +241,10 @@
 		if(order.state != JOB_ORDER_DONE || order.frequency == WORK_FREQUENCY_ONE_TIME)
 			continue
 		if(!work_period_changed(order))
+			continue
+		// A full board holds the order back until a place frees up, so reopening
+		// never lifts the board over its cap of open orders.
+		if(open_order_count() >= JOB_BOARD_MAX_OPEN)
 			continue
 		restart_order(order)
 

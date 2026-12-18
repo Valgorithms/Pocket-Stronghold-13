@@ -296,12 +296,14 @@
 		if(entry["frequency"] in list(WORK_FREQUENCY_DAILY, WORK_FREQUENCY_MONTHLY, WORK_FREQUENCY_SEASONALLY, WORK_FREQUENCY_YEARLY))
 			order.frequency = entry["frequency"]
 		order.last_period = istext(entry["last_period"]) ? entry["last_period"] : work_period_id(order.frequency)
-		for(var/list/condition in entry["conditions"])
-			var/datum/work_condition/C = new
-			if(C.from_list(condition))
-				order.conditions += C
-			else
-				qdel(C)
+		// A save made before work order rules has no conditions to read.
+		if(islist(entry["conditions"]))
+			for(var/list/condition in entry["conditions"])
+				var/datum/work_condition/C = new
+				if(C.from_list(condition))
+					order.conditions += C
+				else
+					qdel(C)
 		orders["[order.id]"] = order
 	var/list/position_records = record["positions"]
 	for(var/id in position_records)
