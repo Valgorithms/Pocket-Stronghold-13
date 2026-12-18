@@ -281,7 +281,15 @@
 		var/datum/work_detail/detail = work_details[name]
 		saved += list(detail.to_list())
 	record["work_details"] = saved
-	record["work_overrides"] = work_overrides.Copy()
+	// work_overrides is keyed by member key to a list of labor to TRUE/FALSE, which
+	// JSON turns into nested objects. Copy each inner list so a later override does
+	// not change the record, the way orders copy their conditions.
+	var/list/override_records = list()
+	for(var/key in work_overrides)
+		var/list/given = work_overrides[key]
+		if(islist(given) && length(given))
+			override_records[key] = given.Copy()
+	record["work_overrides"] = override_records
 
 /datum/fortress_state/proc/work_details_load_record(list/record)
 	QDEL_LIST(work_details)
