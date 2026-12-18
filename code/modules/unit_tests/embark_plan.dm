@@ -43,6 +43,10 @@
 
 	var/list/spots = list(run_loc_floor_bottom_left)
 	embark_unload_wagon(plan, run_loc_floor_bottom_left, spots)
+	var/obj/structure/embark_wagon/wagon = locate() in range(3, run_loc_floor_bottom_left)
+	TEST_ASSERT(wagon, "the wagon the dwarves rode in is left behind them")
+	TEST_ASSERT(!embark_place_wagon(run_loc_floor_bottom_left), "a second wagon is never put down")
+	TEST_ASSERT(wagon.anchored && wagon.density, "the wagon is a fixed structure, not a vehicle")
 	var/items = 0
 	for(var/obj/structure/closet/crate/wooden/crate in run_loc_floor_bottom_left)
 		made += crate
