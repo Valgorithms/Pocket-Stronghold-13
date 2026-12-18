@@ -64,8 +64,9 @@
 	. += "Intent: [a_intent]"
 	. += "Mode: [m_intent]"
 	. += "Date: [GLOB.fortress.date_text()]"
-	if(LAZYLEN(active_syndromes))
-		. += "Afflictions: [syndrome_status_text()]"
+	var/afflictions = syndrome_status_text()
+	if(afflictions)
+		. += "Afflictions: [afflictions]"
 
 // called when something steps onto a human
 /mob/living/carbon/human/proc/on_entered(datum/source, atom/movable/AM)

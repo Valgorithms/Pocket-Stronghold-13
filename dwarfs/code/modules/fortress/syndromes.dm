@@ -146,6 +146,8 @@
 
 /// Advances every stage by delta_time (seconds), starting due stages, ticking
 /// running effects only when delta_time > 0, and expiring timed stages in order.
+/// A coarse tick ticks a stage only for the time it was actually active, capped
+/// at its start and expiry, so short timed stages still receive a tick.
 /datum/active_syndrome/proc/tick(delta_time = SSMOBS_DT)
 	if(finished || QDELETED(holder))
 		return
@@ -155,7 +157,9 @@
 		if(run.ended)
 			continue
 		var/datum/syndrome_stage/stage = run.stage
+		var/prev_elapsed = run.elapsed
 		run.elapsed += delta_ds
+		var/active_from = prev_elapsed
 		if(!run.started)
 			if(run.elapsed < stage.delay)
 				live = TRUE
@@ -166,7 +170,16 @@
 			run.effect.on_start(holder, src)
 			if(finished)
 				return
-		if(stage.duration != SYNDROME_STAGE_CHRONIC && run.elapsed >= stage.delay + stage.duration)
+			active_from = max(prev_elapsed, stage.delay)
+		var/active_to = run.elapsed
+		var/expires = stage.duration != SYNDROME_STAGE_CHRONIC && run.elapsed >= stage.delay + stage.duration
+		if(expires)
+			active_to = min(active_to, stage.delay + stage.duration)
+		if(run.effect && delta_time > 0 && active_to > active_from)
+			run.effect.on_tick(holder, src, (active_to - active_from) / (1 SECONDS))
+			if(finished)
+				return
+		if(expires)
 			run.ended = TRUE
 			if(run.effect)
 				run.effect.on_end(holder, src)
@@ -177,10 +190,6 @@
 				return
 			continue
 		live = TRUE
-		if(run.effect && delta_time > 0)
-			run.effect.on_tick(holder, src, delta_time)
-			if(finished)
-				return
 	if(!live)
 		finish()
 
@@ -253,6 +262,8 @@
 /// SYNDROME_ROUTE_* bits to enforce the syndrome's transmission route flags.
 /mob/living/proc/apply_syndrome(syndrome_path, routes = null)
 	RETURN_TYPE(/datum/active_syndrome)
+	if(QDELETED(src))
+		return null
 	if(!ispath(syndrome_path, /datum/syndrome))
 		return null
 	var/datum/syndrome/prototype = syndrome_path
@@ -312,6 +323,8 @@
 	for(var/datum/active_syndrome/active as anything in active_syndromes)
 		if(!active.finished)
 			names += active.syndrome.name
+	if(!length(names))
+		return null
 	return english_list(names)
 
 // INEBRIATION //
