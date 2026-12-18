@@ -292,20 +292,27 @@
 			spots += T
 	if(!length(spots))
 		spots += arrival
-	embark_unload_wagon(plan, arrival, spots)
+	// The wagon stands on one of these tiles; nobody sleeps inside it.
+	var/obj/structure/embark_wagon/wagon = embark_unload_wagon(plan, arrival, spots)
+	if(wagon)
+		spots -= get_turf(wagon)
+	if(!length(spots))
+		spots += arrival
 	for(var/list/dwarf in plan.dwarves)
 		embark_make_dwarf(dwarf, pick(spots))
 	GLOB.fortress.add_chronicle("Seven dwarves arrived by wagon to found [site.fortress_name || "the fortress"].")
 	log_world("Embark: wagon arrived at [arrival.x],[arrival.y],[arrival.z] with [plan.supply_count()] supplies.")
 
 /// Packs the plan's supplies into wagon crates around the arrival point.
+/// Returns the wagon placed here, or null; the caller keeps its tile clear so
+/// a dwarf is never left standing on top of it.
 /proc/embark_unload_wagon(datum/embark_plan/plan, turf/arrival, list/spots)
-	// The wagon stands on the arrival tile itself, so the crates go round it:
-	// the caller's spots are the tiles beside it.
+	// The wagon stands on a tile of its own, so the crates go round it.
 	var/obj/structure/embark_wagon/wagon = embark_place_wagon(arrival)
 	var/list/crate_spots = spots
 	if(wagon)
-		crate_spots = spots - arrival
+		// Its own tile, not just the arrival one: a fallback put it on another.
+		crate_spots = spots - get_turf(wagon)
 		if(!length(crate_spots))
 			crate_spots = list(arrival)
 	var/obj/structure/closet/crate/wooden/crate
@@ -319,6 +326,7 @@
 				packed = 0
 			embark_make_supply(id, crate)
 			packed++
+	return wagon
 
 // ---- the embark wagon --------------------------------------------------------
 //
