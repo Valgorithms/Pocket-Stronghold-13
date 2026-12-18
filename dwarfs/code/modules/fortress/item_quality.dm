@@ -17,23 +17,23 @@
 /mob/living/carbon/human/skill_status_multiplier()
 	. = 1
 	if(nutrition <= NUTRITION_LEVEL_STARVING)
-		. *= 0.5 // Starving
+		. *= SKILL_PENALTY_HALF // Starving
 	if(hydration <= HYDRATION_LEVEL_DEHYDRATED)
-		. *= 0.5 // Dehydrated
+		. *= SKILL_PENALTY_HALF // Dehydrated
 	if(is_blind())
-		. *= 0.25 // Blind
+		. *= SKILL_PENALTY_QUARTER // Blind
 	if(IsStun())
-		. *= 0.5 // Stunned
+		. *= SKILL_PENALTY_HALF // Stunned
 	if(dizziness > 0)
-		. *= 0.5 // Dizzy
-	if(IsSleeping() || drowsyness >= 100)
-		. *= 0.5 // Very drowsy
-	if(staminaloss >= maxHealth * 0.7)
-		. *= 0.75 * 0.75 * 0.75 // Exhausted
-	else if(staminaloss >= maxHealth * 0.4)
-		. *= 0.75 * 0.75 // Over-exerted
-	else if(staminaloss >= maxHealth * 0.2)
-		. *= 0.75 // Tired
+		. *= SKILL_PENALTY_HALF // Dizzy
+	if(IsSleeping() || drowsyness >= SKILL_PENALTY_DROWSY_THRESHOLD)
+		. *= SKILL_PENALTY_HALF // Very drowsy
+	if(staminaloss >= maxHealth * SKILL_PENALTY_STAMINA_EXHAUSTED_RATIO)
+		. *= SKILL_PENALTY_THREE_QUARTERS * SKILL_PENALTY_THREE_QUARTERS * SKILL_PENALTY_THREE_QUARTERS // Exhausted
+	else if(staminaloss >= maxHealth * SKILL_PENALTY_STAMINA_OVEREXERTED_RATIO)
+		. *= SKILL_PENALTY_THREE_QUARTERS * SKILL_PENALTY_THREE_QUARTERS // Over-exerted
+	else if(staminaloss >= maxHealth * SKILL_PENALTY_STAMINA_TIRED_RATIO)
+		. *= SKILL_PENALTY_THREE_QUARTERS // Tired
 
 /// The skill level a dwarf actually works at, after status penalties.
 /mob/proc/get_effective_skill_level(skill)
@@ -54,16 +54,22 @@
 /// One item type, one metal, one stone or wood, and one cloth or leather.
 /proc/dwarf_preferences_for(key)
 	var/static/list/liked_items = list(
-		/obj/item/pickaxe, /obj/item/axe, /obj/item/shovel, /obj/item/smithing_hammer, /obj/item/chisel, /obj/item/tongs, /obj/item/hoe,
-		/obj/item/sword, /obj/item/dagger, /obj/item/battleaxe, /obj/item/zwei, /obj/item/flail, /obj/item/spear, /obj/item/warhammer,
-		/obj/item/halberd, /obj/item/club, /obj/item/shield, /obj/item/gun/bow, /obj/item/gun/crossbow,
-		/obj/item/clothing/suit/light_plate, /obj/item/clothing/suit/heavy_plate, /obj/item/clothing/under/chainmail,
-		/obj/item/clothing/head/heavy_plate, /obj/item/clothing/head/light_plate, /obj/item/clothing/gloves/plate_gloves,
-		/obj/item/clothing/shoes/plate_boots, /obj/item/clothing/shoes/leather_boots, /obj/item/clothing/gloves/leather,
-		/obj/item/clothing/suit/leather_vest, /obj/item/clothing/head/leather_helmet, /obj/item/clothing/head/crown,
-		/obj/item/compass, /obj/item/flashlight/fueled/lantern, /obj/item/reagent_containers/glass/bucket,
-		/obj/item/reagent_containers/glass/cup/wooden, /obj/item/reagent_containers/glass/plate/regular,
-		/obj/item/reagent_containers/glass/plate/flat, /obj/item/reagent_containers/glass/plate/bowl)
+		/obj/item/axe, /obj/item/battleaxe, /obj/item/chisel, /obj/item/club, /obj/item/compass, /obj/item/dagger,
+		/obj/item/flail, /obj/item/flashlight/fueled/lantern, /obj/item/food/intestines/stitched_casing,
+		/obj/item/gun/bow, /obj/item/gun/crossbow, /obj/item/halberd, /obj/item/hoe, /obj/item/kitchen/rollingpin,
+		/obj/item/partial/compass_frame, /obj/item/pickaxe, /obj/item/shield, /obj/item/shovel,
+		/obj/item/smithing_hammer, /obj/item/spear, /obj/item/sword, /obj/item/tongs, /obj/item/warhammer, /obj/item/zwei,
+		/obj/item/clothing/gloves/leather, /obj/item/clothing/gloves/plate_gloves, /obj/item/clothing/head/crown,
+		/obj/item/clothing/head/heavy_plate, /obj/item/clothing/head/leather_helmet, /obj/item/clothing/head/light_plate,
+		/obj/item/clothing/shoes/boots, /obj/item/clothing/shoes/leather_boots, /obj/item/clothing/shoes/plate_boots,
+		/obj/item/clothing/suit/heavy_plate, /obj/item/clothing/suit/leather_vest, /obj/item/clothing/suit/light_plate,
+		/obj/item/clothing/under/chainmail, /obj/item/clothing/under/tunic,
+		/obj/item/reagent_containers/glass/bucket, /obj/item/reagent_containers/glass/cup/wooden,
+		/obj/item/reagent_containers/glass/plate/bowl, /obj/item/reagent_containers/glass/plate/flat,
+		/obj/item/reagent_containers/glass/plate/regular, /obj/item/reagent_containers/glass/rag,
+		/obj/item/reagent_containers/glass/sack, /obj/item/reagent_containers/glass/waterskin,
+		/obj/item/storage/quiver/arrows, /obj/item/storage/quiver/bolts, /obj/item/storage/satchel,
+		/obj/item/storage/seed_bag, /obj/item/storage/soil)
 	var/static/list/liked_metals = list(
 		/datum/material/iron, /datum/material/steel, /datum/material/silver, /datum/material/lead,
 		/datum/material/platinum, /datum/material/tin, /datum/material/aluminum, /datum/material/adamantine,
@@ -90,23 +96,31 @@
 	return list(dwarf_liked_items, dwarf_liked_materials)
 
 /// TRUE when H likes the item type of I.
-/proc/dwarf_likes_item(mob/living/carbon/human/H, obj/item/I)
-	if(!H || !I)
+/proc/dwarf_likes_item(mob/living/H, obj/item/I)
+	if(!ishuman(H) || !I)
 		return FALSE
-	var/list/prefs = H.ensure_dwarf_preferences()
+	var/mob/living/carbon/human/human = H
+	var/list/prefs = human.ensure_dwarf_preferences()
 	for(var/item_type in prefs[1])
 		if(ispath(I.type, item_type))
 			return TRUE
 	return FALSE
 
-/// Every material path used by O, including nested part materials.
+/// Every material path used by O, including flat, associative and nested part material lists.
 /proc/obj_material_types(materials)
 	. = list()
 	if(isnull(materials))
 		return
 	if(islist(materials))
-		for(var/part in materials)
-			var/value = materials[part]
+		for(var/entry in materials)
+			if(islist(entry))
+				. |= obj_material_types(entry)
+				continue
+			if(ispath(entry, /datum/material))
+				. |= entry
+			if(isnum(entry))
+				continue
+			var/value = materials[entry]
 			if(islist(value))
 				. |= obj_material_types(value)
 			else if(ispath(value, /datum/material))
@@ -115,10 +129,11 @@
 		. |= materials
 
 /// TRUE when H likes any material O is made of.
-/proc/dwarf_likes_material(mob/living/carbon/human/H, obj/O)
-	if(!H || !O)
+/proc/dwarf_likes_material(mob/living/H, obj/O)
+	if(!ishuman(H) || !O)
 		return FALSE
-	var/list/prefs = H.ensure_dwarf_preferences()
+	var/mob/living/carbon/human/human = H
+	var/list/prefs = human.ensure_dwarf_preferences()
 	var/list/used = obj_material_types(O.materials)
 	for(var/preferred in prefs[2])
 		for(var/material_type in used)
@@ -127,9 +142,9 @@
 	return FALSE
 
 /// Quality points from the dwarf's preferences: +10 for a liked item, +10 for a liked material.
-/proc/dwarf_quality_preference_points(mob/living/carbon/human/H, obj/item/O)
+/proc/dwarf_quality_preference_points(mob/living/H, obj/item/O)
 	. = 0
-	if(!H || !O)
+	if(!ishuman(H) || !O)
 		return
 	if(dwarf_likes_item(H, O))
 		. += QUALITY_PREFERENCE_POINTS
@@ -140,15 +155,15 @@
 
 /// Turns quality points into a grade 1-6, with masterwork capped at one chance in three.
 /proc/quality_grade_from_points(points)
-	if(points <= 21)
+	if(points <= QUALITY_GRADE_1_MAX_POINTS)
 		return 1
-	if(points <= 29)
+	if(points <= QUALITY_GRADE_2_MAX_POINTS)
 		return 2
-	if(points <= 34)
+	if(points <= QUALITY_GRADE_3_MAX_POINTS)
 		return 3
-	if(points <= 44)
+	if(points <= QUALITY_GRADE_4_MAX_POINTS)
 		return 4
-	if(points <= 54)
+	if(points <= QUALITY_GRADE_5_MAX_POINTS)
 		return 5
 	if(rand(1, QUALITY_MASTERWORK_CHANCE) == 1)
 		return 6

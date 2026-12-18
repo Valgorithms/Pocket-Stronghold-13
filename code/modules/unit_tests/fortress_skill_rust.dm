@@ -94,6 +94,12 @@
 	TEST_ASSERT_EQUAL(mining.unused_counter, 1, "the same day does not advance the counter again")
 	TEST_ASSERT_EQUAL(fort.skill_rust_day, day, "the rust pass remembers its day")
 
+	// Offline parked dwarves (FORTRESS_ASLEEP_TRAIT) are skipped, matching cave adaptation.
+	ADD_TRAIT(dwarf, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+	fort.advance_skill_rust(SKILL_RUST_UNUSED_CAP)
+	TEST_ASSERT_EQUAL(mining.unused_counter, 1, "an offline parked dwarf does not accumulate skill rust")
+	REMOVE_TRAIT(dwarf, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+
 	fort.skill_rust_day = saved_day
 	fort.caravan_minutes = saved_minutes
 
@@ -206,6 +212,12 @@
 	crafter.dwarf_liked_items = list()
 	crafter.dwarf_liked_materials = list(/datum/material/iron)
 	TEST_ASSERT_EQUAL(dwarf_quality_preference_points(crafter, boots), 0, "unmatched item and material give nothing")
+	TEST_ASSERT_EQUAL(get_material_name(/datum/material/cloth), "cloth", "base cloth material has a readable name")
+	var/list/flat_mats = obj_material_types(list(/datum/material/iron, /datum/material/cloth))
+	TEST_ASSERT((/datum/material/iron in flat_mats) && (/datum/material/cloth in flat_mats), "obj_material_types extracts paths from flat material lists")
+	var/mob/living/simple_animal/nonhuman = allocate(/mob/living/simple_animal/hostile/troll, base)
+	TEST_ASSERT_EQUAL(dwarf_quality_preference_points(nonhuman, boots), 0, "non-human living crafters safely get zero preference points")
+	TEST_ASSERT(roll_item_quality(nonhuman, /datum/skill/tailoring, boots, 1) >= 1, "roll_item_quality works safely for non-human living mobs")
 
 	// Preferences raise the roll: at level 1, 20 extra points is many grades.
 	crafter.dwarf_liked_items = list(/obj/item/clothing/shoes/leather_boots)
@@ -253,8 +265,8 @@
 	var/expected = roll_item_quality(crafter, /datum/skill/carpentry, plate)
 	rand_seed(77)
 	var/rolled = table.roll_craft_grade(crafter, recipe, plate, 1)
-	TEST_ASSERT_EQUAL(rolled, max(1, expected - GLOB.fortress.stress_grade_penalty(crafter)), "a non-minigame hide uses the quality roll")
+	TEST_ASSERT_EQUAL(rolled, max(1, expected - GLOB.fortress.stress_grade_penalty(crafter)), "a non-minigame recipe uses the quality roll")
 	qdel(recipe)
 	var/datum/crafter_recipe/carpenter_recipe/weapon_hilt/minigame_recipe = new(table)
-	TEST_ASSERT_EQUAL(table.roll_craft_grade(crafter, minigame_recipe, plate, 5), max(1, 5 - GLOB.fortress.stress_grade_penalty(crafter)), "a minigame hide keeps the minigame grade")
+	TEST_ASSERT_EQUAL(table.roll_craft_grade(crafter, minigame_recipe, plate, 5), max(1, 5 - GLOB.fortress.stress_grade_penalty(crafter)), "a minigame recipe keeps the minigame grade")
 	qdel(minigame_recipe)

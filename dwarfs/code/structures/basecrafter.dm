@@ -15,7 +15,7 @@
 	var/craft_sound = 'dwarfs/sounds/tools/anvil/anvil_hit.ogg'
 
 /// The grade an assembled result comes out at: the recipe's quality roll for
-/// non-minigame hides, the highest part grade otherwise, less stress.
+/// non-minigame recipes, the highest part grade otherwise, less stress.
 /obj/structure/crafter/proc/roll_craft_grade(mob/living/user, datum/crafter_recipe/recipe, obj/item/result, base_grade)
 	if(recipe?.affecting_skill && !recipe.minigame && result)
 		base_grade = max(base_grade, roll_item_quality(user, recipe.affecting_skill, result))
@@ -134,7 +134,10 @@
 
 			final_grade = roll_craft_grade(user, selected_recipe, O, res_grade)
 			O.grade = final_grade
-			O.update_stats()
+			if(selected_recipe.affecting_skill && !selected_recipe.minigame)
+				O.update_stats(final_grade)
+			else
+				O.update_stats()
 			record_created_wealth(O)
 
 		if(selected_recipe.affecting_skill)

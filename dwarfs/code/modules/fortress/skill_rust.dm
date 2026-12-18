@@ -23,12 +23,13 @@
 /datum/fortress_state/proc/skill_rust_day_now()
 	return floor(caravan_minutes / SKILL_RUST_DAY_MINUTES)
 
-/// Advances every living dwarf's skills by count days of disuse.
+/// Advances every active living dwarf's skills by count days of disuse.
+/// Offline parked dwarves (FORTRESS_ASLEEP_TRAIT) are skipped, matching cave adaptation.
 /datum/fortress_state/proc/advance_skill_rust(count = 1)
 	count = max(round(count), 0)
 	for(var/i in 1 to count)
 		for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-			if(QDELETED(H) || H.stat == DEAD)
+			if(QDELETED(H) || H.stat == DEAD || HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 				continue
 			for(var/skill_type in H.known_skills)
 				var/datum/skill/S = H.known_skills[skill_type]
