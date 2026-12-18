@@ -37,8 +37,11 @@ ticks each stage's own delay/duration timer from `Life()` with delta time, and
 pending stage of its effects. Application starts due stages without ticking
 their effects; `on_tick` only runs when a positive `delta_time` is passed.
 Finishing or curing releases the syndrome's stage records and definition, and
-full heal cures active syndromes. An effect's `on_start`, `on_tick` and `on_end`
-procs are the only hooks an affliction implements.
+full heal cures active syndromes. A coarse tick gives a stage only the time it was
+actually active, capped at its start and expiry, so a short timed stage still
+receives an `on_tick` even when it starts and ends within one coarse tick. An
+effect's `on_start`, `on_tick` and `on_end` procs are the only hooks an affliction
+implements.
 
 Syndromes enter the mob through reagent exposure as well as direct calls.
 `/datum/reagent/var/transmitted_syndromes` (lazily created) lists the syndrome
@@ -48,13 +51,14 @@ transmission route flags and applies only those syndromes whose routes match,
 skipping zero-volume exposures and rejecting non-matching routes before
 instantiating the syndrome.
 
-The status tab shows `Afflictions: ...` while any syndrome is active.
+The status tab shows `Afflictions: ...` while any unfinished syndrome is active.
 
 ### Inebriation rebuilt on syndromes
 
-`/datum/syndrome/inebriation` is the proof affliction. All
-`/datum/reagent/consumable/ethanol` reagents carry it; its routes are ingestion
-and injection. It has three stages, mirroring the old drunkenness thresholds:
+`/datum/syndrome/inebriation` is the proof affliction. All alcoholic
+`/datum/reagent/consumable/ethanol` reagents carry it, while non-alcoholic young
+alcohol clears the inherited transmission list; its routes are ingestion and
+injection. It has three stages, mirroring the old drunkenness thresholds:
 
 - **Euphoria** (delay 0, chronic): decays `drunkenness`, applies the drunk mood
   event, slurring, the drunk alert and sound environment, and ends the syndrome
@@ -91,7 +95,8 @@ new effect subtypes without another timer system.
 | `code/modules/mob/living/carbon/life.dm` | Move the drunkenness effects into the inebriation syndrome |
 | `code/modules/mob/living/carbon/human/human.dm` | Show active afflictions on the status tab |
 | `code/modules/reagents/chemistry/reagents.dm` | Lazy reagent `transmitted_syndromes` and route-mapped exposure |
-| `code/modules/reagents/chemistry/reagents/alcohol_reagents.dm` | All ethanol carries `/datum/syndrome/inebriation` |
+| `code/modules/reagents/chemistry/reagents/alcohol_reagents.dm` | Alcoholic ethanol carries `/datum/syndrome/inebriation` |
+| `dwarfs/code/modules/brewing/reagents/alcohol.dm` | Non-alcoholic young alcohol clears `transmitted_syndromes` |
 | `code/modules/unit_tests/fortress_syndromes.dm` | Tests for stage order/expiry, chronic persistence, curing/cleanup, routes, merging/concentration caps, inebriation thresholds, direct drunkenness reapply and full heal |
 
 ## Verification

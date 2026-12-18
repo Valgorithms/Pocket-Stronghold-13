@@ -1,6 +1,7 @@
 /datum/reagent/consumable/ethanol/young
 	name = "young alcohol"
 	boozepwr = 0
+	transmitted_syndromes = null
 
 /datum/reagent/consumable/ethanol/young/beer
 	name = "young beer"

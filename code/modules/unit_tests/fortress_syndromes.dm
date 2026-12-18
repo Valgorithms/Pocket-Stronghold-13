@@ -112,7 +112,7 @@ GLOBAL_LIST_EMPTY(syndrome_test_log)
 	active.tick(1)
 	TEST_ASSERT(active.stages[2].started, "the second stage starts at its delay")
 	TEST_ASSERT(!active.stages[1].ended, "the first stage has not expired yet")
-	TEST_ASSERT_EQUAL(GLOB.syndrome_test_log.Join(","), "first:start,first:tick,second:start,second:tick", "the second stage runs after the first")
+	TEST_ASSERT_EQUAL(GLOB.syndrome_test_log.Join(","), "first:start,first:tick,second:start", "the second stage starts at the end of the tick with no active time yet")
 
 	active.tick(1)
 	TEST_ASSERT(active.stages[1].ended, "the first stage expires at its duration")
@@ -153,6 +153,9 @@ GLOBAL_LIST_EMPTY(syndrome_test_log)
 	TEST_ASSERT(chronic.stages.len == 0, "curing releases the running stage record")
 	TEST_ASSERT(isnull(chronic.syndrome), "curing releases the syndrome definition")
 	TEST_ASSERT(!patient.has_syndrome(/datum/syndrome/syndrome_test_chronic), "the cured syndrome is gone")
+	TEST_ASSERT(isnull(patient.syndrome_status_text()), "status text is null when no syndrome names remain")
+	var/list/cleared_status = patient.get_status_tab_items()
+	TEST_ASSERT(!findtext(cleared_status.Join("\n"), "Afflictions:"), "the status tab hides the affliction entry after curing")
 	TEST_ASSERT(GLOB.syndrome_test_log.Find("first:end"), "curing runs the running stage's on_end")
 
 	GLOB.syndrome_test_log.Cut()
@@ -273,8 +276,9 @@ GLOBAL_LIST_EMPTY(syndrome_test_log)
 	TEST_ASSERT(inebriation.stages[2].started, "dizziness starts after its delay")
 	TEST_ASSERT(!inebriation.stages[3].started, "blackout symptoms wait longer")
 	TEST_ASSERT(drunkard.drunkenness > INEBRIATION_VOMIT_THRESHOLD, "the mob is still heavily drunk")
+	drunkard.process_syndromes(1)
 	TEST_ASSERT(drunkard.dizziness > 0, "dizzy symptoms apply while heavily drunk")
-	drunkard.process_syndromes(10)
+	drunkard.process_syndromes(9)
 	TEST_ASSERT(inebriation.stages[3].started, "blackout symptoms start after their delay")
 	TEST_ASSERT(!inebriation.stages[2].ended && !inebriation.stages[3].ended, "symptom stages persist while drunk")
 
@@ -300,6 +304,16 @@ GLOBAL_LIST_EMPTY(syndrome_test_log)
 	syringe.trans_to(injected, 5, methods = INJECT)
 	qdel(syringe)
 	TEST_ASSERT(injected.has_syndrome(/datum/syndrome/inebriation), "injected alcohol applies the inebriation syndrome")
+
+/// Non-alcoholic young alcohol clears ethanol's inherited inebriation syndrome.
+/datum/unit_test/syndrome_young_alcohol/Run()
+	var/turf/base = run_loc_floor_bottom_left
+	var/mob/living/carbon/human/patient = allocate(/mob/living/carbon/human, base)
+	patient.set_hydration(HYDRATION_LEVEL_NORMAL)
+	var/obj/item/reagent_containers/food/drinks/drinkingglass/glass = allocate(/obj/item/reagent_containers/food/drinks/drinkingglass, base)
+	glass.reagents.add_reagent(/datum/reagent/consumable/ethanol/young/beer, 10)
+	glass.attack(patient, patient)
+	TEST_ASSERT(!patient.has_syndrome(/datum/syndrome/inebriation), "young beer does not apply inebriation")
 
 /// Direct drunkenness is reapplied as the syndrome on a life tick, and full
 /// heal cures active syndromes instead of only zeroing the drunkenness meter.
