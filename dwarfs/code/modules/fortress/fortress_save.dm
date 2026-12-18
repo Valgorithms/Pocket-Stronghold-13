@@ -69,8 +69,8 @@
 	var/list/skills = list()
 	for(var/skill_type in H.known_skills)
 		var/datum/skill/S = H.known_skills[skill_type]
-		if(S?.experience > 0)
-			skills["[skill_type]"] = S.experience
+		if(S && (S.experience > 0 || S.rust_layers > 0))
+			skills["[skill_type]"] = list("experience" = S.experience, "unused" = S.unused_counter, "rust" = S.rust_counter, "demotion" = S.demotion_counter, "layers" = S.rust_layers)
 	if(length(skills))
 		record["skills"] = skills
 	var/list/worn = list()
@@ -122,8 +122,18 @@
 	var/list/skills = record["skills"]
 	for(var/skill in skills)
 		var/skill_type = text2path(skill)
-		if(ispath(skill_type, /datum/skill))
-			H.set_experience(skill_type, skills[skill], TRUE)
+		if(!ispath(skill_type, /datum/skill))
+			continue
+		var/value = skills[skill]
+		if(islist(value))
+			H.set_experience(skill_type, isnum(value["experience"]) ? value["experience"] : 0, TRUE)
+			var/datum/skill/S = H.get_skill(skill_type)
+			S.unused_counter = max(round(value["unused"] || 0), 0)
+			S.rust_counter = max(round(value["rust"] || 0), 0)
+			S.demotion_counter = max(round(value["demotion"] || 0), 0)
+			S.rust_layers = clamp(round(value["layers"] || 0), 0, SKILL_RUST_MAX_LAYERS)
+		else
+			H.set_experience(skill_type, value, TRUE)
 	for(var/list/item in record["items"])
 		var/obj/item/I = load_atom(item, T)
 		if(!istype(I))
@@ -218,6 +228,7 @@
 		"reclaims" = reclaims)
 	home_save_record(record)
 	caravan_save_record(record)
+	skill_rust_save_record(record)
 	justice_save_record(record)
 	squads_save_record(record)
 	ghosts_save_record(record)
@@ -258,6 +269,7 @@
 	reclaims = isnum(record["reclaims"]) ? max(record["reclaims"], 0) : 0
 	home_load_record(record)
 	caravan_load_record(record)
+	skill_rust_load_record(record)
 	justice_load_record(record)
 	squads_load_record(record)
 	ghosts_load_record(record)

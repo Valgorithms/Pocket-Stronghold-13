@@ -81,6 +81,7 @@
 #include "fortress_roster.dm"
 #include "fortress_save.dm"
 #include "fortress_siege.dm"
+#include "fortress_skill_rust.dm"
 #include "fortress_squads.dm"
 #include "fortress_stockpiles.dm"
 #include "fortress_trade.dm"

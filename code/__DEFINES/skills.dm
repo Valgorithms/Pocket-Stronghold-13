@@ -45,3 +45,18 @@
 //number defines
 #define CLEAN_SKILL_BEAUTY_ADJUSTMENT	-15//It's a denominator so no 0. Higher number = less cleaning xp per cleanable. Negative value means cleanables with negative beauty give xp.
 #define CLEAN_SKILL_GENERIC_WASH_XP	1.5//Value. Higher number = more XP when cleaning non-cleanables (walls/floors/lips)
+
+// Skill rust (skill_rust.dm), after Dwarf Fortress's SKILL_RATE token.
+#define SKILL_RUST_UNUSED_CAP 8
+#define SKILL_RUST_RUST_CAP 16
+#define SKILL_RUST_DEMOTION_CAP 16
+#define SKILL_RUST_MAX_LAYERS 6
+/// A Dwarf Fortress year has 336 days, and the fortress calendar is CARAVAN_YEAR_MINUTES long.
+#define SKILL_RUST_DAYS_PER_YEAR 336
+
+// Item quality (item_quality.dm), after Dwarf Fortress's item quality points roll.
+#define QUALITY_POINTS_BASE_RANGE 10
+#define QUALITY_POINTS_PER_SKILL_LEVEL 5
+#define QUALITY_MASTERWORK_POINTS 55
+#define QUALITY_MASTERWORK_CHANCE 3
+#define QUALITY_PREFERENCE_POINTS 10
