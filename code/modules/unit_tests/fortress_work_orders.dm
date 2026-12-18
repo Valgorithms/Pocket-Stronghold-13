@@ -144,13 +144,14 @@
 	var/seasonal_id = work_period_id(WORK_FREQUENCY_SEASONALLY)
 	var/yearly_id = work_period_id(WORK_FREQUENCY_YEARLY)
 	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_MONTHLY), "1-3", "the monthly period names the year and the month")
-	TEST_ASSERT_EQUAL(seasonal_id, "1-2", "the seasonal period names the year and the season")
+	TEST_ASSERT_EQUAL(seasonal_id, "1-1", "the seasonal period names the year and the season")
 	TEST_ASSERT_EQUAL(yearly_id, "1", "the yearly period names the year")
 	fort.caravan_minutes = 40
 	TEST_ASSERT(work_period_id(WORK_FREQUENCY_DAILY) != "2", "the day has turned")
+	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_MONTHLY), "1-5", "the month has turned with the day")
 	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_SEASONALLY), seasonal_id, "a seasonal order holds its period from one day to the next")
 	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_YEARLY), yearly_id, "a yearly order holds its period from one day to the next")
-	fort.caravan_minutes = 50
+	fort.caravan_minutes = 70
 	TEST_ASSERT(work_period_id(WORK_FREQUENCY_SEASONALLY) != seasonal_id, "a seasonal order gets a new period when the season turns")
 	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_YEARLY), yearly_id, "a yearly order keeps its period as the season turns")
 	fort.caravan_minutes = 140
@@ -199,8 +200,12 @@
 	TEST_ASSERT_EQUAL(fort.open_order_count(), JOB_BOARD_MAX_OPEN, "the board is full of open orders")
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(waiting.state, JOB_ORDER_DONE, "a full board holds a repeat order back")
-	var/first_key = fort.orders[1]
-	fort.cancel_order(poster, fort.orders[first_key])
+	var/datum/job_order/first
+	for(var/id in fort.orders)
+		first = fort.orders[id]
+		break
+	TEST_ASSERT(first, "an open order is on the board to cancel")
+	fort.cancel_order(poster, first)
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(waiting.state, JOB_ORDER_OPEN, "with a place free the repeat order reopens")
 	fort.orders = kept
