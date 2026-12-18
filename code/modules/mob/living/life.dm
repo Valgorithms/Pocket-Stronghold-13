@@ -52,6 +52,7 @@
 		if(stat != DEAD)
 			handle_traits(delta_time, times_fired) // eye, ear, brain damages
 			handle_status_effects(delta_time, times_fired) //all special effects, stun, knockdown, jitteryness, hallucination, sleeping, etc
+			process_syndromes(delta_time)
 
 	handle_fire(delta_time, times_fired)
 

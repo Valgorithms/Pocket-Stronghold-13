@@ -24,6 +24,8 @@
 	med_hud_set_status()
 
 /mob/living/Destroy()
+	for(var/datum/active_syndrome/active as anything in active_syndromes.Copy())
+		active.finish()
 	if(LAZYLEN(status_effects))
 		for(var/s in status_effects)
 			var/datum/status_effect/S = s
