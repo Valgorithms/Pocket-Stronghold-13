@@ -118,8 +118,106 @@
 	var/list/dark_c = dark_tiles[C]
 	TEST_ASSERT_EQUAL(dark_c[2], 255, "no light, no sight")
 
+	// A thing on a tile out of sight is not drawn, whatever its storey.
+	TEST_ASSERT(storey_hidden_from(rock, -1, -1, FALSE), "out of sight is blanked")
+	TEST_ASSERT(miner.sight & SEE_SELF, "off the surface a mob always sees itself")
+
 	miner.set_storey(0)
 	TEST_ASSERT_EQUAL(miner.invisibility, base, "back on the surface is seen again")
+
+/// The sight rule of storeys against what BYOND's own view() showed on the same map.
+/datum/unit_test/storey_view_rule
+
+/datum/unit_test/storey_view_rule/Run()
+	// A 9 by 9 map seen from its middle, top row first, as view(4) drew it on BYOND 516.1690:
+	// W a wall in sight, w a wall out of sight, . open ground in sight, x open ground out of sight.
+	var/list/rows = list(
+		"xWWWW.W..",
+		"wW..W....",
+		"xWW.W....",
+		"xxW...Wxx",
+		"wW....Wxx",
+		".......Wx",
+		"W....W...",
+		"W...Wx...",
+		"WW.Wxx...",
+	)
+	var/w = 9
+	var/h = 9
+	var/list/opaque = new /list(w * h)
+	for(var/x in 1 to w)
+		for(var/y in 1 to h)
+			var/mark = copytext(rows[h - y + 1], x, x + 1)
+			opaque[(x - 1) * h + y] = (mark == "W" || mark == "w")
+	var/list/seen = storey_view_rule(opaque, w, h, 5, 5)
+	for(var/x in 1 to w)
+		for(var/y in 1 to h)
+			var/mark = copytext(rows[h - y + 1], x, x + 1)
+			var/expected = (mark == "W" || mark == "." ) ? TRUE : FALSE
+			TEST_ASSERT_EQUAL(seen[(x - 1) * h + y] ? TRUE : FALSE, expected, "tile [x],[y] ([mark]) is [expected ? "in" : "out of"] sight as on a z-level")
+
+/// Storeys seen as z-levels were: open air shows the storey under it, walls hide what is behind them, stairs look like stairs.
+/datum/unit_test/storey_look_down
+
+/datum/unit_test/storey_look_down/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	var/turf/D = get_step(A, NORTH)
+	var/turf/E = get_step(D, NORTH)
+	TEST_ASSERT(A && B && C && D && E, "test floor too small")
+
+	// A hilltop two storeys up on A, a lower one beside it on B, open air over the surface on C,
+	// and a wall on D with open air behind it on E.
+	var/obj/structure/storey/floor/top = allocate(/obj/structure/storey/floor, A, 2)
+	var/obj/structure/storey/floor/lower = allocate(/obj/structure/storey/floor, B, 1)
+	allocate(/obj/structure/storey/wall, D, 2)
+	TEST_ASSERT_EQUAL(storey_look_down(B, 2), 1, "open air shows the storey under it")
+	TEST_ASSERT_EQUAL(storey_look_down(C, 2), 0, "with no storey under it, the surface")
+
+	var/list/tiles = storey_view_tiles(A, 2, 2, 2, list())
+	var/list/at_a = tiles[A]
+	var/list/at_b = tiles[B]
+	var/list/at_c = tiles[C]
+	var/list/at_d = tiles[D]
+	var/list/at_e = tiles[E]
+	TEST_ASSERT(at_a && at_b && at_c && at_d && at_e, "tiles in view are described")
+	TEST_ASSERT(at_a[4] == 2 && (top in at_a[3]) && at_a[2] == 0, "the viewer's own floor is drawn, undimmed")
+	TEST_ASSERT(at_b[4] == 1 && (lower in at_b[3]), "the lower hilltop is drawn under open air")
+	TEST_ASSERT(at_b[2] > 0 && at_b[2] < 255, "what is under open air is dimmed, not hidden")
+	TEST_ASSERT(at_c[1] == "o" && at_c[4] == 0, "over bare surface the surface itself shows")
+	TEST_ASSERT(at_d[1] != "h", "a wall beside the viewer is in sight")
+	TEST_ASSERT(at_e[1] == "h" && isnull(at_e[4]), "open air behind a wall is out of sight")
+
+	// Who shows on those tiles to a viewer on storey 2.
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, C)
+	var/mob/living/carbon/human/climber = allocate(/mob/living/carbon/human, B)
+	climber.set_storey(1)
+	TEST_ASSERT(!storey_hidden_from(walker, 2, at_c[4]), "someone on the surface shows under open air")
+	TEST_ASSERT(!storey_hidden_from(climber, 2, at_b[4]), "someone on the lower hilltop shows under open air")
+	TEST_ASSERT(storey_hidden_from(walker, 2, 2), "the surface under the viewer's own floor stays hidden")
+	TEST_ASSERT(storey_hidden_from(climber, 2, 0), "a storey that does not show there stays hidden")
+	climber.set_storey(0)
+
+	// The ground is drawn under what stands on it; the bare surface is left as it is.
+	var/image/drawn = storey_ground_image(A, FALSE)
+	var/image/left = storey_ground_image(C, TRUE)
+	TEST_ASSERT(drawn.override && drawn.plane == FLOOR_PLANE, "storey ground takes the surface turf's place, on the floor plane")
+	TEST_ASSERT(!left.override, "the surface under open air is not drawn over")
+
+	// Stairs between two storeys off the surface look like stairs, not like a bare structure.
+	var/obj/structure/plain = /obj/structure
+	var/obj/structure/storey/stairs/S = allocate(/obj/structure/storey/stairs, B, 2, 1)
+	TEST_ASSERT(S.icon && S.icon != initial(plain.icon), "stairs have their own look")
+	TEST_ASSERT_EQUAL(S.icon_state, "stairs", "stairs use the stairs sprite")
+	TEST_ASSERT(S.invisibility > STOREY_INVISIBILITY, "stairs off the surface are drawn by storey views only")
+	S.icon = initial(plain.icon)
+	S.storey_loaded()
+	TEST_ASSERT(S.icon && S.icon != initial(plain.icon), "stairs saved without a look get theirs back")
+	var/obj/structure/storey/stairs/up = allocate(/obj/structure/storey/stairs, C, 1, 0)
+	up.invisibility = INVISIBILITY_ABSTRACT
+	up.storey_loaded()
+	TEST_ASSERT_EQUAL(up.invisibility, 0, "stairs from the surface are seen from it after a load")
 
 /// Rock storeys: digging undug rock out of a storey, its ore, and stairs dug up and down.
 /datum/unit_test/storey_rock
