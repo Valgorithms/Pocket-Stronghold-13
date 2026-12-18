@@ -76,6 +76,7 @@
 #include "fortress_lobby.dm"
 #include "fortress_megabeasts.dm"
 #include "fortress_minecarts.dm"
+#include "fortress_needs.dm"
 #include "fortress_neighbours.dm"
 #include "fortress_personality.dm"
 #include "fortress_reclaim.dm"

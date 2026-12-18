@@ -9,7 +9,8 @@
 // 5. squad duty: put on the uniform, then go to the squad's station (dwarf_military.dm);
 // 6. work: moods, mandates and workshop orders, digging and felling, farming,
 //    hauling and tidying (dwarf_hauling.dm, dwarf_workshops.dm, dwarf_labour.dm,
-//    dwarf_farming.dm);
+//    dwarf_farming.dm), with a high-priority personal need (praying) ahead of it;
+//    a low-priority personal need (needs.dm) before going out on a whim;
 // 7. otherwise go out: pray in a temple, sit in a tavern (dwarf_social.dm), or potter
 //    about. A dwarf that has worked too long without going out goes before work.
 //
@@ -215,7 +216,15 @@
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller, overdue_only = TRUE))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	// A high-priority personal need (praying, needs.dm) is not dropped for a
+	// fortress order; a low-priority one waits until there is no work to do.
+	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_personal_need(H, controller, urgent_only = TRUE))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_work(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_personal_need(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller))

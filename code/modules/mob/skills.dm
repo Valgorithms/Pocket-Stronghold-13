@@ -37,6 +37,8 @@
 			gained = max(gained - lost, 0)
 	S.experience = max(0, S.experience + gained) //Update exp. Prevent going below 0
 	S.level = update_skill_level(skill)//Check what the current skill level is based on that skill's exp
+	if(!silent && S.level > old_level)
+		on_skill_rank_gained(skill)
 	if(silent)
 		return
 	if(S.level > old_level)
