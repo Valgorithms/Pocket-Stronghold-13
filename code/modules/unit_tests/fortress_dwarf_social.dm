@@ -58,12 +58,13 @@
 	plan(controller)
 	TEST_ASSERT(!length(controller.current_behaviors), "it stays in the tavern a while")
 
-	// A second dwarf in the tavern: they grow closer, twice as fast as elsewhere.
+	// A second dwarf in the tavern: talking there grows a bond, doubled in the tavern
+	// and doubled again for the same migrant wave.
 	var/mob/living/carbon/human/friend = embark_make_dwarf(list("name" = "Urist Friend", "profession" = "Mason"), locate(base.x + 1, base.y, base.z))
 	made += friend
 	fortress_wake_dwarf(friend)
 	fort.check_relationships()
-	TEST_ASSERT_EQUAL(fort.bond_between(dwarf.real_name, friend.real_name), 2, "two dwarves in the tavern grow a bond")
+	TEST_ASSERT_EQUAL(fort.bond_between(dwarf.real_name, friend.real_name), 4, "two dwarves of one wave talking in the tavern grow a bond four times as fast")
 
 	// Out of the tavern, after long work, it drops work to go out.
 	controller.blackboard["dwarf_tavern_until"] = 0

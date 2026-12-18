@@ -57,6 +57,12 @@
 				controller.blackboard[BB_DWARF_SOCIAL_KIND] = FORTRESS_TAVERN
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/visit, spot)
 				return TRUE
+	// Nowhere to go: an idle dwarf chats with a neighbour on the same tile or next to it.
+	for(var/mob/living/carbon/human/other in range(1, H))
+		if(other != H && relationship_dwarf(other) && same_storey(H, other))
+			if(fort.fortress_chat(H, other))
+				H.visible_message(span_notice("[H] talks with [other]."), ignored_mobs = list(H, other))
+			break
 	return FALSE
 
 /// Walks onto a tile of a temple or tavern, then prays or settles in.

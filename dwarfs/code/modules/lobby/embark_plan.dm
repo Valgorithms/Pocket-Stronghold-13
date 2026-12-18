@@ -400,6 +400,7 @@
 	H.name = H.real_name
 	H.dna.real_name = H.real_name
 	H.fortress_profession = dwarf["profession"]
+	H.fortress_wave = dwarf["wave"] || "embark"
 	fortress_put_to_sleep(H)
 	var/list/known_skills = embark_skills()
 	var/list/skills = dwarf["skills"]
