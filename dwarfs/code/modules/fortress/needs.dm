@@ -59,6 +59,7 @@
 
 /// The need definition for id, or null.
 /proc/personality_need(id)
+	RETURN_TYPE(/datum/personality_need)
 	var/list/datum/personality_need/needs = personality_needs()
 	return needs[id]
 
@@ -218,6 +219,7 @@
 /// The highest-priority unmet need for H (a need that personal work may not be
 /// cancelled for), or null.
 /datum/fortress_state/proc/urgent_need(mob/living/carbon/human/H)
+	RETURN_TYPE(/datum/personality_need)
 	var/best
 	var/best_value = 100
 	for(var/id in personality_needs())

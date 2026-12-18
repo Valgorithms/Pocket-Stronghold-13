@@ -83,7 +83,7 @@
 		return
 	if(mood_event_type)
 		M.add_event(null, "food", mood_event_type, mood_gain ? mood_gain : null, mood_duration ? mood_duration : null)
-		if(istype(eater, /mob/living/carbon/human) && ispath(mood_event_type, /datum/mood_event/ate_meal) && mood_event_type in list(/datum/mood_event/ate_meal, /datum/mood_event/ate_meal/decent, /datum/mood_event/ate_meal/luxurious))
+		if(istype(eater, /mob/living/carbon/human) && (mood_event_type in list(/datum/mood_event/ate_meal, /datum/mood_event/ate_meal/decent, /datum/mood_event/ate_meal/luxurious)))
 			GLOB.fortress.satisfy_need(eater, NEED_EAT_WELL)
 
 /obj/item/food/badrecipe

@@ -56,8 +56,9 @@
 	TEST_ASSERT_EQUAL(need_value_word(250), "Level-headed", "250 is Level-headed")
 	TEST_ASSERT_EQUAL(need_value_word(150), "Untroubled", "150 is Untroubled")
 	TEST_ASSERT_EQUAL(need_value_word(0), "Not distracted", "0 is Not distracted")
-	TEST_ASSERT_EQUAL(need_value_word(-500), "Unfocused", "-500 is Unfocused")
-	TEST_ASSERT_EQUAL(need_value_word(-5000), "Distracted", "-5000 is Distracted")
+	TEST_ASSERT_EQUAL(need_value_word(-500), "Not distracted", "-500 is still Not distracted (down to -999)")
+	TEST_ASSERT_EQUAL(need_value_word(-5000), "Unfocused", "-5000 is Unfocused")
+	TEST_ASSERT_EQUAL(need_value_word(-50000), "Distracted", "-50000 is Distracted")
 	TEST_ASSERT_EQUAL(need_value_word(-200000), "Badly distracted", "-200000 is Badly distracted")
 
 	// Focus changes the quality roll: a distracted crafter rolls lower.
