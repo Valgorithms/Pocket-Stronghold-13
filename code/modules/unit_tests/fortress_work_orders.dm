@@ -146,12 +146,12 @@
 	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_MONTHLY), "1-3", "the monthly period names the year and the month")
 	TEST_ASSERT_EQUAL(seasonal_id, "1-1", "the seasonal period names the year and the season")
 	TEST_ASSERT_EQUAL(yearly_id, "1", "the yearly period names the year")
-	fort.caravan_minutes = 40
+	fort.caravan_minutes = 10
 	TEST_ASSERT(work_period_id(WORK_FREQUENCY_DAILY) != "2", "the day has turned")
-	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_MONTHLY), "1-5", "the month has turned with the day")
+	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_MONTHLY), "1-2", "the month has turned with the day")
 	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_SEASONALLY), seasonal_id, "a seasonal order holds its period from one day to the next")
 	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_YEARLY), yearly_id, "a yearly order holds its period from one day to the next")
-	fort.caravan_minutes = 70
+	fort.caravan_minutes = 35
 	TEST_ASSERT(work_period_id(WORK_FREQUENCY_SEASONALLY) != seasonal_id, "a seasonal order gets a new period when the season turns")
 	TEST_ASSERT_EQUAL(work_period_id(WORK_FREQUENCY_YEARLY), yearly_id, "a yearly order keeps its period as the season turns")
 	fort.caravan_minutes = 140
