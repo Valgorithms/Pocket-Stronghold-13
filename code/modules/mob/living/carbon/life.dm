@@ -132,26 +132,6 @@
 			var/obj/item/organ/O = V
 			O.on_death(delta_time, times_fired) //Needed so organs decay while inside the body.
 
-/*
-Alcohol Poisoning Chart
-Note that all higher effects of alcohol poisoning will inherit effects for smaller amounts (i.e. light poisoning inherts from slight poisoning)
-In addition, severe effects won't always trigger unless the drink is poisonously strong
-All effects don't start immediately, but rather get worse over time; the rate is affected by the imbiber's alcohol tolerance
-
-0: Non-alcoholic
-1-10: Barely classifiable as alcohol - occassional slurring
-11-20: Slight alcohol content - slurring
-21-30: Below average - imbiber begins to look slightly drunk
-31-40: Just below average - no unique effects
-41-50: Average - mild disorientation, imbiber begins to look drunk
-51-60: Just above average - disorientation, vomiting, imbiber begins to look heavily drunk
-61-70: Above average - small chance of blurry vision, imbiber begins to look smashed
-71-80: High alcohol content - blurry vision, imbiber completely shitfaced
-81-90: Extremely high alcohol content - light brain damage, passing out
-91-100: Dangerously toxic - swift death
-*/
-#define BALLMER_POINTS 5
-
 //this updates all special effects: stun, sleeping, knockdown, druggy, stuttering, etc..
 /mob/living/carbon/handle_status_effects(delta_time, times_fired)
 	..()
@@ -224,52 +204,9 @@ All effects don't start immediately, but rather get worse over time; the rate is
 	if(hallucination)
 		handle_hallucinations(delta_time, times_fired)
 
-	if(drunkenness)
-		drunkenness = max(drunkenness - ((0.005 + (drunkenness * 0.02)) * delta_time), 0)
-		if(drunkenness >= 6)
-			SEND_SIGNAL(src, COMSIG_ADD_MOOD_EVENT, "drunk", /datum/mood_event/drunk)
-			if(DT_PROB(16, delta_time))
-				slurring += 2
-			jitteriness = max(jitteriness - (1.5 * delta_time), 0)
-			throw_alert("drunk", /atom/movable/screen/alert/drunk)
-			sound_environment_override = SOUND_ENVIRONMENT_PSYCHOTIC
-		else
-			SEND_SIGNAL(src, COMSIG_CLEAR_MOOD_EVENT, "drunk")
-			clear_alert("drunk")
-			sound_environment_override = SOUND_ENVIRONMENT_NONE
-
-		if(drunkenness >= 11 && slurring < 5)
-			slurring += 0.6 * delta_time
-
-		if(drunkenness >= 41)
-			if(DT_PROB(16, delta_time))
-				add_confusion(2)
-			Dizzy(5 * delta_time)
-
-		if(drunkenness >= 51)
-			if(DT_PROB(1.5, delta_time))
-				add_confusion(15)
-				vomit() // vomiting clears toxloss, consider this a blessing
-			Dizzy(12.5 * delta_time)
-
-		if(drunkenness >= 61)
-			if(DT_PROB(30, delta_time))
-				blur_eyes(5)
-
-		if(drunkenness >= 71)
-			blur_eyes(2.5 * delta_time)
-
-		if(drunkenness >= 81)
-			adjustToxLoss(0.5 * delta_time)
-			if(!stat && DT_PROB(2.5, delta_time))
-				to_chat(src, span_warning("Just a quick nap..."))
-
-		if(drunkenness >= 91)
-			adjustToxLoss(0.5 * delta_time)
-			adjustOrganLoss(ORGAN_SLOT_BRAIN, 0.2 * delta_time)
-
-		if(drunkenness >= 101)
-			adjustToxLoss(1 * delta_time) //Let's be honest you shouldn't be alive by now
+	// Inebriation is a syndrome (syndromes.dm); reapply it if drunkenness was set directly.
+	if(drunkenness > 0 && !has_syndrome(/datum/syndrome/inebriation))
+		apply_syndrome(/datum/syndrome/inebriation)
 
 /**
  * Get the insulation that is appropriate to the temperature you're being exposed to.

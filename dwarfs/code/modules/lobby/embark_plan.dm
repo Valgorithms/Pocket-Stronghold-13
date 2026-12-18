@@ -292,25 +292,100 @@
 			spots += T
 	if(!length(spots))
 		spots += arrival
-	embark_unload_wagon(plan, arrival, spots)
+	// The wagon stands on one of these tiles; nobody sleeps inside it.
+	var/obj/structure/embark_wagon/wagon = embark_unload_wagon(plan, arrival, spots)
+	if(wagon)
+		spots -= get_turf(wagon)
+	if(!length(spots))
+		spots += arrival
 	for(var/list/dwarf in plan.dwarves)
 		embark_make_dwarf(dwarf, pick(spots))
 	GLOB.fortress.add_chronicle("Seven dwarves arrived by wagon to found [site.fortress_name || "the fortress"].")
 	log_world("Embark: wagon arrived at [arrival.x],[arrival.y],[arrival.z] with [plan.supply_count()] supplies.")
 
 /// Packs the plan's supplies into wagon crates around the arrival point.
+/// Returns the wagon placed here, or null; the caller keeps its tile clear so
+/// a dwarf is never left standing on top of it.
 /proc/embark_unload_wagon(datum/embark_plan/plan, turf/arrival, list/spots)
+	// The wagon stands on a tile of its own, so the crates go round it.
+	var/obj/structure/embark_wagon/wagon = embark_place_wagon(arrival)
+	var/list/crate_spots = spots
+	if(wagon)
+		// Its own tile, not just the arrival one: a fallback put it on another.
+		crate_spots = spots - get_turf(wagon)
+		if(!length(crate_spots))
+			crate_spots = list(arrival)
 	var/obj/structure/closet/crate/wooden/crate
 	var/packed = 0
 	for(var/id in plan.supplies)
 		for(var/n in 1 to plan.supplies[id])
 			if(!crate || packed >= 40)
-				crate = new(crate ? pick(spots) : arrival)
+				crate = new(crate ? pick(crate_spots) : (wagon ? pick(crate_spots) : arrival))
 				crate.name = "wagon crate"
 				crate.desc = "Supplies brought by the first wagon."
 				packed = 0
 			embark_make_supply(id, crate)
 			packed++
+	return wagon
+
+// ---- the embark wagon --------------------------------------------------------
+//
+// The wagon the first seven dwarves ride in, after Dwarf Fortress. It is a
+// starting structure, not a vehicle: it never moves, cannot be driven, and
+// holds nothing itself. Its crates lie around it, and it breaks down into
+// logs, which is the whole point of it once the supplies are out.
+
+/// The wagon itself, put down at the arrival point unless something is there.
+/proc/embark_place_wagon(turf/arrival)
+	if(!arrival)
+		return null
+	if(locate(/obj/structure/embark_wagon) in range(3, arrival))
+		return null
+	var/turf/T = arrival
+	if(!isclosedturf(T) && !T.is_blocked_turf())
+		return new /obj/structure/embark_wagon(T)
+	// The arrival tile is taken (a landmark on a wall, say): take the nearest
+	// open tile of the same storey rather than lose the wagon entirely.
+	for(var/turf/near in range(3, arrival))
+		if(!isclosedturf(near) && !near.is_blocked_turf())
+			return new /obj/structure/embark_wagon(near)
+	return null
+
+/obj/structure/embark_wagon
+	name = "wagon"
+	desc = "The wagon the first dwarves rode in. Its crates lie around it, and it can be broken up for logs."
+	icon = 'dwarfs/icons/structures/crate.dmi'
+	icon_state = "wooden"
+	anchored = TRUE
+	density = TRUE
+	max_integrity = 200
+	materials = /datum/material/wood/treated
+	/// Logs a dwarf gets for breaking it up.
+	var/logs = 6
+
+/obj/structure/embark_wagon/examine(mob/user)
+	. = ..()
+	. += span_notice("Break it up with an axe for [logs] logs once its crates are emptied.")
+
+/obj/structure/embark_wagon/attackby(obj/item/I, mob/living/user, params)
+	if(!user || !I || user.a_intent == INTENT_HARM || I.tool_behaviour != TOOL_AXE)
+		return ..()
+	return break_up(I, user)
+
+/// Has user break the wagon into logs. Returns TRUE.
+/obj/structure/embark_wagon/proc/break_up(obj/item/I, mob/living/user)
+	to_chat(user, span_notice("You start breaking up [src]..."))
+	if(!I.use_tool(src, user, 4 SECONDS, volume = 50, used_skill = /datum/skill/logging) || QDELETED(src))
+		return TRUE
+	var/turf/T = get_turf(src)
+	for(var/n in 1 to logs)
+		var/obj/item/log/L = new(T)
+		if(materials)
+			L.apply_material(materials)
+	user.adjust_experience(/datum/skill/logging, 8)
+	visible_message(span_notice("[src] comes apart into logs."))
+	qdel(src)
+	return TRUE
 
 /// Makes one sleeping embark dwarf from a plan entry.
 /proc/embark_make_dwarf(list/dwarf, turf/T)

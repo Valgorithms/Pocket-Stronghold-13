@@ -466,6 +466,7 @@
 //******************************************************************************//
 
 /datum/material/cloth
+	name = "cloth"
 	palettes = list("cloth")
 	color = "#BFA8A1"
 	resource = /obj/item/stack/sheet/cloth

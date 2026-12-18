@@ -3,6 +3,8 @@
 /client/proc/view_var_Topic(href, href_list, hsrc)
 	if( (usr.client != src) || !src.holder || !holder.CheckAdminHref(href, href_list))
 		return
+	if(proc_browser_topic(href_list))
+		return
 	var/target = GET_VV_TARGET
 	vv_do_basic(target, href_list, href)
 	if(istype(target, /datum))

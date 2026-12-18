@@ -7,8 +7,10 @@ Dwarf Fortress 13. Sources enter through `tgstation.dme`.
 
 `dependencies.sh` is the only place that names tool versions: BYOND
 (`BYOND_MAJOR`.`BYOND_MINOR`), rust-g, DFLib, Bun, Node, SpacemanDMM and the
-byond-devtools commit that builds the storey maps. CI and
-the build scripts read it, so a version change is one edit there.
+byond-devtools commit that builds the storey maps, plus the SHA-256 of each BYOND
+zip, `librust_g.so` and `libdflib.so` CI downloads. CI and the build scripts read
+it, so a version change is one edit there: update the matching hash with it, or
+the download step fails.
 
 ## Storey maps
 
