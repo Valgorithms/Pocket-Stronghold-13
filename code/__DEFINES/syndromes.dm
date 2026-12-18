@@ -17,14 +17,16 @@
 
 /// Shared identifier of every alcohol's inebriation syndrome (DF's INEBRIATION).
 #define SYNDROME_IDENTIFIER_INEBRIATION "INEBRIATION"
+/// Concentration added by one alcohol exposure (DF's SYN_CONCENTRATION_ADDED amount).
+#define INEBRIATION_CONCENTRATION_ADDED 100
+/// Highest concentration inebriation can build to (DF's SYN_CONCENTRATION_ADDED max).
+#define INEBRIATION_MAX_CONCENTRATION 1000
 
 // Inebriation stages, after the DF syndrome's symptom timing.
 /// Delay before dizziness and nausea can begin.
 #define INEBRIATION_DIZZINESS_DELAY (10 SECONDS)
 /// Delay before blurry vision, toxin damage and blackout symptoms can begin.
 #define INEBRIATION_BLACKOUT_DELAY (20 SECONDS)
-/// How long each timed inebriation symptom stage lasts before a fresh drink refreshes it.
-#define INEBRIATION_SYMPTOM_DURATION (15 MINUTES)
 
 // Inebriation thresholds on the existing drunkenness meter.
 #define INEBRIATION_DRUNK_THRESHOLD 6

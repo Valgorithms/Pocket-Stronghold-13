@@ -24,8 +24,9 @@
 	med_hud_set_status()
 
 /mob/living/Destroy()
-	for(var/datum/active_syndrome/active as anything in active_syndromes.Copy())
-		active.finish()
+	if(LAZYLEN(active_syndromes))
+		for(var/datum/active_syndrome/active as anything in active_syndromes.Copy())
+			active.finish()
 	if(LAZYLEN(status_effects))
 		for(var/s in status_effects)
 			var/datum/status_effect/S = s
@@ -657,6 +658,8 @@
 //proc used to completely heal a mob.
 //admin_revive = TRUE is used in other procs, for example mob/living/carbon/fully_heal()
 /mob/living/proc/fully_heal(admin_revive = FALSE)
+	if(LAZYLEN(active_syndromes))
+		cure_syndrome()
 	restore_blood()
 	setToxLoss(0, 0) //zero as second argument not automatically call updatehealth().
 	setOxyLoss(0, 0)

@@ -205,7 +205,7 @@
 		handle_hallucinations(delta_time, times_fired)
 
 	// Inebriation is a syndrome (syndromes.dm); reapply it if drunkenness was set directly.
-	if(drunkenness && !has_syndrome(/datum/syndrome/inebriation))
+	if(drunkenness > 0 && !has_syndrome(/datum/syndrome/inebriation))
 		apply_syndrome(/datum/syndrome/inebriation)
 
 /**
