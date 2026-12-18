@@ -54,9 +54,23 @@
 /// A Dwarf Fortress year has 336 days, and the fortress calendar is CARAVAN_YEAR_MINUTES long.
 #define SKILL_RUST_DAYS_PER_YEAR 336
 
+// Status-penalty thresholds (item_quality.dm), after DF's Skill penalties table.
+#define SKILL_PENALTY_DROWSY_THRESHOLD 100
+#define SKILL_PENALTY_STAMINA_TIRED_RATIO 0.2
+#define SKILL_PENALTY_STAMINA_OVEREXERTED_RATIO 0.4
+#define SKILL_PENALTY_STAMINA_EXHAUSTED_RATIO 0.7
+#define SKILL_PENALTY_HALF 0.5
+#define SKILL_PENALTY_QUARTER 0.25
+#define SKILL_PENALTY_THREE_QUARTERS 0.75
+
 // Item quality (item_quality.dm), after Dwarf Fortress's item quality points roll.
 #define QUALITY_POINTS_BASE_RANGE 10
 #define QUALITY_POINTS_PER_SKILL_LEVEL 5
+#define QUALITY_GRADE_1_MAX_POINTS 21
+#define QUALITY_GRADE_2_MAX_POINTS 29
+#define QUALITY_GRADE_3_MAX_POINTS 34
+#define QUALITY_GRADE_4_MAX_POINTS 44
+#define QUALITY_GRADE_5_MAX_POINTS 54
 #define QUALITY_MASTERWORK_POINTS 55
 #define QUALITY_MASTERWORK_CHANCE 3
 #define QUALITY_PREFERENCE_POINTS 10

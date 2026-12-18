@@ -23,7 +23,7 @@
 	/// Set while a returning player is put back in their saved dwarf, so the
 	/// spawn code leaves the dwarf where it is.
 	var/fortress_keep_place = FALSE
-	/// A dwarf nobody has claimed: its fortress key (fortress_member_key), saved with it.
+	/// Stable per-dwarf identity seed (fortress_identity_key), saved for all dwarves.
 	var/fortress_uid
 
 /// Worn slots in the order a dwarf is dressed, so pockets and belts find

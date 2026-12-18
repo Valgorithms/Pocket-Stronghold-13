@@ -45,6 +45,13 @@
 	fort.check_cave_adaptation()
 	TEST_ASSERT_EQUAL(dwarf.cave_adaptation, CAVE_ADAPTATION_TICK_MINUTES, "Re-checking the same minute does not double-count")
 
+	// Offline parked dwarves (FORTRESS_ASLEEP_TRAIT) are skipped, matching skill rust.
+	ADD_TRAIT(dwarf, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+	fort.caravan_minutes += CAVE_ADAPTATION_TICK_MINUTES
+	fort.check_cave_adaptation()
+	TEST_ASSERT_EQUAL(dwarf.cave_adaptation, CAVE_ADAPTATION_TICK_MINUTES, "An offline parked dwarf does not accumulate cave adaptation")
+	REMOVE_TRAIT(dwarf, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+
 	human.tick_cave_adaptation(CAVE_ADAPTATION_IRRITATED_MINUTES)
 	goblin.tick_cave_adaptation(CAVE_ADAPTATION_IRRITATED_MINUTES)
 	TEST_ASSERT_EQUAL(human.cave_adaptation, 0, "Humans never accumulate cave adaptation")

@@ -35,7 +35,9 @@ below the old level's threshold, as the wiki's XP note describes.
 The skill list appends `(rusty)` or `(very rusty)` when the layer count reaches
 half or three quarters of the skill level (very rusty only from level 4 up).
 Rust state is saved with the dwarf; old numeric skill records still load.
-Demotion stops at the lowest level with zero experience.
+Demotion stops at the lowest level with zero experience. Offline parked dwarves
+(`FORTRESS_ASLEEP_TRAIT`) are skipped while their players are away, consistent
+with cave adaptation.
 
 ### Item quality
 
