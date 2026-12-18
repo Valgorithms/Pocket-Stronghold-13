@@ -24,21 +24,29 @@ A `/datum/syndrome` is a named bundle of timed stages:
   cured. Stages run in delay order.
 - `identifier`, `concentration_added` and `max_concentration`: DF's
   `SYN_IDENTIFIER` / `SYN_CONCENTRATION_ADDED`. A second exposure with the same
-  identifier merges into the active syndrome, adds concentration up to the cap
-  and refreshes the stage timers instead of creating a second entry.
+  identifier merges into the active syndrome instead of creating a second entry.
+  It adds concentration capped by the incoming exposure's `max_concentration`
+  when set, refreshes running timed stages, restarts expired stages, and leaves
+  pending stage delay countdowns untouched. Initial concentration is clamped to
+  the syndrome's cap.
 
-Each mob has an `active_syndromes` list. `/mob/living/proc/apply_syndrome()`
+Each mob has a lazily created `active_syndromes` list. `/mob/living/proc/apply_syndrome()`
 creates an `/datum/active_syndrome`, `/mob/living/proc/process_syndromes()`
-ticks its stages from `Life()` with delta time, and
+ticks each stage's own delay/duration timer from `Life()` with delta time, and
 `/mob/living/proc/cure_syndrome()` ends the active syndrome and every running or
-pending stage of its effects. An effect's `on_start`, `on_tick` and `on_end`
+pending stage of its effects. Application starts due stages without ticking
+their effects; `on_tick` only runs when a positive `delta_time` is passed.
+Finishing or curing releases the syndrome's stage records and definition, and
+full heal cures active syndromes. An effect's `on_start`, `on_tick` and `on_end`
 procs are the only hooks an affliction implements.
 
 Syndromes enter the mob through reagent exposure as well as direct calls.
-`/datum/reagent/var/transmitted_syndromes` lists the syndrome type paths a
-reagent carries; `/datum/reagent/proc/expose_mob()` maps the exposure method
-(`TOUCH`/`PATCH`, `INGEST`, `VAPOR`, `INJECT`) onto the transmission route flags
-and applies only those syndromes whose routes match.
+`/datum/reagent/var/transmitted_syndromes` (lazily created) lists the syndrome
+type paths a reagent carries; `/datum/reagent/proc/expose_mob()` maps the
+exposure method (`TOUCH`/`PATCH`, `INGEST`, `VAPOR`, `INJECT`) onto the
+transmission route flags and applies only those syndromes whose routes match,
+skipping zero-volume exposures and rejecting non-matching routes before
+instantiating the syndrome.
 
 The status tab shows `Afflictions: ...` while any syndrome is active.
 
@@ -51,14 +59,18 @@ and injection. It has three stages, mirroring the old drunkenness thresholds:
 - **Euphoria** (delay 0, chronic): decays `drunkenness`, applies the drunk mood
   event, slurring, the drunk alert and sound environment, and ends the syndrome
   when the mob is sober and has no ethanol left.
-- **Dizziness and nausea** (10 seconds delay, 15 minutes): confusion, `Dizzy`
-  and vomiting at the existing drunkenness thresholds.
-- **Blackout and breathing trouble** (20 seconds delay, 15 minutes): blurry
-  vision, toxin and brain damage, and the fatal dose at the old thresholds.
+- **Dizziness and nausea** (10 seconds delay, chronic): confusion, `Dizzy` and
+  vomiting at the existing drunkenness thresholds while the syndrome lasts.
+- **Blackout and breathing trouble** (20 seconds delay, chronic): blurry vision,
+  toxin and brain damage, and the fatal dose at the old thresholds while the
+  syndrome lasts.
 
-`drunkenness` remains the public meter, so tackling, examining and sleeping still
-work unchanged. A life tick with `drunkenness` set directly reapplies the
-syndrome, and curing inebriation sobers the mob. The old threshold block in
+All three stages are chronic so the symptom stages cannot expire while the mob is
+still drunk; the euphoria stage ends the whole syndrome once it has sobered and
+no ethanol remains. `drunkenness` remains the public meter, so tackling, examining
+and sleeping still work unchanged. A life tick with `drunkenness > 0` set directly
+reapplies the syndrome, and curing inebriation or using `fully_heal()` sobers the
+mob and clears the syndrome. The old threshold block in
 `code/modules/mob/living/carbon/life.dm` is replaced by this syndrome.
 
 Out of scope (as in the roadmap): DF's exact concentration dilution by species
@@ -71,16 +83,16 @@ new effect subtypes without another timer system.
 
 | File | Change |
 | --- | --- |
-| `code/__DEFINES/syndromes.dm` | New: transmission routes, chronic duration, inebriation timings and thresholds |
-| `dwarfs/code/modules/fortress/syndromes.dm` | New: syndrome/stage/effect datums, active syndrome tracking, application, ticking, curing, status text, inebriation syndrome |
-| `code/modules/mob/living/living_defines.dm` | Add `active_syndromes` |
+| `code/__DEFINES/syndromes.dm` | New: transmission routes, chronic duration, inebriation concentration/timings/thresholds |
+| `dwarfs/code/modules/fortress/syndromes.dm` | New: syndrome/stage/effect datums, lazy active syndrome tracking, per-stage timers, application, ticking, merging, curing/cleanup, status text, inebriation syndrome |
+| `code/modules/mob/living/living_defines.dm` | Add lazy `active_syndromes` |
 | `code/modules/mob/living/life.dm` | Tick syndromes from `Life()` |
-| `code/modules/mob/living/living.dm` | Finish active syndromes on mob destroy |
+| `code/modules/mob/living/living.dm` | Finish active syndromes on mob destroy and cure them in `fully_heal()` |
 | `code/modules/mob/living/carbon/life.dm` | Move the drunkenness effects into the inebriation syndrome |
 | `code/modules/mob/living/carbon/human/human.dm` | Show active afflictions on the status tab |
-| `code/modules/reagents/chemistry/reagents.dm` | Reagent `transmitted_syndromes` and route-mapped exposure |
+| `code/modules/reagents/chemistry/reagents.dm` | Lazy reagent `transmitted_syndromes` and route-mapped exposure |
 | `code/modules/reagents/chemistry/reagents/alcohol_reagents.dm` | All ethanol carries `/datum/syndrome/inebriation` |
-| `code/modules/unit_tests/fortress_syndromes.dm` | Tests for stage order/expiry, chronic persistence, curing, routes and inebriation |
+| `code/modules/unit_tests/fortress_syndromes.dm` | Tests for stage order/expiry, chronic persistence, curing/cleanup, routes, merging/concentration caps, inebriation thresholds, direct drunkenness reapply and full heal |
 
 ## Verification
 
