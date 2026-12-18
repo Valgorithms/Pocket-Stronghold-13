@@ -14,6 +14,13 @@
 	/// What sound is played when a player crafts something
 	var/craft_sound = 'dwarfs/sounds/tools/anvil/anvil_hit.ogg'
 
+/// The grade an assembled result comes out at: the recipe's quality roll for
+/// non-minigame recipes, the highest part grade otherwise, less stress.
+/obj/structure/crafter/proc/roll_craft_grade(mob/living/user, datum/crafter_recipe/recipe, obj/item/result, base_grade)
+	if(recipe?.affecting_skill && !recipe.minigame && result)
+		base_grade = max(base_grade, roll_item_quality(user, recipe.affecting_skill, result))
+	return max(1, base_grade - GLOB.fortress.stress_grade_penalty(user))
+
 /// Returns highest grade among all items in the contents
 /obj/structure/crafter/proc/get_highest_grade(minigame_grade=null)
 	if(minigame_grade)
@@ -88,8 +95,7 @@
 			return
 
 		res_grade = get_highest_grade(res_grade)
-		// Stress spoils the work.
-		res_grade = max(1, res_grade - GLOB.fortress.stress_grade_penalty(user))
+		var/final_grade = res_grade
 		var/channel = playsound(src, craft_sound, 60, TRUE)
 		var/assembly_time = selected_recipe.crafting_time
 
@@ -126,17 +132,21 @@
 			if(length(_parts) > 1)
 				O.grade_parts = _parts
 
-			O.grade = res_grade
-			O.update_stats()
+			final_grade = roll_craft_grade(user, selected_recipe, O, res_grade)
+			O.grade = final_grade
+			if(selected_recipe.affecting_skill && !selected_recipe.minigame)
+				O.update_stats(final_grade)
+			else
+				O.update_stats()
 			record_created_wealth(O)
 
 		if(selected_recipe.affecting_skill)
 			if(selected_recipe.minigame)
 				var/mob/last_user = selected_recipe.minigame.last_user.resolve()
 				if(last_user)
-					last_user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * res_grade)
+					last_user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * final_grade)
 			else
-				user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * res_grade)
+				user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * final_grade)
 
 		to_chat(user, span_notice("You assemble \a [O]."))
 		QDEL_NULL(selected_recipe)

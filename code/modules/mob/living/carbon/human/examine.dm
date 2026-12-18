@@ -337,6 +337,17 @@
 	if (length(msg))
 		. += span_warning("[msg.Join("")]")
 
+	if(isdwarf(src))
+		var/list/prefs = ensure_dwarf_preferences()
+		var/list/liked_items = list()
+		for(var/item_type in prefs[1])
+			var/obj/item/item_path = item_type
+			liked_items += initial(item_path.name)
+		var/list/liked_materials = list()
+		for(var/material_type in prefs[2])
+			liked_materials += get_material_name(material_type)
+		. += span_notice("[t_He] [t_has] a fondness for [liked_items.Join(", ")], and for [liked_materials.Join(", ")].\n")
+
 	SEND_SIGNAL(src, COMSIG_PARENT_EXAMINE, user, .)
 
 /mob/living/proc/status_effect_examines(pronoun_replacement) //You can include this in any mob's examine() to show the examine texts of status effects!
