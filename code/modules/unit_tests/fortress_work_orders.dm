@@ -200,12 +200,14 @@
 	TEST_ASSERT_EQUAL(fort.open_order_count(), JOB_BOARD_MAX_OPEN, "the board is full of open orders")
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(waiting.state, JOB_ORDER_DONE, "a full board holds a repeat order back")
-	var/datum/job_order/first
+	var/datum/job_order/open_order
 	for(var/id in fort.orders)
-		first = fort.orders[id]
-		break
-	TEST_ASSERT(first, "an open order is on the board to cancel")
-	fort.cancel_order(poster, first)
+		var/datum/job_order/candidate = fort.orders[id]
+		if(candidate.state != JOB_ORDER_DONE)
+			open_order = candidate
+			break
+	TEST_ASSERT(open_order, "an open order is on the board to cancel")
+	TEST_ASSERT(fort.cancel_order(poster, open_order), "the open order is cancelled")
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(waiting.state, JOB_ORDER_OPEN, "with a place free the repeat order reopens")
 	fort.orders = kept

@@ -21,9 +21,11 @@ of them are in scope for this PR:
 1. **Frequency.** An order is one-time, or it restarts when completed, and the
    restart check runs daily, monthly, seasonally or yearly.
 2. **Conditions.** An order runs only while every condition holds (logical AND).
-   Each condition has an amount, an equality, a thing type, a material and an
-   adjective. Conditions are checked on their own frequency, which is why a
-   fortress can keep "at least 30 booze" topped up.
+   Each condition has an amount, one of DF's equalities, a kind of goods and a
+   scope (inside the stockpiles, or loose in the fortress). DF gives each
+   condition its own check frequency; this port leaves that out and evaluates
+   conditions when the board draws the order and when a dwarf decides whether to
+   take it up, which is enough to keep "at least 30 booze" topped up.
 3. **Stockpile thresholds.** The common condition type asks how much of a thing
    lies in the stockpiles, not in the whole fortress. This is the same count
    `stocks_report()` already makes, so no new bookkeeping is needed.
@@ -60,14 +62,15 @@ once per period no matter how often the order is ticked.
 its frequency (`complete_order`). On a later tick, if the period has changed the
 order reopens, clears its progress, and parks on a fresh period, so the next
 check is a period away. A repeat order finished late therefore waits a full
-period from the finish, not from when it was posted. Time is measured in game
-days through `fort.fortress_day()` so a save and load does not restart
-everything. A full board (as many open orders as `JOB_BOARD_MAX_OPEN`) holds a
-repeat order back until a place frees up.
+period from the finish, not from when it was posted. The recorded period is
+saved with the order, so a save and load does not restart anything. A full board
+(as many open orders as `JOB_BOARD_MAX_OPEN`) holds a repeat order back until a
+place frees up.
 
-**Condition check:** conditions are evaluated on their own frequency before
-work is claimed. An order whose conditions do not hold is skipped, and its
-claim is released so another order can use the dwarf.
+**Condition check:** conditions are evaluated when the board draws an order and
+when a dwarf looks for work to claim (`dwarf_make_order`). An order whose
+conditions do not hold is skipped; a dwarf holding one whose conditions stopped
+holding has it put back on the board, and looks at the next order.
 
 ### Conditions
 

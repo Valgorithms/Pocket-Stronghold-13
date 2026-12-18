@@ -4,8 +4,8 @@
 // it. This file is what makes an order more than a one-off chore:
 //
 // - A condition says how much of a kind of goods the fortress holds. An order
-//   runs only while every one of its conditions holds (logical AND), and the
-//   conditions are checked on their own frequency, not when the order finishes.
+//   runs only while every one of its conditions holds (logical AND): a dwarf
+//   only takes the order up while they hold, and the board shows whether they do.
 // - A repeat order restarts once it is done, and the restart is checked daily,
 //   monthly, seasonally or yearly. An order restarted this way keeps its poster
 //   and loses its claimant, so it can be done again by anyone.
@@ -20,7 +20,7 @@
 
 /// How much of a kind of goods the fortress holds at least, at most, exactly, and so on.
 /datum/work_condition
-	/// WORK_CHECK_STOCKPILE (the stockpiles), WORK_CHECK_ANYWHERE (loose goods) or one of them.
+	/// Where to count: WORK_CHECK_STOCKPILE (the stockpiles) or WORK_CHECK_ANYWHERE (loose goods).
 	var/check = WORK_CHECK_STOCKPILE
 	/// A kind of goods from trade_categories().
 	var/kind = "food"
