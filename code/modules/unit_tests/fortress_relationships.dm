@@ -20,12 +20,13 @@
 	urist.set_species(/datum/species/dwarf)
 	urist.real_name = "Urist Test"
 	urist.fortress_wave = null
-	urist.fortress_owner = "bondtest_a"
+	urist.fortress_owner = "bondtest-same"
 	var/mob/living/carbon/human/bomrek = allocate(/mob/living/carbon/human, locate(base.x + 1, base.y, base.z))
 	bomrek.set_species(/datum/species/dwarf)
 	bomrek.real_name = "Bomrek Test"
 	bomrek.fortress_wave = null
-	bomrek.fortress_owner = "bondtest_b"
+	// Same profile as Urist, so the pair do not clash into a grudge.
+	bomrek.fortress_owner = "bondtest-same"
 	TEST_ASSERT(urist in GLOB.dwarf_list, "A dwarf is on the dwarf list")
 	TEST_ASSERT_EQUAL(bond_key("A", "B"), bond_key("B", "A"), "A bond is the same both ways")
 
@@ -115,7 +116,10 @@
 	same_b.fortress_owner = "same-facets"
 	TEST_ASSERT_EQUAL(fort.fortress_chat(same_a, same_b), 1, "Equal facets chat normally")
 	TEST_ASSERT(!fort.has_grudge("Same A", "Same B"), "Equal facets do not make a grudge")
-	TEST_ASSERT_EQUAL(fort.relationship_words("Same A", "Same B"), "acquaintance", "A chat or two makes an acquaintance")
+	TEST_ASSERT_EQUAL(fort.bond_between("Same A", "Same B"), 1, "A first chat adds one bond")
+	fort.add_bond("Same A", "Same B", 9)
+	fort.fortress_chat(same_a, same_b)
+	TEST_ASSERT_EQUAL(fort.relationship_words("Same A", "Same B"), "acquaintance", "Chatting up to the threshold makes an acquaintance")
 
 	// Grudges survive a save.
 	fort.grudges = list()
