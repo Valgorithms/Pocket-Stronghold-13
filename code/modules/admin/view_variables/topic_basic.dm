@@ -86,4 +86,6 @@
 		menu.ui_interact(usr)
 	if(href_list[VV_HK_CALLPROC])
 		usr.client.callproc_datum(target)
+	if(href_list[VV_HK_PROC_BROWSER])
+		usr.client.proc_browser_open(target)
 

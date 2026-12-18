@@ -41,10 +41,22 @@
 	TEST_ASSERT(isnull(site.load(json_decode(json_encode(record.slot_config())))), "the slot's site file takes the plan")
 	TEST_ASSERT(islist(site.embark), "the slot reads the plan")
 
-	var/list/spots = list(run_loc_floor_bottom_left)
-	embark_unload_wagon(plan, run_loc_floor_bottom_left, spots)
+	// The real arrival gives the party the tiles round the arrival point.
+	var/list/spots = list()
+	for(var/turf/spot in range(3, run_loc_floor_bottom_left))
+		if(!isclosedturf(spot) && !spot.is_blocked_turf())
+			spots += spot
+	if(!length(spots))
+		spots += run_loc_floor_bottom_left
+	var/obj/structure/embark_wagon/wagon = embark_unload_wagon(plan, run_loc_floor_bottom_left, spots)
+	TEST_ASSERT(wagon, "the wagon the dwarves rode in is left behind them")
+	TEST_ASSERT(!embark_place_wagon(run_loc_floor_bottom_left), "a second wagon is never put down")
+	TEST_ASSERT(wagon.anchored && wagon.density, "the wagon is a fixed structure, not a vehicle")
+	// Every crate is off the wagon's own tile, whatever tile the wagon took.
+	for(var/obj/structure/closet/crate/wooden/crate in range(3, run_loc_floor_bottom_left))
+		TEST_ASSERT(crate.loc != get_turf(wagon), "no crate is packed into the wagon's own tile")
 	var/items = 0
-	for(var/obj/structure/closet/crate/wooden/crate in run_loc_floor_bottom_left)
+	for(var/obj/structure/closet/crate/wooden/crate in range(3, run_loc_floor_bottom_left))
 		made += crate
 		items += length(crate.contents)
 	TEST_ASSERT(items >= plan.supply_count(), "the wagon carries every supply paid for (large stacks may split): [items] of [plan.supply_count()]")
