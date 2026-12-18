@@ -6,8 +6,6 @@
 // off. Finished orders go into the fortress chronicle with the name of whoever
 // did them. When the fortress has no living leader, any dwarf may post. Orders live on GLOB.fortress, so every board shows the same list.
 
-/// Most orders on the board that are not yet done.
-#define JOB_BOARD_MAX_OPEN 20
 /// Longest order text.
 #define JOB_ORDER_MAX_LENGTH 120
 
@@ -31,6 +29,12 @@ GLOBAL_LIST_EMPTY(job_boards)
 	var/make_path
 	var/amount = 0
 	var/made = 0
+	/// WORK_FREQUENCY_ONE_TIME, or how often a done order restarts (work_orders.dm).
+	var/frequency = WORK_FREQUENCY_ONE_TIME
+	/// The period the order last restarted in, so a repeat restarts once a period.
+	var/last_period
+	/// What must hold for the order to run: all of them, or none set.
+	var/list/datum/work_condition/conditions = list()
 
 /// A stable key for a fortress member: their ckey, the ckey of the player
 /// who owns the dwarf while they are away, or for a dwarf nobody has claimed an id
@@ -91,6 +95,7 @@ GLOBAL_LIST_EMPTY(job_boards)
 	order.text = text
 	order.poster_key = fortress_member_key(user)
 	order.poster_name = user.real_name
+	order.last_period = work_period_id(order.frequency)
 	orders[order.id] = order
 	return order
 
@@ -134,6 +139,10 @@ GLOBAL_LIST_EMPTY(job_boards)
 /// as the work speaks for itself.
 /datum/fortress_state/proc/complete_order(datum/job_order/order)
 	order.state = JOB_ORDER_DONE
+	// A repeat order waits a full period from when it was finished, not from when
+	// it was last posted or set, so finishing late does not reopen it at once.
+	if(order.frequency != WORK_FREQUENCY_ONE_TIME)
+		order.last_period = work_period_id(order.frequency)
 	add_chronicle("[order.claimant_name] finished the order \"[order.text]\".")
 	on_order_done(order)
 	for(var/obj/structure/job_board/board in GLOB.job_boards)
@@ -188,23 +197,10 @@ GLOBAL_LIST_EMPTY(job_boards)
 /obj/structure/job_board/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/list/data = list()
-	var/key = fortress_member_key(user)
 	var/list/order_data = list()
 	for(var/id in fort.orders)
 		var/datum/job_order/order = fort.orders[id]
-		var/manager = fort.can_manage_order(user, order)
-		order_data += list(list(
-			"id" = order.id,
-			"text" = order.text,
-			"state" = order.state,
-			"poster" = order.poster_name,
-			"claimant" = order.claimant_name,
-			"can_claim" = order.state == JOB_ORDER_OPEN,
-			"can_unclaim" = order.state == JOB_ORDER_CLAIMED && (order.claimant_key == key || manager),
-			"can_finish" = order.state == JOB_ORDER_CLAIMED && order.claimant_key == key,
-			"can_confirm" = order.state == JOB_ORDER_CHECK && manager,
-			"can_cancel" = order.state != JOB_ORDER_DONE && manager,
-		))
+		order_data += list(order_ui_data(order, fort, user))
 	data["orders"] = order_data
 	data["can_post"] = fort.can_post_orders(user) && fort.open_order_count() < JOB_BOARD_MAX_OPEN
 	data["max_length"] = JOB_ORDER_MAX_LENGTH
@@ -212,6 +208,12 @@ GLOBAL_LIST_EMPTY(job_boards)
 	data["population"] = fort.population()
 	data["wealth"] = round(fort.created_wealth)
 	data["chronicle"] = fort.chronicle
+	data["kinds"] = trade_categories()
+	data["comparisons"] = list(WORK_COMP_AT_LEAST, WORK_COMP_AT_MOST, WORK_COMP_GREATER, WORK_COMP_LESS, WORK_COMP_EXACTLY, WORK_COMP_NOT)
+	data["frequencies"] = list(WORK_FREQUENCY_ONE_TIME, WORK_FREQUENCY_DAILY, WORK_FREQUENCY_MONTHLY, WORK_FREQUENCY_SEASONALLY, WORK_FREQUENCY_YEARLY)
+	data["maxConditions"] = WORK_ORDER_MAX_CONDITIONS
+	data["repeatingOrders"] = fort.repeating_order_count()
+	data["maxRepeatingOrders"] = WORK_ORDER_MAX_REPEATING
 	return data
 
 /obj/structure/job_board/ui_act(action, params)
@@ -239,9 +241,70 @@ GLOBAL_LIST_EMPTY(job_boards)
 				. = fort.confirm_order(user, order, FALSE)
 			if("cancel")
 				. = fort.cancel_order(user, order)
+			// Work order rules: who edits them is settled here, so the rules
+			// themselves stay callable from tests and the AI alike.
+			if("frequency")
+				if(!fort.can_manage_order(user, order))
+					return FALSE
+				. = fort.set_order_frequency(user, order, params["frequency"])
+			if("add_condition")
+				if(!fort.can_manage_order(user, order))
+					return FALSE
+				. = fort.add_order_condition(order, params["check"], params["kind"], params["comparison"], params["amount"])
+			if("remove_condition")
+				if(!fort.can_manage_order(user, order))
+					return FALSE
+				. = fort.remove_order_condition(order, params["index"])
 	if(.)
 		for(var/obj/structure/job_board/board in GLOB.job_boards)
 			board.update_appearance()
+
+/// Editor verb: turn the chosen order into a repeat order, or back into a one-off,
+/// and set the conditions it runs under. The board's own panel shows the same rules.
+/mob/living/carbon/human/verb/fortress_work_order_rules()
+	set name = "Work Order Rules"
+	set category = "IC"
+	set desc = "Make a job board order repeat, and set what it waits for."
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/choices = list()
+	for(var/id in fort.orders)
+		var/datum/job_order/order = fort.orders[id]
+		if(order.state == JOB_ORDER_DONE || !fort.can_manage_order(src, order))
+			continue
+		choices["[order.text] ([order_rule_text(order)])"] = order
+	if(!choices.len)
+		to_chat(src, span_warning("No order on the board is yours to change."))
+		return
+	var/datum/job_order/order = choices[tgui_input_list(src, "Which order?", "Work order rules", choices)]
+	if(!order)
+		return
+	var/frequency = tgui_input_list(src, "How often does it come round again?", "Work order rules", list(WORK_FREQUENCY_ONE_TIME, WORK_FREQUENCY_DAILY, WORK_FREQUENCY_MONTHLY, WORK_FREQUENCY_SEASONALLY, WORK_FREQUENCY_YEARLY))
+	if(!frequency)
+		return
+	if(!fort.set_order_frequency(src, order, frequency))
+		to_chat(src, span_warning("The fortress already keeps [WORK_ORDER_MAX_REPEATING] repeat orders."))
+		return
+	while(length(order.conditions) < WORK_ORDER_MAX_CONDITIONS)
+		if(tgui_alert(src, "Add a condition the order waits for? It reads: [order_rule_text(order)].", "Work order rules", list("Add a condition", "Done")) != "Add a condition")
+			break
+		var/check = tgui_input_list(src, "Where does it count the goods?", "Work order rules", list(WORK_CHECK_STOCKPILE, WORK_CHECK_ANYWHERE))
+		if(!check)
+			break
+		var/kind = tgui_input_list(src, "What kind of goods?", "Work order rules", trade_categories())
+		if(!kind)
+			break
+		var/comparison = tgui_input_list(src, "How many?", "Work order rules", list(WORK_COMP_AT_LEAST, WORK_COMP_AT_MOST, WORK_COMP_GREATER, WORK_COMP_LESS, WORK_COMP_EXACTLY, WORK_COMP_NOT))
+		if(!comparison)
+			break
+		var/amount = tgui_input_number(src, "How many [kind]?", "Work order rules", 10, WORK_CONDITION_MAX_AMOUNT, 0)
+		if(isnull(amount))
+			break
+		if(!fort.can_manage_order(src, order) || !fort.add_order_condition(order, check, kind, comparison, amount))
+			to_chat(src, span_warning("That condition could not be added."))
+			break
+	to_chat(src, span_notice("The order now reads: [order_rule_text(order)]."))
+	for(var/obj/structure/job_board/board in GLOB.job_boards)
+		board.update_appearance()
 
 /obj/structure/blueprint/job_board
 	name = "job board"
@@ -251,5 +314,4 @@ GLOBAL_LIST_EMPTY(job_boards)
 	cat = BLUEPRINT_CAT_CONSTRUCTION
 	build_exp = 20
 
-#undef JOB_BOARD_MAX_OPEN
 #undef JOB_ORDER_MAX_LENGTH

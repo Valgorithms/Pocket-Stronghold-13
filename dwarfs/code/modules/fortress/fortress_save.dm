@@ -239,13 +239,14 @@
 	engravings_save_record(record)
 	megabeast_save_record(record)
 	stockpiles_save_record(record)
+	work_details_save_record(record)
 	relationships_save_record(record)
 	designations_save_record(record)
 	visitors_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
-		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made))
+		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made, "frequency" = order.frequency, "last_period" = order.last_period, "conditions" = work_condition_records(order)))
 	record["orders"] = order_records
 	var/list/position_records = list()
 	for(var/id in positions)
@@ -281,6 +282,7 @@
 	engravings_load_record(record)
 	megabeast_load_record(record)
 	stockpiles_load_record(record)
+	work_details_load_record(record)
 	relationships_load_record(record)
 	designations_load_record(record)
 	visitors_load_record(record)
@@ -310,6 +312,17 @@
 			order.make_path = make_path
 			order.amount = entry["amount"]
 			order.made = entry["made"]
+		if(entry["frequency"] in list(WORK_FREQUENCY_DAILY, WORK_FREQUENCY_MONTHLY, WORK_FREQUENCY_SEASONALLY, WORK_FREQUENCY_YEARLY))
+			order.frequency = entry["frequency"]
+		order.last_period = istext(entry["last_period"]) ? entry["last_period"] : work_period_id(order.frequency)
+		// A save made before work order rules has no conditions to read.
+		if(islist(entry["conditions"]))
+			for(var/list/condition in entry["conditions"])
+				var/datum/work_condition/C = new
+				if(C.from_list(condition))
+					order.conditions += C
+				else
+					qdel(C)
 		orders["[order.id]"] = order
 	var/list/position_records = record["positions"]
 	for(var/id in position_records)
