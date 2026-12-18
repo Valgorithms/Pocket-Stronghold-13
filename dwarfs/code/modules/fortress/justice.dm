@@ -286,7 +286,9 @@
 	if(!H)
 		return 0
 	var/datum/personality_profile/P = H.ensure_personality()
-	return round((P.get_facet(FACET_CONFIDENCE) + P.get_facet(FACET_GREGARIOUSNESS)) / 2)
+	var/confidence = P.get_facet(FACET_CONFIDENCE)
+	var/gregariousness = P.get_facet(FACET_GREGARIOUSNESS)
+	return round(((isnull(confidence) ? 50 : confidence) + (isnull(gregariousness) ? 50 : gregariousness)) / 2)
 
 /// The social contest: the actor's social skill and a roll against the target's.
 /// Returns TRUE when the actor wins and brings the target round.
