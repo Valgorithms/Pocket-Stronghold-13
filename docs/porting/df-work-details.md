@@ -44,7 +44,7 @@ dwarf on its own detail.
 - Six **labors** in PS13's own idiom: workshop work, dig and fell, farming,
   hauling, tidying, and socialising.
 - **Work details** with the three-way mode above, and the override rule.
-- **Work details** on the fortress that stand above the defaults:
+- **The order of precedence** when the details disagree:
   1. a player's dwarf keeps its own work (a dwarf with a client is let through),
   2. a `Nobody` detail that lists the labor refuses everyone, ticked or not,
   3. per-dwarf overrides beat a named detail,
@@ -59,7 +59,7 @@ dwarf on its own detail.
 - A dwarf that may not do a kind of work **skips it and moves on down the
   ladder** rather than standing idle, so a farmer will haul if it may.
 
-Out of scope: DF's per-labour grid of ~40 labors (PS13 has 7 kinds of work, so
+Out of scope: DF's per-labour grid of ~40 labors (PS13 has 6 kinds of work, so
 the grid would be empty cells), standing-orders kitchen and stone-use tabs
 (nothing to toggle yet), and the labor menu's profession columns (PS13 dwarves
 have an embark profession, but no profession-to-labor mapping).
