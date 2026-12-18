@@ -124,6 +124,9 @@
 /datum/fortress_state
 	/// Counts of goods by kind, as of the last work order tick.
 	var/tmp/list/work_counts
+	/// Bumped when the work order tick drops the counts, so a scan that began
+	/// before the drop cannot publish its reading into the new tick.
+	var/tmp/work_counts_generation = 0
 
 /// Game days since the fortress embarked, from 0. One day is CARAVAN_YEAR_MINUTES / 12.
 /datum/fortress_state/proc/fortress_day()
@@ -143,6 +146,7 @@
 /datum/fortress_state/proc/work_goods_counts()
 	if(islist(work_counts))
 		return work_counts
+	var/generation = work_counts_generation
 	var/list/in_piles = list()
 	for(var/datum/stockpile/S as anything in stockpiles)
 		if(stockpile_is_zone(S.kind))
@@ -151,9 +155,12 @@
 		for(var/kind in counts)
 			in_piles[kind] = (in_piles[kind] || 0) + counts[kind]
 	// Counting loose goods yields (CHECK_TICK), so a second reader may finish
-	// first. The first reading published this tick is the one every question
-	// gets, rather than each caller seeing a different one.
+	// first and the tick may drop the counts while this scan runs. The first
+	// reading published in a tick is the one every question gets; a scan that
+	// began before the tick dropped the counts is answered but not published.
 	var/list/reading = list(WORK_COUNTS_STOCKPILE = in_piles, WORK_COUNTS_LOOSE = loose_goods())
+	if(work_counts_generation != generation)
+		return islist(work_counts) ? work_counts : reading
 	if(!islist(work_counts))
 		work_counts = reading
 	return work_counts
@@ -235,6 +242,7 @@
 /// Runs on every work order tick: drops the goods reading and reopens repeat
 /// orders whose period has come round again. Called from SSfortress.
 /datum/fortress_state/proc/tick_work_orders()
+	work_counts_generation++
 	work_counts = null
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
