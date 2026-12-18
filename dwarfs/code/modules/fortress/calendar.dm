@@ -49,16 +49,33 @@
 /datum/fortress_state/proc/is_winter()
 	return calendar_season() == CALENDAR_WINTER
 
-/// TRUE when winter holds the surface level: T is on or above it.
-/// A: a turf, or a thing (on a storey map a thing's storey counts: rock storeys are
-/// under the surface, storeys over it are out in the weather).
-/proc/winter_holds(atom/A)
+/// TRUE when A is on or above the surface level (out in daylight and weather: not
+/// in a rock storey on a storey map, and at or above GLOB.surface_z on a z-level map).
+/proc/is_on_surface(atom/A)
 	var/turf/T = get_turf(A)
-	if(!T || !GLOB.surface_z || !GLOB.fortress.is_winter())
+	if(!T || !GLOB.surface_z)
 		return FALSE
 	if(storey_map())
 		return T.z == GLOB.surface_z && !STOREY_IS_ROCK(storey_of(A))
 	return T.z >= GLOB.surface_z
+
+/// TRUE when A is underground (in a rock storey on a storey map, or below GLOB.surface_z
+/// on a z-level map).
+/proc/is_underground(atom/A)
+	var/turf/T = get_turf(A)
+	if(!T || !GLOB.surface_z)
+		return FALSE
+	if(storey_map())
+		return T.z == GLOB.surface_z && STOREY_IS_ROCK(storey_of(A))
+	return T.z < GLOB.surface_z
+
+/// TRUE when winter holds the surface level: T is on or above it.
+/// A: a turf, or a thing (on a storey map a thing's storey counts: rock storeys are
+/// under the surface, storeys over it are out in the weather).
+/proc/winter_holds(atom/A)
+	if(!GLOB.fortress.is_winter())
+		return FALSE
+	return is_on_surface(A)
 
 /// Every half minute (SSfortress): applies a new season to the world. The first check
 /// after a round starts applies the saved season quietly.
