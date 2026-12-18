@@ -146,11 +146,12 @@
 		spots += arrival
 	var/list/reserved = fortress_dwarfless_members()
 	var/level = (home?["population"] >= 250) ? SKILL_LEVEL_ADEQUATE : SKILL_LEVEL_NOVICE
+	var/wave = "wave-[world.time]"
 	for(var/n in 1 to count)
 		var/profession = pick(home_migrant_professions())
 		var/list/skills = list()
 		skills[home_migrant_professions()[profession]] = level
-		var/mob/living/carbon/human/H = embark_make_dwarf(list("name" = "", "profession" = profession, "skills" = skills), pick(spots))
+		var/mob/living/carbon/human/H = embark_make_dwarf(list("name" = "", "profession" = profession, "skills" = skills, "wave" = wave), pick(spots))
 		if(length(reserved))
 			H.fortress_reserved = reserved.Copy()
 			H.fortress_reserved_until = world.time + HOME_MIGRANT_RESERVE
