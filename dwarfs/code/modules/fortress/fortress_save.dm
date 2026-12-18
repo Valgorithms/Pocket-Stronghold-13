@@ -23,7 +23,7 @@
 	/// Set while a returning player is put back in their saved dwarf, so the
 	/// spawn code leaves the dwarf where it is.
 	var/fortress_keep_place = FALSE
-	/// A dwarf nobody has claimed: its fortress key (fortress_member_key), saved with it.
+	/// Stable per-dwarf identity seed (fortress_identity_key), saved for all dwarves.
 	var/fortress_uid
 
 /// Worn slots in the order a dwarf is dressed, so pockets and belts find
@@ -60,8 +60,9 @@
 		"hydration" = round(H.hydration, 0.1))
 	if(H.fortress_profession)
 		record["profession"] = H.fortress_profession
-	if(H.fortress_uid && !record["owner"])
-		record["uid"] = H.fortress_uid
+	record["uid"] = fortress_identity_key(H)
+	if(H.cave_adaptation > 0)
+		record["cave_adaptation"] = round(H.cave_adaptation, 0.1)
 	var/list/look = list()
 	for(var/name in fortress_dwarf_look_vars())
 		look[name] = H.vars[name]
@@ -69,8 +70,8 @@
 	var/list/skills = list()
 	for(var/skill_type in H.known_skills)
 		var/datum/skill/S = H.known_skills[skill_type]
-		if(S?.experience > 0)
-			skills["[skill_type]"] = S.experience
+		if(S && (S.experience > 0 || S.rust_layers > 0))
+			skills["[skill_type]"] = list("experience" = S.experience, "unused" = S.unused_counter, "rust" = S.rust_counter, "demotion" = S.demotion_counter, "layers" = S.rust_layers)
 	if(length(skills))
 		record["skills"] = skills
 	var/list/worn = list()
@@ -122,8 +123,18 @@
 	var/list/skills = record["skills"]
 	for(var/skill in skills)
 		var/skill_type = text2path(skill)
-		if(ispath(skill_type, /datum/skill))
-			H.set_experience(skill_type, skills[skill], TRUE)
+		if(!ispath(skill_type, /datum/skill))
+			continue
+		var/value = skills[skill]
+		if(islist(value))
+			H.set_experience(skill_type, isnum(value["experience"]) ? value["experience"] : 0, TRUE)
+			var/datum/skill/S = H.get_skill(skill_type)
+			S.unused_counter = max(round(value["unused"] || 0), 0)
+			S.rust_counter = max(round(value["rust"] || 0), 0)
+			S.demotion_counter = max(round(value["demotion"] || 0), 0)
+			S.rust_layers = clamp(round(value["layers"] || 0), 0, SKILL_RUST_MAX_LAYERS)
+		else
+			H.set_experience(skill_type, value, TRUE)
 	for(var/list/item in record["items"])
 		var/obj/item/I = load_atom(item, T)
 		if(!istype(I))
@@ -136,6 +147,8 @@
 		H.set_nutrition(record["nutrition"])
 	if(isnum(record["hydration"]))
 		H.hydration = record["hydration"]
+	if(isnum(record["cave_adaptation"]))
+		H.cave_adaptation = clamp(record["cave_adaptation"], 0, CAVE_ADAPTATION_MAX_MINUTES)
 	H.take_overall_damage(max(record["brute"], 0), max(record["burn"], 0))
 	H.update_body()
 	H.update_hair()
@@ -218,6 +231,8 @@
 		"reclaims" = reclaims)
 	home_save_record(record)
 	caravan_save_record(record)
+	skill_rust_save_record(record)
+	cave_adaptation_save_record(record)
 	justice_save_record(record)
 	squads_save_record(record)
 	ghosts_save_record(record)
@@ -258,6 +273,8 @@
 	reclaims = isnum(record["reclaims"]) ? max(record["reclaims"], 0) : 0
 	home_load_record(record)
 	caravan_load_record(record)
+	skill_rust_load_record(record)
+	cave_adaptation_load_record(record)
 	justice_load_record(record)
 	squads_load_record(record)
 	ghosts_load_record(record)

@@ -18,6 +18,14 @@ GLOBAL_LIST_INIT(skill_types, subtypesof(/datum/skill))
 	var/obtainable_in_prefs = TRUE
 	///Whether this skill counts in round-end report
 	var/admin_spawned = FALSE
+	///Days this skill has gone unused since it was last exercised (skill_rust.dm).
+	var/unused_counter = 0
+	///Rust counter; fills after SKILL_RUST_UNUSED_CAP unused days and then adds a rust layer (skill_rust.dm).
+	var/rust_counter = 0
+	///Demotion counter; fills after every rust layer and eventually loses a level (skill_rust.dm).
+	var/demotion_counter = 0
+	///How many rust layers the skill has, up to SKILL_RUST_MAX_LAYERS.
+	var/rust_layers = 0
 
 	// Adding these here since it has to be possible to have a skill that is affecting mutually exclusive things
 	// etc. melee and ranged at the same time, which is not possible with skill/melee/... and skill/ranged/...
@@ -91,3 +99,48 @@ GLOBAL_LIST_INIT(skill_types, subtypesof(/datum/skill))
  */
 /datum/skill/proc/try_skill_reward(mob/user, new_level)
 	return
+
+/// The rusty label, if any: "rusty" at half the skill level in rust layers, "very rusty" at three quarters for level 4 and up.
+/datum/skill/proc/rust_label()
+	if(rust_layers <= 0 || level <= SKILL_LEVEL_NONE)
+		return null
+	if(level >= SKILL_LEVEL_COMPETENT && rust_layers * 4 >= level * 3)
+		return "very rusty"
+	if(rust_layers * 2 >= level)
+		return "rusty"
+	return null
+
+/// One day without using this skill: advances the unused, rust and demotion counters.
+/datum/skill/proc/decay_one_day()
+	if(!owner || QDELETED(owner) || owner.stat == DEAD || experience <= 0)
+		return
+	unused_counter++
+	if(unused_counter < SKILL_RUST_UNUSED_CAP)
+		return
+	unused_counter = 0
+	rust_counter++
+	if(rust_counter < SKILL_RUST_RUST_CAP)
+		return
+	rust_counter = 0
+	if(rust_layers < SKILL_RUST_MAX_LAYERS)
+		rust_layers++
+	demotion_counter++
+	if(demotion_counter < SKILL_RUST_DEMOTION_CAP)
+		return
+	demotion_counter = 0
+	demote_one_level()
+
+/// Loses one skill level for good: the skill sits one point below the old level's threshold.
+/datum/skill/proc/demote_one_level()
+	var/old_level = level
+	if(old_level <= SKILL_LEVEL_NONE)
+		experience = 0
+		rust_layers = 0
+		return
+	experience = max(SKILL_EXP_LIST[old_level] - 1, 0)
+	if(owner)
+		level = owner.update_skill_level(type)
+	else
+		level = max(old_level - 1, SKILL_LEVEL_NONE)
+	if(level < old_level)
+		level_lost(owner, level, old_level)

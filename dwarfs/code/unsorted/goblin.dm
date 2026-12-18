@@ -22,6 +22,13 @@
 		BODY_ZONE_CHEST = /obj/item/bodypart/chest/goblin)
 
 	back_icon = 'dwarfs/icons/mob/clothing/back/goblin.dmi'
+	personality_facet_biases = list(
+		FACET_ALTRUISM = list(PERSONALITY_FACET_MIN, GOBLIN_ALTRUISM_MEDIAN, GOBLIN_ALTRUISM_MAX),
+	)
+	personality_value_biases = list(
+		VALUE_FAIRNESS = list(PERSONALITY_VALUE_MIN, GOBLIN_FAIRNESS_MEDIAN, PERSONALITY_VALUE_MAX),
+		VALUE_SACRIFICE = list(PERSONALITY_VALUE_MIN, GOBLIN_SACRIFICE_MEDIAN, PERSONALITY_VALUE_MAX),
+	)
 
 
 /datum/species/goblin/check_roundstart_eligible()
