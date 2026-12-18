@@ -102,6 +102,10 @@
 /// Stairs from one storey to the next one up, climbing the way they face. storey is the top, from_storey the foot.
 /obj/structure/storey/stairs
 	name = "stairs"
+	// The look of the stairs that joined z-levels (/obj/structure/stairs), in stone.
+	icon = 'dwarfs/icons/structures/stone_stairs.dmi'
+	icon_state = "stairs"
+	materials = /datum/material/stone
 	/// Storey of the foot of the stairs; storey is the storey they climb to.
 	var/from_storey = 0
 
@@ -114,11 +118,29 @@
 
 /obj/structure/storey/stairs/Initialize(mapload, new_storey, new_from_storey)
 	. = ..()
-	// Stairs that reach the surface are seen from it like any stairs; the rest are drawn by storey views.
+	storey_way_look()
+
+/obj/structure/storey/stairs/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+/// Called on a piece that a saved world has just put back, with its saved vars set.
+/obj/structure/storey/proc/storey_loaded()
+	return
+
+/obj/structure/storey/stairs/storey_loaded()
+	storey_way_look()
+
+/// Gives these stairs their look: stone stairs in their material's colours. Stairs that reach
+/// the surface are seen from it like any stairs; the rest are drawn by storey views.
+/obj/structure/storey/stairs/proc/storey_way_look()
+	var/obj/structure/plain = /obj/structure
+	if(!icon || icon == initial(plain.icon))
+		// No look of their own (stairs saved before they had one): the type's.
+		icon = initial(icon)
+		icon_state = initial(icon_state)
+	if(icon == initial(icon) && materials && length(SSmaterials.materials))
+		apply_material(materials)
 	if(storey == 0 || from_storey == 0)
-		if(!icon)
-			icon = 'dwarfs/icons/structures/stone_stairs.dmi'
-			icon_state = "stairs"
 		storey_base_invisibility = null
 		invisibility = 0
 		layer = LOW_OBJ_LAYER

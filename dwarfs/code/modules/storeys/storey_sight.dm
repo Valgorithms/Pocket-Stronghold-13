@@ -14,6 +14,13 @@
  *   blank override images on things of other storeys, and a darkness image whose alpha comes
  *   from the storey's own lights. Sight runs through the storey (dug rock, no walls), not
  *   through the surface turfs, which a viewer off the surface sees past (SEE_TURFS etc.).
+ *
+ * Storeys are meant to look as z-levels did:
+ * - Which tiles are in sight follows BYOND's own rule (storey_view_rule.dm), on the storey's rock and walls.
+ * - Where the viewer's storey has nothing on a tile (open air beside a hilltop, a shaft in the
+ *   rock), the first storey under it with ground shows through, dimmed, with what stands on
+ *   it; over the bare surface the surface itself shows, as the level below did through open space.
+ * - What stands on a tile out of sight is not drawn at all.
  */
 
 /// Darkness of a storey tile with no light at all.
@@ -24,6 +31,8 @@
 #define STOREY_OPEN_ALPHA 110
 /// Layer of the darkness images on ABOVE_GAME_PLANE.
 #define STOREY_DARK_LAYER 100
+/// Sight flags of a mob off the surface: past the surface turfs it stands in, and always itself.
+#define STOREY_SIGHT_FLAGS (SEE_TURFS|SEE_MOBS|SEE_OBJS|SEE_SELF)
 
 /// Light sources off the surface (/datum/light_source); they light their storey only.
 GLOBAL_LIST_EMPTY(storey_lights)
@@ -54,7 +63,7 @@ GLOBAL_LIST_EMPTY(storey_lights)
 	// past the surface turfs over it.
 	if(storey_of(src))
 		see_invisible = max(see_invisible, STOREY_INVISIBILITY)
-		sight |= (SEE_TURFS|SEE_MOBS|SEE_OBJS)
+		sight |= STOREY_SIGHT_FLAGS
 	else
 		if(see_invisible == STOREY_INVISIBILITY)
 			see_invisible = initial(see_invisible)
@@ -85,7 +94,7 @@ GLOBAL_LIST_EMPTY(storey_lights)
 		return
 	see_invisible = max(see_invisible, STOREY_INVISIBILITY)
 	// The surface turfs' opacity is not this storey's; the storey view draws what is really there.
-	sight |= (SEE_TURFS|SEE_MOBS|SEE_OBJS)
+	sight |= STOREY_SIGHT_FLAGS
 	// A rock storey takes no light from the surface; its darkness comes from the storey view.
 	if(STOREY_IS_ROCK(s))
 		lighting_alpha = LIGHTING_PLANE_ALPHA_INVISIBLE
@@ -100,11 +109,41 @@ GLOBAL_LIST_EMPTY(storey_lights)
 		return FALSE
 	return storey_dug(T, s)
 
-/// TRUE when thing is hidden from a viewer on storey s (it is on another storey and no way spans s).
-/proc/storey_hidden_from(atom/movable/thing, s)
+/// TRUE when thing is hidden from a viewer on storey s: it is on another storey and no way spans s.
+/// shown is the storey that shows through on thing's tile (the viewer's own, or the one under
+/// open air there, whose things show too); in_sight is FALSE for a tile the viewer cannot see,
+/// where nothing is drawn.
+/proc/storey_hidden_from(atom/movable/thing, s, shown = s, in_sight = TRUE)
 	if(thing.invisibility > STOREY_INVISIBILITY || thing.plane == LIGHTING_PLANE)
 		return FALSE
-	return !storey_shares(thing, s)
+	if(!in_sight)
+		return TRUE
+	if(storey_shares(thing, s))
+		return FALSE
+	return shown == s || !storey_shares(thing, shown)
+
+/// The storey whose ground shows on T to someone on storey s when s has nothing there: the
+/// first one under s with a floor, a wall or undug rock; 0 for the surface. Null when there is none.
+/proc/storey_look_down(turf/T, s)
+	for(var/t = s - 1, t >= STOREY_BOTTOM, t--)
+		if(!t)
+			return 0
+		if(STOREY_IS_ROCK(t) && !storey_dug(T, t))
+			return t
+		if(length(storey_drawn_pieces(T, t)))
+			return t
+	return null
+
+/// The pieces of T on storey that a storey view draws: all of them but open cells in the rock.
+/proc/storey_drawn_pieces(turf/T, storey)
+	. = list()
+	for(var/obj/structure/storey/P as anything in storey_pieces_on(T, storey))
+		if(QDELETED(P))
+			continue
+		var/obj/structure/storey/dug/D = P
+		if(istype(D) && D.open)
+			continue
+		. += P
 
 /// Puts or refreshes the storey view of client C, or drops it when C's eye is on the surface.
 /proc/storey_view_update(client/C)
@@ -166,33 +205,68 @@ GLOBAL_LIST_EMPTY(storey_lights)
 			continue
 		. += list(list(T, L.light_range, L.light_power))
 
-/// How the tiles around center look from storey s: turf -> list(key, darkness alpha, ground pieces).
-/// key is "h" for a tile out of sight, "r" for undug rock in sight, "o" for open air over the
-/// surface (no floor) and otherwise the refs of the pieces drawn there.
+/// The tiles within rx, ry of center that someone on storey s standing there sees, by BYOND's own
+/// rule on the storey's rock and walls: turf -> TRUE. clear, when given, is filled with
+/// turf -> storey_see_through for every tile looked at.
+/proc/storey_seen_turfs(turf/center, s, rx, ry, list/clear)
+	. = list()
+	var/x0 = max(1, center.x - rx)
+	var/y0 = max(1, center.y - ry)
+	var/w = min(world.maxx, center.x + rx) - x0 + 1
+	var/h = min(world.maxy, center.y + ry) - y0 + 1
+	var/list/turfs = new /list(w * h)
+	var/list/opaque = new /list(w * h)
+	for(var/x in 1 to w)
+		for(var/y in 1 to h)
+			var/turf/T = locate(x0 + x - 1, y0 + y - 1, center.z)
+			var/ok = storey_see_through(T, s)
+			if(clear)
+				clear[T] = ok
+			var/i = (x - 1) * h + y
+			turfs[i] = T
+			opaque[i] = !ok
+	var/list/seen = storey_view_rule(opaque, w, h, center.x - x0 + 1, center.y - y0 + 1)
+	for(var/i in 1 to w * h)
+		if(seen[i])
+			.[turfs[i]] = TRUE
+
+/// How the tiles around center look from storey s: turf -> list(key, darkness alpha, ground pieces, shown storey).
+/// key is "h" for a tile out of sight, "r" for undug rock in sight, "o" where the surface itself
+/// shows (open air with no storey under it), "v" for a void with nothing under it at all, and
+/// otherwise names the storey and the pieces drawn there.
+/// shown storey is the storey whose ground and things show on the tile: s itself, the storey
+/// under open air at s, or null for a tile out of sight.
 /proc/storey_view_tiles(turf/center, s, rx, ry, list/lights)
 	. = list()
 	var/turf/low = locate(max(1, center.x - rx), max(1, center.y - ry), center.z)
 	var/turf/high = locate(min(world.maxx, center.x + rx), min(world.maxy, center.y + ry), center.z)
 	var/list/clear = list() // turf -> TRUE/FALSE, storey_see_through cached
+	var/list/seen = storey_seen_turfs(center, s, rx, ry, clear)
 	var/rock = STOREY_IS_ROCK(s)
 	for(var/turf/T as anything in block(low, high))
-		var/seen = (T == center) || storey_line_clear(center, T, s, clear)
-		if(!seen)
-			.[T] = list("h", STOREY_DARK_ALPHA, null)
+		if(!seen[T])
+			.[T] = list("h", STOREY_DARK_ALPHA, null, null)
 			continue
-		var/list/pieces = list()
+		var/list/pieces
 		var/key
-		var/dug = storey_dug(T, s)
-		if(!dug)
+		var/shown = s
+		if(!storey_dug(T, s))
 			key = "r"
 		else
-			for(var/obj/structure/storey/P as anything in storey_pieces_on(T, s))
-				if(!QDELETED(P))
-					pieces += P
-			if(!length(pieces) && !rock)
-				key = "o"
-			else
-				key = ""
+			pieces = storey_drawn_pieces(T, s)
+			if(!length(pieces))
+				// Nothing of this storey here: what is under it shows through.
+				shown = storey_look_down(T, s)
+				if(isnull(shown))
+					key = "v"
+				else if(!shown)
+					key = "o"
+				else if(!storey_dug(T, shown))
+					key = "r"
+				else
+					pieces = storey_drawn_pieces(T, shown)
+			if(!key)
+				key = "[shown]:"
 				for(var/obj/structure/storey/P as anything in pieces)
 					key += "[REF(P)];"
 		var/alpha = 0
@@ -210,9 +284,9 @@ GLOBAL_LIST_EMPTY(storey_lights)
 			alpha = round(STOREY_DARK_ALPHA * (1 - clamp(lum, 0, 1)))
 			if(get_dist(center, T) <= 1)
 				alpha = min(alpha, STOREY_NEAR_ALPHA)
-		else if(key == "o")
-			alpha = STOREY_OPEN_ALPHA
-		.[T] = list(key, alpha, pieces)
+		if(shown != s)
+			alpha = max(alpha, STOREY_OPEN_ALPHA)
+		.[T] = list(key, alpha, pieces, shown)
 
 /// TRUE when nothing on storey s blocks the line from A to B (the ends themselves may be solid).
 /proc/storey_line_clear(turf/A, turf/B, s, list/clear)
@@ -234,6 +308,11 @@ GLOBAL_LIST_EMPTY(storey_lights)
 	if(!center)
 		return
 	var/s = storey_of(eye)
+	// Whatever else set the viewer's sight since (a new body, a remote view) left out the storey.
+	var/mob/viewer = owner.mob
+	if(viewer && viewer == eye && (viewer.see_invisible < STOREY_INVISIBILITY || (viewer.sight & STOREY_SIGHT_FLAGS) != STOREY_SIGHT_FLAGS))
+		viewer.storey_sight_apply()
+		viewer.sync_lighting_plane_alpha()
 	var/list/size = getviewsize(owner.view)
 	var/rx = round(size[1] / 2) + 1
 	var/ry = round(size[2] / 2) + 1
@@ -252,11 +331,18 @@ GLOBAL_LIST_EMPTY(storey_lights)
 		var/list/info = tiles[T]
 		var/image/G = ground[T]
 		var/image/D = dark[T]
+		var/surface = (info[1] == "o")
+		if(G && (ground_keys[T] == "o") != surface)
+			// The tile changed between showing the surface itself and being drawn over it:
+			// a new image, so no client is left with the old kind.
+			remove += G
+			G = null
+			ground_keys -= T
 		if(!G)
-			G = image(null, T)
-			G.override = TRUE
+			G = storey_ground_image(T, surface)
 			ground[T] = G
 			add += G
+		if(!D)
 			D = image('icons/effects/alphacolors.dmi', T, "white")
 			D.color = "#000000"
 			D.plane = ABOVE_GAME_PLANE
@@ -271,14 +357,17 @@ GLOBAL_LIST_EMPTY(storey_lights)
 		if(D.alpha != info[2])
 			D.alpha = info[2]
 
-	// Blank what stands on the tiles in view but belongs to another storey.
+	// Blank what stands on the tiles in view but belongs to another storey, or is out of sight.
 	var/list/hide = list()
 	var/see = owner.mob ? owner.mob.see_invisible : SEE_INVISIBLE_LIVING
 	for(var/turf/T as anything in tiles)
+		var/list/info = tiles[T]
+		var/shown = info[4]
+		var/in_sight = !isnull(shown) || info[1] != "h"
 		for(var/atom/movable/AM as anything in T)
 			if(AM == eye || AM.invisibility > see)
 				continue
-			if(storey_hidden_from(AM, s))
+			if(storey_hidden_from(AM, s, isnull(shown) ? s : shown, in_sight))
 				hide[AM] = TRUE
 	for(var/atom/movable/AM as anything in blanks)
 		if(!hide[AM] || QDELETED(AM))
@@ -298,6 +387,18 @@ GLOBAL_LIST_EMPTY(storey_lights)
 	if(length(add))
 		owner.images += add
 
+/// A ground image for tile T. It takes the place of the surface turf, except where surface is
+/// TRUE: open air with only the surface under it, where the surface turf itself shows as it is,
+/// with everything on it (dimmed by the darkness image).
+/proc/storey_ground_image(turf/T, surface)
+	var/image/G = image(null, T)
+	G.override = !surface
+	// Always under what stands on the tile, whatever plane the surface turf is on (the rock
+	// of a hill is on the game plane, with the people).
+	G.plane = FLOOR_PLANE
+	G.layer = TURF_LAYER
+	return G
+
 /// Sets ground image G to what tile T shows: key from storey_view_tiles, pieces drawn bottom up.
 /proc/storey_draw_ground(image/G, turf/T, key, list/pieces)
 	G.overlays.Cut()
@@ -306,25 +407,16 @@ GLOBAL_LIST_EMPTY(storey_lights)
 	G.dir = SOUTH
 	G.color = null
 	switch(key)
-		if("h")
+		if("h", "o", "v")
 			return
 		if("r")
 			var/turf/closed/rock_dormant/R = /turf/closed/rock_dormant
 			G.icon = initial(R.icon)
 			G.icon_state = initial(R.icon_state)
 			return
-		if("o")
-			// Open air over the surface: show the surface turf (dimmed by the darkness image).
-			G.icon = T.icon
-			G.icon_state = T.icon_state
-			G.dir = T.dir
-			return
 	var/base_done = FALSE
 	for(var/obj/structure/storey/P as anything in pieces)
 		if(istype(P, /obj/structure/storey/dug) || istype(P, /obj/structure/storey/floor))
-			var/obj/structure/storey/dug/D = P
-			if(istype(D) && D.open)
-				continue // open air in the rock: nothing to stand on, drawn as the dark void
 			G.icon = P.icon
 			G.icon_state = P.icon_state
 			G.dir = P.dir
@@ -373,3 +465,4 @@ SUBSYSTEM_DEF(storey_views)
 #undef STOREY_NEAR_ALPHA
 #undef STOREY_OPEN_ALPHA
 #undef STOREY_DARK_LAYER
+#undef STOREY_SIGHT_FLAGS
