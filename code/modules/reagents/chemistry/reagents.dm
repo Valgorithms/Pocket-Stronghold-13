@@ -82,8 +82,8 @@ GLOBAL_LIST_INIT(name2reagent, build_name2reagent())
 	var/sound/special_sound = null
 	///hydration factor to restore thirst
 	var/hydration_factor = 0
-	/// Syndromes this reagent transmits on exposure, as type paths to [/datum/syndrome].
-	var/list/transmitted_syndromes = list()
+	/// Syndromes this reagent transmits on exposure, as type paths to [/datum/syndrome]; lazily created.
+	var/list/transmitted_syndromes
 
 
 /datum/reagent/New()
@@ -116,10 +116,11 @@ GLOBAL_LIST_INIT(name2reagent, build_name2reagent())
 			exposed_mob.reagents.add_reagent(type, amount)
 	if(methods & INGEST)
 		exposed_mob.adjust_hydration(reac_volume * hydration_factor * 10, type)
-	if(length(transmitted_syndromes))
+	if(reac_volume > 0 && length(transmitted_syndromes))
 		var/routes = syndrome_route_for_methods(methods)
-		for(var/syndrome_type in transmitted_syndromes)
-			exposed_mob.apply_syndrome(syndrome_type, routes)
+		if(routes)
+			for(var/syndrome_path in transmitted_syndromes)
+				exposed_mob.apply_syndrome(syndrome_path, routes)
 
 /datum/reagent/proc/FINISHONMOBLIFE(mob/living/M)
 	current_cycle++
