@@ -84,6 +84,7 @@
 #include "fortress_skill_rust.dm"
 #include "fortress_squads.dm"
 #include "fortress_stockpiles.dm"
+#include "fortress_syndromes.dm"
 #include "fortress_trade.dm"
 #include "fortress_world.dm"
 #include "game_switch.dm"
