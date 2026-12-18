@@ -19,6 +19,9 @@
 /obj/structure/crafter/proc/roll_craft_grade(mob/living/user, datum/crafter_recipe/recipe, obj/item/result, base_grade)
 	if(recipe?.affecting_skill && !recipe.minigame && result)
 		base_grade = max(base_grade, roll_item_quality(user, recipe.affecting_skill, result))
+	if(istype(user, /mob/living/carbon/human))
+		GLOB.fortress.satisfy_need(user, NEED_CRAFT)
+		GLOB.fortress.satisfy_need(user, NEED_CREATE)
 	return max(1, base_grade - GLOB.fortress.stress_grade_penalty(user))
 
 /// Returns highest grade among all items in the contents

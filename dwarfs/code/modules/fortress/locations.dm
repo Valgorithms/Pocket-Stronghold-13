@@ -79,6 +79,8 @@
 			continue
 		for(var/mob/living/carbon/human/H as anything in inside)
 			SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "tavern", /datum/mood_event/tavern_company, null, null, S.name)
+			GLOB.fortress.satisfy_need(H, NEED_SOCIAL)
+			GLOB.fortress.satisfy_need(H, NEED_TAKE_IT_EASY)
 
 /// TRUE when H may pray again.
 /datum/fortress_state/proc/prayer_ready(mob/living/carbon/human/H)
@@ -95,6 +97,8 @@
 	var/rank = temple_rank(S.location_value())
 	var/list/events = list(/datum/mood_event/prayed, /datum/mood_event/prayed/temple, /datum/mood_event/prayed/complex)
 	SEND_SIGNAL(user, COMSIG_ADD_MOOD_EVENT, "prayed", events[rank], null, null, S.name)
+	var/datum/fortress_state/fort = GLOB.fortress
+	fort.satisfy_need(user, NEED_PRAY)
 	return rank
 
 /mob/living/carbon/human/verb/fortress_pray()

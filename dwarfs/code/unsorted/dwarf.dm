@@ -65,6 +65,7 @@
 		return
 	if(ispath(reagent_type, /datum/reagent/consumable/ethanol))
 		SEND_SIGNAL(C, COMSIG_ADD_MOOD_EVENT, "drank_booze", /datum/mood_event/drank_booze)
+		GLOB.fortress.satisfy_need(C, NEED_DRINK)
 	else if(ispath(reagent_type, /datum/reagent/water)) //should be done somehow else
 		SEND_SIGNAL(C, COMSIG_ADD_MOOD_EVENT, "drank_no_booze", /datum/mood_event/drank_no_booze)
 

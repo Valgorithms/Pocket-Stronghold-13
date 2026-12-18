@@ -67,6 +67,8 @@
 	var/afflictions = syndrome_status_text()
 	if(afflictions)
 		. += "Afflictions: [afflictions]"
+	if(isdwarf(src))
+		. += GLOB.fortress.needs_status_lines(src)
 
 // called when something steps onto a human
 /mob/living/carbon/human/proc/on_entered(datum/source, atom/movable/AM)

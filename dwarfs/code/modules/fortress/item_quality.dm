@@ -2,11 +2,12 @@
 //
 // A crafter's skill gives a roll of quality points: rand(0..10) plus two
 // rolls of rand(0..(level * 5) / 2), where level is the effective skill level
-// after status penalties. Status penalties hit the roll again, then the
-// crafter's own item and material preferences each add a flat 10 points.
+// after status penalties and focus. Status penalties hit the roll again, then
+// the crafter's own item and material preferences each add a flat 10 points.
 // Points map to grades 1-6, with masterwork (grade 6) capped at one chance
-// in three. Attributes, focus and luck are not ported (PS13 has no attribute,
-// need or syndrome system); stress keeps its own grade penalty in stress.dm.
+// in three. Attributes and luck are not ported (PS13 has no attribute
+// system); focus is in needs.dm and stress keeps its own grade penalty in
+// stress.dm.
 
 /// The fraction of a skill level left after the dwarf's status ailments.
 /mob/proc/skill_status_multiplier()
@@ -35,12 +36,19 @@
 	else if(staminaloss >= maxHealth * SKILL_PENALTY_STAMINA_TIRED_RATIO)
 		. *= SKILL_PENALTY_THREE_QUARTERS // Tired
 
-/// The skill level a dwarf actually works at, after status penalties.
+/// The skill level a dwarf actually works at, after status penalties and focus.
 /mob/proc/get_effective_skill_level(skill)
 	var/datum/skill/S = get_skill(skill)
 	if(!S)
 		return 0
-	return max(S.level * skill_status_multiplier(), 0)
+	return max(S.level * skill_status_multiplier() * focus_skill_multiplier_for(src), 0)
+
+/// Focus's effect on effective skill: 1 for non-humans; for a dwarf, up to +50%
+/// very focused and down to -50% badly distracted (needs.dm).
+/proc/focus_skill_multiplier_for(mob/living/M)
+	if(!istype(M, /mob/living/carbon/human))
+		return 1
+	return GLOB.fortress.focus_skill_multiplier(M)
 
 // ---- preferences -----------------------------------------------------------------------
 
@@ -177,7 +185,7 @@
 		var/datum/skill/S = user ? user.get_skill(skill_type) : null
 		level = S ? S.level : 0
 	var/status = user ? user.skill_status_multiplier() : 1
-	level *= status
+	level *= status * focus_skill_multiplier_for(user)
 	var/level_range = floor(max(level, 0) * QUALITY_POINTS_PER_SKILL_LEVEL / 2)
 	var/points = rand(0, QUALITY_POINTS_BASE_RANGE) + rand(0, level_range) + rand(0, level_range)
 	points = round(points * status)
