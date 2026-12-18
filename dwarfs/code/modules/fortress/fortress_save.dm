@@ -60,8 +60,7 @@
 		"hydration" = round(H.hydration, 0.1))
 	if(H.fortress_profession)
 		record["profession"] = H.fortress_profession
-	if(H.fortress_uid && !record["owner"])
-		record["uid"] = H.fortress_uid
+	record["uid"] = fortress_identity_key(H)
 	if(H.cave_adaptation > 0)
 		record["cave_adaptation"] = round(H.cave_adaptation, 0.1)
 	var/list/look = list()
@@ -233,6 +232,7 @@
 	home_save_record(record)
 	caravan_save_record(record)
 	skill_rust_save_record(record)
+	cave_adaptation_save_record(record)
 	justice_save_record(record)
 	squads_save_record(record)
 	ghosts_save_record(record)
@@ -274,6 +274,7 @@
 	home_load_record(record)
 	caravan_load_record(record)
 	skill_rust_load_record(record)
+	cave_adaptation_load_record(record)
 	justice_load_record(record)
 	squads_load_record(record)
 	ghosts_load_record(record)

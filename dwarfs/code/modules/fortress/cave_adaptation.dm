@@ -77,12 +77,37 @@
 		return apply_sun_sickness()
 	return FALSE
 
-/// Every half minute (SSfortress): updates cave adaptation for every living dwarf.
-/datum/fortress_state/proc/check_cave_adaptation(minutes = CAVE_ADAPTATION_TICK_MINUTES)
+/datum/fortress_state
+	/// Last caravan_minutes value processed by check_cave_adaptation().
+	var/cave_adaptation_minute = 0
+
+/// Advances or triggers cave adaptation for every living dwarf by minutes of play.
+/datum/fortress_state/proc/advance_cave_adaptation(minutes = CAVE_ADAPTATION_TICK_MINUTES)
+	if(minutes <= 0)
+		return
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(QDELETED(H) || H.stat == DEAD)
 			continue
 		H.tick_cave_adaptation(minutes)
+
+/// Every half minute (SSfortress): updates cave adaptation by the fortress play
+/// time elapsed since the last check (caravan_minutes). Paused time does not accumulate.
+/datum/fortress_state/proc/check_cave_adaptation()
+	if(caravan_minutes <= cave_adaptation_minute)
+		return
+	var/elapsed = caravan_minutes - cave_adaptation_minute
+	cave_adaptation_minute = caravan_minutes
+	advance_cave_adaptation(elapsed)
+
+/datum/fortress_state/proc/cave_adaptation_save_record(list/record)
+	record["cave_adaptation_minute"] = cave_adaptation_minute
+	return record
+
+/datum/fortress_state/proc/cave_adaptation_load_record(list/record)
+	if(isnum(record["cave_adaptation_minute"]))
+		cave_adaptation_minute = record["cave_adaptation_minute"]
+	else
+		cave_adaptation_minute = caravan_minutes
 
 /// Negative thought applied when a mildly cave-adapted dwarf endures sunlight.
 /datum/mood_event/cave_adaptation_irritated

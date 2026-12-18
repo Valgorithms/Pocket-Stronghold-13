@@ -81,10 +81,10 @@
 		liked_cloth_leather[1 + (hex2num(copytext(hash, 13, 17)) % liked_cloth_leather.len)])
 	return list(items, materials)
 
-/// The dwarf's item and material preferences, generated once from its fortress key.
+/// The dwarf's item and material preferences, generated once from its stable identity key.
 /mob/living/carbon/human/proc/ensure_dwarf_preferences()
 	if(!islist(dwarf_liked_items) || !islist(dwarf_liked_materials))
-		var/list/prefs = dwarf_preferences_for(fortress_member_key(src))
+		var/list/prefs = dwarf_preferences_for(fortress_identity_key(src))
 		dwarf_liked_items = prefs[1]
 		dwarf_liked_materials = prefs[2]
 	return list(dwarf_liked_items, dwarf_liked_materials)
