@@ -21,6 +21,39 @@
 #define JOB_ORDER_KIND_HAUL "haul"
 /// A typed order: make an amount of a workshop recipe's result.
 #define JOB_ORDER_KIND_MAKE "make"
+/// Most orders on the board that are not yet done.
+#define JOB_BOARD_MAX_OPEN 20
+
+// Work order rules (work_orders.dm), after Dwarf Fortress's work orders.
+/// Never restarts.
+#define WORK_FREQUENCY_ONE_TIME "one-time"
+#define WORK_FREQUENCY_DAILY "daily"
+#define WORK_FREQUENCY_MONTHLY "monthly"
+#define WORK_FREQUENCY_SEASONALLY "seasonally"
+#define WORK_FREQUENCY_YEARLY "yearly"
+
+/// A condition asks how much of a kind of goods the stockpiles hold.
+#define WORK_CHECK_STOCKPILE "stockpile"
+/// A condition asks how much of a kind of goods lies loose, outside every stockpile.
+#define WORK_CHECK_ANYWHERE "anywhere"
+
+#define WORK_COMP_AT_LEAST "at least"
+#define WORK_COMP_AT_MOST "at most"
+#define WORK_COMP_GREATER "more than"
+#define WORK_COMP_LESS "less than"
+#define WORK_COMP_EXACTLY "exactly"
+#define WORK_COMP_NOT "not exactly"
+
+/// Keys of work_goods_counts(): the kinds in the stockpiles, and the kinds lying loose.
+#define WORK_COUNTS_STOCKPILE "stockpile"
+#define WORK_COUNTS_LOOSE "loose"
+
+/// The most conditions one order may carry.
+#define WORK_ORDER_MAX_CONDITIONS 4
+/// The most repeat orders one fortress may keep.
+#define WORK_ORDER_MAX_REPEATING 12
+/// The largest amount a condition may ask for.
+#define WORK_CONDITION_MAX_AMOUNT 999
 
 // Fortress positions.
 #define FORTRESS_POSITION_MANAGER "manager"
@@ -67,6 +100,25 @@
 
 /// Trait source that keeps an unplayed dwarf asleep until a player takes it.
 #define FORTRESS_ASLEEP_TRAIT "fortress_asleep"
+
+// Work details (work_details.dm), after Dwarf Fortress's labors: who may do what.
+// A skill is how well a dwarf does a job; a labor is whether it may do it at all.
+#define FORTRESS_LABOR_WORKSHOP "workshop"
+#define FORTRESS_LABOR_MINE "mine"
+#define FORTRESS_LABOR_FARM "farm"
+#define FORTRESS_LABOR_HAUL "haul"
+#define FORTRESS_LABOR_TIDY "tidy"
+#define FORTRESS_LABOR_SOCIALISE "socialise"
+
+/// A detail's mode, as DF assigns work details.
+#define WORK_DETAIL_ONLY "only"
+#define WORK_DETAIL_EVERYONE "everyone"
+#define WORK_DETAIL_NOBODY "nobody"
+
+/// The name of the fortress's own default detail.
+#define WORK_DETAIL_DEFAULT "Everyone"
+/// The most named details one fortress may keep.
+#define WORK_DETAIL_MAX 16
 
 // Squad orders (dwarfs/code/modules/fortress/squads.dm), read by the dwarf AI too.
 #define SQUAD_ORDER_NONE "none"

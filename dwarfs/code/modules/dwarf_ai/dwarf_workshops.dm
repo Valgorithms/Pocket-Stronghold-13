@@ -132,7 +132,9 @@
 		return TRUE
 	return FALSE
 
-/// H's workshop order: the one it holds, else an open one it now claims.
+/// H's workshop order: the one it holds, else an open one it now claims. An order
+/// whose work conditions (work_orders.dm) do not hold is left alone: the fortress
+/// has what it asked for. So is one it kept failing to get parts for.
 /proc/dwarf_make_order(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/key = fortress_member_key(H)
@@ -140,9 +142,13 @@
 	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held))
 		return held
 	controller.blackboard[BB_DWARF_MAKE_ORDER] = null
+	// An order held while its conditions stopped holding goes back on the board,
+	// rather than staying claimed by a dwarf who will not work it.
+	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key)
+		fort.unclaim_order(H, held)
 	for(var/id in fort.orders)
 		var/datum/job_order/order = fort.orders[id]
-		if(order.kind != JOB_ORDER_KIND_MAKE || controller.has_failed(order))
+		if(order.kind != JOB_ORDER_KIND_MAKE || controller.has_failed(order) || !order_conditions_met(order))
 			continue
 		if(order.state == JOB_ORDER_OPEN && !fort.claim_order(H, order))
 			continue

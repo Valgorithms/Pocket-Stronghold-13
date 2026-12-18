@@ -209,13 +209,16 @@
 	if(duty && dwarf_ai_duty(H, controller, duty))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	if(dwarf_ai_social(H, controller, overdue_only = TRUE))
+	// What a dwarf may be given is settled by the fortress's work details
+	// (work_details.dm). A dwarf that may not go out still works, and the other
+	// way round: a rung it may not have is skipped, not waited on.
+	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller, overdue_only = TRUE))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_work(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	if(dwarf_ai_social(H, controller))
+	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(prob(30))
