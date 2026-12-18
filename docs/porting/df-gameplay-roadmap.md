@@ -5,12 +5,14 @@ they should be done and why. Each entry says what PS13 has, what the wiki
 specifies, what is deliberately left out, and what the work touches. A port is
 only started when its plan is checked against the code it edits.
 
-Roadmap order: **PR 1 work orders** (#110) and **PR 2 work details** (#111) are
-separate pull requests. **PR 3 skill rust**, **PR 4 personality**, **PR 8
-syndromes** and **PR 9 cave adaptation** landed together in #124, each with its
-own porting note, and are kept here for the record. What remains to do is
-**PR 5 needs and focus**, **PR 6 conversation-driven bonds and grudges** and
-**PR 7 interrogation leads and the justice tabs**.
+Roadmap order: **PR 1 work orders** (#110) and **PR 2 work details** (#111)
+landed as separate pull requests, with their own porting notes
+([`df-work-orders.md`](df-work-orders.md), [`df-work-details.md`](df-work-details.md)).
+**PR 3 skill rust**, **PR 4 personality**, **PR 8 syndromes** and **PR 9 cave
+adaptation** landed together in #124, each with its own porting note, and are
+kept here for the record. What remains to do is **PR 5 needs and focus**,
+**PR 6 conversation-driven bonds and grudges** and **PR 7 interrogation leads
+and the justice tabs**.
 
 ---
 
@@ -57,6 +59,11 @@ Source: <https://dwarffortresswiki.org/index.php/Personality_trait>,
 
 **PS13 before.** None. Thoughts were plain `mood_event`s with no personality behind
 them.
+
+**What landed** (`df-personality.md`). 50 facets and 33 values, species-biased,
+generated from the dwarf's key by `/datum/personality_profile/New()` and read
+with `get_facet()` / `get_value()`; `has_grudge_mismatch()` compares two
+profiles on a facet marked grudge-forming.
 
 **Wiki rules to port.**
 
@@ -127,8 +134,10 @@ grudge mismatch between two dwarves (`has_grudge_mismatch()` in
   facet marked as grudge-forming. That single rule is DF's whole social conflict.
 - Grief on death scales with the closeness of the bond.
 
-**Why it fits PS13.** PS13 already has the bond ladder, the tavern bonus, migrant
-waves and grief; it is missing only the input (conversation) and the conflict rule.
+**Why it fits PS13.** The bond ladder (acquaintance, friend, close friend,
+kindred spirit, spouse; `relationships.dm`), the tavern bonus, migrant waves and
+grief on death are already in place; only the input (conversation) and the
+conflict rule are missing.
 
 **Touches.** `relationships.dm`, `dwarf_ai_social`, the relationships report.
 
@@ -175,6 +184,10 @@ Source: <https://dwarffortresswiki.org/index.php/Syndrome>.
 **PS13 before.** None. Venom, inebriation, werebeasts and vampires did not exist, and
 each would otherwise be its own bespoke system.
 
+**What landed** (`df-syndromes.md`). `/datum/syndrome` with staged effects,
+transmission routes (contact, ingested, inhaled, injected), `SYN_IDENTIFIER`
+merging on re-exposure, and inebriation rebuilt on the layer.
+
 **Wiki rules to port.**
 
 - A syndrome is a **bundle of timed effects**: short-term symptoms, long-term
@@ -204,6 +217,10 @@ Source: <https://dwarffortresswiki.org/index.php/Cave_adaptation>.
 **PS13 before.** None. The underground and the surface had winter and growing
 differences (`calendar.dm`, `winter_holds()`) but no effect on the dwarves
 themselves.
+
+**What landed** (`df-cave-adaptation.md`). Time underground accumulates a
+cave-adaptation timer; sun exposure moves it from *irritated by the sun* to
+*nauseated by the sun* and back again.
 
 **Wiki rules to port.** Time underground makes a dwarf *irritated by the sun*, then
 *nauseated by the sun*; only enduring the sun cures it; dwarves only.
