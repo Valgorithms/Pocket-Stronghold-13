@@ -9,10 +9,11 @@ Roadmap order: **PR 1 work orders** (#110) and **PR 2 work details** (#111)
 landed as separate pull requests, with their own porting notes
 ([`df-work-orders.md`](df-work-orders.md), [`df-work-details.md`](df-work-details.md)).
 **PR 3 skill rust**, **PR 4 personality**, **PR 8 syndromes** and **PR 9 cave
-adaptation** landed together in #124, each with its own porting note, and are
-kept here for the record. What remains to do is **PR 5 needs and focus**,
-**PR 6 conversation-driven bonds and grudges** and **PR 7 interrogation leads
-and the justice tabs**.
+adaptation** landed together in #124, and **PR 5 needs and focus** (#129),
+**PR 6 conversation-driven bonds and grudges** (#130) and **PR 7 interrogation
+leads and the full justice tabs** (#131) landed as separate pull requests, each
+with its own porting note. Every item has landed and is kept here for the
+record.
 
 ---
 
@@ -84,7 +85,10 @@ ckey generates the same facets twice.
 
 ---
 
-## PR 5 - Needs and focus
+## PR 5 - Needs and focus (landed in #129)
+
+Landed in #129; the plan and what it delivered are in
+[`df-needs-focus.md`](df-needs-focus.md).
 
 Source: <https://dwarffortresswiki.org/index.php/Needs>.
 
@@ -116,7 +120,10 @@ to 400; high priority work survives a fortress order; focus changes craft grade.
 
 ---
 
-## PR 6 - Conversation-driven bonds and grudges
+## PR 6 - Conversation-driven bonds and grudges (landed in #130)
+
+Landed in #130; the plan and what it delivered are in
+[`df-bonds-grudges.md`](df-bonds-grudges.md).
 
 Source: <https://dwarffortresswiki.org/index.php/Relationship>,
 <https://dwarffortresswiki.org/index.php/Personality_trait>.
@@ -146,7 +153,10 @@ makes a grudge and equal facets do not; grief scales by bond level.
 
 ---
 
-## PR 7 - Interrogation leads and the full justice tabs
+## PR 7 - Interrogation leads and the full justice tabs (landed in #131)
+
+Landed in #131; the plan and what it delivered are in
+[`df-justice-interrogation.md`](df-justice-interrogation.md).
 
 Source: <https://dwarffortresswiki.org/index.php/Justice>,
 <https://dwarffortresswiki.org/index.php/Interrogation>,
