@@ -11,6 +11,7 @@
 	mutantliver = /obj/item/organ/liver/dwarven
 	mutanteyes = /obj/item/organ/eyes/dwarf
 	species_language_holder = /datum/language_holder/dwarf
+	cave_adapts = TRUE
 	personality_facet_biases = list(
 		FACET_GREED = list(PERSONALITY_FACET_MIN, DWARF_GREED_MEDIAN, PERSONALITY_FACET_MAX),
 	)
@@ -28,6 +29,7 @@
 
 /datum/species/dwarf/on_species_loss(mob/living/carbon/human/C, datum/species/new_species, pref_load)
 	GLOB.dwarf_list -= C
+	C.cave_adaptation = 0
 	UnregisterSignal(C, COMSIG_PARENT_EXAMINE)
 	. = ..()
 
@@ -36,13 +38,18 @@
 	UnregisterSignal(C, COMSIG_PARENT_EXAMINE)
 	. = ..()
 
-/// Appends dwarf-specific fortress status (notable personality traits) on examine.
+/// Appends dwarf-specific fortress status (notable personality traits and cave adaptation) on examine.
 /datum/species/dwarf/proc/on_dwarf_examine(mob/living/carbon/human/source, mob/user, list/examine_list)
 	SIGNAL_HANDLER
 	var/datum/personality_profile/profile = source.ensure_personality()
 	var/list/traits = profile.summary_traits()
 	if(length(traits))
 		examine_list += span_notice("Notable traits: [traits.Join(", ")].")
+	switch(source.cave_adaptation_stage())
+		if(CAVE_ADAPTATION_STAGE_IRRITATED)
+			examine_list += span_warning("[source.p_they(TRUE)] [source.p_are()] pale from time underground and will be irritated by the sun.")
+		if(CAVE_ADAPTATION_STAGE_NAUSEATED)
+			examine_list += span_boldwarning("[source.p_they(TRUE)] [source.p_are()] deeply cave-adapted and will be nauseated by the sun.")
 
 /datum/species/dwarf/handle_chemicals(datum/reagent/chem, mob/living/carbon/human/H)
 	if(!..())

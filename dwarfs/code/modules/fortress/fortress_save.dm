@@ -62,6 +62,8 @@
 		record["profession"] = H.fortress_profession
 	if(H.fortress_uid && !record["owner"])
 		record["uid"] = H.fortress_uid
+	if(H.cave_adaptation > 0)
+		record["cave_adaptation"] = round(H.cave_adaptation, 0.1)
 	var/list/look = list()
 	for(var/name in fortress_dwarf_look_vars())
 		look[name] = H.vars[name]
@@ -146,6 +148,8 @@
 		H.set_nutrition(record["nutrition"])
 	if(isnum(record["hydration"]))
 		H.hydration = record["hydration"]
+	if(isnum(record["cave_adaptation"]))
+		H.cave_adaptation = clamp(record["cave_adaptation"], 0, CAVE_ADAPTATION_MAX_MINUTES)
 	H.take_overall_damage(max(record["brute"], 0), max(record["burn"], 0))
 	H.update_body()
 	H.update_hair()
