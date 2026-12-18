@@ -101,6 +101,25 @@
 /// Trait source that keeps an unplayed dwarf asleep until a player takes it.
 #define FORTRESS_ASLEEP_TRAIT "fortress_asleep"
 
+// Work details (work_details.dm), after Dwarf Fortress's labors: who may do what.
+// A skill is how well a dwarf does a job; a labor is whether it may do it at all.
+#define FORTRESS_LABOR_WORKSHOP "workshop"
+#define FORTRESS_LABOR_MINE "mine"
+#define FORTRESS_LABOR_FARM "farm"
+#define FORTRESS_LABOR_HAUL "haul"
+#define FORTRESS_LABOR_TIDY "tidy"
+#define FORTRESS_LABOR_SOCIALISE "socialise"
+
+/// A detail's mode, as DF assigns work details.
+#define WORK_DETAIL_ONLY "only"
+#define WORK_DETAIL_EVERYONE "everyone"
+#define WORK_DETAIL_NOBODY "nobody"
+
+/// The name of the fortress's own default detail.
+#define WORK_DETAIL_DEFAULT "Everyone"
+/// The most named details one fortress may keep.
+#define WORK_DETAIL_MAX 16
+
 // Squad orders (dwarfs/code/modules/fortress/squads.dm), read by the dwarf AI too.
 #define SQUAD_ORDER_NONE "none"
 #define SQUAD_ORDER_STATION "station"

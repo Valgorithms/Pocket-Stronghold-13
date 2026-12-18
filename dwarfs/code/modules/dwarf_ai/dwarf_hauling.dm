@@ -39,31 +39,37 @@
 			dwarf_haul_drop_where_standing(H, controller)
 			return FALSE
 
-	if(dwarf_ai_craft(H, controller))
+	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_craft(H, controller))
 		return TRUE
-	if(dwarf_ai_labour(H, controller))
+	if(can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_labour(H, controller))
 		return TRUE
-	if(dwarf_ai_farm(H, controller))
+	if(can_work_labor(H, FORTRESS_LABOR_FARM) && dwarf_ai_farm(H, controller))
 		return TRUE
 
 	if(!length(fort.stockpiles))
 		return FALSE
 
-	var/datum/job_order/order = dwarf_haul_order(H, controller)
-	if(order)
-		pile = fort.stockpile_named(order.stockpile_name)
-		var/obj/item/goods = pile && dwarf_haul_find(H, controller, pile)
-		if(goods)
-			controller.blackboard[BB_DWARF_HAUL_PILE] = pile
-			controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
-			return TRUE
-		// Nothing of its kind left in sight (or the stockpile is gone): done.
-		controller.blackboard[BB_DWARF_HAUL_ORDER] = null
-		if(order.claimant_key == fortress_member_key(H))
-			if(pile)
-				fort.complete_order(order)
-			else
-				fort.unclaim_order(H, order)
+	// Hauling a board order and tidying loose goods are two labors, so a fortress
+	// can keep a dwarf on orders without also setting it to sweep the halls.
+	if(can_work_labor(H, FORTRESS_LABOR_HAUL))
+		var/datum/job_order/order = dwarf_haul_order(H, controller)
+		if(order)
+			pile = fort.stockpile_named(order.stockpile_name)
+			var/obj/item/goods = pile && dwarf_haul_find(H, controller, pile)
+			if(goods)
+				controller.blackboard[BB_DWARF_HAUL_PILE] = pile
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
+				return TRUE
+			// Nothing of its kind left in sight (or the stockpile is gone): done.
+			controller.blackboard[BB_DWARF_HAUL_ORDER] = null
+			if(order.claimant_key == fortress_member_key(H))
+				if(pile)
+					fort.complete_order(order)
+				else
+					fort.unclaim_order(H, order)
+
+	if(!can_work_labor(H, FORTRESS_LABOR_TIDY))
+		return FALSE
 
 	for(var/obj/item/goods in oview(DWARF_HAUL_SIGHT, H))
 		if(!dwarf_haul_goods(H, controller, goods))
@@ -165,7 +171,7 @@
 	controller.blackboard[BB_DWARF_HAUL_PILE] = null
 
 /datum/ai_behavior/dwarf_need/haul_pick/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/goods)
-	return dwarf_haul_goods(H, controller, goods)
+	return dwarf_haul_goods(H, controller, goods) && (can_work_labor(H, FORTRESS_LABOR_HAUL) || can_work_labor(H, FORTRESS_LABOR_TIDY))
 
 /datum/ai_behavior/dwarf_need/haul_pick/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/goods)
 	if(!dwarf_haul_goods(H, controller, goods) || !H.put_in_hands(goods))
