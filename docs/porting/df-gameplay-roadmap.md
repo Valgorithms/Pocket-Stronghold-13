@@ -5,18 +5,25 @@ they should be done and why. Each entry says what PS13 has, what the wiki
 specifies, what is deliberately left out, and what the work touches. A port is
 only started when its plan is checked against the code it edits.
 
-Roadmap order: **PR 1 work orders** and **PR 2 work details** are separate pull
-requests. The rest continue from here.
+Roadmap order: **PR 1 work orders** (#110) and **PR 2 work details** (#111) are
+separate pull requests. **PR 3 skill rust**, **PR 4 personality**, **PR 8
+syndromes** and **PR 9 cave adaptation** landed together in #124, each with its
+own porting note, and are kept here for the record. What remains to do is
+**PR 5 needs and focus**, **PR 6 conversation-driven bonds and grudges** and
+**PR 7 interrogation leads and the justice tabs**.
 
 ---
 
-## PR 3 - Skill rust and the two missing quality rules
+## PR 3 - Skill rust and the two missing quality rules (landed in #124)
+
+Landed in #124; the plan and what it delivered are in
+[`df-skill-rust-quality.md`](df-skill-rust-quality.md).
 
 Source: <https://dwarffortresswiki.org/index.php/Skill_rust>,
 <https://dwarffortresswiki.org/index.php/Quality>.
 
-**PS13 today.** Skills are data with eleven levels and XP thresholds
-(`code/datums/skills/_skill.dm`, `code/__DEFINES/skills.dm`). Nothing decays. Item
+**PS13 before.** Skills were data with eleven levels and XP thresholds
+(`code/datums/skills/_skill.dm`, `code/__DEFINES/skills.dm`). Nothing decayed. Item
 quality is grades 1-6 with DF's symbols and per-part materials
 (`dwarfs/code/unsorted/stats.dm`, `apply_grade()`).
 
@@ -40,12 +47,15 @@ worse; the masterwork cap holds over a seeded run of rolls.
 
 ---
 
-## PR 4 - Personality facets
+## PR 4 - Personality facets (landed in #124)
+
+Landed in #124; the plan and what it delivered are in
+[`df-personality.md`](df-personality.md).
 
 Source: <https://dwarffortresswiki.org/index.php/Personality_trait>,
 <https://dwarffortresswiki.org/index.php/Personality_value>.
 
-**PS13 today.** None. Thoughts are plain `mood_event`s with no personality behind
+**PS13 before.** None. Thoughts were plain `mood_event`s with no personality behind
 them.
 
 **Wiki rules to port.**
@@ -73,7 +83,9 @@ Source: <https://dwarffortresswiki.org/index.php/Needs>.
 
 **PS13 today.** Stress exists (`dwarfs/code/modules/fortress/stress.dm`) and spoils
 work one grade at 60 and breaks down at 80, but it is derived from a mood
-component. There are no needs and no focus.
+component. There are no needs and no focus. Personality facets landed in #124
+(`dwarfs/code/modules/fortress/personality.dm`, `get_facet()`), so a need's
+weight can be set by a facet as the wiki specifies.
 
 **Wiki rules to port.**
 
@@ -104,7 +116,9 @@ Source: <https://dwarffortresswiki.org/index.php/Relationship>,
 
 **PS13 today.** `dwarfs/code/modules/fortress/relationships.dm` bonds dwarves by
 **standing near each other each tick**, from acquaintance up to kindred spirit,
-twice as fast in a tavern.
+twice as fast in a tavern. Personality profiles landed in #124 and already read a
+grudge mismatch between two dwarves (`has_grudge_mismatch()` in
+`personality.dm`), so the social conflict rule has facets to stand on.
 
 **Wiki rules to port.**
 
@@ -150,11 +164,15 @@ two names that resolve to one creature; a guard tab lists cases per guard.
 
 ---
 
-## PR 8 - Syndromes as the one effect layer
+## PR 8 - Syndromes as the one effect layer (landed in #124)
+
+Landed in #124; the plan and what it delivered are in
+[`df-syndromes.md`](df-syndromes.md). Inebriation was rebuilt on it as the first
+affliction.
 
 Source: <https://dwarffortresswiki.org/index.php/Syndrome>.
 
-**PS13 today.** None. Venom, inebriation, werebeasts and vampires do not exist, and
+**PS13 before.** None. Venom, inebriation, werebeasts and vampires did not exist, and
 each would otherwise be its own bespoke system.
 
 **Wiki rules to port.**
@@ -164,9 +182,9 @@ each would otherwise be its own bespoke system.
 - DF builds most of its afflictions from it: venom, alcohol, mummy curses, the
   animated dead.
 
-**Why it is last.** It is the data model that makes every later DF affliction
+**Why it went last.** It is the data model that makes every later DF affliction
 cheap, so it is worth doing properly, and nothing else on the roadmap depends on it.
-Land it, then rebuild one affliction (inebriation) on it as proof.
+It landed with inebriation rebuilt on it as proof.
 
 **Touches.** A `/datum/syndrome` with timed effect stages, application on
 injection and ingestion, and a stat panel entry.
@@ -176,11 +194,14 @@ syndrome removes every stage.
 
 ---
 
-## PR 9 - Cave adaptation
+## PR 9 - Cave adaptation (landed in #124)
+
+Landed in #124; the plan and what it delivered are in
+[`df-cave-adaptation.md`](df-cave-adaptation.md).
 
 Source: <https://dwarffortresswiki.org/index.php/Cave_adaptation>.
 
-**PS13 today.** None. The underground and the surface have winter and growing
+**PS13 before.** None. The underground and the surface had winter and growing
 differences (`calendar.dm`, `winter_holds()`) but no effect on the dwarves
 themselves.
 
