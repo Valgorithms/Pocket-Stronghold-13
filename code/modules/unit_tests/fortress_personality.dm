@@ -145,6 +145,17 @@
 	other_prof.facets[FACET_GREED] = 5
 	TEST_ASSERT(!conflict_prof.has_grudge_mismatch(other_prof, FACET_GREED), "Non-grudge facet GREED does not form grudges")
 
+	// summary_traits() ranks non-neutral facets by distance from the species median, not hard-coded 50.
+	var/datum/personality_profile/rank_prof = generate_personality("rank-test", /datum/species/dwarf)
+	for(var/token in rank_prof.facets)
+		rank_prof.facets[token] = PERSONALITY_FACET_MEDIAN
+	rank_prof.facets[FACET_GREED] = 65 // +10 from dwarf median 55 (would be +15 from 50)
+	rank_prof.facets[FACET_BRAVERY] = 63 // +13 from median 50
+	var/list/ranked = rank_prof.summary_traits(2)
+	TEST_ASSERT_EQUAL(length(ranked), 2, "summary_traits returns up to limit non-neutral traits")
+	TEST_ASSERT_EQUAL(ranked[1], "fearless", "summary_traits ranks by distance from species median")
+	TEST_ASSERT_EQUAL(ranked[2], "greedy", "species-biased greed sits behind a further-from-median trait")
+
 	// Deterministic generation from the same key (twice, and across fortress save/load).
 	var/datum/personality_profile/first = generate_personality("uristmcbeard", /datum/species/dwarf)
 	var/datum/personality_profile/second = generate_personality("uristmcbeard", /datum/species/dwarf)
@@ -171,3 +182,36 @@
 		TEST_ASSERT_EQUAL(before_save.facets[token], after_save.facets[token], "Facet [token] survives fortress save")
 	for(var/token in before_save.values)
 		TEST_ASSERT_EQUAL(before_save.values[token], after_save.values[token], "Value [token] survives fortress save")
+
+	// Claiming an unclaimed dwarf keeps its personality and crafting preferences stable, including across saves.
+	var/mob/living/carbon/human/unclaimed = allocate(/mob/living/carbon/human/species/dwarf)
+	unclaimed.real_name = "Urist Unclaimed"
+	var/datum/personality_profile/pre_claim = unclaimed.ensure_personality()
+	var/list/pre_prefs = unclaimed.ensure_dwarf_preferences()
+	var/list/pre_items = pre_prefs[1]
+	var/list/pre_mats = pre_prefs[2]
+	var/stable_uid = unclaimed.fortress_uid
+	TEST_ASSERT(istext(stable_uid), "Unclaimed dwarf receives a stable fortress_uid")
+	unclaimed.fortress_owner = "lateclaimer"
+	TEST_ASSERT_EQUAL(fortress_member_key(unclaimed), "lateclaimer", "fortress_member_key still reflects ownership")
+	TEST_ASSERT_EQUAL(fortress_identity_key(unclaimed), stable_uid, "fortress_identity_key stays stable after claim")
+	var/datum/personality_profile/post_claim = unclaimed.ensure_personality()
+	for(var/token in pre_claim.facets)
+		TEST_ASSERT_EQUAL(pre_claim.facets[token], post_claim.facets[token], "Facet [token] stays unchanged when claimed")
+	for(var/token in pre_claim.values)
+		TEST_ASSERT_EQUAL(pre_claim.values[token], post_claim.values[token], "Value [token] stays unchanged when claimed")
+	var/list/claimed_record = json_decode(json_encode(SSworld_save.save_dwarf(unclaimed)))
+	TEST_ASSERT_EQUAL(claimed_record["uid"], stable_uid, "save_dwarf saves uid even for owned dwarves")
+	qdel(unclaimed)
+	var/mob/living/carbon/human/claimed_back = SSworld_save.load_dwarf(claimed_record)
+	TEST_ASSERT(claimed_back, "Claimed dwarf reloads cleanly")
+	allocated += claimed_back
+	var/datum/personality_profile/claimed_reloaded = claimed_back.ensure_personality()
+	for(var/token in pre_claim.facets)
+		TEST_ASSERT_EQUAL(pre_claim.facets[token], claimed_reloaded.facets[token], "Claimed dwarf facet [token] survives save")
+	var/list/reloaded_prefs = claimed_back.ensure_dwarf_preferences()
+	var/list/reloaded_items = reloaded_prefs[1]
+	var/list/reloaded_mats = reloaded_prefs[2]
+	TEST_ASSERT_EQUAL(reloaded_items[1], pre_items[1], "Claimed dwarf item preference survives claim and save")
+	for(var/i in 1 to length(pre_mats))
+		TEST_ASSERT_EQUAL(reloaded_mats[i], pre_mats[i], "Claimed dwarf material preference survives claim and save")

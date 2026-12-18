@@ -9,9 +9,10 @@
 // median 25 and cap 50). Values are a separate belief model with cultural
 // species biases and defined conflict relationships with facets.
 //
-// Profiles are generated deterministically from a creature's fortress key
-// (ckey / fortress_owner / fortress_uid) and species, so the same dwarf keeps
-// identical facets and values across saves without needing extra save data.
+// Profiles are generated deterministically from a creature's stable identity
+// key (fortress_identity_key, persisted in fortress_uid across ownership
+// changes and saves) and species, so the same dwarf keeps identical facets and
+// values across claiming and saves without needing extra save data.
 
 /// Definition of a single Dwarf Fortress personality facet (0-100), optionally
 /// specialized with a species' min/median/max bias.
@@ -1441,21 +1442,21 @@
 	var/frac = hex2num(copytext(hash, 5, 9)) / PERSONALITY_HASH_UINT16_MAX
 	var/t = 0
 	if(tier_roll < PERSONALITY_TIER_LOWEST_CUTOFF)
-		t = -1.0 + frac * 0.18
+		t = PERSONALITY_OFFSET_LOWEST_MIN + frac * PERSONALITY_OFFSET_LOWEST_SPAN
 	else if(tier_roll < PERSONALITY_TIER_VERY_LOW_CUTOFF)
-		t = -0.80 + frac * 0.28
+		t = PERSONALITY_OFFSET_VERY_LOW_MIN + frac * PERSONALITY_OFFSET_VERY_LOW_SPAN
 	else if(tier_roll < PERSONALITY_TIER_LOW_CUTOFF)
-		t = -0.50 + frac * 0.28
+		t = PERSONALITY_OFFSET_LOW_MIN + frac * PERSONALITY_OFFSET_LOW_SPAN
 	else if(tier_roll < PERSONALITY_TIER_NEUTRAL_CUTOFF)
-		t = -0.20 + frac * 0.40
+		t = PERSONALITY_OFFSET_NEUTRAL_MIN + frac * PERSONALITY_OFFSET_NEUTRAL_SPAN
 	else if(tier_roll < PERSONALITY_TIER_HIGH_CUTOFF)
-		t = 0.22 + frac * 0.28
+		t = PERSONALITY_OFFSET_HIGH_MIN + frac * PERSONALITY_OFFSET_HIGH_SPAN
 	else if(tier_roll < PERSONALITY_TIER_VERY_HIGH_CUTOFF)
-		t = 0.52 + frac * 0.28
+		t = PERSONALITY_OFFSET_VERY_HIGH_MIN + frac * PERSONALITY_OFFSET_VERY_HIGH_SPAN
 	else
-		t = 0.82 + frac * 0.18
+		t = PERSONALITY_OFFSET_HIGHEST_MIN + frac * PERSONALITY_OFFSET_HIGHEST_SPAN
 	var/raw = t < 0 ? (med + t * (med - lo)) : (med + t * (hi - med))
-	return clamp(round(raw + 0.5), lo, hi)
+	return clamp(round(raw + PERSONALITY_ROUND_HALF), lo, hi)
 
 /// A creature's generated personality: 50 facets (0-100) and 33 values (-50..+50).
 /datum/personality_profile
@@ -1590,30 +1591,34 @@
 		if(has_grudge_mismatch(other, token))
 			. += token
 
-/// Returns up to limit brief overview summary phrases for the most extreme non-neutral facets.
-/datum/personality_profile/proc/summary_traits(limit = 3)
+/// Returns up to limit brief overview summary phrases for the most extreme
+/// non-neutral facets, ranked by distance from this species' median for each facet.
+/datum/personality_profile/proc/summary_traits(limit = PERSONALITY_SUMMARY_DEFAULT_LIMIT)
 	. = list()
 	if(limit <= 0)
 		return
-	var/list/registry = personality_facet_registry()
+	var/datum/species/S = resolve_personality_species(species_type)
+	var/list/species_facets = S.get_personality_facets()
 	var/list/picked = list()
 	for(var/i in 1 to limit)
 		var/best_token = null
-		var/best_dist = 0
+		var/best_dist = -1
 		for(var/token in facets)
 			if(token in picked)
 				continue
 			var/score = facets[token]
 			if(score >= FACET_THRESHOLD_NEUTRAL_MIN && score <= FACET_THRESHOLD_NEUTRAL_MAX)
 				continue
-			var/dist = abs(score - PERSONALITY_FACET_MEDIAN)
+			var/datum/personality_facet/species_facet = species_facets[token]
+			var/median = species_facet ? species_facet.median_value : PERSONALITY_FACET_MEDIAN
+			var/dist = abs(score - median)
 			if(dist > best_dist)
 				best_dist = dist
 				best_token = token
 		if(!best_token)
 			break
 		picked += best_token
-		var/datum/personality_facet/facet = registry[best_token]
+		var/datum/personality_facet/facet = species_facets[best_token]
 		var/phrase = facet?.summary(facets[best_token])
 		if(phrase)
 			. += lowertext(phrase)
@@ -1626,13 +1631,13 @@
 // ---- Human mob integration ----
 
 /mob/living/carbon/human
-	/// Cached personality profile, deterministically generated from fortress_member_key and species.
+	/// Cached personality profile, deterministically generated from fortress_identity_key and species.
 	var/datum/personality_profile/personality
 
-/// Returns this mob's /datum/personality_profile, generating or refreshing it when key or species changes.
+/// Returns this mob's /datum/personality_profile, generating or refreshing it when identity or species changes.
 /mob/living/carbon/human/proc/ensure_personality()
 	RETURN_TYPE(/datum/personality_profile)
-	var/key = fortress_member_key(src)
+	var/key = fortress_identity_key(src)
 	var/datum/species/S = dna?.species
 	var/species_type = S ? S.type : /datum/species/human
 	if(!personality || personality.seed_key != "[key]" || personality.species_type != species_type)

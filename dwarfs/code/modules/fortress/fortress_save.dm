@@ -60,8 +60,7 @@
 		"hydration" = round(H.hydration, 0.1))
 	if(H.fortress_profession)
 		record["profession"] = H.fortress_profession
-	if(H.fortress_uid && !record["owner"])
-		record["uid"] = H.fortress_uid
+	record["uid"] = fortress_identity_key(H)
 	if(H.cave_adaptation > 0)
 		record["cave_adaptation"] = round(H.cave_adaptation, 0.1)
 	var/list/look = list()

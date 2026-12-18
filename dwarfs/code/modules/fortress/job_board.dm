@@ -42,6 +42,16 @@ GLOBAL_LIST_EMPTY(job_boards)
 		M.fortress_uid = "dwarf-[num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)]"
 	return M.fortress_uid
 
+/// A stable per-dwarf identity seed that does not change when an unclaimed dwarf
+/// is later claimed by a player, and survives saves via fortress_uid.
+/proc/fortress_identity_key(mob/M)
+	if(!M.fortress_uid)
+		if(M.ckey || M.fortress_owner)
+			M.fortress_uid = M.ckey || M.fortress_owner
+		else
+			M.fortress_uid = "dwarf-[num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)]"
+	return M.fortress_uid
+
 /// TRUE for whoever leads the expedition.
 /proc/is_expedition_leader(mob/M)
 	return M?.mind?.has_antag_datum(/datum/antagonist/expedition_leader)

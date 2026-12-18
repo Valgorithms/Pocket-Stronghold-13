@@ -73,13 +73,23 @@ datums via `get_personality_facet()` / `get_personality_value()`:
 
 `generate_personality(key, species_or_type)` hashes `[key]:facet:[token]` and
 `[key]:value:[token]` with `md5()` into DF's seven-tier distribution scaled around
-the species' `(min, median, max)`. Because `ensure_personality()` seeds from
-`fortress_member_key(src)` (ckey / `fortress_owner` / `fortress_uid`, already
-saved in `fortress_save.dm`), the same dwarf reproduces identical facets and
-values across runs and fortress saves without extra save fields.
+the species' `(min, median, max)`. The base 0.4 / 2 / 8.5 / 78.2 / 8.5 / 2 / 0.4%
+table applies directly to unbiased traits (`0/50/100` and `-50/0/+50`); when a
+species shifts a trait's median or cap (such as dwarf `GREED` at `0/55/100` or
+goblin `ALTRUISM` at `0/25/50`), the rolled distribution shifts around that
+species median so reported-level frequencies skew accordingly.
+
+`ensure_personality()` (and PR 3's `ensure_dwarf_preferences()`) seed from
+`fortress_identity_key(src)`, which locks a stable `fortress_uid` on the dwarf
+(initialized from `ckey`/`fortress_owner` if owned at creation, or a generated
+id if unclaimed) and persists `"uid"` unconditionally in `fortress_save.dm`. That
+keeps both personality and crafting preferences unchanged when an unclaimed dwarf
+is later claimed by a player, while leaving `fortress_member_key()` unchanged
+for ownership and quotas.
 
 Examining a dwarf lists up to three notable non-neutral overview traits via a
-`COMSIG_PARENT_EXAMINE` handler registered on `/datum/species/dwarf`.
+`COMSIG_PARENT_EXAMINE` handler registered on `/datum/species/dwarf`, ranked by
+distance from the species' median for each facet.
 
 Out of scope (deferred to later roadmap PRs):
 
@@ -93,6 +103,9 @@ Out of scope (deferred to later roadmap PRs):
 | --- | --- |
 | `code/__DEFINES/personality.dm` | New: 50 facet tokens, 33 value tokens, 7-level tables, conflict/bias defines |
 | `dwarfs/code/modules/fortress/personality.dm` | New: `/datum/personality_facet`, `/datum/personality_value`, `/datum/personality_profile`, registries, species helpers, deterministic generator |
+| `dwarfs/code/modules/fortress/job_board.dm` | Add `fortress_identity_key()` for stable per-dwarf identity across claiming |
+| `dwarfs/code/modules/fortress/item_quality.dm` | Seed `ensure_dwarf_preferences()` from `fortress_identity_key()` |
+| `dwarfs/code/modules/fortress/fortress_save.dm` | Persist `uid` unconditionally on saved dwarves |
 | `dwarfs/code/unsorted/dwarf.dm` | Dwarf facet/value biases (`GREED` median 55, `CRAFTSMANSHIP`) and examine summary signal |
 | `dwarfs/code/unsorted/goblin.dm` | Goblin facet/value biases (`ALTRUISM` median 25 cap 50, `FAIRNESS`, `SACRIFICE`) |
 | `code/modules/unit_tests/fortress_personality.dm` | New: unit tests for bounds, 7-level tables, species biases, conflicts, determinism, and save persistence |
