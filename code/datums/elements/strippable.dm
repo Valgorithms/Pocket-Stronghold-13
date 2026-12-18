@@ -369,7 +369,9 @@
 
 		result["icon"] = icon2base64(icon(item.icon, item.icon_state))
 		result["name"] = item.name
-		result["alternate"] = item_data.get_alternate_action(owner, user)
+		// The strip window draws one button per entry, so this is always a list (or null), never a bare ID.
+		var/alternate_action = item_data.get_alternate_action(owner, user)
+		result["alternate"] = isnull(alternate_action) ? null : list(alternate_action)
 
 		items[strippable_key] = result
 

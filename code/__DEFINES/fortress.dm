@@ -74,6 +74,10 @@
 #define FORTRESS_STATE_RUNNING "running"
 #define FORTRESS_STATE_PARKED "parked"
 
+/// How long a fortress slot warns its players before an admin's shut down from the lobby
+/// saves and stops it (fortress_admin.dm).
+#define FORTRESS_STOP_WARNING (10 SECONDS)
+
 // Embark preparation (dwarfs/code/modules/lobby/embark_plan.dm).
 #define EMBARK_DWARVES 7
 #define EMBARK_POINTS 1000

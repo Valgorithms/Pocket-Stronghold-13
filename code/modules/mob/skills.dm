@@ -20,7 +20,22 @@
 	experience_multiplier = initial(experience_multiplier)
 	for(var/key in experience_multiplier_reasons)
 		experience_multiplier += experience_multiplier_reasons[key]
-	S.experience = max(0, S.experience + amt*experience_multiplier) //Update exp. Prevent going below 0
+	var/gained = amt * experience_multiplier
+	if(gained > 0)
+		// Using a skill clears its unused counter and wears off rust (skill_rust.dm).
+		S.unused_counter = 0
+		S.rust_counter = max(S.rust_counter - 1, 0)
+		S.demotion_counter = max(S.demotion_counter - 1, 0)
+		if(S.rust_layers > 0)
+			var/lost = floor(gained / 2) + 1
+			var/layers_removed = floor(lost / 10) + 1
+			if(layers_removed > S.rust_layers)
+				S.rust_layers = 0
+				lost = 0
+			else
+				S.rust_layers -= layers_removed
+			gained = max(gained - lost, 0)
+	S.experience = max(0, S.experience + gained) //Update exp. Prevent going below 0
 	S.level = update_skill_level(skill)//Check what the current skill level is based on that skill's exp
 	if(silent)
 		return
@@ -33,15 +48,14 @@
 ///Set experience of a specific skill to a number
 /mob/proc/set_experience(skill, amt, silent = FALSE)
 	var/datum/skill/S = get_skill(skill)
-	var/old_level = S.experience
-	S.experience = amt
+	var/old_level = S.level
+	S.experience = max(0, amt)
 	adjust_experience(skill, 0, silent, old_level) //Make a call to adjust_experience to handle updating level
 
 ///Set level of a specific skill
 /mob/proc/set_level(skill, newlevel, silent = FALSE)
-	var/oldlevel = get_skill_level(skill)
-	var/difference = SKILL_EXP_LIST[newlevel] - SKILL_EXP_LIST[oldlevel]
-	adjust_experience(skill, difference, silent)
+	newlevel = clamp(newlevel, SKILL_LEVEL_NONE, SKILL_LEVEL_LEGEND)
+	set_experience(skill, SKILL_EXP_LIST[newlevel], silent)
 
 ///Check what the current skill level is based on that skill's exp
 /mob/proc/update_skill_level(skill)
@@ -80,7 +94,8 @@
 	var/msg = span_info("<EM>My skills</EM>")
 	for(var/skill_type in known_skills)
 		var/datum/skill/S = known_skills[skill_type]
-		msg += span_notice("\n[S.name] - [get_skill_level_name(S.type)]")
+		var/rust_text = S.rust_label()
+		msg += span_notice("\n[S.name] - [get_skill_level_name(S.type)][rust_text ? " ([rust_text])" : ""]")
 		if(S.level != 11)
 			var/exp_req = SKILL_EXP_LIST[S.level+1] - SKILL_EXP_LIST[S.level]
 			var/exp_prog = S.experience - SKILL_EXP_LIST[S.level]

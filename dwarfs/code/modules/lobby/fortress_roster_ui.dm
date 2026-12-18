@@ -3,7 +3,8 @@
 // admins), and for the picked one shows its members with when they were last seen,
 // the whitelist, join requests and bans. The leader and admins manage it from here;
 // a member can leave or go to it, and choose whether their dwarf works under the
-// dwarf AI while they are away.
+// dwarf AI while they are away. Admins can also shut a fortress down, update it and
+// delete it (fortress_admin.dm).
 
 /mob/dead/new_player/proc/fortress_roster(id)
 	var/datum/fortress_roster_view/view = new(src)
@@ -89,6 +90,9 @@
 		"name" = record.name,
 		"owner" = record.owner,
 		"state" = record.state_text(),
+		"status" = record.state,
+		"stopping" = record.stopping(),
+		"updating" = record.updating(),
 		"public" = record.is_public(),
 		"open_to_all" = record.open_to_all,
 		"leader_only" = record.leader_only,
@@ -113,6 +117,8 @@
 	var/datum/fortress_record/record = selected_record()
 	if(!record)
 		return FALSE
+	if(action == "shut_down" || action == "update" || action == "delete")
+		return admin_act(action, record)
 	var/key = ckey("[params["key"]]")
 	switch(action)
 		if("join")

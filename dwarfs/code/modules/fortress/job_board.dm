@@ -40,10 +40,22 @@ GLOBAL_LIST_EMPTY(job_boards)
 /// who owns the dwarf while they are away, or for a dwarf nobody has claimed an id
 /// saved with it (so squads keep AI-run dwarves across saves).
 /proc/fortress_member_key(mob/M)
+	if(!M)
+		return null
 	if(M.ckey || M.fortress_owner)
 		return M.ckey || M.fortress_owner
+	return fortress_identity_key(M)
+
+/// A stable per-dwarf identity seed that does not change when an unclaimed dwarf
+/// is later claimed by a player, and survives saves via fortress_uid.
+/proc/fortress_identity_key(mob/M)
+	if(!M)
+		return null
 	if(!M.fortress_uid)
-		M.fortress_uid = "dwarf-[num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)]"
+		if(M.ckey || M.fortress_owner)
+			M.fortress_uid = M.ckey || M.fortress_owner
+		else
+			M.fortress_uid = "dwarf-[num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)][num2hex(rand(0, 65535), 4)]"
 	return M.fortress_uid
 
 /// TRUE for whoever leads the expedition.
