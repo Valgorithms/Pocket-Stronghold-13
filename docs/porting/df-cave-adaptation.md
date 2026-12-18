@@ -28,9 +28,13 @@ affects cave-adapted dwarves year-round.
 
 Cave adaptation is gated by `/datum/species/var/cave_adapts` (`TRUE` on
 `/datum/species/dwarf`, `FALSE` on humans, goblins, and other species). Each
-`/mob/living/carbon/human` tracks `cave_adaptation` in fortress minutes, ticked
-every 30 seconds (`CAVE_ADAPTATION_TICK_MINUTES = 0.5`) by `SSfortress` via
-`GLOB.fortress.check_cave_adaptation()`.
+`/mob/living/carbon/human` tracks `cave_adaptation` in fortress minutes.
+`SSfortress` calls `GLOB.fortress.check_cave_adaptation()` every 30 seconds,
+which advances dwarves by the elapsed delta of `caravan_minutes` since
+`cave_adaptation_minute` (persisted in `fortress.json`, defaulting to
+`caravan_minutes` on legacy saves so reloads never double-count). When the
+fortress is paused (no one playing and `caravan_minutes` is not advancing),
+cave adaptation does not accumulate.
 
 Thresholds scale DF's 1-year / 1.5-year / ~2-year (403,200 / 604,800 / 800,000
 DF tick) values to `CARAVAN_YEAR_MINUTES`:
@@ -50,8 +54,13 @@ Examining an adapted dwarf reports their stage via `/datum/species/dwarf`'s
 `COMSIG_PARENT_EXAMINE` handler, and `cave_adaptation` is saved and restored with
 the dwarf in `fortress_save.dm`.
 
-Out of scope:
+Out of scope and deliberate simplifications:
 
+- Deterministic surface trigger: in DF, an adapted dwarf outside has a 1/1000
+  chance per tick (averaging ~10 seconds at 100 ticks/sec) of suffering sun
+  sickness and being cured. Because `SSfortress` ticks every 30 seconds, PS13
+  triggers sun sickness deterministically on the next elapsed surface play tick
+  once adapted, keeping behavior predictable for players and unit tests.
 - Indoor vs outdoor sunlit tile light-tracking (PS13 has no DF tile `Light`/`Dark`
   roof-removal attribute; surface tiles are sunlit and underground/rock-storey
   tiles are dark),
@@ -65,7 +74,7 @@ Out of scope:
 | `dwarfs/code/modules/fortress/calendar.dm` | Add `is_on_surface()` and `is_underground()`; reuse in `winter_holds()` |
 | `dwarfs/code/modules/fortress/cave_adaptation.dm` | New: `cave_adapts`, `cave_adaptation` timer/stage/cure procs, `check_cave_adaptation()`, mood events |
 | `dwarfs/code/modules/fortress/fortress_state.dm` | Call `fort.check_cave_adaptation()` in `SSfortress` |
-| `dwarfs/code/modules/fortress/fortress_save.dm` | Save and restore `cave_adaptation` on fortress dwarves |
+| `dwarfs/code/modules/fortress/fortress_save.dm` | Save and restore `cave_adaptation` on dwarves and `cave_adaptation_minute` on fortress state |
 | `dwarfs/code/unsorted/dwarf.dm` | Enable `cave_adapts = TRUE`, reset on species loss, report stage on examine |
 | `code/modules/unit_tests/fortress_cave_adaptation.dm` | New: unit tests for accumulation, species gate, underground safety, sun cure, examine, and save persistence |
 | `code/modules/unit_tests/_unit_tests.dm` | Include `fortress_cave_adaptation.dm` |
