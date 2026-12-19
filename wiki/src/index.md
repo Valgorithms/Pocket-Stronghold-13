@@ -17,4 +17,4 @@ New here? Start with [How to Play](getting-started/how-to-play.md).
 
 Most fortress windows open from verbs in the **IC** tab: Stockpiles, Work Details, Work Order Rules, Squads, Justice, Relationships, Animals, Pray and Home Civilization.
 
-The [roadmap](../roadmap.html) shows what is built and what is planned.
+Back to the [website](../index.html). The [roadmap](../roadmap.html) shows what is built and what is planned.
