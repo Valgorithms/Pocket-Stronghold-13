@@ -7,15 +7,19 @@
     <meta name="description" content="$description">
     <meta property="og:title" content="$title - $site_title">
     <meta property="og:description" content="$description">
+    <meta name="theme-color" content="#14110e">
+    <link rel="icon" type="image/png" href="${root}assets/favicon.png">
     <link rel="stylesheet" href="${root}assets/site.css">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="site-title" href="${root}index.html">$site_title</a>
-      <nav class="site-nav" aria-label="Site">
-        $nav
-      </nav>
+      <div class="site-header-inner">
+        <a class="site-title" href="${root}index.html"><img src="${root}assets/favicon.png" alt="" width="32" height="32">$site_title</a>
+        <nav class="site-nav" aria-label="Site">
+          $nav
+        </nav>
+      </div>
     </header>
     <main id="main" class="site-main">
 $content

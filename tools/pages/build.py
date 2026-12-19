@@ -178,7 +178,7 @@ def build_site():
             site_title=esc(config['title']),
             description=esc(fields['description']),
             root=root,
-            nav='\n        '.join(nav),
+            nav='\n          '.join(nav),
             content=body.strip(),
             repository=esc(config['repository']),
             discord=esc(config['discord']),

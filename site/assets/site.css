@@ -1,17 +1,407 @@
-/* Pocket Stronghold 13 website. Placeholder styles; see site/README.md. */
-body { margin: 0; font-family: system-ui, sans-serif; background: #1b1714; color: #e8e0d4; line-height: 1.55; }
-a { color: #e0a84a; }
-.skip-link { position: absolute; left: -999px; }
-.skip-link:focus { left: 1rem; top: 1rem; background: #000; padding: .5rem; }
-.site-header, .site-main, .site-footer { max-width: 60rem; margin: 0 auto; padding: 1rem 1.25rem; }
-.site-header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: baseline; justify-content: space-between; }
-.site-title { font-weight: 700; font-size: 1.25rem; text-decoration: none; }
-.site-nav a { margin-left: 1rem; }
-.site-nav a[aria-current="page"] { text-decoration: none; font-weight: 700; }
-.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
-.button { display: inline-block; padding: .5rem 1rem; background: #e0a84a; color: #1b1714; text-decoration: none; border-radius: 4px; }
-.button-quiet { background: transparent; color: #e0a84a; border: 1px solid #e0a84a; }
-.roadmap-key span { display: inline-block; margin-right: 1.5rem; }
-.roadmap-card { border: 1px solid #4a3f35; border-radius: 6px; padding: 1rem; margin: 1rem 0; }
-.roadmap-status { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; margin: 0; }
-.site-footer { font-size: .9rem; color: #b5a894; }
+/* Pocket Stronghold 13 website: dark stone, firelight and ore. See site/README.md.
+   System fonts only, no scripts, no external requests. */
+
+:root {
+  color-scheme: dark;
+  --stone-900: #14110e;
+  --stone-800: #1c1814;
+  --stone-700: #25201a;
+  --stone-600: #302921;
+  --seam: #45392d;
+  --seam-bright: #5e4e3d;
+  --text: #ede4d5;
+  --text-soft: #c4b6a1;
+  --gold: #ecb552;
+  --gold-bright: #ffd58a;
+  --ember: #f2894b;
+  --malachite: #86c99b;
+  --slate: #aeb8c6;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --radius: 6px;
+  --page: 68rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--text);
+  background-color: var(--stone-900);
+  /* Firelight from above, falling off into the dark of the rock. */
+  background-image:
+    radial-gradient(60rem 26rem at 50% -8rem, rgba(242, 137, 75, .16), transparent 70%),
+    radial-gradient(40rem 18rem at 85% -4rem, rgba(236, 181, 82, .08), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f7efe1;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2rem, 1.3rem + 3.2vw, 3.25rem); margin: 0 0 1rem; letter-spacing: -.01em; }
+h2 { font-size: 1.35rem; margin: 0 0 .5rem; }
+p { margin: 0 0 1rem; }
+
+a {
+  color: var(--gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .18em;
+}
+a:hover { color: var(--gold-bright); text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999rem;
+  top: .75rem;
+  z-index: 10;
+  padding: .6rem 1rem;
+  background: var(--gold);
+  color: var(--stone-900);
+  font-weight: 700;
+  border-radius: var(--radius);
+}
+.skip-link:focus { left: .75rem; color: var(--stone-900); }
+
+/* Header */
+
+.site-header {
+  border-bottom: 1px solid var(--seam);
+  background: rgba(20, 17, 14, .72);
+}
+.site-header-inner {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: .75rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1.5rem;
+}
+.site-title {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #f7efe1;
+  text-decoration: none;
+}
+.site-title:hover { color: var(--gold-bright); }
+.site-title img { width: 32px; height: 32px; image-rendering: pixelated; }
+
+.site-nav { display: flex; flex-wrap: wrap; gap: .25rem; margin-left: -.75rem; }
+.site-nav a {
+  padding: .45rem .75rem;
+  color: var(--text-soft);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.site-nav a:hover { color: var(--gold-bright); border-bottom-color: var(--seam-bright); }
+.site-nav a[aria-current="page"] { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* Main */
+
+.site-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 3.5rem;
+}
+
+.lead {
+  max-width: 44rem;
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+/* Hero: a lit chamber, with the ground in cross-section under it. */
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2rem 3rem;
+  padding: 3rem 3rem 4.25rem;
+  overflow: hidden;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(26rem 18rem at 82% 42%, rgba(242, 137, 75, .2), transparent 70%),
+    linear-gradient(180deg, var(--stone-700), var(--stone-800));
+}
+.hero::after {
+  /* Storeys: grass, soil, then rock with a few flecks of ore. */
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 1.75rem;
+  background:
+    radial-gradient(circle at 12% 70%, var(--gold) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 37% 82%, var(--gold) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 58% 66%, var(--malachite) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 76% 80%, var(--gold) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 91% 68%, var(--slate) 0 1.5px, transparent 2px),
+    linear-gradient(180deg, #5f7d3c 0 3px, #4b3624 3px 10px, #332c26 10px);
+}
+.hero-text { min-width: 0; }
+.hero .lead { margin-bottom: 1.75rem; }
+.hero-art {
+  width: 160px;
+  height: 160px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 1.5rem rgba(242, 137, 75, .35));
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; }
+
+.button {
+  display: inline-block;
+  padding: .7rem 1.3rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: #1a1408;
+  background: linear-gradient(180deg, #f3c266, #dfa23c);
+  border: 1px solid #f7d28a;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 0 #8a5f1a;
+}
+.button:hover { color: #1a1408; background: linear-gradient(180deg, #ffd58a, #ecb552); }
+.button:active { transform: translateY(2px); box-shadow: none; }
+.button-quiet {
+  color: var(--gold);
+  background: transparent;
+  border-color: var(--seam-bright);
+  box-shadow: 0 2px 0 var(--stone-900);
+}
+.button-quiet:hover { color: var(--gold-bright); background: var(--stone-600); border-color: var(--gold); }
+
+/* Feature cards */
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+.features article {
+  padding: 1.5rem 1.5rem .75rem;
+  background: var(--stone-800);
+  border: 1px solid var(--seam);
+  border-top: 3px solid var(--gold);
+  border-radius: var(--radius);
+}
+.features article:nth-child(2) { border-top-color: var(--slate); }
+.features article:nth-child(3) { border-top-color: var(--malachite); }
+.features article:nth-child(4) { border-top-color: var(--ember); }
+.features p { color: var(--text-soft); }
+
+/* Get involved */
+
+.links { margin-top: 3rem; }
+.links h2 { font-size: 1.6rem; margin-bottom: 1rem; }
+.links ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--seam);
+  border-radius: var(--radius);
+  background: var(--stone-800);
+}
+.links li { padding: .9rem 1.25rem; color: var(--text-soft); }
+.links li + li { border-top: 1px solid var(--seam); }
+.links li a { font-weight: 700; }
+
+/* Roadmap */
+
+.roadmap-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.75rem;
+  margin: 1.5rem 0 .75rem;
+  color: var(--text-soft);
+  font-size: .95rem;
+}
+.roadmap-key span { display: inline-flex; align-items: baseline; gap: .4rem; }
+.roadmap-key span::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: .7rem;
+  height: .7rem;
+  border-radius: 2px;
+  background: var(--status, var(--slate));
+}
+.roadmap-key strong { color: var(--status, var(--text)); }
+.key-completed, .roadmap-completed { --status: var(--malachite); }
+.key-in_progress, .roadmap-in_progress { --status: var(--ember); }
+.key-planned, .roadmap-planned { --status: var(--slate); }
+.roadmap-key .key-planned::before { background: transparent; border: 2px dashed var(--slate); }
+
+.roadmap-counts {
+  margin: 0 0 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--seam);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.roadmap-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.25rem;
+}
+.roadmap-card {
+  padding: 1.25rem 1.5rem 1rem;
+  background: var(--stone-800);
+  border: 1px solid var(--seam);
+  border-left: 4px solid var(--status);
+  border-radius: var(--radius);
+  scroll-margin-top: 1rem;
+}
+.roadmap-card:target { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.roadmap-card > p { color: var(--text-soft); }
+.roadmap-card h2 { font-size: 1.3rem; }
+
+.roadmap-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin: 0 0 .6rem;
+  padding: .15rem .6rem;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--status) !important;
+  border: 1px solid var(--status);
+  border-radius: 999px;
+}
+/* Built is filled in, in progress glows like the forge, planned is still a sketch. */
+.roadmap-completed .roadmap-status { background: var(--malachite); color: #0e2014 !important; }
+.roadmap-in_progress { background: linear-gradient(180deg, rgba(242, 137, 75, .09), transparent 5rem), var(--stone-800); }
+.roadmap-in_progress .roadmap-status::before {
+  content: "";
+  width: .5rem; height: .5rem;
+  border-radius: 50%;
+  background: var(--ember);
+  box-shadow: 0 0 .5rem var(--ember);
+}
+.roadmap-planned { background: transparent; border-style: dashed; border-left-style: dashed; }
+.roadmap-planned .roadmap-status { border-style: dashed; }
+
+.roadmap-guide a { font-weight: 700; }
+.roadmap-guide a::after { content: " \2192"; }
+
+.roadmap-card details { margin: 0 -.5rem; border-top: 1px solid var(--seam); }
+.roadmap-card summary {
+  padding: .7rem .5rem;
+  cursor: pointer;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  border-radius: 3px;
+}
+.roadmap-card summary:hover { color: var(--gold-bright); }
+.roadmap-card details p { margin: 0 .5rem .5rem; color: var(--text-soft); font-size: .95rem; }
+
+.roadmap-evidence { list-style: none; margin: 0 .5rem .5rem; padding: 0; font-size: .95rem; }
+.roadmap-evidence li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  padding: .45rem 0;
+  border-top: 1px dotted var(--seam);
+}
+.evidence-state {
+  flex: none;
+  padding: .05rem .5rem;
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--state, var(--slate));
+  border: 1px solid var(--state, var(--slate));
+  border-radius: 999px;
+}
+.evidence-merged { --state: var(--malachite); }
+.evidence-open { --state: var(--ember); }
+.evidence-draft { --state: var(--slate); border-style: dashed; }
+.evidence-closed { --state: var(--text-soft); text-decoration: line-through; }
+
+.roadmap-note { margin-top: 2rem; color: var(--text-soft); font-size: .95rem; }
+
+/* 404 */
+
+.notfound { padding: 4rem 0; text-align: center; }
+.notfound::before {
+  content: "404";
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  letter-spacing: .3em;
+  color: var(--ember);
+  margin-bottom: .75rem;
+}
+.notfound p { color: var(--text-soft); }
+
+/* Footer */
+
+.site-footer { border-top: 1px solid var(--seam); background: var(--stone-800); }
+.site-footer p {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+  font-size: .92rem;
+  color: var(--text-soft);
+}
+
+/* Narrow screens */
+
+@media (max-width: 52rem) {
+  .roadmap-list { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 44rem) {
+  body { font-size: 1rem; }
+  .site-main { padding-top: 1.5rem; }
+  .hero { grid-template-columns: minmax(0, 1fr); padding: 1.75rem 1.25rem 3.25rem; }
+  .hero-art { order: -1; width: 96px; height: 96px; }
+  .lead { font-size: 1.08rem; }
+  .features { grid-template-columns: minmax(0, 1fr); }
+  .hero-actions .button { flex: 1 1 auto; text-align: center; }
+  .roadmap-card { padding: 1rem 1.1rem .75rem; }
+  .roadmap-evidence li { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a, .button, .site-nav a { transition: color .12s, background-color .12s, border-color .12s; }
+}
+
+@media print {
+  body { background: #fff; color: #000; }
+  .site-nav, .skip-link, .hero-art { display: none; }
+}
