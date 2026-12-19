@@ -14,16 +14,17 @@ by concern: core, movement, pieces, sight, rock, build, surface, world.
 | Instead of | Use |
 | --- | --- |
 | a thing's turf alone | `storey_of(thing)` (held things take the holder's) |
-| checking a turf is open | `storey_walkable`, `is_blocked_turf(T, storey = s)` |
+| checking a turf is open | `storey_walkable`, `T.is_blocked_turf(storey = s)` |
 | the turf's floor | `storey_floor_at` |
 | `locate(type) in T` | `storey_locate_at` |
-| two things on the same turf | `same_storey` |
+| two things on the same turf | `get_turf(A) == get_turf(B) && same_storey(A, B)` (`same_storey` compares storeys only) |
 
 ## Making things
 
 - Make things off the surface with `storey_new(type, T, storey)` or
-  `set_storey()`. Things made in play next to someone off the surface join
-  their storey on their own (`storey_made_by`).
+  `set_storey()`. Things made in play join the storey of the thing that made them
+  (`storey_made_by` walks the calling procs, then `usr`) when that maker is on or
+  next to the tile. Anything else, such as spawns with no maker, needs `storey_new`.
 - Atoms made during map generation initialize later without their creation
   arguments: set `storey` directly when `INITIALIZED_1` is not set yet, and
   never read the piece index while generating.
