@@ -70,3 +70,4 @@ link when its trigger matches; some clients only run a skill as `/name`.
 | [`ps13-pr-preflight`](.agents/skills/ps13-pr-preflight/SKILL.md) | Before the first push of any change, and whenever CI goes red |
 | [`ps13-storey-code`](.agents/skills/ps13-storey-code/SKILL.md) | Code that finds, moves, places, sees or hits things on the storey map |
 | [`ps13-df-reference`](.agents/skills/ps13-df-reference/SKILL.md) | Designing or checking a mechanic against Dwarf Fortress |
+| [`ps13-site-and-wiki`](.agents/skills/ps13-site-and-wiki/SKILL.md) | A change players will notice or that builds a roadmap goal, and any edit under `site/` or `wiki/`: wiki page, roadmap entry, checks |
