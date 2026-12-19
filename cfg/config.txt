@@ -522,7 +522,7 @@ HARD_DELETES_OVERRUN_LIMIT 5
 
 ## The URL to the webhook for adminhelps to relay the urgent ahelp message to
 ## If not set, will disable urgent ahelps.
-ADMINHELP_WEBHOOK_URL https://discord.com/api/webhooks/1048485225589649449/dItCUbQ-kXqf-5s0wM2ado1nanaGgKsW-I-PcpG9gkmffs-5OizRqaR73eVyQqDWxJgs
+#ADMINHELP_WEBHOOK_URL
 
 ## The urgent ahelp cooldown for a given player if they're alone on a server and need to send an urgent ahelp.
 URGENT_AHELP_COOLDOWN 300
