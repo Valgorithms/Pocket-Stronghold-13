@@ -38,7 +38,9 @@ Open that worktree as the project so `AGENTS.md` and `.agents/skills` load.
 Your client may run a skill only as `/name`. Open and read in full
 [ps13-pr-preflight](../ps13-pr-preflight/SKILL.md) before pushing, and
 [ps13-storey-code](../ps13-storey-code/SKILL.md) for anything that finds,
-moves or places things on the map.
+moves or places things on the map, and
+[ps13-site-and-wiki](../ps13-site-and-wiki/SKILL.md) for any change players
+will notice: it updates the wiki and roadmap in the same PR.
 
 ## Rules that are easy to miss
 
@@ -53,6 +55,7 @@ moves or places things on the map.
 
 Commit with a plain message ending in `Assisted-by: DeepSeek V4.1 Flash`,
 push your `deepseek/<short-topic>` branch and open a PR whose body starts with
-`Written with DeepSeek V4.1 Flash; needs review before merge.` Never merge,
+`Written with DeepSeek V4.1 Flash; needs review before merge.` Say which wiki
+page and roadmap goal the PR updated, or list them under "Follow-ups". Never merge,
 approve or close a PR. Remove the worktree when done:
 `git -C /d/GitHub/Pocket-Stronghold-13 worktree remove ../.worktrees/ps13-<short-topic>`.
