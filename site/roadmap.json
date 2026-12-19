@@ -533,9 +533,9 @@
       "evidence": []
     },
     {
-      "id": "story-mode",
-      "title": "Story chat and a Story game mode",
-      "summary": "A chat tab of its own for the fortress's story as it happens, and later a Story game mode built around it.",
+      "id": "adventure-mode",
+      "title": "Adventure Mode",
+      "summary": "A second way to play the same generated world, after Dwarf Fortress's Adventurer mode: create an adventurer or a party, travel the world map, visit towns, lairs and other parties' fortresses, take on quests from the people you meet, and retire into the world when you are done.",
       "status": "planned",
       "evidence": []
     }
