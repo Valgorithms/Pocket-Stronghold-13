@@ -37,3 +37,20 @@
 	TEST_ASSERT(bans.remove("somekey", "Val"), "a ban is lifted")
 	TEST_ASSERT(isnull(bans.refusal("somekey")), "a lifted ban lets the player in")
 	fdel(bans.path)
+
+	// Ticket closes from Discord: bad records are refused and nothing is closed without an open ticket.
+	TEST_ASSERT(!bot_bridge_ticket_close("Mod", "nobody_here", "resolved"), "no open ticket, nothing closed")
+	TEST_ASSERT(!bot_bridge_ticket_close("Mod", "somekey", "explode"), "an unknown outcome is refused")
+	TEST_ASSERT(!bot_bridge_ticket_close("", "somekey", "closed"), "a closer is needed")
+	var/datum/admin_help/ticket = new /datum/admin_help("help", null, FALSE)
+	TEST_ASSERT(QDELETED(ticket), "a ticket without a player is not made")
+	var/datum/admin_help/plain = allocate(/datum/admin_help/discord_id_probe)
+	plain.id = 7
+	var/discord_id = plain.discord_id()
+	TEST_ASSERT(findtext(discord_id, "[world.port]-") == 1, "the Discord ticket ID starts with the world's port")
+	TEST_ASSERT(copytext(discord_id, -2) == "-7", "and ends with the ticket number")
+	TEST_ASSERT(!findtext(discord_id, " ") && !findtext(discord_id, "."), "IDs carry only letters, digits and dashes")
+
+/// A ticket made without New's checks, to read discord_id().
+/datum/admin_help/discord_id_probe/New()
+	return

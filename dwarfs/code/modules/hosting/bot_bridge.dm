@@ -8,6 +8,8 @@
 //   SQL/discord2dm.txt     sender:::ckey:::message    a staff PM to one player
 //   SQL/discord2ban.txt    admin:::ckey:::duration:::reason   a ban ("1 hour", "3 days", "999 years")
 //   SQL/discord2unban.txt  admin:::ckey               lifts a Discord ban
+//   SQL/discord2ticket.txt closer:::ckey:::how        a staff button closed the player's ticket
+//                                                      (how: resolved, closed or rejected)
 //
 // While Fortress Mode runs, the bot writes chat to the lobby and every fortress slot,
 // and bans to every Fortress Mode world (awake or not, so a sleeping slot reads them
@@ -21,6 +23,7 @@
 #define BOT_BRIDGE_DM "SQL/discord2dm.txt"
 #define BOT_BRIDGE_BAN "SQL/discord2ban.txt"
 #define BOT_BRIDGE_UNBAN "SQL/discord2unban.txt"
+#define BOT_BRIDGE_TICKET "SQL/discord2ticket.txt"
 #define DISCORD_BANS_FILE "data/discord_bans.json"
 /// Minutes from 2000 (BYOND's realtime start) to 2020, so ban times stay small enough
 /// for BYOND's numbers to hold to the minute.
@@ -46,6 +49,8 @@ SUBSYSTEM_DEF(bot_bridge)
 		GLOB.discord_bans.add(fields[2], fields[3], fields[4], fields[1])
 	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_UNBAN, 2))
 		GLOB.discord_bans.remove(fields[2], fields[1])
+	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_TICKET, 3))
+		bot_bridge_ticket_close(fields[1], fields[2], fields[3])
 
 /// Reads and clears one of the bot's files. Returns its records with the given number
 /// of fields; other lines are skipped.
@@ -96,6 +101,37 @@ SUBSYSTEM_DEF(bot_bridge)
 	if(!sender || !target || !GLOB.directory[target])
 		return
 	TgsPm(target, copytext_char(message, 1, BOT_BRIDGE_TEXT_LEN + 1), sender)
+
+/// A ticket closed from its Discord thread. Not sent back to Discord, which already shows it.
+/// Returns TRUE when an open ticket was closed.
+/proc/bot_bridge_ticket_close(closer, target, how)
+	closer = bot_bridge_clean(closer, BOT_BRIDGE_NAME_LEN)
+	target = ckey(target)
+	if(!closer || !target || !(how in list("resolved", "closed", "rejected")))
+		return FALSE
+	var/datum/admin_help/ticket = GLOB.ahelp_tickets.CKey2ActiveTicket(target)
+	if(!ticket)
+		return FALSE
+	var/by = "[closer] (Discord)"
+	ticket.closing_from_discord = TRUE
+	switch(how)
+		if("resolved")
+			ticket.Resolve(by, silent = TRUE)
+		if("rejected")
+			if(ticket.initiator)
+				ticket.initiator.giveadminhelpverb()
+				to_chat(ticket.initiator, span_red("<b>Ticket rejected.</b> Try again, calmly and clearly, naming anyone you are reporting."), confidential = TRUE)
+			ticket.AddInteraction("Rejected by [by].")
+			ticket.Close(by, silent = TRUE)
+		else
+			if(ticket.initiator)
+				to_chat(ticket.initiator, span_notice("Your ticket was closed by [by]."), confidential = TRUE)
+			ticket.Close(by, silent = TRUE)
+	ticket.closing_from_discord = FALSE
+	var/msg = "Ticket #[ticket.id] [how] by [by]."
+	message_admins(msg)
+	log_admin_private(msg)
+	return TRUE
 
 GLOBAL_DATUM_INIT(discord_bans, /datum/discord_bans, new)
 
@@ -229,6 +265,7 @@ GLOBAL_DATUM_INIT(discord_bans, /datum/discord_bans, new)
 #undef BOT_BRIDGE_DM
 #undef BOT_BRIDGE_BAN
 #undef BOT_BRIDGE_UNBAN
+#undef BOT_BRIDGE_TICKET
 #undef DISCORD_BANS_FILE
 #undef DISCORD_BAN_EPOCH
 #undef BOT_BRIDGE_NAME_LEN
