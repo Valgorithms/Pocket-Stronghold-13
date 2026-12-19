@@ -237,7 +237,7 @@ GLOBAL_VAR(restart_counter)
 
 	var/s = ""
 
-	s += "<big><b>Pocket Stronghold 13</b></big>\] <a href=\"https://discord.gg/wP6cdD3trz\">DISCORD</a> <a href=\"https://github.com/Valgorithms/Pocket-Stronghold-13\">GITHUB</a>\n"
+	s += "<big><b>Pocket Stronghold 13</b></big>\] <a href=\"https://discord.gg/hBEtg4x\">DISCORD</a> <a href=\"https://github.com/Valgorithms/Pocket-Stronghold-13\">GITHUB</a>\n"
 	s += "\[<big>GLORY TO OAKENSHIELD</big>"
 
 	status = s
