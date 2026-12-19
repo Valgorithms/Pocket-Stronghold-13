@@ -1,0 +1,43 @@
+# Summary
+
+[Welcome](index.md)
+
+# Getting started
+
+- [How to Play](getting-started/how-to-play.md)
+- [The Lobby and Your Fortress](getting-started/lobby.md)
+- [Embarking](getting-started/embark.md)
+
+# The fortress
+
+- [Titles, Wealth and Migrants](fortress/titles-wealth.md)
+- [Positions and the Mayor](fortress/positions.md)
+- [Job Board and Work Orders](fortress/job-board.md)
+- [Work Details and the Dwarf AI](fortress/work-details.md)
+- [Stockpiles, Taverns and Temples](fortress/stockpiles.md)
+- [Seasons and Food](fortress/seasons-food.md)
+- [Storeys: Caves and Hills](fortress/storeys.md)
+- [Mechanisms and Minecarts](fortress/mechanisms.md)
+- [Animals](fortress/animals.md)
+
+# Your dwarf
+
+- [Skills and Item Quality](dwarf/skills-quality.md)
+- [Personality, Needs and Focus](dwarf/needs-focus.md)
+- [Stress and Strange Moods](dwarf/stress-moods.md)
+- [Friends, Grudges and Marriage](dwarf/relationships.md)
+- [Health and Healing](dwarf/health.md)
+
+# Defence and danger
+
+- [Squads](defence/squads.md)
+- [Raids, Sieges and Beasts](defence/threats.md)
+- [Justice](defence/justice.md)
+
+# Trade
+
+- [Caravans and Trade](trade/caravans.md)
+
+# About this wiki
+
+- [Editing the Wiki](contributing.md)

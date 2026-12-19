@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>$title - $site_title</title>
+    <meta name="description" content="$description">
+    <meta property="og:title" content="$title - $site_title">
+    <meta property="og:description" content="$description">
+    <meta name="theme-color" content="#14110e">
+    <link rel="icon" type="image/png" href="${root}assets/favicon.png">
+    <link rel="stylesheet" href="${root}assets/site.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-title" href="${root}index.html"><img src="${root}assets/favicon.png" alt="" width="32" height="32">$site_title</a>
+        <nav class="site-nav" aria-label="Site">
+          $nav
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="site-main">
+$content
+    </main>
+    <footer class="site-footer">
+      <p><a href="$repository">Source on GitHub</a> - <a href="$discord">Discord</a> - Pocket Stronghold 13 is built on Dwarf Fortress 13 and /tg/station.</p>
+    </footer>
+  </body>
+</html>

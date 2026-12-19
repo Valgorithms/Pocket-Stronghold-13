@@ -1,0 +1,543 @@
+{
+  "schema_version": 1,
+  "milestones": [
+    {
+      "id": "upstream-and-engine",
+      "title": "Caught up with Dwarf Fortress 13 and BYOND 516",
+      "summary": "Pocket Stronghold took in three years of Dwarf Fortress 13 work (the surface, sky and cave levels, goblin raids, metals and skills) and runs on the current BYOND 516 build with up-to-date libraries.",
+      "status": "completed",
+      "evidence": [
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 36,
+          "label": "Merge Dwarf Fortress 13 upstream",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 37,
+          "label": "Build on BYOND 516.1689",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 82,
+          "label": "Update rust_g and tgui",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 99,
+          "label": "Move to BYOND 516.1690",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 101,
+          "label": "Download BYOND from the community mirror",
+          "state": "merged"
+        }
+      ]
+    },
+    {
+      "id": "storeys",
+      "title": "Storeys instead of z-levels",
+      "summary": "The fortress is one level with storeys stacked on it: rock storeys under the surface and hill storeys above it. You dig down and build up, see your own storey, and hear and shoot only where it makes sense.",
+      "status": "completed",
+      "evidence": [
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 70,
+          "label": "Build the storey maps at build time",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 77,
+          "label": "Storey core: walking, stairs, ladders and reach",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 80,
+          "label": "Storey sight",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 81,
+          "label": "Rock storeys and digging",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 83,
+          "label": "Building on storeys",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 84,
+          "label": "Storey saves, hearing, shots and creatures",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 85,
+          "label": "Hills as sky storeys, digging down from the surface",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 86,
+          "label": "Wildlife per storey",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 87,
+          "label": "Cave-ins on rock storeys",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 88,
+          "label": "Engravings, stockpiles and winter on storeys",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 89,
+          "label": "The storey map is the default",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 119,
+          "label": "Storey sight shows what z-levels showed",
+          "state": "merged"
+        }
+      ],
+      "wiki": "fortress/storeys.html"
+    },
+    {
+      "id": "fortress-mode-lobby",
+      "title": "Fortress Mode: a lobby and a fortress for every party",
+      "summary": "Players gather in a lobby, form parties and embark on a site picked from a generated world map. Each party gets its own saved fortress that its members can return to, public or invite-only, with join requests, bans and a hand-over of the lead.",
+      "status": "completed",
+      "evidence": [
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 49,
+          "label": "Fortress site settings",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 50,
+          "label": "Save dwarves and the fortress with the world",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 51,
+          "label": "Host lifecycle requests",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 53,
+          "label": "Lobby, parties, fortress board and join requests",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 54,
+          "label": "World generation and Find Site",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 55,
+          "label": "World Map window",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 56,
+          "label": "Embark preparation",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 57,
+          "label": "Fortress roster after embark",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 73,
+          "label": "Fallen fortresses and reclaiming",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 105,
+          "label": "Limit fortresses per leader",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 107,
+          "label": "Slots start empty",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 108,
+          "label": "Vote to switch the server's game",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 113,
+          "label": "Admin controls on the roster",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 118,
+          "label": "Safe shutdowns",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 128,
+          "label": "The embark wagon",
+          "state": "merged"
+        }
+      ],
+      "wiki": "getting-started/lobby.html"
+    },
+    {
+      "id": "world-and-neighbours",
+      "title": "A living world around the fortress",
+      "summary": "Every fortress belongs to a home civilization that sends migrants and a liaison. Hostile neighbours on the world map send goblin raids and sieges of the dead, and named megabeasts come from their lairs.",
+      "status": "completed",
+      "evidence": [
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 58,
+          "label": "Home civilization",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 60,
+          "label": "Neighbours send raids and sieges",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 74,
+          "label": "Megabeasts with world map lairs",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 93,
+          "label": "Siege variety and retreats",
+          "state": "merged"
+        }
+      ],
+      "wiki": "defence/threats.html"
+    },
+    {
+      "id": "npc-economy",
+      "title": "Caravans, trade and tribute",
+      "summary": "Caravans from home and from other civilizations come to the trade depot. The broker haggles, appraises, gives gifts or seizes goods, the liaison signs trade agreements, and a strong fortress can demand tribute. Each civilization has its own prices and taboos.",
+      "status": "completed",
+      "evidence": [
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 61,
+          "label": "Home caravan, trade depot and broker",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 62,
+          "label": "Counteroffers, gifts, seizing and wagon weight",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 63,
+          "label": "Liaison trade agreements",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 64,
+          "label": "Other civilizations, taboos and war",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 65,
+          "label": "World economy and prices",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 66,
+          "label": "Tribute by demand",
+          "state": "merged"
+        }
+      ],
+      "wiki": "trade/caravans.html"
+    },
+    {
+      "id": "fortress-society",
+      "title": "Titles, positions and the job board",
+      "summary": "A fortress rises from outpost to metropolis on its population and wealth. Players hold the positions (broker, manager, sheriff, militia commander, chief medical dwarf, an elected mayor), post orders on the job board and record deeds in the chronicle.",
+      "status": "completed",
+      "evidence": [
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 43,
+          "label": "Magma workshops, mechanisms and fortress wealth",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 45,
+          "label": "Titles, job board, positions and chronicle",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 46,
+          "label": "Strange moods and artifacts",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 47,
+          "label": "Stress, breakdowns and relief",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 67,
+          "label": "Calendar and seasons",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 78,
+          "label": "Stockpiles and hauling orders",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 91,
+          "label": "Taverns and temples",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 110,
+          "label": "Repeat work orders and conditions",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 111,
+          "label": "Work details",
+          "state": "merged"
+        }
+      ],
+      "wiki": "fortress/titles-wealth.html"
+    },
+    {
+      "id": "defence-and-justice",
+      "title": "Defence, danger and justice",
+      "summary": "Squads with uniforms and orders, arrow slits, drawbridges, cage traps and levers hold the gates. Cave-ins, fire, forgotten beasts and restless ghosts keep it dangerous, and the sheriff judges crimes, questions suspects and uncovers plots.",
+      "status": "completed",
+      "evidence": [
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 44,
+          "label": "Forgotten beasts, cave-ins and arrow slits",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 68,
+          "label": "Justice: sheriff, reports and restraints",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 69,
+          "label": "Squads, uniforms and orders",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 71,
+          "label": "Ghosts of the unburied",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 72,
+          "label": "Engravings",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 75,
+          "label": "Drawbridges and cage traps",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 94,
+          "label": "Spreading fires",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 131,
+          "label": "Interrogation, leads and plots",
+          "state": "merged"
+        }
+      ],
+      "wiki": "defence/squads.html"
+    },
+    {
+      "id": "dwarf-life",
+      "title": "Dwarves with personality, needs and friends",
+      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. Hospitals mend the hurt, food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun.",
+      "status": "completed",
+      "evidence": [
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 76,
+          "label": "Hospital and bandages",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 79,
+          "label": "Food decay",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 90,
+          "label": "Pastures, companions and eggs",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 92,
+          "label": "Friends, marriage and grief",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 95,
+          "label": "Minecarts",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 124,
+          "label": "Skill rust, quality, personality, syndromes and cave adaptation",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 129,
+          "label": "Needs and focus",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 130,
+          "label": "Bonds and grudges from conversation",
+          "state": "merged"
+        }
+      ],
+      "wiki": "dwarf/needs-focus.html"
+    },
+    {
+      "id": "dwarf-ai",
+      "title": "Dwarves that work while nobody plays them",
+      "summary": "Unclaimed dwarves, and players' dwarves while they are away, look after their needs, haul, dig, fell, farm, work the workshops, follow squad orders and spend their evenings in the tavern. The AI is scripted, never a language model.",
+      "status": "completed",
+      "evidence": [
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 96,
+          "label": "Needs",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 97,
+          "label": "Hauling and tidying",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 98,
+          "label": "Digging and felling",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 100,
+          "label": "Farming",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 102,
+          "label": "Workshops, mandates and moods",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 103,
+          "label": "Soldiers follow squad orders",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 104,
+          "label": "Social life and tavern visitors",
+          "state": "merged"
+        }
+      ],
+      "wiki": "fortress/work-details.html"
+    },
+    {
+      "id": "custom-worlds",
+      "title": "Custom worlds",
+      "summary": "World generation as free as Dwarf Fortress's: a world designer with presets, world sizes from small to large, and the option to paste Dwarf Fortress world settings.",
+      "status": "planned",
+      "evidence": []
+    },
+    {
+      "id": "story-mode",
+      "title": "Story chat and a Story game mode",
+      "summary": "A chat tab of its own for the fortress's story as it happens, and later a Story game mode built around it.",
+      "status": "planned",
+      "evidence": []
+    }
+  ]
+}

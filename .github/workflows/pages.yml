@@ -1,0 +1,72 @@
+name: Website and Wiki
+# Builds the website (site/) and the player wiki (wiki/) with tools/pages/build.py.
+# Pull requests build and check them; pushes to master also publish the result to
+# the gh-pages branch, which GitHub Pages serves at
+# https://valgorithms.github.io/Pocket-Stronghold-13/
+on:
+  push:
+    branches:
+    - master
+    paths:
+    - 'site/**'
+    - 'wiki/**'
+    - 'tools/pages/**'
+    - 'dependencies.sh'
+    - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+    - 'site/**'
+    - 'wiki/**'
+    - 'tools/pages/**'
+    - 'dependencies.sh'
+    - '.github/workflows/pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages-publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check sources
+        run: python3 tools/pages/check.py
+      - name: Build
+        run: python3 tools/pages/build.py
+      - name: Check the build
+        run: python3 tools/pages/check.py --built
+  publish:
+    name: Publish to gh-pages
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The build takes seconds, so this job makes its own rather than passing an artifact.
+      - name: Build
+        run: python3 tools/pages/build.py
+      - name: Push the build to gh-pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          cd _pages
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish website and wiki from ${SOURCE_SHA}"
+          # One commit per publish keeps the branch small; master holds the history.
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" gh-pages

@@ -1,0 +1,118 @@
+/* Pocket Stronghold 13 wiki: the website's stone, firelight and ore palette
+   (site/assets/site.css) on top of mdBook's coal theme. */
+
+.coal {
+    --bg: #14110e;
+    --fg: #ede4d5;
+
+    --sidebar-bg: #1c1814;
+    --sidebar-fg: #c4b6a1;
+    --sidebar-non-existant: #8c7f6d;
+    --sidebar-active: #ecb552;
+    --sidebar-spacer: #45392d;
+
+    --scrollbar: #5e4e3d;
+
+    --icons: #a89a85;
+    --icons-hover: #ffd58a;
+
+    --links: #ecb552;
+
+    --inline-code-color: #f0c98a;
+
+    --theme-popup-bg: #1c1814;
+    --theme-popup-border: #45392d;
+    --theme-hover: #302921;
+
+    --quote-bg: #25201a;
+    --quote-border: #5e4e3d;
+
+    --warning-border: #f2894b;
+
+    --table-border-color: #45392d;
+    --table-header-bg: #302921;
+    --table-alternate-bg: #1c1814;
+
+    --searchbar-border-color: #5e4e3d;
+    --searchbar-bg: #25201a;
+    --searchbar-fg: #ede4d5;
+    --searchbar-shadow-color: #ecb552;
+    --searchresults-header-fg: #c4b6a1;
+    --searchresults-border-color: #45392d;
+    --searchresults-li-bg: #25201a;
+    --search-mark-bg: #7a5514;
+
+    --sidebar-header-border-color: #ecb552;
+}
+
+.coal body,
+html.coal {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.coal .content h1,
+.coal .content h2,
+.coal .content h3,
+.coal .menu-title {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    color: #f7efe1;
+}
+.coal .content h1 { font-size: 2.2em; line-height: 1.2; }
+.coal .content h2 {
+    margin-block-start: 2em;
+    padding-bottom: .25em;
+    border-bottom: 1px solid #45392d;
+}
+.coal .content h1 a.header,
+.coal .content h2 a.header,
+.coal .content h3 a.header { color: inherit; }
+
+.coal .content main { line-height: 1.65; }
+.coal .content a { text-underline-offset: .18em; }
+.coal .content a:hover { color: #ffd58a; }
+.coal .content strong { color: #f7efe1; }
+
+.coal .content code {
+    background: #25201a;
+    border: 1px solid #45392d;
+    border-radius: 4px;
+}
+.coal .content pre > code { border: 0; }
+
+.coal .content table { border-radius: 6px; }
+.coal .content table thead th { color: #f7efe1; text-align: left; }
+.coal .content table td,
+.coal .content table th { padding: .5em .9em; }
+
+.coal .content blockquote {
+    border-block: 0;
+    border-inline-start: 3px solid #ecb552;
+    border-radius: 0 6px 6px 0;
+}
+
+.coal .menu-bar { border-bottom: 1px solid #45392d; }
+.coal .menu-title { font-weight: 700; }
+
+.coal .sidebar { border-right: 1px solid #45392d; }
+.coal .chapter li.part-title {
+    color: #f2894b;
+    font-size: .8em;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.coal .chapter li a:hover { color: #ffd58a; }
+.coal .chapter li a.active { font-weight: 700; }
+
+.coal .nav-chapters:hover,
+.coal .mobile-nav-chapters:hover { color: #ecb552; }
+.coal .mobile-nav-chapters { background-color: #1c1814; }
+
+.coal #searchbar { border-radius: 6px; }
+
+.coal a:focus-visible,
+.coal button:focus-visible,
+.coal summary:focus-visible,
+.coal input:focus-visible {
+    outline: 3px solid #ffd58a;
+    outline-offset: 2px;
+}

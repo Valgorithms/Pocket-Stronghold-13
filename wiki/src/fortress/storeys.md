@@ -1,0 +1,16 @@
+# Storeys: Caves and Hills
+
+The fortress map is one wide level with **storeys** stacked on it, rather than separate z-levels.
+
+- **Rock storeys** lie under the surface. Undug rock is solid; mining a tile opens it into cave floor on that storey. Cave levels are generated with the world and their caverns hold their own creatures.
+- **Sky storeys** rise above the surface where the land has hills.
+
+## Moving between storeys
+
+Stairs and ladders take you up and down. You can dig down from the surface into the rock below and dig up from a cave towards the surface. Blueprints build floors, walls and stairs on any storey, and something standing over open air falls.
+
+You see your own storey, and through open space the storey below, as you would looking down a shaft; the rest is hidden. Sound, shots and creatures follow the storeys too, so a fight two storeys down is out of sight and out of reach.
+
+## Danger in the rock
+
+Mining out a tile under solid rock with no wall or rock close by brings the ceiling down on it. Leave pillars in wide halls. Digging on the deepest storey of a rich fortress may wake a forgotten beast; see [Raids, Sieges and Beasts](../defence/threats.md).

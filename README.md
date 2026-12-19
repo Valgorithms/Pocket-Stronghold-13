@@ -6,5 +6,5 @@ This repository is based on [/tg/station](https://github.com/tgstation/tgstation
 - Create a `cfg` folder and copy `config` contents into it.
 - Run `BUILD.cmd` to compile
 - Run the server
-# Wiki
-Our official [wiki](https://ps13.valzargaming.com/wiki/) is hosted by our server provider [ValZarGaming](https://github.com/valzargaming/).
+# Website and wiki
+The [website](https://valgorithms.github.io/Pocket-Stronghold-13/), its [roadmap](https://valgorithms.github.io/Pocket-Stronghold-13/roadmap.html) and the player [wiki](https://valgorithms.github.io/Pocket-Stronghold-13/wiki/) are built from `site/` and `wiki/` in this repository and published to GitHub Pages. See [site/README.md](site/README.md) to edit them.

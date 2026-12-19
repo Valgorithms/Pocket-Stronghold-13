@@ -33,5 +33,11 @@ export BYOND_DEVTOOLS_VERSION=199215ec20a03bbab47d15ef0d750f2c57c3173d
 # SpacemanDMM git tag
 export SPACEMAN_DMM_VERSION=suite-1.11
 
+# mdBook for the player wiki (wiki/, tools/pages/build.py)
+export MDBOOK_VERSION=0.4.52
+# SHA-256 of that release's x86_64 Linux tarball and Windows zip
+export MDBOOK_LINUX_SHA256=c0b903f01dd8f4edc644372ad2b80b1fdddd12552d37b6a098657cbd8eddd768
+export MDBOOK_WINDOWS_SHA256=33510a5745c593e06f4b8e21f531d9204c6f4444846b4bd57994e82a7bdfec98
+
 # Python version for mapmerge and other tools
 export PYTHON_VERSION=3.9.0
