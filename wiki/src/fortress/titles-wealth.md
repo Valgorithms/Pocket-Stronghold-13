@@ -1,5 +1,7 @@
 # Titles, Wealth and Migrants
 
+How the fortress earns wealth and titles from outpost to metropolis, and how that draws migrants.
+
 ## Created wealth
 
 Everything the fortress makes adds its worth to the fortress's **created wealth**: its material's value times a bonus for its quality. Engravings count too. Created wealth only grows; losing things never lowers it.

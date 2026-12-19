@@ -1,5 +1,7 @@
 # Mechanisms and Minecarts
 
+How to build levers, pressure plates, drawbridges, cage traps, arrow slits and minecart tracks.
+
 ## Levers and pressure plates
 
 A trigger (a **lever** or a **pressure plate**) is tied with string to up to four targets on the same level within seven tiles: a door, a fence gate, a stone-fall trap or a drawbridge.

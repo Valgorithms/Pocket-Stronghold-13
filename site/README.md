@@ -23,7 +23,9 @@ and checks every pull request that touches them.
 | `wiki/book.toml`, `wiki/theme/` | mdBook settings and the wiki's extra CSS. |
 | `wiki/src/` | Wiki pages in Markdown. Every page is listed in `wiki/src/SUMMARY.md`. |
 | `tools/pages/build.py` | Builds `_pages/` (gitignored). Downloads the mdBook pinned in `dependencies.sh` into `.pages-tools/`. |
-| `tools/pages/check.py` | Checks the roadmap, the wiki's page list, em dashes and, with `--built`, every link in `_pages/`. |
+| `tools/pages/check.py` | Checks the roadmap, the wiki's page list, em dashes and, with `--built`, every link and every Discord preview in `_pages/`. |
+| `tools/pages/previews.py`, `tools/pages/check_preview.py` | Discord link previews (below) and their validator, the same as civ13-wiki's. |
+| `wiki/theme/head.hbs` | Puts the preview marker in every wiki page's head; keep it. |
 
 ## Build and check
 
@@ -63,6 +65,22 @@ python3 tools/pages/build.py --serve    # preview on http://localhost:8013/
 `status` is `planned`, `in_progress` or `completed` (shown as "Built"); a
 completed goal needs at least one merged pull request. `state` is `merged`,
 `open`, `draft` or `closed`.
+
+## Discord link previews
+
+Like civ13-wiki, every page carries a canonical link, Open Graph and Twitter
+tags and an inline Discord component embed (`<script id="discord:component-embed"
+type="application/json">`), so a link posted in Discord unfolds into a card: the
+page title, its summary, the pickaxe image and buttons to the page and the
+Discord. `build.py` makes them; nothing is written by hand:
+
+- A website page's card uses its header `title` and `description`.
+- A wiki page's card uses its title and its **first paragraph**, so open every
+  wiki page with a plain sentence that says what the page covers (not a table,
+  list or image).
+- The payload stays within Discord's limits (3,000 bytes, URLs up to 512), which
+  `check.py --built` enforces with `check_preview.py`. It does not prove how the
+  Discord client draws the card.
 
 ## Publishing
 

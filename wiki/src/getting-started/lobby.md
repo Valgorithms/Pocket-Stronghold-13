@@ -1,5 +1,7 @@
 # The Lobby and Your Fortress
 
+How parties, public and private fortresses, the roster, join requests and reclaiming fallen fortresses work in the Fortress Mode lobby.
+
 ## Parties
 
 In the lobby, **Fortress Menu** lets you create a party, invite players by key, remove them, hand over the lead and leave. The party leader embarks for everyone, and every member belongs to the fortress that results. Each party gets its own fortress; fortresses are not shared rounds.

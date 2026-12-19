@@ -1,5 +1,7 @@
 # Job Board and Work Orders
 
+How the job board, workshop orders, repeat orders with conditions, hauling orders and designations organise a fortress's work.
+
 ## The job board
 
 The leader and the manager post orders on the job board, such as "10 iron bars" or "smooth the dining hall". Any dwarf can claim an order and mark it done, and the poster, the leader or the manager checks it off. Finished orders go into the chronicle with the name of whoever did them. Every board in the fortress shows the same list.

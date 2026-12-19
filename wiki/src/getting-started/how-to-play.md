@@ -1,5 +1,7 @@
 # How to Play
 
+How to join Pocket Stronghold 13, take a dwarf and get a new fortress through its first hours.
+
 ## Joining
 
 You join through the BYOND client. The Discord linked from the [home page](../../index.html) says where the server is and when it is up. The server may also run another game; players in the lobby can vote to switch to it with **Vote Game Mode**.

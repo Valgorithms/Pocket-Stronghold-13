@@ -1,5 +1,7 @@
 # Skills and Item Quality
 
+How skills rust without use and how a crafter's skill, focus and preferences set the quality of what they make.
+
 ## Skill rust
 
 A skill you stop using slowly goes **rusty**, then **very rusty** (for skills at level 4 and up), and in the end loses a level for good. Using the skill again wears the rust off. Rusty and very rusty show on your skill list; a lost level is not announced, as in Dwarf Fortress.
