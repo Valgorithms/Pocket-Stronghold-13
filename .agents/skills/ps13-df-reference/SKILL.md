@@ -14,8 +14,9 @@ one page at a time through its MediaWiki API:
 https://dwarffortresswiki.org/api.php?action=parse&page=<Title>&prop=wikitext&format=json&formatversion=2
 ```
 
-Replace spaces in the title with `_` and use the current namespace when
-there is one (for example `DF2014:Mood`). Follow links by reading the next
+Replace spaces in the title with `_`. Pages without a prefix describe the
+current game (for example `Strange_mood`); `DF2014:` pages describe the older
+0.47 release. Follow `#REDIRECT` lines to the target page. Follow links by reading the next
 page the same way. If a request returns 403, retry once with a plain
 `User-Agent` header (a generic client name, no personal details).
 

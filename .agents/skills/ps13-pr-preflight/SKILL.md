@@ -37,6 +37,7 @@ Every new mechanic adds a `/datum/unit_test` in `code/modules/unit_tests/`,
 included from `_unit_tests.dm` (see the README there). Locally on Linux:
 
 ```bash
+rm -f tgstation.dmb tgstation.rsc   # the dm step skips when these look up to date, whatever the defines
 tools/build/build --ci dm -DCIBUILDING proc-index   # -D must follow 'dm'
 bash tools/ci/run_server.sh
 ```
@@ -49,7 +50,11 @@ Report the pass count.
 ## 4. Storey maps
 
 After any change to `_maps/map_files/Fortress/*.dmm`, the storey converter or
-storey code, run `tools/build/build storeys`. Never commit `*.storeys.dmm`.
+storey code, run `tools/build/build storeys`. It rebuilds on its own when those
+files or the byond-devtools pin in `dependencies.sh` change. When you try another
+converter through the `BYOND_DEVTOOLS_VERSION` environment variable, first run
+`rm -f _maps/map_files/Fortress/*.storeys.dmm`, or the old output is kept. Never
+commit `*.storeys.dmm`.
 
 ## 5. Pull request
 
