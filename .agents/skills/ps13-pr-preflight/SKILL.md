@@ -1,0 +1,65 @@
+---
+name: ps13-pr-preflight
+description: Pre-push checks for Pocket Stronghold 13 - compiling on the pinned BYOND (Windows and Linux cloud), the linters and DreamChecker, running the unit tests locally, building the storey maps, the PR template and changelog block. Use before the first push of any PS13 change and whenever CI goes red.
+---
+
+# Pocket Stronghold 13 preflight
+
+## 1. Compile
+
+- Windows: `BUILD.cmd`, or `tools/build/build.bat dm` (add `-Werror`, as the
+  Windows CI job does).
+- Linux: `tools/build/build dm`. A cloud session can install the pinned BYOND
+  first: `bash tools/ci/install_byond.sh && source "$HOME/BYOND/byond/bin/byondsetup"`
+  (it reads `dependencies.sh` and checks the zip's SHA-256).
+- The result must be 0 errors and 0 warnings. Delete build outputs before
+  committing; they are gitignored.
+
+## 2. Lint
+
+Run what touches your change (all of them for wide edits):
+
+```bash
+bash tools/ci/check_filedirs.sh tgstation.dme   # new files are in the .dme
+bash tools/ci/check_grep.sh                     # banned patterns, storey maps match authored maps
+bash tools/ci/check_misc.sh
+bash tools/ci/check_changelogs.sh
+tools/build/build --ci lint tgui-test            # only for tgui changes
+```
+
+DreamChecker: `bash tools/ci/install_spaceman_dmm.sh dreamchecker`, then
+`~/dreamchecker` from the repository root (config `SpacemanDMM.toml`). New
+warnings in files you touched must be fixed.
+
+## 3. Unit tests
+
+Every new mechanic adds a `/datum/unit_test` in `code/modules/unit_tests/`,
+included from `_unit_tests.dm` (see the README there). Locally on Linux:
+
+```bash
+tools/build/build --ci dm -DCIBUILDING proc-index   # -D must follow 'dm'
+bash tools/ci/run_server.sh
+```
+
+`run_server.sh` needs rust-g and dflib (`tools/ci/install_rust_g.sh`,
+`tools/ci/install_dflib.sh`); delete a stale `ci_test/` folder first. CI also
+loads the MySQL schema from `SQL/`, so say in the PR if you ran without it.
+Report the pass count.
+
+## 4. Storey maps
+
+After any change to `_maps/map_files/Fortress/*.dmm`, the storey converter or
+storey code, run `tools/build/build storeys`. Never commit `*.storeys.dmm`.
+
+## 5. Pull request
+
+Fill `.github/PULL_REQUEST_TEMPLATE.md`: About, Why it's good for the game,
+and the `:cl:` changelog block with only the lines that apply (delete the
+rest; drop the block for changes players will not notice). Put the commands
+you ran and their results under a Verification heading.
+
+## Red CI
+
+Read the failed job's log first. Download failures (BYOND mirror, package
+mirrors, 403s from a package host) are infrastructure: say so and re-run
+once. Real compile, lint or test failures block.

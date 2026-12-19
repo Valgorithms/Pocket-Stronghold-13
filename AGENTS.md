@@ -58,3 +58,15 @@ comment. Bump the SHA and the comment together.
   included from `_unit_tests.dm`, so Integration Tests runs it.
 - Lint with DreamChecker when you touch DM code.
 - Report the commands you ran and their results in the PR.
+
+## Skills
+
+Procedures live in `.agents/skills/<name>/SKILL.md`. Open the file by its
+link when its trigger matches; some clients only run a skill as `/name`.
+
+| Skill | Use when |
+| --- | --- |
+| [`ps13-deepseek-flash`](.agents/skills/ps13-deepseek-flash/SKILL.md) | You are DeepSeek V4.1 Flash (for example in Freebuff): read it at the start of every task |
+| [`ps13-pr-preflight`](.agents/skills/ps13-pr-preflight/SKILL.md) | Before the first push of any change, and whenever CI goes red |
+| [`ps13-storey-code`](.agents/skills/ps13-storey-code/SKILL.md) | Code that finds, moves, places, sees or hits things on the storey map |
+| [`ps13-df-reference`](.agents/skills/ps13-df-reference/SKILL.md) | Designing or checking a mechanic against Dwarf Fortress |
