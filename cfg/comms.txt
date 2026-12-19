@@ -16,9 +16,11 @@ CROSS_COMMS_NAME Pocket Station 13
 ## Password for the hub page
 #MEDAL_HUB_PASSWORD
 
-WEBHOOK_ADDRESS http://valzargaming.com:55558/ps13
+## Civilizationbot webhook (GET <address>?key=&method=&data=). The host sets the real
+## address and key in its overlay, e.g. the bot on the same box:
+#WEBHOOK_ADDRESS http://127.0.0.1:55555/webhook/<server>
 
-WEBHOOK_KEY serverfurrystuff
+#WEBHOOK_KEY
 
 #COMMS_KEY
 

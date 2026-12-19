@@ -13,7 +13,7 @@
 		</p>
 	<center>
 		<hr id=motd-hr>
-		<p id=motd-p>Current Server: <b id=motd-b>byond://valzargaming.com:7778</b></p>
-		<p id=motd-p><big><a id=motd-a href="https://discord.gg/wP6cdD3trz">Pocket Stronghold 13 Discord: https://discord.gg/wP6cdD3trz</a></big></p>
+		<p id=motd-p>Current Server: <b id=motd-b>byond://civ13.com:1714</b></p>
+		<p id=motd-p><big><a id=motd-a href="https://discord.gg/hBEtg4x">Discord: https://discord.gg/hBEtg4x</a></big></p>
 	</center>
 </div>

@@ -226,13 +226,13 @@ IPINTEL_SAVE_BAD 3
 #SERVER s1.station13.ru:2019
 
 ## forum address
-FORUMURL https://discord.gg/wP6cdD3trz
+FORUMURL https://discord.gg/hBEtg4x
 
 ## Wiki address
-WIKIURL https://ps13.valzargaming.com/wiki/
+WIKIURL https://valgorithms.github.io/Pocket-Stronghold-13/wiki/
 
 ## Rules address
-RULESURL https://discord.gg/wP6cdD3trz
+RULESURL https://discord.gg/hBEtg4x
 
 ## Github address
 GITHUBURL https://github.com/VZGCoders/Pocket-Stronghold-13
@@ -250,7 +250,7 @@ GITHUBURL https://github.com/VZGCoders/Pocket-Stronghold-13
 
 
 ## Ban appeals URL - usually for a forum or wherever people should go to contact your admins.
-BANAPPEALS https://discord.gg/wP6cdD3trz
+BANAPPEALS https://discord.gg/hBEtg4x
 
 ## System command that invokes youtube-dl, used by Play Internet Sound.
 ## You can install youtube-dl with
@@ -522,7 +522,7 @@ HARD_DELETES_OVERRUN_LIMIT 5
 
 ## The URL to the webhook for adminhelps to relay the urgent ahelp message to
 ## If not set, will disable urgent ahelps.
-ADMINHELP_WEBHOOK_URL https://discord.com/api/webhooks/1048485225589649449/dItCUbQ-kXqf-5s0wM2ado1nanaGgKsW-I-PcpG9gkmffs-5OizRqaR73eVyQqDWxJgs
+#ADMINHELP_WEBHOOK_URL
 
 ## The urgent ahelp cooldown for a given player if they're alone on a server and need to send an urgent ahelp.
 URGENT_AHELP_COOLDOWN 300
