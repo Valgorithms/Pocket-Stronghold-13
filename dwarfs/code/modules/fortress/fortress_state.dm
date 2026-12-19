@@ -113,7 +113,13 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 
 /// Adds a line to the fortress's chronicle.
 /datum/fortress_state/proc/add_chronicle(text)
-	chronicle += list(list("time" = date_text(), "text" = text))
+	var/date = date_text()
+	chronicle += list(list("time" = date, "text" = text))
+	// The fortress's story reaches Discord too (webhook.dm). Only the world's own fortress
+	// tells it: other fortress states (a reclaim's or a test's) are not this world's.
+	if(src == GLOB.fortress)
+		var/datum/embark_site/site = embark_site()
+		webhook_send_fortress_event("chronicle", site.fortress_name || "The fortress", site.fortress_id, text, date)
 
 /// Adds the worth of a newly made object to created wealth.
 /datum/fortress_state/proc/add_created_wealth(amount)

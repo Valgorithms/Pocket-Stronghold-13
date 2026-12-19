@@ -328,6 +328,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	if(!save(record))
 		return "The fortress could not be saved."
 	records[id] = record
+	webhook_send_fortress_event("founded", record.name, record.id, "[record.owner] founded [record.name][record.is_public() ? "" : " (private)"].")
 	return record
 
 /// Tiles of the world that hold a fortress founded in it: tile index = record.
@@ -491,6 +492,9 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	if(state == FORTRESS_STATE_QUEUED && was != FORTRESS_STATE_QUEUED)
 		record.queue_number = next_queue_number()
 	save(record)
+	// Discord hears when a fortress wakes and when it goes back to sleep (webhook.dm).
+	if(state != was && (state == FORTRESS_STATE_RUNNING || state == FORTRESS_STATE_PARKED))
+		webhook_send_fortress_event(state == FORTRESS_STATE_RUNNING ? "woke" : "slept", record.name, record.id)
 	if(state == FORTRESS_STATE_RUNNING && was != FORTRESS_STATE_RUNNING)
 		// Woken only to update (fortress_admin.dm): it sleeps again unless somebody wants in.
 		var/sleep_again = record.update_run && !length(record.waiting)

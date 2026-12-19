@@ -32,6 +32,12 @@
 	if(GLOB.admin_datums[ckey] || GLOB.deadmins[ckey])
 		admin = TRUE
 
+	// Bans set from Discord (bot_bridge.dm), which need no database.
+	var/list/discord_ban = GLOB.discord_bans.refusal(ckey)
+	if(discord_ban)
+		log_access("Failed Login: [key] [address]-[computer_id] - Banned from Discord")
+		return discord_ban
+
 	if(!real_bans_only && !admin && CONFIG_GET(flag/panic_bunker) && !CONFIG_GET(flag/panic_bunker_interview) && !CONFIG_GET(number/panic_bunker_min_age))
 		var/datum/db_query/query_client_in_db = SSdbcore.NewQuery(
 			"SELECT 1 FROM [format_table_name("player")] WHERE ckey = :ckey",
