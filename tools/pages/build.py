@@ -6,8 +6,8 @@
 The website comes from site/ (pages, layout, roadmap.json, assets) and needs only
 Python. The wiki comes from wiki/ and is built with mdBook, pinned in
 dependencies.sh (MDBOOK_VERSION and its SHA-256). The first build downloads that
-mdBook into .pages-tools/ (gitignored). The output is _pages/ (gitignored); the
-Pages workflow (.github/workflows/pages.yml) pushes it to the gh-pages branch.
+mdBook into .pages-tools/ (gitignored). Every page gets a Discord link preview
+(tools/pages/previews.py). The output is _pages/ (gitignored); the Pages workflow (.github/workflows/pages.yml) pushes it to the gh-pages branch.
 """
 import argparse
 import hashlib
@@ -24,6 +24,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 from string import Template
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import previews  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / 'site'
@@ -173,7 +176,13 @@ def build_site():
         for label, href in config['nav']:
             current = ' aria-current="page"' if label == fields['nav'] else ''
             nav.append(f'<a href="{root}{href}"{current}>{esc(label)}</a>')
+        if page.name == '404.html':
+            preview = f'<meta name="description" content="{esc(fields["description"])}">'
+        else:
+            preview = previews.metadata(config, fields['title'] if page.name != 'index.html' else config['title'],
+                                        fields['description'], previews.page_url(config, page.name), 'Read more')
         rendered = layout.substitute(
+            preview=preview,
             title=esc(fields['title']),
             site_title=esc(config['title']),
             description=esc(fields['description']),
@@ -191,6 +200,14 @@ def build_site():
 def build_wiki():
     exe = mdbook_path()
     subprocess.run([str(exe), 'build', str(WIKI), '--dest-dir', str(OUT / 'wiki')], check=True)
+    config = json.loads((SITE / 'site.json').read_text(encoding='utf-8'))
+    # mdBook's stock theme-color is white; wiki/theme/head.hbs sets the site's own.
+    for page in (OUT / 'wiki').rglob('*.html'):
+        text = page.read_text(encoding='utf-8')
+        cleaned = text.replace('<meta name="theme-color" content="#ffffff">', '', 1)
+        if cleaned != text:
+            page.write_text(cleaned, encoding='utf-8')
+    print(f'Generated {previews.wiki_previews(config, OUT / "wiki")} wiki chapter previews')
 
 
 def main():

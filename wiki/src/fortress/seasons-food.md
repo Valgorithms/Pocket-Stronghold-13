@@ -1,5 +1,7 @@
 # Seasons and Food
 
+How the fortress calendar and seasons work, and how long food keeps before it rots.
+
 ## The calendar
 
 The fortress keeps its own calendar, counted in play time: a year is two hours of play, split into spring, summer, autumn and winter, each early, mid and late. The fortress embarks at the start of spring in year 1. The date shows in the Status tab.

@@ -8,7 +8,9 @@ Checks:
   "completed" milestone has at least one merged pull request.
 - wiki/src: every page is listed in SUMMARY.md and every listed page exists.
 - site/ and wiki/src: no em dashes (the repository writes "-").
-- With --built: every relative link and image in _pages/ points at a file that exists.
+- With --built: every relative link and image in _pages/ points at a file that exists,
+  and every page but the utility pages carries a valid Discord link preview
+  (tools/pages/check_preview.py, the same check civ13-wiki runs).
 """
 import argparse
 import json
@@ -19,6 +21,10 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_preview  # noqa: E402
+
+NO_PREVIEW = {'404.html', 'print.html', 'search.html', 'toc.html'}
 SITE = ROOT / 'site'
 WIKI_SRC = ROOT / 'wiki' / 'src'
 OUT = ROOT / '_pages'
@@ -135,6 +141,10 @@ def check_built():
     if not (OUT / 'wiki' / 'index.html').is_file():
         fail('_pages/wiki/index.html is missing; build without --site-only')
     for page in OUT.rglob('*.html'):
+        if page.name not in NO_PREVIEW:
+            found, _ = check_preview.check_html(page.read_text(encoding='utf-8'))
+            for message in found:
+                fail(f'{page.relative_to(ROOT)}: Discord preview: {message}')
         if page.name == '404.html':
             continue  # links by the absolute site base on purpose
         parser = Links()

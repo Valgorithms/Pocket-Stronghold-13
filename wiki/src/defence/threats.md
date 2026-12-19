@@ -1,5 +1,7 @@
 # Raids, Sieges and Beasts
 
+What attacks a fortress, from goblin raids and sieges of the dead to megabeasts, forgotten beasts, fire and ghosts.
+
 Who attacks a fortress depends on where it stands on the world map.
 
 ## Goblins

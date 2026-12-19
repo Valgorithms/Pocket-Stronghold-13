@@ -1,5 +1,7 @@
 # Embarking
 
+How to pick an embark site on the world map, prepare the first wagon and arrive with your seven dwarves.
+
 ## Picking a site
 
 The lobby's world map is generated with civilizations, settlements, neighbours and megabeast lairs. **Find Site** helps you pick an embark site. Where you settle matters:

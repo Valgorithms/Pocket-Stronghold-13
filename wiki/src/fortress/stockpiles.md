@@ -1,5 +1,7 @@
 # Stockpiles, Taverns and Temples
 
+How to mark out stockpiles, count the fortress's goods and set up pastures, taverns and temples.
+
 ## Stockpiles
 
 The leader or the manager marks out a stockpile in **Stockpiles** (IC tab): a named rectangle of floor, up to 10 tiles a side, for one kind of goods or for anything. The floor shows a tint of the stockpile's colour.

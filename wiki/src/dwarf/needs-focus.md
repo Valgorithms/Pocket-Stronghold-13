@@ -1,5 +1,7 @@
 # Personality, Needs and Focus
 
+How each dwarf's personality sets its needs, and how met and unmet needs change its focus and work.
+
 ## Personality
 
 Every dwarf has 50 personality **facets** (such as greed, gregariousness or curiosity) and 33 **values** (beliefs). A dwarf keeps the same personality for life, across saves. Facets lean by race: dwarves are a little greedier than average, goblins short on altruism. Examining a dwarf shows its most notable traits.

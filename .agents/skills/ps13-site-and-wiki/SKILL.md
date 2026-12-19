@@ -30,6 +30,19 @@ These updates go in the same PR as the change, not later:
 If a PR could not do one of them, list it under a "Follow-ups" heading in the
 PR body so the merger does it.
 
+## Discord previews
+
+Every page carries a Discord component embed and Open Graph tags, built the
+same way as civ13-wiki's (see "Discord link previews" in site/README.md).
+`build.py` generates them, so never write them by hand, and keep
+`wiki/theme/head.hbs` (its marker is where they go). What you control:
+
+- A wiki page's card is its title and **first paragraph**: start every page
+  under `wiki/src/` with one plain sentence saying what it covers.
+- A website page's card is its header `title` and `description`.
+- `check.py --built` fails on a missing or invalid preview; fix the page, don't
+  skip the check.
+
 ## Never
 
 - Never edit or push the `gh-pages` branch; the workflow rebuilds it from
@@ -71,7 +84,7 @@ merge. `wiki` is optional and names the built page (`folder/page.html`).
 
 ```bash
 python3 tools/pages/build.py            # Windows: py -3 tools/pages/build.py
-python3 tools/pages/check.py --built    # roadmap schema, SUMMARY coverage, em dashes, every link
+python3 tools/pages/check.py --built    # roadmap schema, SUMMARY coverage, em dashes, every link and Discord preview
 python3 tools/pages/build.py --serve    # preview on http://localhost:8013/
 ```
 

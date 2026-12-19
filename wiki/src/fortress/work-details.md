@@ -1,5 +1,7 @@
 # Work Details and the Dwarf AI
 
+What dwarves do when nobody is playing them, and how work details decide which dwarves may do which labors.
+
 ## The dwarf AI
 
 Dwarves nobody is playing look after themselves with a scripted AI. In order, a dwarf the AI runs will:

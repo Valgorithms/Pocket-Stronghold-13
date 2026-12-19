@@ -1,5 +1,7 @@
 # Health and Healing
 
+How dwarves heal, how the hospital and bandages work, and what cave adaptation and afflictions do.
+
 Dwarves heal on their own only by drinking. Otherwise a hospital mends them.
 
 ## Bandages and the hospital

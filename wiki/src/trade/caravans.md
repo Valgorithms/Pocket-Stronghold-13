@@ -1,5 +1,7 @@
 # Caravans and Trade
 
+How caravans, the trade depot, the broker, trade agreements and tribute work.
+
 ## The trade depot
 
 Build one **trade depot**. Caravans park beside it. Goods to sell are hauled onto the depot's tile or the eight tiles around it, loose or in crates. With no depot, the caravan turns back and the fortress misses that year's trade.
