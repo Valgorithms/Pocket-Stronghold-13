@@ -308,7 +308,7 @@
 					type = MESSAGE_TYPE_ADMINPM,
 					html = span_notice("<B>PM: [key_name(src, X, 0)]-&gt;[key_name(recipient, X, 0)]:</B> [keywordparsedmsg]")  ,
 					confidential = TRUE)
-	webhook_send_ahelp("PM: [key_name(src)]->[key_name(recipient)]", msg)
+	webhook_send_ahelp("PM: [key_name(src)]->[external ? "Discord" : key_name(recipient)]", msg, holder ? TRUE : FALSE)
 
 /client/proc/popup_admin_pm(client/recipient, msg)
 	var/sender = src

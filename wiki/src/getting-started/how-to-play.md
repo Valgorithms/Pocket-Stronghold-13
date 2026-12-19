@@ -6,6 +6,8 @@ How to join Pocket Stronghold 13, take a dwarf and get a new fortress through it
 
 You join through the BYOND client. The Discord linked from the [home page](../../index.html) says where the server is and when it is up. The server may also run another game; players in the lobby can vote to switch to it with **Vote Game Mode**.
 
+While Fortress Mode runs, OOC chat is shared with the game's channels on that Discord, so people there can talk to you and you to them. Lines from Discord start with **DISCORD**. Each fortress's chronicle (migrants, sieges, nobles, artifacts and the like) is posted there too, along with fortresses being founded, waking up and going to sleep. Staff can answer your adminhelps and PMs from Discord, and a ban set there applies in the lobby and in every fortress.
+
 ## The lobby
 
 You arrive in the Fortress Mode lobby. Press **Ready** (or use **Fortress Menu** in the Fortress tab) to:
