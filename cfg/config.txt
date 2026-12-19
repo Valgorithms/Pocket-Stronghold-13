@@ -226,13 +226,13 @@ IPINTEL_SAVE_BAD 3
 #SERVER s1.station13.ru:2019
 
 ## forum address
-FORUMURL https://discord.gg/hBEtg4x
+FORUMURL https://civ13.com/discord
 
 ## Wiki address
 WIKIURL https://valgorithms.github.io/Pocket-Stronghold-13/wiki/
 
 ## Rules address
-RULESURL https://discord.gg/hBEtg4x
+RULESURL https://civ13.com/discord
 
 ## Github address
 GITHUBURL https://github.com/VZGCoders/Pocket-Stronghold-13
@@ -250,7 +250,7 @@ GITHUBURL https://github.com/VZGCoders/Pocket-Stronghold-13
 
 
 ## Ban appeals URL - usually for a forum or wherever people should go to contact your admins.
-BANAPPEALS https://discord.gg/hBEtg4x
+BANAPPEALS https://civ13.com/discord
 
 ## System command that invokes youtube-dl, used by Play Internet Sound.
 ## You can install youtube-dl with

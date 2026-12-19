@@ -14,6 +14,6 @@
 	<center>
 		<hr id=motd-hr>
 		<p id=motd-p>Current Server: <b id=motd-b>byond://civ13.com:1714</b></p>
-		<p id=motd-p><big><a id=motd-a href="https://discord.gg/hBEtg4x">Discord: https://discord.gg/hBEtg4x</a></big></p>
+		<p id=motd-p><big><a id=motd-a href="https://civ13.com/discord">Discord: https://civ13.com/discord</a></big></p>
 	</center>
 </div>
