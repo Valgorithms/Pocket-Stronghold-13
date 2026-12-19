@@ -17,4 +17,6 @@ New here? Start with [How to Play](getting-started/how-to-play.md).
 
 Most fortress windows open from verbs in the **IC** tab: Stockpiles, Work Details, Work Order Rules, Squads, Justice, Relationships, Animals, Pray and Home Civilization.
 
+Pocket Stronghold is a game mode of the Civ13 community; the [Civ13 wiki](https://civ13.github.io/civ13-wiki/) covers Civ13 and its other modes.
+
 Back to the [website](../index.html). The [roadmap](../roadmap.html) shows what is built and what is planned.
