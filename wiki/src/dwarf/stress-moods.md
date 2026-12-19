@@ -1,0 +1,15 @@
+# Stress and Strange Moods
+
+## Stress
+
+A dwarf's thoughts are its good and bad moments: a fine meal, a beautiful room, a friend nearby, a death, a ghost. Bad thoughts build **stress** and good ones wear it down. Stress slows work and lowers the quality of what a dwarf makes. At its worst it brings a breakdown: a few minutes of shaking hands, with the cause shown among the dwarf's thoughts. Stress never takes your dwarf out of your control.
+
+Meaningful work brings stress down: finishing a job board order, meeting a mandate, making an artifact. So do good rooms, beauty, food, taverns, temples and friends.
+
+## Strange moods
+
+Now and then a dwarf is struck by a **strange mood**: fey, secretive or possessed. It is a personal quest. The dwarf claims a workshop of the kind the mood wants, brings the materials it demands and makes an **artifact**: a named masterwork worth ten times its normal value, recorded in the chronicle. Fey and secretive moods also give a big jump in that workshop's skill.
+
+A dwarf who runs out of time is left melancholic for the rest of the round. You always keep control of your dwarf.
+
+Only one mood runs in the fortress at a time, and each dwarf makes at most one artifact a round. Dwarves the AI runs work their moods too.

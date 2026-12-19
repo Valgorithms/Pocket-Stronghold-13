@@ -206,3 +206,7 @@ SQL/whitelist.txt
 SQL/bans.txt
 *.sln
 /.vscode
+
+# GitHub Pages build (tools/pages/build.py)
+/_pages/
+/.pages-tools/

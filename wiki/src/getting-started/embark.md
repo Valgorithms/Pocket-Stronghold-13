@@ -1,0 +1,19 @@
+# Embarking
+
+## Picking a site
+
+The lobby's world map is generated with civilizations, settlements, neighbours and megabeast lairs. **Find Site** helps you pick an embark site. Where you settle matters:
+
+- your **home civilization** is the dwarf civilization with the nearest settlement; it sends migrants, a yearly caravan and a liaison;
+- hostile **neighbours** within raid range decide who attacks you (see [Raids, Sieges and Beasts](../defence/threats.md));
+- peaceful civilizations within reach send their own caravans (see [Caravans and Trade](../trade/caravans.md)).
+
+## Preparing the journey
+
+Before leaving, the party leader prepares the first wagon in the **Prepare for the Journey** window: the seven dwarves who go, each one's profession and extra skills, and the supplies, all paid from one budget of 1,000 embark points. Skills can be bought up to proficient.
+
+**Play Now** fills in a ready, balanced plan. Plans can be saved as named templates (up to ten) and loaded for later embarks.
+
+## Arriving
+
+On the fortress's first start the wagon and the seven dwarves arrive at the map edge. Players claim them as they join. Until then the dwarf AI runs the unclaimed dwarves so the work starts at once; the leader can turn that off in the roster, and then unclaimed dwarves sleep until someone takes them.

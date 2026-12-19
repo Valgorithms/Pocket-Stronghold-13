@@ -1,0 +1,8 @@
+/* Pocket Stronghold 13 wiki: the site's colours on top of mdBook's coal theme. */
+.coal {
+    --links: #e0a84a;
+    --sidebar-active: #e0a84a;
+}
+.menu-title::before {
+    content: "";
+}

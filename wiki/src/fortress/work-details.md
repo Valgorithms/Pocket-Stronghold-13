@@ -1,0 +1,28 @@
+# Work Details and the Dwarf AI
+
+## The dwarf AI
+
+Dwarves nobody is playing look after themselves with a scripted AI. In order, a dwarf the AI runs will:
+
+1. run from a hostile creature it can see on its storey (a soldier on orders fights instead);
+2. lie in a free hospital bed when badly hurt;
+3. drink, then eat (it leaves rotten food alone);
+4. put on its squad uniform and go to its station, when its squad has orders;
+5. work: its strange mood, mandates and workshop orders, designated digging and felling, farming, then hauling orders and tidying goods into stockpiles;
+6. otherwise go out: pray in a temple, sit in a tavern, or potter about. A dwarf that has worked too long goes out before working again.
+
+The AI runs unclaimed dwarves (unless the leader turns that off in the roster) and players' dwarves while their players are away (unless the player set their dwarf to rest). A dwarf the AI may not run sleeps where it stands. When its player comes back, or a new player claims it, the AI steps aside at once.
+
+## Work details
+
+A skill is how well a dwarf does a job. A **labor** is whether it may do that kind of job at all. **Work Details** (IC tab) sets labors for the dwarves the AI runs, so a fortress can say "only Urist farms".
+
+A work detail lists labors, the dwarves ticked into it, and one mode:
+
+- **Everybody does this**: all dwarves may do these labors.
+- **Only selected do this**: only the ticked dwarves may.
+- **Nobody does this**: nobody may, ticked or not. A ban wins over every other detail.
+
+A dwarf can also have its own override. A fortress nobody has organised works as it always has: with no detail saying otherwise, every dwarf may do everything.
+
+Work details never take work away from a player: the dwarf you are playing may always do its own work.

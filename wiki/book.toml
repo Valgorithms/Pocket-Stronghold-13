@@ -1,0 +1,35 @@
+[book]
+authors = ["Pocket Stronghold 13 contributors"]
+language = "en"
+multilingual = false
+src = "src"
+title = "Pocket Stronghold 13 Wiki"
+description = "Player guides for Pocket Stronghold 13, a multiplayer fortress game after Dwarf Fortress."
+create-missing = false
+
+[output.html]
+default-theme = "coal"
+preferred-dark-theme = "coal"
+additional-css = ["theme/ps13.css"]
+git-repository-url = "https://github.com/Valgorithms/Pocket-Stronghold-13/tree/master/wiki"
+edit-url-template = "https://github.com/Valgorithms/Pocket-Stronghold-13/edit/master/wiki/{path}"
+site-url = "/Pocket-Stronghold-13/wiki/"
+smart-punctuation = false
+no-section-label = true
+
+[output.html.search]
+enable = true
+limit-results = 20
+use-boolean-and = true
+boost-title = 3
+heading-split-level = 2
+
+[output.html.print]
+enable = false
+
+[output.html.fold]
+enable = true
+level = 1
+
+[output.html.playground]
+runnable = false

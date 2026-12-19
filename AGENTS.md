@@ -47,8 +47,19 @@ a pull request cancels that pull request's older run. Its jobs:
 | Integration Tests | compiles with `-DCIBUILDING`, boots `_maps/df_small.json` with a MySQL schema and runs every `/datum/unit_test`, then builds the storey maps (`tools/build/build storeys`) |
 | Windows Build | `tools/build/build -Werror` on Windows |
 
+`.github/workflows/pages.yml` (Website and Wiki) builds and checks `site/` and `wiki/`
+on pull requests that touch them and publishes `master` to the `gh-pages` branch.
+
 Third-party actions are pinned to full commit SHAs with the version in a
 comment. Bump the SHA and the comment together.
+
+## Website, roadmap and wiki
+
+The public website, roadmap and player wiki live in `site/` and `wiki/` and publish to
+https://valgorithms.github.io/Pocket-Stronghold-13/ (see `site/README.md`). A player-facing
+change updates the matching `wiki/src/` page, and a change that builds part of a roadmap goal
+adds itself to `site/roadmap.json`, in the same PR. Check with `python3 tools/pages/build.py`
+and `python3 tools/pages/check.py --built`.
 
 ## Before pushing
 
