@@ -496,6 +496,11 @@
 	result = /obj/item/reagent_containers/glass/cup/wooden
 	result_amount = 3
 
+/datum/crafter_recipe/carpenter_recipe/music_box
+	name = "music box"
+	reqs = list(/obj/item/stack/sheet/planks=3, /obj/item/ingot=1)
+	result = /obj/item/music_box
+
 /datum/crafter_recipe/carpenter_recipe/rolling_pin
 	name = "rolling pin"
 	reqs = list(/obj/item/stack/sheet/planks=2)

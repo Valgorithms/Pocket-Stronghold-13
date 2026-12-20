@@ -21,6 +21,10 @@ export const audioMiddleware = (store) => {
       player.play(url, options);
       return next(action);
     }
+    if (type === 'audio/syncMusic') {
+      player.sync(payload);
+      return next(action);
+    }
     if (type === 'audio/stopMusic') {
       player.stop();
       return next(action);

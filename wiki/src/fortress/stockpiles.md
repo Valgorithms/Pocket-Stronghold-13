@@ -22,3 +22,11 @@ The same window marks out three special zones:
 - **Pasture**: animals kept here graze and stay put (see [Animals](animals.md)).
 - **Tavern**: dwarves in a furnished tavern (with a table) together with at least one other dwarf get a good thought every half minute. Talking there grows friendships twice as fast. Once you have a tavern, performers and travellers visit now and then and cheer whoever watches.
 - **Temple**: **Pray** (IC tab) inside a temple gives a good thought, once every ten minutes. A richer temple gives a better one: a poor one is a shrine, a rich one a temple complex. Its value is what lies and stands in it plus its engravings.
+
+## Music boxes
+
+A carpenter makes a **music box** at the carpenter's table from 3 planks and 1 ingot. Use it in your hand to pick a tune, or to stop it. It keeps playing whether you hold it or set it down.
+
+Everyone who can hear the box, up to seven tiles away on the same storey, hears the same part of the tune. The music gets quieter with each tile and stops beyond seven. It plays through the admin music player, so its volume follows the music volume in your chat settings, and turning admin music off silences it. Music an admin plays for everyone takes over until it ends.
+
+The tunes are recordings the host has approved. A player may also have their own approved recording, which only they can play.
