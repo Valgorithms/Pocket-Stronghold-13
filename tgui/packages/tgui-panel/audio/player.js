@@ -30,7 +30,7 @@ export class AudioPlayer {
       this.playing = true;
       this.node.playbackRate = this.options.pitch || 1;
       this.node.currentTime = this.startPosition();
-      this.node.volume = this.volume;
+      this.node.volume = this.effectiveVolume();
       this.node.play();
       for (let subscriber of this.onPlaySubscribers) {
         subscriber();
@@ -106,6 +106,10 @@ export class AudioPlayer {
     ) {
       return;
     }
+    if (typeof payload.gain === 'number') {
+      this.options.gain = payload.gain;
+      this.node.volume = this.effectiveVolume();
+    }
     const drift = this.node.currentTime - payload.elapsed;
     const now = Date.now();
     if (
@@ -140,7 +144,14 @@ export class AudioPlayer {
       return;
     }
     this.volume = volume;
-    this.node.volume = volume;
+    this.node.volume = this.effectiveVolume();
+  }
+
+  // A music box sends a gain from 0 to 100 that falls with distance; it
+  // scales the player's own music volume.
+  effectiveVolume() {
+    const gain = this.options.gain ?? 100;
+    return (this.volume * Math.min(Math.max(gain, 0), 100)) / 100;
   }
 
   onPlay(subscriber) {

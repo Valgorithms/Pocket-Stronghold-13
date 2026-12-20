@@ -88,6 +88,7 @@
 			),
 		))
 		// Join an approved track already on air at its current moment.
+		client.music_box_play = null
 		GLOB.approved_music?.send_to(client)
 		return TRUE
 	if(type == "audio/setAdminMusicVolume")

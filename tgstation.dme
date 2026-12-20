@@ -1258,6 +1258,7 @@
 #include "dwarfs\code\modules\brewing\reagents\worts.dm"
 #include "dwarfs\code\modules\carpentry\components.dm"
 #include "dwarfs\code\modules\carpentry\log.dm"
+#include "dwarfs\code\modules\carpentry\music_box.dm"
 #include "dwarfs\code\modules\carpentry\planks.dm"
 #include "dwarfs\code\modules\construction\blueprint.dm"
 #include "dwarfs\code\modules\construction\builder_hammer.dm"
