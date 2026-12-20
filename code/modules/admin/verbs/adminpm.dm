@@ -309,6 +309,11 @@
 					html = span_notice("<B>PM: [key_name(src, X, 0)]-&gt;[key_name(recipient, X, 0)]:</B> [keywordparsedmsg]")  ,
 					confidential = TRUE)
 	webhook_send_ahelp("PM: [key_name(src)]->[external ? "Discord" : key_name(recipient)]", msg, holder ? TRUE : FALSE)
+	// The player's ticket thread in Discord gets the PM too: an admin's to the player, or the player's to staff.
+	// A player's PM to nobody on staff already went out through MessageNoRecipient.
+	var/datum/admin_help/ticket_for_discord = holder ? (istype(recipient, /client) && !recipient.holder ? recipient.current_ticket : null) : ((external || (istype(recipient, /client) && recipient.holder)) ? current_ticket : null)
+	if(ticket_for_discord)
+		webhook_send_ticket("message", ticket_for_discord, key, msg, holder ? TRUE : FALSE)
 
 /client/proc/popup_admin_pm(client/recipient, msg)
 	var/sender = src

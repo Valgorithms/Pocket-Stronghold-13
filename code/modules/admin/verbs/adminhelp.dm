@@ -176,6 +176,8 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	var/obj/effect/statclick/ahelp/statclick
 
 	var/static/ticket_counter = 0
+	/// Set while a close from Discord runs, so it is not sent back to Discord.
+	var/closing_from_discord = FALSE
 
 //call this on its own to create a ticket, don't manually assign current_ticket
 //msg is the title of the ticket: usually the ahelp text
@@ -205,6 +207,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	statclick = new(null, src)
 	_interactions = list()
 
+	webhook_send_ticket("open", src, is_bwoink && usr ? usr.key : initiator.key, "", is_bwoink)
 	if(is_bwoink)
 		AddInteraction(span_blue("[key_name_admin(usr)] PM'd [LinkedReplyName()]"))
 		message_admins(span_blue("Ticket [TicketHref("#[id]")] created"))
@@ -261,6 +264,13 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	if(heard_by_no_admins && usr && usr.ckey != initiator_ckey)
 		heard_by_no_admins = FALSE
 	_interactions += "[time_stamp()]: [formatted_message]"
+
+/// The ticket's ID for Discord: unique across Fortress Mode worlds (port) and restarts (start time).
+/datum/admin_help/proc/discord_id()
+	var/static/boot_tag
+	if(!boot_tag)
+		boot_tag = "[world.port]-[num2text(round(world.realtime / 10) % 10000000, 8)]"
+	return "[boot_tag]-[id]"
 
 //Removes the ahelp verb and returns it after 2 minutes
 /datum/admin_help/proc/TimeoutVerb()
@@ -322,6 +332,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 
 	AddInteraction(span_red("[LinkedReplyName(ref_src)]: [msg]"))
 	log_admin_private("Ticket #[id]: [key_name(initiator)]: [msg]")
+	webhook_send_ticket("message", src, initiator?.key || initiator_ckey, msg)
 
 	//send this msg to all admins
 	for(var/client/X in GLOB.admins)
@@ -365,6 +376,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 		initiator.current_ticket = src
 
 	AddInteraction("<font color='pink'>Reopened by [key_name_admin(usr)]</font>")
+	webhook_send_ticket("reopen", src, usr?.key, "", TRUE)
 	var/msg = span_adminhelp("Ticket [TicketHref("#[id]")] reopened by [key_name_admin(usr)].")
 	message_admins(msg)
 	log_admin_private(msg)
@@ -390,6 +402,8 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	state = AHELP_CLOSED
 	GLOB.ahelp_tickets.ListInsert(src)
 	AddInteraction(span_red("Closed by [key_name]."))
+	if(!closing_from_discord)
+		webhook_send_ticket("closed", src, strip_html_simple(key_name))
 	if(!silent)
 		SSblackbox.record_feedback("tally", "ahelp_stats", 1, "closed")
 		var/msg = "Ticket [TicketHref("#[id]")] closed by [key_name]."
@@ -408,6 +422,8 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	addtimer(CALLBACK(initiator, /client/proc/giveadminhelpverb), 50)
 
 	AddInteraction("<font color='green'>Resolved by [key_name].</font>")
+	if(!closing_from_discord)
+		webhook_send_ticket("resolved", src, strip_html_simple(key_name))
 	to_chat(initiator, "\n<span class='adminhelp'>Your ticket has been resolved.</span>\n", confidential = TRUE)
 	if(!silent)
 		SSblackbox.record_feedback("tally", "ahelp_stats", 1, "resolved")
@@ -436,6 +452,7 @@ GLOBAL_DATUM_INIT(ahelp_tickets, /datum/admin_help_tickets, new)
 	message_admins(msg)
 	log_admin_private(msg)
 	AddInteraction("Rejected by [key_name].")
+	webhook_send_ticket("rejected", src, strip_html_simple(key_name))
 	SSblackbox.LogAhelp(id, "Rejected", "Rejected by [usr.key]", null, usr.ckey)
 	Close(silent = TRUE)
 

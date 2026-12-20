@@ -49,6 +49,28 @@ GLOBAL_DATUM_INIT(webhook_dispatcher, /datum/webhook_dispatcher, new)
 	var/list/query = list("ckey" = ckey, "message" = "[ckey]: [message]", "kind" = "ahelp", "from_staff" = from_staff ? TRUE : FALSE, "staff_online" = webhook_staff_online())
 	webhook_send(urgent ? "urgentasaymessage" : "ahelpmessage", query)
 
+/**
+ * An admin help ticket event for the bot's private Discord ticket threads (CivilizationBot
+ * Tickets.php): open, reopen, message, resolved, closed or rejected. One thread per ticket;
+ * staff replies there come back as Discord PMs, and closes as SQL/discord2ticket.txt.
+ */
+/proc/webhook_send_ticket(event, datum/admin_help/ticket, author = "", message = "", from_staff = FALSE)
+	if(!ticket || !ticket.initiator_ckey)
+		return
+	var/list/query = list(
+		"event" = event,
+		"id" = ticket.discord_id(),
+		"kind" = "ahelp",
+		"ckey" = ticket.initiator_ckey,
+		"key" = ticket.initiator?.key || ticket.initiator_ckey,
+		"author" = "[author]",
+		"from_staff" = from_staff ? TRUE : FALSE,
+		"message" = "[message]",
+		"staff_online" = webhook_staff_online(),
+	)
+	webhook_add_region(query)
+	webhook_send("ticket", query)
+
 /proc/webhook_send_garbage(ckey, message)
 	var/list/query = list("ckey" = ckey, "message" = message)
 	webhook_send("garbage", query)
