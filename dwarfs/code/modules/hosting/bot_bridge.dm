@@ -8,8 +8,8 @@
 //   SQL/discord2dm.txt     sender:::ckey:::message    a staff PM to one player
 //   SQL/discord2ban.txt    admin:::ckey:::duration:::reason   a ban ("1 hour", "3 days", "999 years")
 //   SQL/discord2unban.txt  admin:::ckey               lifts a Discord ban
-//   SQL/discord2ticket.txt closer:::ckey:::how        a staff button closed the player's ticket
-//                                                      (how: resolved, closed or rejected)
+//   SQL/discord2ticket.txt closer:::ckey:::how:::id   a staff button closed the player's ticket
+//                                                      (how: resolved, closed or rejected; id: discord_id())
 //
 // While Fortress Mode runs, the bot writes chat to the lobby and every fortress slot,
 // and bans to every Fortress Mode world (awake or not, so a sleeping slot reads them
@@ -49,8 +49,8 @@ SUBSYSTEM_DEF(bot_bridge)
 		GLOB.discord_bans.add(fields[2], fields[3], fields[4], fields[1])
 	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_UNBAN, 2))
 		GLOB.discord_bans.remove(fields[2], fields[1])
-	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_TICKET, 3))
-		bot_bridge_ticket_close(fields[1], fields[2], fields[3])
+	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_TICKET, 4))
+		bot_bridge_ticket_close(fields[1], fields[2], fields[3], fields[4])
 
 /// Reads and clears one of the bot's files. Returns its records with the given number
 /// of fields; other lines are skipped.
@@ -103,14 +103,15 @@ SUBSYSTEM_DEF(bot_bridge)
 	TgsPm(target, copytext_char(message, 1, BOT_BRIDGE_TEXT_LEN + 1), sender)
 
 /// A ticket closed from its Discord thread. Not sent back to Discord, which already shows it.
+/// Only the ticket the button belongs to closes: a stale button never closes a newer ticket.
 /// Returns TRUE when an open ticket was closed.
-/proc/bot_bridge_ticket_close(closer, target, how)
+/proc/bot_bridge_ticket_close(closer, target, how, ticket_id)
 	closer = bot_bridge_clean(closer, BOT_BRIDGE_NAME_LEN)
 	target = ckey(target)
 	if(!closer || !target || !(how in list("resolved", "closed", "rejected")))
 		return FALSE
 	var/datum/admin_help/ticket = GLOB.ahelp_tickets.CKey2ActiveTicket(target)
-	if(!ticket)
+	if(!ticket || ticket.discord_id() != trim("[ticket_id]"))
 		return FALSE
 	var/by = "[closer] (Discord)"
 	ticket.closing_from_discord = TRUE

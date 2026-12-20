@@ -39,9 +39,9 @@
 	fdel(bans.path)
 
 	// Ticket closes from Discord: bad records are refused and nothing is closed without an open ticket.
-	TEST_ASSERT(!bot_bridge_ticket_close("Mod", "nobody_here", "resolved"), "no open ticket, nothing closed")
-	TEST_ASSERT(!bot_bridge_ticket_close("Mod", "somekey", "explode"), "an unknown outcome is refused")
-	TEST_ASSERT(!bot_bridge_ticket_close("", "somekey", "closed"), "a closer is needed")
+	TEST_ASSERT(!bot_bridge_ticket_close("Mod", "nobody_here", "resolved", "1-2-3"), "no open ticket, nothing closed")
+	TEST_ASSERT(!bot_bridge_ticket_close("Mod", "somekey", "explode", "1-2-3"), "an unknown outcome is refused")
+	TEST_ASSERT(!bot_bridge_ticket_close("", "somekey", "closed", "1-2-3"), "a closer is needed")
 	var/datum/admin_help/ticket = new /datum/admin_help("help", null, FALSE)
 	TEST_ASSERT(QDELETED(ticket), "a ticket without a player is not made")
 	var/datum/admin_help/plain = allocate(/datum/admin_help/discord_id_probe)
