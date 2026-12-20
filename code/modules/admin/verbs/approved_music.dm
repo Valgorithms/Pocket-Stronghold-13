@@ -171,7 +171,8 @@ GLOBAL_DATUM(approved_music, /datum/approved_music)
 		return FALSE
 	if(!boxes[box] && length(boxes) >= APPROVED_MUSIC_MAX_BOXES)
 		return FALSE
-	var/list/play = tracks[id].Copy()
+	var/list/track = tracks[id]
+	var/list/play = track.Copy()
 	play["start"] = world.time
 	play["url"] = "[origin]/civ13-radio/[id].mp3"
 	boxes[box] = play
