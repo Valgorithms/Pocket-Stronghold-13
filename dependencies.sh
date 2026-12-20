@@ -5,10 +5,10 @@
 
 # byond version
 export BYOND_MAJOR=516
-export BYOND_MINOR=1690
+export BYOND_MINOR=1693
 # SHA-256 of the community mirror's zips for that build (tools/ci/install_byond.sh, download_byond.sh)
-export BYOND_LINUX_SHA256=b26127cbf8888152bf4c75fc864b499b44c01f8207a1657909a930df56b9f9e6
-export BYOND_WINDOWS_SHA256=3cf244cddb7fd2a66277c0f68c202c8af68089ca2ee70931d7ee4c3925db810d
+export BYOND_LINUX_SHA256=29923ebc88029666d30eda1f8b09eb1ee25b0734aa958b1c0a96c78444772cb9
+export BYOND_WINDOWS_SHA256=136d78513994e4fee46aa0cfa8d56baaa644295d74e3737d5b6ef5bcdf1627b3
 
 #rust_g git tag
 export RUST_G_VERSION=7.1.0
