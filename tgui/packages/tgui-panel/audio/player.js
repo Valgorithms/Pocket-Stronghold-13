@@ -23,9 +23,13 @@ export class AudioPlayer {
     // Listen for playback start events
     this.node.addEventListener('canplaythrough', () => {
       logger.log('canplaythrough');
+      // Seeking fires canplaythrough again; only the first one starts playback.
+      if (this.playing) {
+        return;
+      }
       this.playing = true;
       this.node.playbackRate = this.options.pitch || 1;
-      this.node.currentTime = this.options.start || 0;
+      this.node.currentTime = this.startPosition();
       this.node.volume = this.volume;
       this.node.play();
       for (let subscriber of this.onPlaySubscribers) {
@@ -71,8 +75,50 @@ export class AudioPlayer {
       return;
     }
     logger.log('playing', url, options);
+    this.stop();
     this.options = options;
+    this.url = url;
+    this.receivedAt = Date.now();
+    this.corrections = 0;
+    this.lastCorrection = 0;
     this.node.src = url;
+  }
+
+  // Synced tracks (approved music) start at the moment the server named plus
+  // the time spent loading, so everyone hears the same part of the track.
+  startPosition() {
+    const start = this.options.start || 0;
+    if (!this.options.sync) {
+      return start;
+    }
+    return start + (Date.now() - this.receivedAt) / 1000;
+  }
+
+  // Server position snapshot for a synced track. Like Civ13's radio music,
+  // drift over one second is corrected by a seek, at most twice per track and
+  // at least 30 seconds apart.
+  sync(payload) {
+    if (
+      !this.node ||
+      !this.playing ||
+      !this.options.sync ||
+      payload?.url !== this.url
+    ) {
+      return;
+    }
+    const drift = this.node.currentTime - payload.elapsed;
+    const now = Date.now();
+    if (
+      Math.abs(drift) <= 1 ||
+      this.corrections >= 2 ||
+      now - this.lastCorrection < 30000
+    ) {
+      return;
+    }
+    logger.log('correcting drift', drift);
+    this.corrections += 1;
+    this.lastCorrection = now;
+    this.node.currentTime = payload.elapsed;
   }
 
   stop() {

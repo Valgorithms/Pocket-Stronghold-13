@@ -87,6 +87,8 @@
 				),
 			),
 		))
+		// Join an approved track already on air at its current moment.
+		GLOB.approved_music?.send_to(client)
 		return TRUE
 	if(type == "audio/setAdminMusicVolume")
 		client.admin_music_volume = payload["volume"]
