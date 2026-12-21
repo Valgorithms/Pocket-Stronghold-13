@@ -20,6 +20,9 @@
 
 #WEBHOOK_KEY
 
+## The bot's public voice token address (CivilizationBot /voice_token) for launcher voice chat.
+#VOICE_TOKEN_URL
+
 #COMMS_KEY
 
 #CROSS_KEY
