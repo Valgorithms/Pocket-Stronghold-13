@@ -17,9 +17,13 @@ A drawbridge is a timber span, built lowered, that a lever or pressure plate rai
 
 A set cage snaps shut on the first creature to step in that is not a dwarf of the fortress. Megabeasts and forgotten beasts are too big for it. The captive stays inside until a dwarf releases it, or tames it if it is an animal. Reset an empty sprung cage with an empty hand.
 
+## Carved floors and engravings
+
+A chisel used on a rough rock floor cuts it into tiles. Used on tiles or a stone wall it engraves them: pick a subject from the fortress's chronicle. An engraving makes its room more beautiful and adds to the fortress's wealth. This works on the surface and below ground.
+
 ## Arrow slits
 
-A chisel used on a stone wall can carve an arrow slit. Shots from right behind the slit pass out; shots from further away mostly hit stone.
+A chisel used on a stone wall on the surface can carve an arrow slit. Shots from right behind the slit pass out; shots from further away mostly hit stone.
 
 ## Minecarts
 

@@ -48,6 +48,25 @@
 	TEST_ASSERT(isnull(fort.engravings[engraving_key(spot)]), "Rebuilding the stone destroys the engraving")
 	TEST_ASSERT(A.totalbeauty < beauty_engraved, "A destroyed engraving takes its beauty away")
 
+	// Below ground the storey's own stone takes it, and loses it with the stone.
+	var/obj/structure/storey/dug/cell = storey_place_cell(spot, -1)
+	TEST_ASSERT(!fort.engrave(spot, mason, "the deep", 3, -1), "Rough rock takes no engraving")
+	storey_build_turf(spot, -1, /turf/open/floor/tiles)
+	TEST_ASSERT(fort.engrave(spot, mason, "the deep", 3, -1), "Tiles below ground take an engraving")
+	TEST_ASSERT_EQUAL(cell.engraved, 3, "The storey's piece bears it")
+	fort.engravings_load_record(json_decode(json_encode(fort.engravings_save_record(list()))))
+	cell.engraved = 0
+	fort.check_engravings()
+	TEST_ASSERT_EQUAL(cell.engraved, 3, "An engraving below ground comes back with a save")
+	qdel(cell)
+	TEST_ASSERT(isnull(fort.engravings[engraving_key(spot, -1)]), "It goes with its stone")
+
+	// A person's hat shows on them whatever their species.
+	var/mob/living/carbon/human/soldier = allocate(/mob/living/carbon/human)
+	soldier.set_species(/datum/species/human)
+	soldier.equip_to_slot_if_possible(allocate(/obj/item/clothing/head/leather_helmet), ITEM_SLOT_HEAD)
+	TEST_ASSERT(soldier.overlays_standing[HEAD_LAYER], "A human's helmet is drawn")
+
 	for(var/name in saved_vars)
 		fort.vars[name] = saved_vars[name]
 	fort.chronicle.Cut(chronicle_len + 1)

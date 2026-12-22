@@ -188,7 +188,7 @@
 /datum/outfit/war_soldier
 	name = "War Soldier"
 	skills = list(/datum/skill/melee/martial=3, /datum/skill/melee/spear=4)
-	uniform = /obj/item/clothing/under/loincloth
+	uniform = /obj/item/clothing/under/tunic/random
 	r_hand = /obj/item/spear
 	r_hand_grade = 2
 	r_hand_materials = list(PART_HANDLE=/datum/material/wood/towercap/treated, PART_HEAD=/datum/material/iron)

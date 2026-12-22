@@ -102,6 +102,7 @@
 		layer = initial(layer)
 		mouse_opacity = MOUSE_OPACITY_ICON
 		transform = matrix()
+	set_light(3, 1, "#a8c8ff") // a dead dwarf's own glow, so it is seen in a dark hall
 
 /obj/effect/fortress_ghost/proc/become_angry()
 	angry = TRUE

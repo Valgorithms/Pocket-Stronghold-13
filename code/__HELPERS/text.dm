@@ -436,6 +436,10 @@ GLOBAL_LIST_INIT(binary, list("0","1"))
 /proc/random_short_color()
 	return random_string(3, GLOB.hex_characters)
 
+/// A hair colour people are born with (or grow into), for characters made at random.
+/proc/random_natural_hair_color()
+	return pick("111", "221", "321", "421", "532", "642", "753", "863", "a84", "b95", "ca6", "db8", "a42", "b53", "888", "bbb")
+
 /proc/random_color()
 	return random_string(6, GLOB.hex_characters)
 
