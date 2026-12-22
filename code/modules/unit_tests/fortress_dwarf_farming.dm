@@ -51,6 +51,37 @@
 	TEST_ASSERT(clear.use(dwarf, controller, plot), "it clears the plot")
 	controller.CancelActions()
 
+	// A crop that comes back with a save finds the plot it grew in.
+	var/obj/structure/plant/saved = allocate(/obj/structure/plant/garden/crop/plump_helmet, plot.loc)
+	saved.find_plot()
+	TEST_ASSERT_EQUAL(plot.myplant, saved, "the plot has its saved crop again")
+	qdel(saved)
+	qdel(plot)
+	seeds = allocate(/obj/item/growable/seeds/carrot, locate(base.x + 2, base.y, base.z))
+	var/turf/ground = locate(base.x + 1, base.y + 1, base.z)
+	var/old_ground = ground.type
+	var/turf/open/floor/tilled/field = ground.ChangeTurf(/turf/open/floor/tilled)
+	TEST_ASSERT(!dwarf_farm_seeds_fit(seeds, field), "a dry field takes no seeds from the AI")
+	field.waterlevel = field.watermax
+	TEST_ASSERT_EQUAL(dwarf_farm_seeds_fit(seeds, field), !!SSmapping.level_trait(field.z, ZTRAIT_ABOVE_GROUND), "a wet surface field takes surface seeds")
+	field.ChangeTurf(old_ground)
+
+	// Dirt on a floor below ground makes a muddy plot there.
+	var/turf/cave = locate(base.x + 3, base.y + 3, base.z)
+	made += storey_place_cell(cave, -1)
+	var/obj/item/stack/dirt/dirt = allocate(/obj/item/stack/dirt, cave, 5)
+	dwarf.forceMove(cave)
+	dwarf.set_storey(-1)
+	TEST_ASSERT(storey_lay_plot(cave, -1, dirt, dwarf), "5 dirt lay a plot in a cave")
+	var/obj/structure/farm_plot/muddy/cave_plot = storey_locate_at(/obj/structure/farm_plot, cave, -1)
+	TEST_ASSERT(istype(cave_plot), "a cave plot is muddy")
+	made += cave_plot
+	var/obj/item/growable/seeds/plump_helmet/spores = allocate(/obj/item/growable/seeds/plump_helmet, cave)
+	dwarf.put_in_hands(spores)
+	cave_plot.attackby(spores, dwarf)
+	TEST_ASSERT_EQUAL(cave_plot.myplant?.storey, -1, "the crop grows on the plot's storey")
+	dwarf.set_storey(0)
+
 /datum/unit_test/fortress_dwarf_farming/proc/plan(datum/ai_controller/dwarf/controller)
 	// The test cancels each behavior by hand, which marks its target as out of reach.
 	controller.blackboard["dwarf_failed"] = list()

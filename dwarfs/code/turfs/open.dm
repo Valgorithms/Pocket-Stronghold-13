@@ -199,6 +199,14 @@
 	///The currently planted plant
 	var/obj/structure/plant/myplant = null
 
+/// P grows in this field from now on.
+/turf/open/floor/tilled/proc/take_plant(obj/structure/plant/P)
+	myplant = P
+	P.plot = src
+	P.update_appearance()
+	RegisterSignal(P, COMSIG_PLANT_DAMAGE_TICK, PROC_REF(on_damage))
+	RegisterSignal(P, COMSIG_PLANT_EAT_TICK, PROC_REF(on_eat))
+
 /turf/open/floor/tilled/examine(mob/user)
 	. = ..()
 	.+="<hr>"
@@ -250,11 +258,7 @@
 			to_chat(user, span_notice("You plant [S]."))
 			var/obj/structure/plant/P = new S.plant(src)
 			qdel(S)
-			myplant = P
-			P.plot = src
-			myplant.update_appearance()
-			RegisterSignal(P, COMSIG_PLANT_DAMAGE_TICK, PROC_REF(on_damage))
-			RegisterSignal(P, COMSIG_PLANT_EAT_TICK, PROC_REF(on_eat))
+			take_plant(P)
 			return
 		else
 			to_chat(user, span_warning("[capitalize(src.name)] already has seeds in it!"))

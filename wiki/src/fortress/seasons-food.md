@@ -13,6 +13,13 @@ Seasons change the surface only. Underground stays the same all year.
 - Goblins do not set out on raids in winter.
 - Each race's caravan comes in its own season.
 
+## Farming
+
+- **On the surface**, till dirt or grass with a hoe, water it from a bucket, and sow barley, cotton, turnips or carrots. A field beside water stays wet. A dry field kills its crop.
+- **Underground**, spread 5 dirt on a dug rock floor to lay a muddy plot, and sow plump helmets, cave wheat, pig tails or sweet pods. Dig dirt with a shovel on the surface. A muddy plot needs no watering. Dirt spread on a hilltop or a roof makes a soil plot for surface crops.
+- Click a ripe crop with an empty hand to harvest it. Fertilizer makes crops grow faster.
+- Dwarves the AI runs sow, harvest and clear the plots and watered fields they can see, when seeds are at hand.
+
 ## Food decay
 
 Raw food rots unless it is stored. Freshness runs down with play time:

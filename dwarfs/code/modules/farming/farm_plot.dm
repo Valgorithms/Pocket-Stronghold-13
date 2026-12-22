@@ -1,6 +1,8 @@
+/// How much dirt a farm plot on a floor takes.
+#define FARM_PLOT_DIRT 5
+
 /obj/structure/farm_plot/muddy
 	name = "muddy plot"
-	icon_state = "plantbox"
 	desc = "A pile of mud collected together to grow cave plants in."
 	allowed_species = list("cave_wheat", "pig_tail", "plump_helmet", "sweet_pod")
 
@@ -11,8 +13,9 @@
 
 /obj/structure/farm_plot
 	name = "plot"
-	icon = 'dwarfs/icons/farming/equipment.dmi'
-	icon_state = "soil"
+	icon = 'dwarfs/icons/turf/floors.dmi'
+	icon_state = "soil_tilled_wet"
+	layer = LOW_OBJ_LAYER
 	anchored = TRUE
 	///The amount of water in the tray (max 100)
 	// var/waterlevel = 100
@@ -24,6 +27,47 @@
 	var/list/allowed_species
 	///The currently planted plant
 	var/obj/structure/plant/myplant = null
+
+/// TRUE when seeds grow in this plot.
+/obj/structure/farm_plot/proc/takes_seeds(obj/item/growable/seeds/seeds)
+	return seeds.plant && (!length(allowed_species) || (initial(seeds.plant.species) in allowed_species))
+
+/// P grows in this plot from now on.
+/obj/structure/farm_plot/proc/take_plant(obj/structure/plant/P)
+	myplant = P
+	P.plot = src
+	TRAY_NAME_UPDATE
+	P.update_appearance()
+	RegisterSignal(P, COMSIG_PLANT_EAT_TICK, PROC_REF(on_eat))
+
+/// The crop uses up fertilizer and grows faster on it.
+/obj/structure/farm_plot/proc/on_eat(obj/structure/plant/source, delta_time)
+	SIGNAL_HANDLER
+	fertlevel = clamp(fertlevel - source.fertilizer_rate * delta_time, 0, fertmax)
+	if(!source.growth_modifiers)
+		source.growth_modifiers = list()
+	source.growth_modifiers["fertilizer"] = fertlevel ? 0.8 : 1
+
+/// Lays a plot of soil on the floor of storey at T, for the dirt user holds: cave crops grow in it below
+/// ground, surface crops on a hilltop or a roof. Returns TRUE when it did.
+/proc/storey_lay_plot(turf/T, storey, obj/item/stack/dirt/dirt, mob/user)
+	if(!storey_floor_at(T, storey) || storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs))
+		to_chat(user, span_warning("There is no floor to spread [dirt] on."))
+		return FALSE
+	var/obj/structure/storey/dug/cell = storey_piece_at(T, storey, /obj/structure/storey/dug)
+	if(cell?.fluid || T.is_blocked_turf(TRUE, storey = storey) || storey_locate_at(/obj/structure/farm_plot, T, storey) || storey_locate_at(/obj/structure/plant, T, storey))
+		to_chat(user, span_warning("There is no room for a farm plot here."))
+		return FALSE
+	if(dirt.get_amount() < FARM_PLOT_DIRT)
+		to_chat(user, span_warning("You need [FARM_PLOT_DIRT] dirt for a farm plot."))
+		return FALSE
+	to_chat(user, span_notice("You start spreading [dirt] on the floor..."))
+	if(!do_after(user, 3 SECONDS, T) || storey_locate_at(/obj/structure/farm_plot, T, storey) || !dirt.use(FARM_PLOT_DIRT))
+		return FALSE
+	storey_new(STOREY_IS_ROCK(storey) ? /obj/structure/farm_plot/muddy : /obj/structure/farm_plot/soil, T, storey)
+	user.adjust_experience(/datum/skill/farming, 7)
+	to_chat(user, span_notice("You lay a farm plot."))
+	return TRUE
 
 /obj/structure/farm_plot/examine(mob/user)
 	. = ..()
@@ -69,14 +113,14 @@
 				to_chat(user, span_warning("The ground is frozen. Sow it in spring, or farm underground."))
 				return
 			var/obj/item/growable/seeds/S = O
-			if(!user.transferItemToLoc(O, src))
+			if(!takes_seeds(S))
+				to_chat(user, span_warning("This will not grow here!"))
 				return
-			to_chat(user, span_notice("You plant [O]."))
-			var/obj/structure/plant/P = new S.plant(loc)
-			myplant = P
-			P.plot = src
-			TRAY_NAME_UPDATE
-			myplant.update_appearance()
+			if(!user.temporarilyRemoveItemFromInventory(S))
+				return
+			to_chat(user, span_notice("You plant [S]."))
+			take_plant(storey_new(S.plant, loc, storey))
+			qdel(S)
 			return
 		else
 			to_chat(user, span_warning("[capitalize(src.name)] already has seeds in it!"))
@@ -114,3 +158,5 @@
 	else
 		if(user)
 			user.examinate(src)
+
+#undef FARM_PLOT_DIRT

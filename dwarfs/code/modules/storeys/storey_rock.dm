@@ -167,6 +167,9 @@
 		return FALSE
 	if(I?.tool_behaviour == TOOL_BUILDER_HAMMER && istype(I, /obj/item/builder_hammer))
 		return storey_place_blueprint(T, storey, I, user)
+	if(istype(I, /obj/item/stack/dirt))
+		storey_lay_plot(T, storey, I, user)
+		return TRUE
 	if(storey > 0 && I?.tool_behaviour == TOOL_PICKAXE)
 		storey_cut_hill_rock(T, storey, I, user)
 		return TRUE

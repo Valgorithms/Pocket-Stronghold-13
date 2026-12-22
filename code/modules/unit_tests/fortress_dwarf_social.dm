@@ -63,6 +63,9 @@
 	var/mob/living/carbon/human/friend = embark_make_dwarf(list("name" = "Urist Friend", "profession" = "Mason"), locate(base.x + 1, base.y, base.z))
 	made += friend
 	fortress_wake_dwarf(friend)
+	// Personalities that clash start a grudge instead, so these two are alike.
+	var/datum/personality_profile/nature = friend.ensure_personality()
+	nature.facets = dwarf.ensure_personality().facets.Copy()
 	fort.check_relationships()
 	TEST_ASSERT_EQUAL(fort.bond_between(dwarf.real_name, friend.real_name), 4, "two dwarves of one wave talking in the tavern grow a bond four times as fast")
 
