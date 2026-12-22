@@ -5,7 +5,7 @@
 // for it, once a round at most, sooner when its lair is near.
 //
 // - Dragon: breathes fire on whatever it bites.
-// - Hydra: many heads strike at once, and its wounds close while it lives.
+// - Hydra: seven heads strike at once, and its wounds close while it lives.
 // - Roc: fast, and its blows throw dwarves to the ground.
 // - Bronze colossus: slow and very hard to bring down.
 //
@@ -124,7 +124,7 @@
 	if(. && isliving(target) && target != src)
 		strike_effect(target)
 
-// Art: all four reuse the cave dragon sprite, tinted, until they get their own.
+// Art: the dragon is the cave dragon, tinted. tools/sprites/create_megabeasts.py draws the rest.
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon
 	desc = "A great scaled wyrm. Smoke curls from its jaws."
@@ -141,9 +141,14 @@
 	breathe_fire(victim)
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/hydra
-	desc = "A serpent of many heads. Cut one and the wound already closes."
+	desc = "A scaled beast with seven heads. Cut one and the wound already closes."
 	kind = "hydra"
-	color = "#70c070"
+	icon = 'dwarfs/icons/mob/megabeasts.dmi'
+	icon_state = "hydra"
+	icon_living = "hydra"
+	icon_dead = "hydra_dead"
+	base_pixel_x = -56
+	pixel_x = -56
 	health = 2500
 	maxHealth = 2500
 	melee_damage_lower = 15
@@ -158,7 +163,12 @@
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/roc
 	desc = "A bird the size of a house, with talons like ploughs."
 	kind = "roc"
-	color = "#d8b080"
+	icon = 'dwarfs/icons/mob/megabeasts.dmi'
+	icon_state = "roc"
+	icon_living = "roc"
+	icon_dead = "roc_dead"
+	base_pixel_x = -56
+	pixel_x = -56
 	health = 1800
 	maxHealth = 1800
 	melee_damage_lower = 25
@@ -171,7 +181,12 @@
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/colossus
 	desc = "A giant of living bronze, green with age. The ground shakes as it walks."
 	kind = "bronze colossus"
-	color = "#cd8a40"
+	icon = 'dwarfs/icons/mob/megabeasts.dmi'
+	icon_state = "colossus"
+	icon_living = "colossus"
+	icon_dead = "colossus_dead"
+	base_pixel_x = -56
+	pixel_x = -56
 	health = 5000
 	maxHealth = 5000
 	melee_damage_lower = 40

@@ -25,7 +25,7 @@ No caravan arrives while the fortress is under attack. Once half the attackers h
 Named megabeasts have lairs on the world map. Once the fortress is a village, the nearest living beast in range comes for it, at most once a round.
 
 - **Dragon**: breathes fire on whatever it bites.
-- **Hydra**: many heads strike at once, and its wounds close while it lives.
+- **Hydra**: its seven heads strike at once, and its wounds close while it lives.
 - **Roc**: fast, and its blows throw dwarves to the ground.
 - **Bronze colossus**: slow and very hard to bring down.
 
@@ -33,7 +33,7 @@ A slain beast stays dead: the chronicle names who killed it, every dwarf takes h
 
 ## Forgotten beasts and cave-ins
 
-Once dwarves dig on the deepest storey and the fortress is rich, an ancient forgotten beast wakes there and heads for the breach. Mining out wide spaces under solid rock can bring the ceiling down (see [Storeys](../fortress/storeys.md)).
+Once dwarves dig on the deepest storey and the fortress is rich, an ancient forgotten beast wakes there and heads for the breach. No two need look alike: it may be a giant spider, a one-eyed blob in a spiral shell, or an eyeless horned brute with its ribs on the outside. Mining out wide spaces under solid rock can bring the ceiling down (see [Storeys](../fortress/storeys.md)).
 
 ## Fire
 
