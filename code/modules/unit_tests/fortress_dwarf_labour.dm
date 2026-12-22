@@ -35,6 +35,20 @@
 	TEST_ASSERT_EQUAL(dwarf.pixel_x, stood_at, "a swing at the rock ends where it began")
 	TEST_ASSERT(dwarf.transform ~= stance, "and in the same stance")
 
+	var/obj/structure/anvil/anvil = allocate(/obj/structure/anvil, locate(base.x + 1, base.y + 1, base.z))
+	var/obj/item/ingot/ingot = allocate(/obj/item/ingot, anvil)
+	anvil.current_ingot = ingot
+	anvil.hit(dwarf)
+	TEST_ASSERT_EQUAL(ingot.progress_current, 1, "a blow on the anvil works the ingot")
+	var/obj/effect/temp_visual/anvil_sparks/embers = locate() in get_turf(anvil)
+	TEST_ASSERT(embers, "and embers fly off it")
+	qdel(embers)
+	anvil.miss(dwarf)
+	TEST_ASSERT(!(locate(/obj/effect/temp_visual/anvil_sparks) in get_turf(anvil)), "a bad blow throws none")
+	TEST_ASSERT_EQUAL(dwarf.pixel_x, stood_at, "the smith ends each blow where it began")
+	TEST_ASSERT(dwarf.transform ~= stance, "and in the same stance")
+	qdel(anvil)
+
 	var/turf/dug = rock.ChangeTurf(/turf/open/floor/rock)
 	fort.check_designations()
 	TEST_ASSERT(!fort.designations[designation_key(dug, 0)], "the designation clears once the rock is dug")

@@ -7,6 +7,7 @@
   groove with a light lower edge, so they show on dark and pale stone alike.
 - notes: music notes drifting up from a player. Loops.
 - dust_trickle: dust and grit running down from a ceiling that is about to give way. Loops.
+- anvil_sparks: a few embers hopping off a glowing ingot under the hammer. Played once.
 - rockfall (its own file, 64x64): stones from dwarfs/icons/structures/debris.dmi coming down in a cloud of dust
   that thins out over the rock they leave. Played once.
 
@@ -51,6 +52,8 @@ NOTE = (
 NOTE_FILL = (250, 236, 190)
 NOTE_EDGE = (52, 38, 28)
 DUST = (128, 118, 106)
+EMBERS = [(255, 214, 128), (246, 160, 62), (196, 92, 34)]  # cooling as they fly
+ANVIL_TOP = 21  # pixels from the bottom of the tile up to the ingot
 GRIT = [(150, 140, 126, 235), (112, 102, 92, 235), (84, 76, 70, 235)]
 
 
@@ -212,6 +215,24 @@ def dust_trickle(count=8):
     return frames
 
 
+def anvil_sparks(count=7):
+    """Embers thrown up from the top of an anvil in low arcs, dimming as they fall."""
+    rng = random.Random(8)
+    embers = [(rng.uniform(-2.6, 2.6), rng.uniform(2.6, 5.4), rng.randint(0, 2)) for _ in range(10)]
+    frames = []
+    for n in range(count):
+        frame = Image.new("RGBA", (W, H))
+        for across, up, last in embers:
+            if n > count - 1 - last:
+                continue
+            x = 16 + round(across * (n + 1))
+            y = H - ANVIL_TOP - round(up * (n + 1) - 0.55 * (n + 1) ** 2)
+            if 0 <= x < W and 0 <= y < H:
+                frame.putpixel((x, y), EMBERS[n * len(EMBERS) // count] + (255 - 22 * n,))
+        frames.append(frame)
+    return frames
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--preview", help="also write an enlarged picture of every frame here")
@@ -221,6 +242,7 @@ def main():
         "mark_chop": [mark("axe")],
         "dust_trickle": dust_trickle(),
         "notes": notes(),
+        "anvil_sparks": anvil_sparks(),
     }
     for symbol in SYMBOLS:
         states[f"engraving_{symbol}"] = [engraving(symbol)]
@@ -229,6 +251,8 @@ def main():
         state = out.state(name)
         for frame in frames:
             state.frame(frame, delay=2 if name == "notes" else 1)
+        if name == "anvil_sparks":
+            state.loop = 1
     out.to_file(OUTPUT)
     falling = [rockfall(seed) for seed in range(4)]
     out = dmi.Dmi(BIG, BIG)

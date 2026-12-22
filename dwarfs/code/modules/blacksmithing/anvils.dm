@@ -75,8 +75,22 @@
 		playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, TRUE)
 		to_chat(usr, span_notice("You begin to forge..."))
 
+/// Embers hopping off a glowing ingot under the hammer.
+/obj/effect/temp_visual/anvil_sparks
+	icon = 'dwarfs/icons/effects/fortress.dmi'
+	icon_state = "anvil_sparks"
+	randomdir = FALSE
+	duration = 7
+
+/// Shows user's hammer coming down on the anvil, with embers off the ingot when the blow lands well.
+/obj/structure/anvil/proc/show_blow(mob/user, landed)
+	user.work_swing(src)
+	if(landed)
+		storey_new(/obj/effect/temp_visual/anvil_sparks, get_turf(src), storey_of(src))
+
 /obj/structure/anvil/proc/hit(mob/user, obj/item/hammer)
 	var/mob/living/carbon/human/H = user
+	show_blow(user, TRUE)
 	if(current_ingot.progress_current == current_ingot.progress_need)
 		current_ingot.progress_current++
 		current_ingot.update_stats()
@@ -93,6 +107,7 @@
 		H.adjust_experience(/datum/skill/smithing, rand(1, 4) * current_ingot.grade)
 
 /obj/structure/anvil/proc/miss(mob/user, obj/item/hammer)
+	show_blow(user, FALSE)
 	current_ingot.durability--
 	if(current_ingot.durability == 0)
 		to_chat(user, span_warning("the ingot crumbles into countless metal pieces..."))
@@ -144,6 +159,7 @@
 					current_ingot.progress_current = 0
 					current_ingot.grade++
 					current_ingot.progress_need = round(current_ingot.progress_need * 1.1)
+					show_blow(user, TRUE)
 					to_chat(user, span_notice("You hit \the anvil with \a [hammer]."))
 					playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, TRUE)
 					to_chat(user, span_notice("You begin to upgrade \the [current_ingot]."))
