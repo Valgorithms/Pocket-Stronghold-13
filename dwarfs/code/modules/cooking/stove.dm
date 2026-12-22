@@ -203,7 +203,7 @@
 			if(3)
 				for(var/i=1;i<=2;i++)
 					if(timers[i])
-						deltimer(timers[item_slot])
+						deltimer(timers[i])
 						timers[i] = null
 	else
 		timers = list(null, null)

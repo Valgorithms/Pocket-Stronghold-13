@@ -137,7 +137,8 @@
 		name = "ice"
 		desc = "Frozen water. It will thaw in spring."
 		slowdown = 0
-		color = "#dcefff"
+		// Pale and flat: the water's own pattern shows faintly through.
+		color = list(0.6, 0, 0,  0, 0.6, 0,  0, 0, 0.6,  0.52, 0.6, 0.66)
 	else
 		name = initial(name)
 		desc = initial(desc)

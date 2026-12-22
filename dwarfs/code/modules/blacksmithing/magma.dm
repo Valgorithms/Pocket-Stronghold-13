@@ -2,13 +2,19 @@
 // heat from it: it needs no fuel, stays lit while lava touches it and cannot be
 // put out with water. Moved away from lava, or with the lava gone, it goes cold.
 
-/// TRUE when lava lies on a tile next to A (not diagonally).
+/// TRUE when lava lies on a tile next to A on its storey (not diagonally).
 /proc/magma_beside(atom/A)
 	var/turf/T = get_turf(A)
 	if(!T)
 		return FALSE
+	var/storey = storey_of(A)
 	for(var/dir in GLOB.cardinals)
-		if(islava(get_step(T, dir)))
+		var/turf/side = get_step(T, dir)
+		if(storey)
+			var/obj/structure/storey/dug/D = storey_piece_at(side, storey, /obj/structure/storey/dug)
+			if(D?.fluid == "lava")
+				return TRUE
+		else if(islava(side))
 			return TRUE
 	return FALSE
 
