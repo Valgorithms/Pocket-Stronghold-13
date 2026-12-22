@@ -23,6 +23,8 @@ The leader (and admins) can:
 - choose whether unclaimed dwarves work under the dwarf AI;
 - choose whether members may wake the fortress only while the leader is online.
 
+Inside a fortress, **Return to Lobby** in the Fortress tab brings you back. Your dwarf rests, or works if you chose that, until you return.
+
 A member can leave, go to the fortress, and choose whether their own dwarf works or rests while they are away. Changes reach a running fortress at once: a removed player is sent back to the lobby.
 
 If the leader is not seen for a long while, the lead passes to the member seen most often.

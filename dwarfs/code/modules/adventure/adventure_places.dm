@@ -21,8 +21,8 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	centre = find_centre()
 	if(place["kind"] == "fortress")
-		var/obj/landmark = length(GLOB.start_landmarks_map_edge) ? pick(GLOB.start_landmarks_map_edge) : null
-		arrival = get_turf(landmark) || centre
+		centre = fortress_heart() || centre
+		arrival = fortress_approach(centre)
 		return
 	if(!islist(fort.adventure_place))
 		fort.adventure_place = list("foes" = list(), "residents" = list())
@@ -44,6 +44,36 @@
 		add_resident(resident)
 	spawn_foes()
 	settle_quests()
+
+/// The busiest spot of a visited fortress: the thing its dwarves built or brought with the
+/// most others round it. Null when nothing of theirs is left.
+/datum/adventure_state/proc/fortress_heart()
+	var/list/made = list()
+	for(var/obj/structure/S in world)
+		if(S.z == GLOB.surface_z && S.materials && isturf(S.loc) && !istype(S, /obj/structure/storey))
+			made += S
+	var/most = 0
+	for(var/i in 1 to min(length(made), 60))
+		var/obj/structure/S = length(made) > 60 ? pick(made) : made[i]
+		var/near = 0
+		for(var/obj/structure/other as anything in made)
+			if(get_dist(S, other) <= 10)
+				near++
+		CHECK_TICK
+		if(near > most)
+			most = near
+			. = get_turf(S)
+
+/// Open ground at the edge of sight from heart, where visitors come in.
+/datum/adventure_state/proc/fortress_approach(turf/heart)
+	var/list/spots = list()
+	for(var/turf/T in orange(16, heart))
+		if(get_dist(T, heart) >= 12 && isopenturf(T) && !istype(T, /turf/open/water) && !islava(T) && !isopenspace(T) && !T.is_blocked_turf(storey = 0))
+			spots += T
+	if(length(spots))
+		return pick(spots)
+	var/obj/landmark = length(GLOB.start_landmarks_map_edge) ? pick(GLOB.start_landmarks_map_edge) : null
+	return get_turf(landmark) || heart
 
 /// Level, dry ground near the embark site to build on.
 /datum/adventure_state/proc/find_centre()
