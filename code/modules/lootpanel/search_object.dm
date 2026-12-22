@@ -41,8 +41,8 @@
 	if(!isfile(item.icon) || !length("[item.icon]"))
 		return
 
-	// Condition 3: Using opendream
-#if defined(OPENDREAM) || defined(UNIT_TESTS)
+	// Condition 3: Running unit tests
+#if defined(UNIT_TESTS)
 	return
 #endif
 
