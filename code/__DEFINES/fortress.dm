@@ -127,3 +127,6 @@
 #define SQUAD_ORDER_NONE "none"
 #define SQUAD_ORDER_STATION "station"
 #define SQUAD_ORDER_ARMS "call to arms"
+
+/// How many "flame1".. states icons/effects/fire.dmi has: the same flame, each at its own pace.
+#define FIRE_FLAME_STATES 5

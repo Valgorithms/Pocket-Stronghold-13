@@ -45,3 +45,15 @@
 	TEST_ASSERT(QDELETED(empty), "A fire with nothing to burn goes out")
 	if(!QDELETED(other))
 		qdel(other)
+
+	// A large fire is many different flames, not one repeated in step.
+	var/list/states = icon_states('icons/effects/fire.dmi')
+	var/list/seen = list()
+	for(var/n in 1 to 16)
+		var/obj/effect/fortress_fire/burning = new(base)
+		TEST_ASSERT(burning.icon_state in states, "Flame picture [burning.icon_state] is missing")
+		seen["[burning.icon_state] [burning.pixel_x] [burning.pixel_y]"] = TRUE
+		qdel(burning)
+	TEST_ASSERT(length(seen) > 4, "Burning tiles all look alike")
+	for(var/n in 1 to FIRE_FLAME_STATES)
+		TEST_ASSERT("flame[n]" in states, "Flame picture flame[n] is missing")
