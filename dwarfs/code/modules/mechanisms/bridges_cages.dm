@@ -178,7 +178,7 @@
 
 /obj/structure/cage_trap/proc/on_entered(datum/source, atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	SIGNAL_HANDLER
-	if(!loaded || captive || !catches(arrived))
+	if(!loaded || captive || !storey_shares(arrived, storey) || !catches(arrived))
 		return
 	INVOKE_ASYNC(src, PROC_REF(catch_mob), arrived)
 

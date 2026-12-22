@@ -75,6 +75,7 @@
 	var/obj/structure/storey/dug/D = P
 	if(istype(D) && (D.open || D.fluid))
 		return null
+	P.lose_engraving()
 	P.icon = initial(shown.icon)
 	P.icon_state = initial(shown.icon_state)
 	P.name = initial(shown.name)

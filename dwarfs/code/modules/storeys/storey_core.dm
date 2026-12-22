@@ -186,6 +186,19 @@
 				return TRUE
 	return FALSE
 
+/// What someone on storey sees when they look at tile T: its top piece there or under open air, the surface
+/// turf, or null for undug rock.
+/proc/storey_seen_at(turf/T, storey)
+	for(var/s = storey, s >= STOREY_BOTTOM, s--)
+		if(!s)
+			return T
+		if(STOREY_IS_ROCK(s) && !storey_dug(T, s))
+			return null
+		var/list/pieces = storey_drawn_pieces(T, s)
+		if(length(pieces))
+			return storey_piece_at(T, s, /obj/structure/storey/wall) || pieces[length(pieces)]
+	return null
+
 /// Returns a description of storey for players: "the surface", "1 storey up", "3 storeys down".
 /proc/storey_name(storey)
 	if(!storey)

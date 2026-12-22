@@ -25,14 +25,16 @@
 /proc/mechanism_actuatable(atom/A)
 	return istype(A, /obj/structure/mineral_door) || istype(A, /obj/structure/gate) || istype(A, /obj/structure/stone_fall_trap) || istype(A, /obj/structure/drawbridge)
 
-/// The first thing on T that a cord can work, or null.
-/proc/mechanism_actuator_on(turf/T)
+/// The first thing on T that a cord can work, or null: one on storey before one on another storey.
+/proc/mechanism_actuator_on(turf/T, storey = 0)
 	if(!T)
 		return null
 	for(var/atom/movable/A in T)
-		if(!QDELETED(A) && mechanism_actuatable(A))
+		if(QDELETED(A) || !mechanism_actuatable(A))
+			continue
+		if(A.storey == storey)
 			return A
-	return null
+		. ||= A
 
 /// Plain words for where T lies from origin, such as "3 north, 2 west".
 /proc/mechanism_offset_words(atom/origin, turf/T)
@@ -89,7 +91,7 @@
 	. = ..()
 	var/list/names = list()
 	for(var/turf/T as anything in link_turfs())
-		var/atom/A = mechanism_actuator_on(T)
+		var/atom/A = mechanism_actuator_on(T, storey)
 		names += "[A ? A.name : "nothing"] ([mechanism_offset_words(src, T)])"
 	if(names.len)
 		. += "<br>Cords run from it to: [english_list(names)]."
@@ -114,7 +116,7 @@
 /obj/structure/mechanism/proc/reachable_actuators()
 	. = list()
 	for(var/turf/T in range(MECHANISM_LINK_RANGE, src))
-		var/atom/A = mechanism_actuator_on(T)
+		var/atom/A = mechanism_actuator_on(T, storey)
 		if(A)
 			. += A
 
@@ -124,7 +126,7 @@
 	playsound(src, 'sound/effects/stonelock.ogg', 40, TRUE)
 	. = 0
 	for(var/turf/T as anything in link_turfs())
-		var/atom/A = mechanism_actuator_on(T)
+		var/atom/A = mechanism_actuator_on(T, storey)
 		if(A && mechanism_actuate(A, state))
 			.++
 
@@ -140,7 +142,7 @@
 	var/list/choices = list()
 	var/list/cuts = list()
 	for(var/turf/T as anything in link_turfs())
-		var/atom/A = mechanism_actuator_on(T)
+		var/atom/A = mechanism_actuator_on(T, storey)
 		var/label = "Cut the cord to [A ? A.name : "nothing"] ([mechanism_offset_words(src, T)])"
 		choices[label] = T
 		cuts += label
@@ -177,7 +179,7 @@
 	if(!S.use(1))
 		return
 	links += entry
-	var/atom/A = mechanism_actuator_on(target)
+	var/atom/A = mechanism_actuator_on(target, storey)
 	to_chat(user, span_notice("You tie the cord from [src] to [A ? A.name : "the spot"] ([mechanism_offset_words(src, target)])."))
 
 /obj/structure/mechanism/lever
@@ -226,7 +228,7 @@
 
 /obj/structure/mechanism/pressure_plate/proc/on_entered(datum/source, atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	SIGNAL_HANDLER
-	if(world.time < next_pull || !presses(arrived))
+	if(world.time < next_pull || !storey_shares(arrived, storey) || !presses(arrived))
 		return
 	flick("pressure_plate_pressed", src)
 	pull(null)
@@ -255,7 +257,7 @@
 	playsound(src, 'sound/effects/break_stone.ogg', 70, TRUE)
 	visible_message(span_danger("Stones crash down from [src]!"))
 	for(var/mob/living/L in get_turf(src))
-		if(L.stat == DEAD)
+		if(L.stat == DEAD || !same_storey(src, L))
 			continue
 		var/zone = pick(BODY_ZONE_HEAD, BODY_ZONE_CHEST, BODY_ZONE_L_ARM, BODY_ZONE_R_ARM)
 		L.apply_damage(STONE_FALL_DAMAGE, BRUTE, zone, L.run_armor_check(zone, BLUNT))

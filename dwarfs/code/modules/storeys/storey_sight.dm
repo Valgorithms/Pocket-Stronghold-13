@@ -279,7 +279,7 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			if(!key)
 				key = "[shown]:"
 				for(var/obj/structure/storey/P as anything in pieces)
-					key += "[REF(P)][P.icon_state][P.name];" // a floor laid on it is the same piece with a new look
+					key += "[REF(P)][storey_joined_state(P)][P.name][P.engraved];" // a floor laid on it is the same piece with a new look
 		var/alpha = 0
 		if(rock)
 			var/lum = 0
@@ -419,26 +419,29 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	// One made while running (stairs) is coloured already, and water and magma have no material.
 	if(!file || (istype(D) && D.fluid) || !length(SSmaterials.materials))
 		return P.icon
+	var/turf/open/floor/dirt/grass/grass = /turf/open/floor/dirt/grass
+	if(P.icon == initial(grass.icon))
+		return P.icon // never a template
+	var/state = storey_joined_state(P)
 	var/list/of = P.materials || /datum/material/stone
-	var/key = "[file]|[P.icon_state]|[islist(of) ? list2params(of) : of]"
-	if(findtext(P.icon_state, "-")) // joined to what is beside it, and never a template
-		return P.icon
+	var/key = "[file]|[state]|[islist(of) ? list2params(of) : of]"
 	if(!coloured[key])
-		coloured[key] = apply_palettes(icon(P.icon, P.icon_state), of)
+		coloured[key] = apply_palettes(icon(P.icon, state), of)
 	return coloured[key]
 
 /// The state of storey_piece_icon(P): it holds the one state only, without a name.
 /proc/storey_piece_state(obj/structure/storey/P, picture)
 	return picture == P.icon ? storey_joined_state(P) : ""
 
-/// The state of a hilltop's grass, joined to the grass beside it on its storey as a turf's is.
-/// Any other piece keeps its own.
+/// The state of piece P, joined to what is beside it on its storey as a turf's is: grass to
+/// grass and walls to walls. Any other piece keeps its own.
 /proc/storey_joined_state(obj/structure/storey/P)
-	var/turf/open/floor/dirt/grass/grass = /turf/open/floor/dirt/grass
-	if(P.icon_state != initial(grass.icon_state))
+	var/length = length(P.icon_state)
+	if(length < 3 || copytext(P.icon_state, length - 1) != "-0")
 		return P.icon_state
 	// As in icon_smoothing.dm: the sides are their own directions, then the corners.
 	var/static/list/corners = list("[NORTHEAST]" = (1<<4), "[SOUTHEAST]" = (1<<5), "[SOUTHWEST]" = (1<<6), "[NORTHWEST]" = (1<<7))
+	var/wall = istype(P, /obj/structure/storey/wall)
 	var/joined = NONE
 	for(var/dir in GLOB.alldirs)
 		// A corner joins only between two joined sides; GLOB.alldirs has the sides first.
@@ -449,10 +452,10 @@ GLOBAL_LIST_EMPTY(carried_lights)
 		if(!beside)
 			joined |= bit
 			continue
-		var/obj/structure/storey/floor/other = storey_piece_at(beside, P.storey, /obj/structure/storey/floor)
-		if(other?.icon_state == P.icon_state)
+		var/obj/structure/storey/other = storey_piece_at(beside, P.storey, wall ? /obj/structure/storey/wall : /obj/structure/storey/floor)
+		if(other && (wall || other.icon_state == P.icon_state))
 			joined |= bit
-	return "[initial(grass.base_icon_state)]-[joined]"
+	return "[copytext(P.icon_state, 1, length)][joined]"
 
 /// Sets ground image G to what tile T shows: key from storey_view_tiles, pieces drawn bottom up.
 /proc/storey_draw_ground(image/G, turf/T, key, list/pieces)
@@ -477,6 +480,8 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			G.dir = P.dir
 			G.color = P.color
 			base_done = TRUE
+			if(P.engraved)
+				G.overlays += engraving_mark(P.engraved)
 	for(var/obj/structure/storey/P as anything in pieces)
 		if(istype(P, /obj/structure/storey/dug) || istype(P, /obj/structure/storey/floor))
 			continue
@@ -490,8 +495,10 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			G.dir = top.dir
 			G.color = top.color
 			base_done = TRUE
-			continue
-		G.overlays += top
+		else
+			G.overlays += top
+		if(P.engraved)
+			G.overlays += engraving_mark(P.engraved)
 
 /// Keeps the storey views of every client off the surface up to date as lights and people move.
 SUBSYSTEM_DEF(storey_views)

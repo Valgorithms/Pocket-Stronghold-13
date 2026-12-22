@@ -249,7 +249,9 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 /proc/storey_check_cave_in(turf/T, storey)
 	if(!STOREY_IS_ROCK(storey) || !storey_dug(T, storey) || !storey_cave_in_unsupported(T, storey))
 		return
-	T.visible_message(span_warning("The ceiling groans and dust trickles down!"))
+	for(var/mob/living/L in range(DEFAULT_MESSAGE_RANGE, T))
+		if(same_storey(L, storey_piece_at(T, storey, /obj/structure/storey/dug)))
+			to_chat(L, span_warning("The ceiling groans and dust trickles down!"))
 	playsound(T, 'sound/effects/explosioncreak1.ogg', 60, TRUE)
 	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(storey_cave_in), T, storey), CAVE_IN_WARNING)
 
@@ -264,6 +266,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 			falling += T
 	playsound(center, 'sound/effects/break_stone.ogg', 80, TRUE)
 	for(var/turf/T as anything in falling)
+		storey_new(/obj/effect/temp_visual/rockfall, T, storey)
 		var/list/escape = list()
 		for(var/turf/out in orange(1, T))
 			if(!(out in falling) && storey_walkable(out, storey))

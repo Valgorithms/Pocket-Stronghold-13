@@ -65,6 +65,7 @@
 	if(!T)
 		return null
 	var/obj/effect/fortress_ghost/ghost = new(T, body)
+	ghost.set_storey(storey_of(body))
 	fortress_ghosts[REF(body)] = ghost
 	var/text = "The ghost of [body.real_name] has risen. Bury the body in a sarcophagus or engrave a memorial slab to lay it to rest."
 	add_chronicle("The ghost of [body.real_name] has risen.")
@@ -114,15 +115,17 @@
 /// Drifts a step and frightens the dwarves who see it.
 /obj/effect/fortress_ghost/proc/haunt()
 	var/turf/next = get_step(src, pick(GLOB.cardinals))
-	if(next && !isclosedturf(next))
+	if(next && (storey ? storey_walkable(next, storey) : !isclosedturf(next)))
+		var/haunted = storey
 		forceMove(next)
+		set_storey(haunted)
 	for(var/mob/living/carbon/human/H in viewers(GHOST_SCARE_RANGE, src))
-		if(H.stat != CONSCIOUS || !(H in GLOB.dwarf_list))
+		if(H.stat != CONSCIOUS || !(H in GLOB.dwarf_list) || !same_storey(src, H))
 			continue
 		SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "saw_ghost", angry ? /datum/mood_event/saw_angry_ghost : /datum/mood_event/saw_ghost, null, null, ghost_of)
 		if(angry && get_dist(src, H) <= 1)
 			var/turf/away = get_step(H, get_dir(src, H))
-			if(away && !away.is_blocked_turf())
+			if(away && !away.is_blocked_turf(storey = storey))
 				H.visible_message(span_danger("Something unseen shoves [H]!"), span_userdanger("An icy hand shoves you!"))
 				H.Move(away, get_dir(src, H))
 
