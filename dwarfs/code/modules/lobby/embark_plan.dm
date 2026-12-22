@@ -376,8 +376,10 @@
 /obj/structure/embark_wagon
 	name = "wagon"
 	desc = "The wagon the first dwarves rode in. Its crates lie around it, and it can be broken up for logs."
-	icon = 'dwarfs/icons/structures/crate.dmi'
-	icon_state = "wooden"
+	icon = 'dwarfs/icons/structures/trade.dmi'
+	icon_state = "wagon"
+	pixel_x = -16
+	base_pixel_x = -16
 	anchored = TRUE
 	density = TRUE
 	max_integrity = 200
