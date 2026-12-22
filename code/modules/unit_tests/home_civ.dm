@@ -7,7 +7,7 @@
 
 /datum/unit_test/home_civ/Run()
 	var/datum/world_params/params = new
-	params.size = 33
+	params.set_size(33)
 	var/datum/fortress_world/world_made
 	for(var/seed in 4242 to 4249)
 		var/datum/fortress_world/candidate = new

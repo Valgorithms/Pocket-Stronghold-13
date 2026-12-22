@@ -94,8 +94,14 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 	var/cavern_openness = 0.4
 	/// Fraction of cavern floor under water.
 	var/cavern_water = 0.1
-	/// Fraction of the magma level that is the magma sea.
+	/// How near a passage's middle line the rock is open.
+	var/cavern_passage = 0.035
+	/// Fraction of the magma level that is the magma sea; 0 for none.
 	var/magma_sea = 0.27
+	/// Great caverns under the site, from the top.
+	var/cavern_layers = 2
+	/// Surface cells of a volcano's magma pool: "[cell]" = TRUE.
+	var/list/crater = list()
 
 /datum/mapgen_column/New(world_seed, datum/embark_site/site)
 	seed = world_seed
@@ -110,8 +116,10 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 	cavern_water = rand(5, 15) / 100
 	magma_sea = rand(22, 32) / 100
 	layer_shift = rand(-35, 35) / 100
+	apply_underground()
 	build_relief()
 	build_drainage()
+	build_crater()
 	build_moisture()
 	build_forest()
 	layer_offset = mapgen_noise(sub_seed(6), 0.01, 3)
@@ -121,6 +129,58 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 	var/time = (REALTIMEOFDAY - start_timeofday) / 10
 	log_runtime("mapgen column built in [time]s")
 	#endif
+
+/// The world settings' word over chance, where the site has any. (Chance is still rolled
+/// first, so a site without them generates as it always did.)
+/datum/mapgen_column/proc/apply_underground()
+	if(!isnull(site.cavern_open))
+		cavern_openness = clamp(site.cavern_open, 2, 85) / 100
+	if(!isnull(site.cavern_water))
+		cavern_water = site.cavern_water * 0.003
+	if(!isnull(site.cavern_passage))
+		cavern_passage = site.cavern_passage * 0.0007
+	if(!isnull(site.cavern_layers))
+		cavern_layers = site.cavern_layers
+	if(!isnull(site.magma) && !site.magma)
+		magma_sea = 0
+
+/// A volcano's pool of magma on low ground, well away from the embark site.
+/datum/mapgen_column/proc/build_crater()
+	if(!site.volcano)
+		return
+	var/margin = min(20, round(min(width, height) / 5))
+	var/spot_x
+	var/spot_y
+	for(var/n in 1 to 60)
+		// From the seed alone, so the same site always has its volcano in the same place.
+		var/x = margin + text2num(copytext(md5("[seed]-crater-x-[n]"), 1, 5), 16) % max(width - margin * 2, 1)
+		var/y = margin + text2num(copytext(md5("[seed]-crater-y-[n]"), 1, 5), 16) % max(height - margin * 2, 1)
+		var/clear = TRUE
+		for(var/dy in -12 to 12 step 4)
+			for(var/dx in -12 to 12 step 4)
+				if(x + dx < 1 || x + dx > width || y + dy < 1 || y + dy > height)
+					continue
+				if(embark[(y + dy - 1) * width + x + dx])
+					clear = FALSE
+		if(clear)
+			spot_x = x
+			spot_y = y
+			break
+	if(!spot_x)
+		return
+	for(var/dy in -7 to 7)
+		for(var/dx in -7 to 7)
+			var/x = spot_x + dx
+			var/y = spot_y + dy
+			if(x < 1 || x > width || y < 1 || y > height)
+				continue
+			var/i = (y - 1) * width + x
+			var/distance = dx * dx + dy * dy
+			if(distance > 49)
+				continue
+			water[i] = MAPGEN_WATER_NONE
+			elevation[i] = 0
+			crater["[i]"] = distance <= 20 ? "lava" : "rock"
 
 /// A seed for one noise field, from the world seed.
 /datum/mapgen_column/proc/sub_seed(n)
@@ -339,7 +399,7 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 	var/woodland = site.woodland()
 	forest = new /list(cells)
 	for(var/i in 1 to cells)
-		if(embark[i] || water[i])
+		if(embark[i] || water[i] || crater["[i]"])
 			forest[i] = 0
 			continue
 		forest[i] = clamp(noise[i] * 1.4 + moisture[i] * 0.6 - 0.25 + woodland, 0, 1)

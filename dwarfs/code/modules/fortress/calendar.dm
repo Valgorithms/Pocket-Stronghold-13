@@ -7,7 +7,8 @@
 //
 // Seasons change the surface only; underground stays the same all year:
 // - Winter freezes the water on the surface level. Ice can be walked on at full
-//   speed but not drunk from or filled from. Spring thaws it.
+//   speed but not drunk from or filled from. Spring thaws it. Where the embark site is
+//   hot (temperature CALENDAR_WARM_SITE or more) winter never freezes anything.
 // - Plants on the surface stop growing in winter, and seeds cannot be planted in
 //   frozen surface soil. Underground farms grow all year.
 // - Goblins do not set out on raids in winter.
@@ -49,6 +50,11 @@
 /datum/fortress_state/proc/is_winter()
 	return calendar_season() == CALENDAR_WINTER
 
+/// TRUE when winter brings frost to this fortress's site.
+/proc/winter_freezes()
+	var/warmth = embark_site().temperature
+	return isnull(warmth) || warmth < CALENDAR_WARM_SITE
+
 /// TRUE when A is on or above the surface level (out in daylight and weather: not
 /// in a rock storey on a storey map, and at or above GLOB.surface_z on a z-level map).
 /proc/is_on_surface(atom/A)
@@ -73,7 +79,7 @@
 /// A: a turf, or a thing (on a storey map a thing's storey counts: rock storeys are
 /// under the surface, storeys over it are out in the weather).
 /proc/winter_holds(atom/A)
-	if(!GLOB.fortress.is_winter())
+	if(!GLOB.fortress.is_winter() || !winter_freezes())
 		return FALSE
 	return is_on_surface(A)
 
@@ -85,19 +91,19 @@
 		return
 	var/quiet = isnull(applied_season)
 	applied_season = season
-	set_surface_frozen(season == CALENDAR_WINTER)
+	set_surface_frozen(season == CALENDAR_WINTER && winter_freezes())
 	if(quiet)
 		return
 	var/text
 	switch(season)
 		if(CALENDAR_SPRING)
-			text = "Spring has come. The ice on the surface thaws and the fields can be sown again."
+			text = winter_freezes() ? "Spring has come. The ice on the surface thaws and the fields can be sown again." : "Spring has come."
 		if(CALENDAR_SUMMER)
 			text = "Summer has come."
 		if(CALENDAR_AUTUMN)
-			text = "Autumn has come. Winter will freeze the surface in [CARAVAN_YEAR_MINUTES / 4] minutes of play."
+			text = winter_freezes() ? "Autumn has come. Winter will freeze the surface in [CARAVAN_YEAR_MINUTES / 4] minutes of play." : "Autumn has come."
 		if(CALENDAR_WINTER)
-			text = "Winter has come. The water on the surface freezes and nothing grows there until spring."
+			text = winter_freezes() ? "Winter has come. The water on the surface freezes and nothing grows there until spring." : "Winter has come. It is too warm here for frost."
 	add_chronicle(text)
 	tell_dwarves(span_boldnotice(text))
 

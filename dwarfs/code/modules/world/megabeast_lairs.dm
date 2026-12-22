@@ -9,13 +9,12 @@
 /proc/megabeast_kinds()
 	return list("dragon", "hydra", "roc", "bronze colossus")
 
-/datum/fortress_world/proc/place_megabeasts()
-	var/wanted = max(2, round(width / 20))
+/datum/fortress_world/proc/place_megabeasts(wanted)
 	var/placed = 0
 	for(var/n in 1 to wanted)
 		var/best = 0
 		for(var/try_n in 1 to 60)
-			var/i = rand(1, width * height)
+			var/i = roll_number(1, width * height)
 			if(biome[i] == "ocean" || lake[i] || site_at["[i]"] || nearest_site_distance(i) < 3)
 				continue
 			if(!best || savagery[i] > savagery[best])
@@ -36,20 +35,20 @@
 /datum/fortress_world/proc/lair_kind(i)
 	switch(biome[i])
 		if("mountain")
-			return prob(70) ? "dragon" : "bronze colossus"
+			return roll_chance(70) ? "dragon" : "bronze colossus"
 		if("marsh", "forest")
 			return "hydra"
 		if("hills", "tundra", "glacier", "desert")
 			return "roc"
-	return pick(megabeast_kinds())
+	return roll_pick(megabeast_kinds())
 
 /datum/fortress_world/proc/lair_name(kind)
 	var/list/places = list("dragon" = "Cave", "hydra" = "Mire", "roc" = "Eyrie", "bronze colossus" = "Ruin")
 	var/list/words = list("Ash", "Bone", "Ember", "Silent", "Broken", "Red", "Hollow", "Sorrow", "Iron", "Black")
-	return "The [pick(words)] [places[kind] || "Lair"]"
+	return "The [roll_pick(words)] [places[kind] || "Lair"]"
 
 /datum/fortress_world/proc/beast_name()
-	return capitalize(syllables(list("ur", "thog", "mal", "khor", "zin", "ash", "dral", "ves", "gor", "nul", "ak", "oth", "esh", "orm", "ith", "ax"), 2 + prob(40)))
+	return capitalize(syllables(list("ur", "thog", "mal", "khor", "zin", "ash", "dral", "ves", "gor", "nul", "ak", "oth", "esh", "orm", "ith", "ax"), 2 + roll_chance(40)))
 
 /// The lair of a beast, by the beast's name, or null.
 /datum/fortress_world/proc/lair_of(beast)

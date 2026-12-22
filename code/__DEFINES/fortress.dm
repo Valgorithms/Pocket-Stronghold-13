@@ -3,6 +3,8 @@
 #define CALENDAR_SUMMER 2
 #define CALENDAR_AUTUMN 3
 #define CALENDAR_WINTER 4
+/// Embark site temperature (0 to 100) from which winter never freezes the surface.
+#define CALENDAR_WARM_SITE 65
 
 #define FORTRESS_TITLE_OUTPOST 1
 #define FORTRESS_TITLE_HAMLET 2
@@ -80,6 +82,7 @@
 
 // Embark preparation (dwarfs/code/modules/lobby/embark_plan.dm).
 #define EMBARK_DWARVES 7
+/// What a first wagon may cost, unless the world's settings say otherwise.
 #define EMBARK_POINTS 1000
 #define EMBARK_MAX_SKILL SKILL_LEVEL_PROFICIENT
 #define EMBARK_TEMPLATE_LIMIT 10

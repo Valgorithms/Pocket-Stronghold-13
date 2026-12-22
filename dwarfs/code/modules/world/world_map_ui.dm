@@ -53,7 +53,7 @@
 	return ..()
 
 /// One character per tile for a 0..100 field.
-/datum/world_map_view/proc/encode_field(list/values)
+/proc/world_map_encode(list/values)
 	var/list/chars = new /list(length(values))
 	for(var/i in 1 to length(values))
 		var/n = clamp(round(values[i] * 35 / 100), 0, 35) + 1
@@ -61,7 +61,11 @@
 	return jointext(chars, "")
 
 /datum/world_map_view/ui_static_data(mob/user)
-	var/datum/fortress_world/w = world_shown
+	return world_shown.map_data()
+
+/// Everything a window needs to draw this world, once.
+/datum/fortress_world/proc/map_data()
+	var/datum/fortress_world/w = src
 	var/count = w.width * w.height
 	var/list/biome_letters = list("ocean" = "o", "mountain" = "m", "glacier" = "g", "tundra" = "t", "desert" = "d",
 		"marsh" = "w", "forest" = "f", "grassland" = "p", "hills" = "h")
@@ -78,19 +82,30 @@
 		var/i = site["tile"]
 		site_data += list(list("x" = (i - 1) % w.width + 1, "y" = round((i - 1) / w.width) + 1,
 			"type" = site["type"], "name" = site["name"], "civ" = site["civ"], "slain" = site["slain"] ? TRUE : FALSE))
+	var/list/volcano_data = list()
+	for(var/i in w.volcanoes)
+		volcano_data += list(list("x" = (i - 1) % w.width + 1, "y" = round((i - 1) / w.width) + 1))
+	var/list/history_data = list()
+	for(var/list/event in w.history)
+		var/i = event["tile"]
+		history_data += list(list("year" = event["year"], "text" = event["text"],
+			"x" = i ? (i - 1) % w.width + 1 : null, "y" = i ? round((i - 1) / w.width) + 1 : null))
 	return list(
 		"name" = w.name,
 		"width" = w.width,
 		"height" = w.height,
 		"biome" = jointext(biomes, ""),
 		"water" = jointext(water, ""),
-		"elevation" = encode_field(w.elevation),
-		"rainfall" = encode_field(w.rainfall),
-		"temperature" = encode_field(w.temperature),
-		"savagery" = encode_field(w.savagery),
-		"evil" = encode_field(w.evil),
+		"elevation" = world_map_encode(w.elevation),
+		"rainfall" = world_map_encode(w.rainfall),
+		"temperature" = world_map_encode(w.temperature),
+		"savagery" = world_map_encode(w.savagery),
+		"evil" = world_map_encode(w.evil),
 		"civs" = civ_data,
-		"sites" = site_data)
+		"sites" = site_data,
+		"volcanoes" = volcano_data,
+		"years" = w.history_years,
+		"history" = history_data)
 
 /datum/world_map_view/ui_data(mob/user)
 	var/datum/fortress_world/w = world_shown
@@ -129,8 +144,14 @@
 		var/list/civ = site["civ"] ? w.civ_by_id(site["civ"]) : null
 		if(site["type"] == "lair")
 			panel["site"] = "[site["name"]], lair of [lair_beast_text(site)][site["slain"] ? " (slain[site["slain_by"] ? " by [site["slain_by"]]" : ""])" : ""]"
+		else if(site["type"] == "ruin")
+			panel["site"] = "[site["name"]], once [site["former"]], razed by [site["razed_by"]] in year [site["razed"]]"
 		else
 			panel["site"] = "[site["name"]], [site["type"]][civ ? " of [civ["name"]]" : ""]"
+	var/list/told = list()
+	for(var/list/event in w.history_near(i))
+		told += "Year [event["year"]]: [event["text"]]"
+	panel["told"] = told
 	var/datum/fortress_record/record = occupied["[i]"]
 	if(record)
 		panel["fortress"] = "[record.name] ([record.owner], [record.state_text()])"
