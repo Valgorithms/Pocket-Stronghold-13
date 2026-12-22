@@ -107,18 +107,17 @@
 	add_chronicle(text)
 	tell_dwarves(span_boldnotice(text))
 
-/// Water turfs on the surface level, found once.
+/// Water turfs on the surface level. Looked up anew: water is dug and filled in between seasons.
 /proc/surface_water()
-	var/static/list/found
-	if(!islist(found))
-		found = list()
-		if(GLOB.surface_z)
-			for(var/turf/open/water/W in block(locate(1, 1, GLOB.surface_z), locate(world.maxx, world.maxy, GLOB.surface_z)))
-				found += W
-	for(var/i in length(found) to 1 step -1)
-		if(!istype(found[i], /turf/open/water))
-			found.Cut(i, i + 1)
-	return found
+	. = list()
+	if(!GLOB.surface_z)
+		return
+	for(var/turf/open/water/W in block(locate(1, 1, GLOB.surface_z), locate(world.maxx, world.maxy, GLOB.surface_z)))
+		. += W
+
+/// TRUE while winter's frost lies on the surface, so new water there is ice at once.
+/proc/surface_is_frozen()
+	return GLOB.fortress?.applied_season == CALENDAR_WINTER && winter_freezes()
 
 /// Freezes or thaws the water on the surface level.
 /proc/set_surface_frozen(frozen)

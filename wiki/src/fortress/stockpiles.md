@@ -20,7 +20,7 @@ Goods on or beside the trade depot, on tables or already in a stockpile stay whe
 The same window marks out three special zones:
 
 - **Pasture**: animals kept here graze and stay put (see [Animals](animals.md)).
-- **Tavern**: dwarves in a furnished tavern (with a table) together with at least one other dwarf get a good thought every half minute. Talking there grows friendships twice as fast. Once you have a tavern, performers and travellers visit now and then and cheer whoever watches.
+- **Tavern**: dwarves in a furnished tavern (with a table) together with at least one other dwarf get a good thought every half minute. Talking there grows friendships twice as fast. Once you have a tavern, performers and travellers visit now and then and cheer whoever watches: a bard with a lute, a dancer, a poet or a storyteller.
 - **Temple**: **Pray** (IC tab) inside a temple gives a good thought, once every ten minutes. A richer temple gives a better one: a poor one is a shrine, a rich one a temple complex. Its value is what lies and stands in it plus its engravings.
 
 ## Music boxes

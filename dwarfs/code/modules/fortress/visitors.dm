@@ -14,6 +14,8 @@
 #define VISITOR_STAY (10 MINUTES)
 /// Most visitors in the fortress at once.
 #define VISITOR_MAX 2
+/// How long a performance can be watched.
+#define VISITOR_SHOW_TIME (12 SECONDS)
 
 /mob/living/carbon/human
 	/// For a tavern visitor: list("civ", "race", "kind", "leaves_at").
@@ -98,6 +100,8 @@
 	H.update_body_parts()
 	kind = kind || pick(visitor_kinds())
 	H.visitor_info = list("civ" = source["civ"], "race" = source["race"], "kind" = kind, "leaves_at" = world.time + VISITOR_STAY)
+	if(kind == "bard")
+		H.put_in_hands(new /obj/item/lute(H))
 	visitors += H
 	var/text = "[H.real_name], a travelling [kind] from [source["civ"]], has come to [tavern.name]."
 	add_chronicle(text)
@@ -116,9 +120,37 @@
 		return FALSE
 	var/kind = H.visitor_info["kind"]
 	H.visible_message(span_notice("[H] [visitor_kinds()[kind]]."))
+	visitor_show(H, kind)
 	for(var/mob/living/carbon/human/D as anything in audience)
 		SEND_SIGNAL(D, COMSIG_ADD_MOOD_EVENT, "tavern_performance", /datum/mood_event/tavern_performance, null, null, kind, tavern.name)
 	return TRUE
+
+/// What an audience sees of a performance: a bard's notes, a dancer's turns, or a speaker's words.
+/datum/fortress_state/proc/visitor_show(mob/living/carbon/human/H, kind)
+	if(kind == "dancer")
+		H.spin(VISITOR_SHOW_TIME, 3)
+		return
+	var/mutable_appearance/show
+	if(kind == "bard")
+		show = mutable_appearance('dwarfs/icons/effects/fortress.dmi', "notes", ABOVE_MOB_LAYER)
+		show.pixel_z = 14
+	else
+		show = mutable_appearance('icons/mob/talk.dmi', "default0", ABOVE_MOB_LAYER)
+	show.appearance_flags = RESET_COLOR | RESET_TRANSFORM | KEEP_APART
+	H.add_overlay(show)
+	addtimer(CALLBACK(H, TYPE_PROC_REF(/atom, cut_overlay), show), VISITOR_SHOW_TIME)
+
+/// What a travelling bard plays.
+/obj/item/lute
+	name = "lute"
+	desc = "A round-backed lute, worn smooth by travel."
+	icon = 'icons/obj/musician.dmi'
+	icon_state = "guitar"
+	inhand_icon_state = "guitar"
+	lefthand_file = 'icons/mob/inhands/equipment/instruments_lefthand.dmi'
+	righthand_file = 'icons/mob/inhands/equipment/instruments_righthand.dmi'
+	force = 5
+	w_class = WEIGHT_CLASS_BULKY
 
 /// The visitor's stay is over: it sets off home.
 /datum/fortress_state/proc/visitor_leave(mob/living/carbon/human/H)
@@ -145,3 +177,4 @@
 #undef VISITOR_INTERVAL
 #undef VISITOR_STAY
 #undef VISITOR_MAX
+#undef VISITOR_SHOW_TIME
