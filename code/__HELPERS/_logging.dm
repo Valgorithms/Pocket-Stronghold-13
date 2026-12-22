@@ -7,8 +7,23 @@
 #define WRITE_FILE(file, text) DIRECT_OUTPUT(file, text)
 #define READ_FILE(file, text) DIRECT_INPUT(file, text)
 //This is an external call, "true" and "false" are how rust parses out booleans
-#define WRITE_LOG(log, text) rustg_log_write(log, text, "true")
-#define WRITE_LOG_NO_FORMAT(log, text) rustg_log_write(log, text, "false")
+#define WRITE_LOG(log, text) write_log_line(log, text, "true")
+#define WRITE_LOG_NO_FORMAT(log, text) write_log_line(log, text, "false")
+
+/**
+ * Writes to a log file and, on Linux, closes it again.
+ *
+ * rust_g keeps every log open. When BYOND can't reach its hub it closes that connection, and at its next try,
+ * up to a minute later, closes the same file number again. A log opened in between has that number: BYOND
+ * closes the log, the next player to join gets its number, and the log's next line is written into that
+ * player's connection, which drops them. A log that isn't left open can't be hit. (BYOND can still close a
+ * player's own connection this way while the hub is unreachable; the game can't prevent that.) Windows
+ * numbers its files and connections apart.
+ */
+/proc/write_log_line(log, text, format)
+	rustg_log_write(log, text, format)
+	if(world.system_type == UNIX)
+		rustg_log_close_all()
 
 //print a warning message to world.log
 #define WARNING(MSG) warning("[MSG] in [__FILE__] at line [__LINE__] src: [UNLINT(src)] usr: [usr].")
