@@ -14,7 +14,8 @@ You arrive in the Fortress Mode lobby. Press **Ready** (or use **Fortress Menu**
 
 - look at the **World map** and the **Fortress board** of fortresses you can join;
 - **Create a party** and invite friends, or **Embark alone**;
-- open the **Fortress roster** of fortresses you belong to.
+- open the **Fortress roster** of fortresses you belong to;
+- walk the world as an adventurer in [Adventure Mode](adventure.md).
 
 See [The Lobby and Your Fortress](lobby.md) for parties, public and private fortresses and join requests.
 

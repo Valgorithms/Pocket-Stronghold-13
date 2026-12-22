@@ -1493,7 +1493,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 
 		switch(affecting.body_zone)
 			if(BODY_ZONE_HEAD)
-				if(user.get_skill_level(I.melee_skill) >= 5 && I.atck_type == BLUNT && armor_block < 25)
+				if(I.melee_skill && user.get_skill_level(I.melee_skill) >= 5 && I.atck_type == BLUNT && armor_block < 25)
 					if(prob(I.force))
 						if(H.stat == CONSCIOUS)
 							H.visible_message(span_danger("[H] is knocked senseless!") , \
@@ -1514,7 +1514,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 						H.update_inv_glasses()
 
 			if(BODY_ZONE_CHEST)
-				if(user.get_skill_level(I.melee_skill) >= 7 && H.stat == CONSCIOUS && I.atck_type == BLUNT && armor_block < 40)
+				if(I.melee_skill && user.get_skill_level(I.melee_skill) >= 7 && H.stat == CONSCIOUS && I.atck_type == BLUNT && armor_block < 40)
 					if(prob(I.force))
 						H.visible_message(span_danger("[H] is knocked down!") , \
 									span_userdanger("You are knocked down!"))

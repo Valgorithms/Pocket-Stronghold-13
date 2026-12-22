@@ -6,7 +6,11 @@
 
 import { createUuid } from 'tgui-core/uuid';
 
-import { MESSAGE_TYPE_INTERNAL, MESSAGE_TYPES } from './constants';
+import {
+  MESSAGE_TYPE_INTERNAL,
+  MESSAGE_TYPE_STORY,
+  MESSAGE_TYPES,
+} from './constants';
 
 export const canPageAcceptType = (page, type) =>
   type.startsWith(MESSAGE_TYPE_INTERNAL) || page.acceptedTypes[type];
@@ -40,6 +44,13 @@ export const createMainPage = () => {
     name: 'Main',
     acceptedTypes,
   });
+};
+
+/** The tab with only what happens to the fortress or the adventure. */
+export const createStoryPage = () => {
+  const page = createPage({ name: 'Story' });
+  page.acceptedTypes[MESSAGE_TYPE_STORY] = true;
+  return page;
 };
 
 export const createMessage = (payload) => ({

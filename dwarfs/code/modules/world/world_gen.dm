@@ -120,9 +120,9 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 	var/list/lake
 	/// Each: list("id", "race", "name", "capital" = tile index, "population", "at_war" = TRUE/FALSE)
 	var/list/civs = list()
-	/// Each: list("type", "name", "civ" (id or null), "tile")
 	/// Place names already given out while the world is made.
 	var/list/names_used = list()
+	/// Each: list("type", "name", "civ" (id or null), "tile")
 	var/list/sites = list()
 	/// tile index = site number, for tiles that hold a site
 	var/list/site_at = list()
@@ -717,7 +717,7 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 		"volcanism" = volcanism, "savagery" = savagery, "evil" = evil, "trees" = trees,
 		"biome" = biome, "river" = river, "lake" = lake,
 		"civs" = civs, "sites" = sites, "economy" = economy_to_list(),
-		"stamp" = stamp, "params" = params_used, "volcanoes" = volcanoes, "history_years" = history_years, "history" = history)
+		"stamp" = stamp, "params" = params_used, "volcanoes" = volcanoes, "history_years" = history_years, "history" = history, "retired" = retired)
 
 /datum/fortress_world/proc/from_list(list/data)
 	if(!islist(data) || data["format"] != WORLD_FORMAT)
@@ -749,6 +749,7 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 	volcanoes = islist(data["volcanoes"]) ? data["volcanoes"] : list()
 	history_years = isnum(data["history_years"]) ? data["history_years"] : 0
 	history = islist(data["history"]) ? data["history"] : list()
+	retired = islist(data["retired"]) ? data["retired"] : list()
 	seed_rolls(rand(1, 999999)) // only names suggested to players from here on
 	economy_from_list(data["economy"])
 	return null

@@ -83,6 +83,11 @@
 	if(site.owner)
 		site.roster |= site.owner
 	site.open_to_all = input["public"] == "1"
+	if(GLOB.adventure && istext(input["party"]))
+		var/list/party = json_decode(input["party"])
+		if(islist(party))
+			for(var/key in party)
+				GLOB.adventure.welcome(key, party[key])
 	fortress_check_roster()
 	return "ok"
 

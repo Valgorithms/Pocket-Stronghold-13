@@ -82,6 +82,11 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	for(var/datum/fortress_record/record as anything in GLOB.fortress_store.owned_by(ckey))
 		for(var/key in record.requests)
 			fortress_request_notice(record, key)
+	for(var/id in GLOB.fortress_store.records)
+		var/datum/fortress_record/record = GLOB.fortress_store.records[id]
+		if(record.on_the_road() && record.is_member(ckey) && record.adventure_may_lead(ckey))
+			adventure_map(record)
+			break
 
 /// Asks the owner, without holding up the caller, to approve or reject a request.
 /mob/dead/new_player/proc/fortress_request_notice(datum/fortress_record/record, key)
@@ -118,6 +123,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 				options += "Remove a player from the party"
 				options += "Hand over the lead"
 		options += "Leave the party"
+	options += "Adventure Mode"
 	options += "Fortress roster"
 	if(check_rights_for(client, R_SERVER))
 		options += "Fortress hosting"
@@ -148,6 +154,8 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 				party.remove(ckey)
 				party.tell("[ckey] left the party.")
 				to_chat(src, span_notice("You left the party."))
+		if("Adventure Mode")
+			adventure_menu()
 		if("Fortress roster")
 			fortress_roster()
 		if("Fortress hosting")
@@ -344,6 +352,9 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	for(var/id in store.records)
 		var/datum/fortress_record/record = store.records[id]
 		var/access = record.is_member(ckey) ? "yours" : (record.admits(ckey) ? "open" : "private")
+		if(record.adventure)
+			labels["[record.name] - [record.owner]'s adventure, [length(record.adventure["party"])] in the party, [access], [record.on_the_road() ? "on the road" : "in [record.adventure["place"]["name"]], [record.state_text()]"]"] = id
+			continue
 		if(store.is_fallen(record))
 			labels["[record.name] - fallen, [record.owner]'s fortress"] = id
 			continue
@@ -406,6 +417,11 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		var/refusal = record.wake_refusal(ckey)
 		if(refusal)
 			to_chat(src, span_warning(html_encode(refusal)))
+			return
+	if(record.adventure)
+		var/adventure_refusal = store.adventure_join(record, ckey)
+		if(adventure_refusal)
+			to_chat(src, span_warning(html_encode(adventure_refusal)))
 			return
 	record.members |= ckey
 	record.note_seen(ckey, TRUE)

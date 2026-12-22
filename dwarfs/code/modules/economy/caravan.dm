@@ -124,7 +124,7 @@
 /proc/tell_dwarves(text)
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.client && H.stat != DEAD)
-			to_chat(H, text)
+			to_chat(H, text, type = MESSAGE_TYPE_STORY)
 
 /// The fortress's trade depot, or null.
 /proc/fortress_trade_depot()

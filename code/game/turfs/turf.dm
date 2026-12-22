@@ -593,12 +593,12 @@ GLOBAL_LIST_EMPTY(station_turfs)
  * Returns adjacent turfs to this turf that are reachable, in all cardinal directions
  *
  * Arguments:
- * * caller: The movable, if one exists, being used for mobility checks to see what tiles it can reach
+ * * mover: The movable, if one exists, being used for mobility checks to see what tiles it can reach
  * * ID: An ID card that decides if we can gain access to doors that would otherwise block a turf
  * * simulated_only: Do we only worry about turfs with simulated atmos, most notably things that aren't space?
  * * check_density: WE CAN PASS OBJECTS, aren't we?
 */
-/turf/proc/reachableAdjacentTurfs(caller, ID, simulated_only, bypass_density = FALSE)
+/turf/proc/reachableAdjacentTurfs(mover, ID, simulated_only, bypass_density = FALSE)
 	var/static/openspace_type_cache = typecacheof(/turf/open/openspace)
 	. = list()
 
@@ -606,7 +606,7 @@ GLOBAL_LIST_EMPTY(station_turfs)
 		var/turf/turf_to_check = get_step(src,iter_dir)
 		if(!turf_to_check || (simulated_only && openspace_type_cache[turf_to_check.type]))
 			continue
-		if(turf_to_check.density || (!bypass_density && LinkBlockedWithAccess(turf_to_check, caller, ID)))
+		if(turf_to_check.density || (!bypass_density && LinkBlockedWithAccess(turf_to_check, mover, ID)))
 			continue
 		. += turf_to_check
 

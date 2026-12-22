@@ -38,6 +38,7 @@ export const MESSAGE_TYPE_EVENTCHAT = 'eventchat';
 export const MESSAGE_TYPE_ADMINLOG = 'adminlog';
 export const MESSAGE_TYPE_ATTACKLOG = 'attacklog';
 export const MESSAGE_TYPE_DEBUG = 'debug';
+export const MESSAGE_TYPE_STORY = 'story';
 
 // Metadata for each message type
 export const MESSAGE_TYPES = [
@@ -75,6 +76,11 @@ export const MESSAGE_TYPES = [
     description: 'Non-urgent messages from the game and items',
     selector:
       '.notice:not(.pm), .adminnotice, .info, .sinister, .cult, .infoplain, .announce, .hear, .smallnotice, .holoparasite, .boldnotice',
+  },
+  {
+    type: MESSAGE_TYPE_STORY,
+    name: 'Story',
+    description: 'What happens to your fortress or adventure',
   },
   {
     type: MESSAGE_TYPE_WARNING,

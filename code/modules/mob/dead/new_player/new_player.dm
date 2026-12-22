@@ -121,6 +121,8 @@
 	character.forceMove(T)
 
 /mob/dead/new_player/proc/AttemptLateSpawn()
+	if(adventure_join_refused())
+		return
 	mind.assigned_role = "Dwarf" // SSjob removed so we assing it manually
 
 	var/mob/living/character = create_character(TRUE) //creates the human and transfers vars and mind

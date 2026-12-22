@@ -53,7 +53,7 @@ SUBSYSTEM_DEF(events)
 //selects a random event based on whether it can occur and it's 'weight'(probability)
 /datum/controller/subsystem/events/proc/spawnEvent()
 	set waitfor = FALSE	//for the admin prompt
-	if(!CONFIG_GET(flag/allow_random_events))
+	if(!CONFIG_GET(flag/allow_random_events) || GLOB.adventure)
 		return
 
 	var/gamemode = SSticker.mode.config_tag

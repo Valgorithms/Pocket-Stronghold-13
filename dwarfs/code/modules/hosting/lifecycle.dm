@@ -282,7 +282,9 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 /// The lobby's admin shut down of this fortress slot: warn the players, save, send
 /// them back to the lobby and stop. Returns "ok", "busy" while a save or another
 /// stop is under way, or "occupied" when only_empty is set and somebody is here.
-/datum/host_lifecycle/proc/lobby_stop(only_empty = FALSE)
+/// An adventure's party setting out stops its world the same way, with its own notice
+/// and warning time (adventure_state.dm).
+/datum/host_lifecycle/proc/lobby_stop(only_empty = FALSE, notice, warning = FORTRESS_STOP_WARNING, by = "lobby admin")
 	if(busy || SSworld_save.saving)
 		return "busy"
 	if(only_empty && length(GLOB.clients))
@@ -290,7 +292,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	busy = TRUE // Reserved before the warning can yield.
 	stop_state = "stopping"
 	stop_result = null
-	run_lobby_stop(only_empty)
+	run_lobby_stop(only_empty, notice || "An admin is shutting this fortress down in [DisplayTimeText(warning)]. Your dwarf and the fortress are saved first, then you are sent back to the lobby.", warning, by)
 	return "ok"
 
 /// TRUE when a stop asked for only while nobody is here has somebody here now.
@@ -304,15 +306,16 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	shutdown_at = null
 	stop_state = "called_off"
 	stop_result = why
+	GLOB.adventure?.stay()
 	log_world("Host lifecycle: the lobby's shut down is off ([why]); the world keeps running.")
 	if(tell)
 		to_chat(world, span_warning(tell))
 
-/datum/host_lifecycle/proc/run_lobby_stop(only_empty = FALSE)
+/datum/host_lifecycle/proc/run_lobby_stop(only_empty, notice, warning, by)
 	set waitfor = FALSE
-	shutdown_at = world.time + FORTRESS_STOP_WARNING
-	to_chat(world, span_boldannounce("An admin is shutting this fortress down in [DisplayTimeText(FORTRESS_STOP_WARNING)]. Your dwarf and the fortress are saved first, then you are sent back to the lobby."))
-	sleep(FORTRESS_STOP_WARNING)
+	shutdown_at = world.time + warning
+	to_chat(world, span_boldannounce(notice))
+	sleep(warning)
 	// An autosave that began during the warning finishes first.
 	var/waited = 0
 	while(SSworld_save.saving && waited < LIFECYCLE_SAVE_WAIT)
@@ -322,9 +325,9 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	if(lobby_stop_occupied(only_empty))
 		lobby_stop_off("somebody joined it first")
 		return
-	to_chat(world, span_boldannounce("Saving the fortress and shutting down..."))
+	to_chat(world, span_boldannounce("Saving the world and shutting down..."))
 	if(CONFIG_GET(flag/persistent_world))
-		var/written = SSworld_save.save_world("admin shutdown")
+		var/written = SSworld_save.save_world("[by] shutdown")
 		if(written < 0 && !SSworld_save.wiped)
 			lobby_stop_off("its save failed", "The save failed, so the fortress keeps running.")
 			return
@@ -334,7 +337,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 		return
 	// Without the marker the host would read the exit as a crash and start the world
 	// again, so the world is not stopped without it.
-	if(!write_stop_marker("lobby admin"))
+	if(!write_stop_marker(by))
 		lobby_stop_off("it could not leave the host its stop marker ([LIFECYCLE_STOP_MARKER])", "The fortress was saved, but could not be shut down. It keeps running.")
 		return
 	log_world("Host lifecycle: saved and shutting down for the lobby.")

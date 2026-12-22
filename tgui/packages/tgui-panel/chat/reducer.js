@@ -16,18 +16,23 @@ import {
   updateChatPage,
   updateMessageCount,
 } from './actions';
-import { canPageAcceptType, createMainPage } from './model';
+import { canPageAcceptType, createMainPage, createStoryPage } from './model';
 
 const mainPage = createMainPage();
+const storyPage = createStoryPage();
 
 export const initialState = {
   version: 5,
   currentPageId: mainPage.id,
   scrollTracking: true,
-  pages: [mainPage.id],
+  pages: [mainPage.id, storyPage.id],
   pageById: {
     [mainPage.id]: mainPage,
+    [storyPage.id]: storyPage,
   },
+  // Settings saved before there was a Story tab get one once, and keep it only
+  // if the player does.
+  hasStoryPage: true,
 };
 
 export const chatReducer = (state = initialState, action) => {
@@ -49,6 +54,11 @@ export const chatReducer = (state = initialState, action) => {
           filters[type] = defaultFilters[type];
         }
       }
+    }
+    if (!payload.hasStoryPage) {
+      payload.hasStoryPage = true;
+      payload.pages = [...payload.pages, storyPage.id];
+      payload.pageById[storyPage.id] = storyPage;
     }
     // Reset page message counts
     // NOTE: We are mutably changing the payload on the assumption
