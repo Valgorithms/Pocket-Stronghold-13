@@ -7,7 +7,9 @@
 	icon_state = "wall-0"
 	base_icon_state = "wall"
 	explosion_block = 1
-	baseturfs = /turf/open/genturf
+	// What a broken wall leaves when nobody said what it stands on. Never genturf: players would see it.
+	baseturfs = /turf/open/floor/rock
+	baseturf_materials = /datum/material/stone
 
 	flags_ricochet = RICOCHET_HARD
 
