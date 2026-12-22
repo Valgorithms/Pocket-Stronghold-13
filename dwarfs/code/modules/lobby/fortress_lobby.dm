@@ -313,7 +313,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(refusal)
 		to_chat(src, span_warning(refusal))
 		return FALSE
-	var/plan_error = plan.from_list(plan.to_list())
+	var/plan_error = plan.from_list(plan.to_list(), fortress_world.embark_points())
 	if(plan_error)
 		to_chat(src, span_warning("The wagon can't leave: [plan_error]."))
 		return FALSE
@@ -323,7 +323,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		site["home"] = home
 	site["neighbours"] = fortress_world.hostile_neighbours(tile_x, tile_y)
 	site["traders"] = fortress_world.trade_partners(tile_x, tile_y, home ? home["name"] : null)
-	var/result = GLOB.fortress_store.create(name, ckey, members, site, public, list(tile_x, tile_y), fortress_world.seed, plan.to_list())
+	var/result = GLOB.fortress_store.create(name, ckey, members, site, public, list(tile_x, tile_y), fortress_world.seed, plan.to_list(), fortress_world.stamp)
 	if(istext(result))
 		to_chat(src, span_warning(result))
 		return FALSE
@@ -421,7 +421,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	record.waiting |= ckey
 	to_chat(src, span_notice("[html_encode(record.name)] is [record.state_text()]. You'll be sent there when it starts."))
 
-/// The host's controls: how many fortresses may run at once and whether private
+/// The host's controls: the next world (World Designer), how many fortresses may run at once and whether private
 /// fortresses are allowed. Saved in the store's hosting.json; the host service reads
 /// the limit from the fortresses lifecycle action.
 /mob/dead/new_player/proc/fortress_hosting()
@@ -432,11 +432,11 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	var/summary = "Running [store.running_count()] of [store.max_running]. [length(queue)] waiting. Recommended limit: [isnull(store.recommended) ? "not reported yet" : store.recommended]. Private fortresses: [store.allow_private ? "allowed" : "not allowed"]."
 	var/datum/fortress_world/current = fortress_world()
 	summary += current ? " World: [current.name] ([current.width]x[current.height], seed [current.seed])." : " The world is being made."
-	var/choice = tgui_input_list(src, summary, "Fortress hosting", list("Change the running limit", store.allow_private ? "Stop allowing private fortresses" : "Allow private fortresses", "Make a new world"))
+	var/choice = tgui_input_list(src, summary, "Fortress hosting", list("Change the running limit", store.allow_private ? "Stop allowing private fortresses" : "Allow private fortresses", "World Designer"))
 	if(!choice || !check_rights_for(client, R_SERVER))
 		return
-	if(choice == "Make a new world")
-		fortress_new_world_prompt()
+	if(choice == "World Designer")
+		world_designer()
 		return
 	if(choice == "Change the running limit")
 		var/value = tgui_input_number(src, "How many fortresses may run at once? Lowering it never stops a running fortress; new starts wait.", "Fortress hosting", store.max_running, 64, 0)
@@ -449,39 +449,6 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	store.set_allow_private(!store.allow_private)
 	log_admin("[key_name(src)] [store.allow_private ? "allowed" : "stopped allowing"] private fortresses.")
 	message_admins("[key_name_admin(src)] [store.allow_private ? "allowed" : "stopped allowing"] private fortresses.")
-
-/// The host makes the next world. Fortresses already founded keep their own site; the
-/// old world is archived and new embarks use the new one.
-/mob/dead/new_player/proc/fortress_new_world_prompt()
-	if(GLOB.fortress_world_generating)
-		to_chat(src, span_warning("A world is being made already."))
-		return
-	var/list/sizes = list("Pocket (17x17)" = 17, "Smaller (33x33)" = 33, "Small (65x65)" = 65, "Medium (129x129)" = 129, "Large (257x257)" = 257)
-	var/size_label = tgui_input_list(src, "How big? Bigger worlds take longer to make, not more memory to run.", "New world", sizes, "Medium (129x129)")
-	if(!size_label)
-		return
-	var/list/levels = list("Very low" = 1, "Low" = 2, "Medium" = 3, "High" = 4, "Very high" = 5)
-	var/civ_label = tgui_input_list(src, "How many civilizations?", "New world", levels, "Medium")
-	if(!civ_label)
-		return
-	var/savage_label = tgui_input_list(src, "How savage is the wild?", "New world", levels, "Medium")
-	if(!savage_label)
-		return
-	var/seed = tgui_input_number(src, "World seed (0 picks one at random).", "New world", 0, 999999, 0)
-	if(isnull(seed) || !check_rights_for(client, R_SERVER))
-		return
-	if(tgui_alert(src, "Make a new [size_label] world? New embarks go there; fortresses already founded keep their sites.", "New world", list("Make it", "Cancel")) != "Make it")
-		return
-	var/datum/world_params/params = new
-	params.size = sizes[size_label]
-	params.civilizations = levels[civ_label]
-	params.savagery = levels[savage_label]
-	params.seed = seed
-	log_admin("[key_name(src)] started a new world ([params.size]x[params.size], seed [seed || "random"]).")
-	message_admins("[key_name_admin(src)] started a new world ([params.size]x[params.size]).")
-	fortress_world_archive()
-	to_chat(world, span_boldnotice("A new world is being made. Embarking waits until it is ready."))
-	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(fortress_world_generate_now), params)
 
 #undef FORTRESS_INVITE_TIMEOUT
 #undef FORTRESS_PARTY_LIMIT

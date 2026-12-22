@@ -13,7 +13,7 @@
 //   "public": true,              anyone may join; private needs the host's allow-private
 //   "site": {...},               the embark site, as cfg/fortress.json takes it
 //   "embark": {...},             the first wagon's dwarves and supplies (embark_plan.dm)
-//   "tile": [x, y], "world": 1234, where it stands on the lobby's world (world_gen.dm) and that world's seed
+//   "tile": [x, y], "world": 1234, "world_stamp": "a1b2c3d4", where it stands on the lobby's world (world_gen.dm) and that world's seed and stamp
 //   "state": "queued",           queued, loading, running or parked
 //   "slot": 0,                   the slot's port while loading or running
 //   "queue_number": 12,          rises each time a fortress asks for a slot: lowest
@@ -23,6 +23,9 @@
 //   "leader_only": false,        only the leader's presence lets members wake it
 //   "activity": {"key": {"last": 9480, "visits": 3}}, day last seen and times seen
 // }
+//
+// slot.json beside it is the slot's whole cfg/fortress.json (slot_config()), written each
+// time the fortress queues for a slot.
 //
 // An admin can shut a fortress down, update it or delete its folder from the Fortress
 // Roster (fortress_admin.dm).
@@ -49,8 +52,9 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	var/list/site = list()
 	/// list(x, y) on the world it was founded in, or null.
 	var/list/tile
-	/// The seed of that world.
+	/// The seed of that world, and its stamp (world_gen.dm).
 	var/world_seed
+	var/world_stamp
 	var/state = FORTRESS_STATE_QUEUED
 	var/slot = 0
 	var/queue_number = 0
@@ -74,6 +78,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		"site" = site.Copy(),
 		"tile" = tile ? tile.Copy() : null,
 		"world" = world_seed,
+		"world_stamp" = world_stamp,
 		"state" = state,
 		"slot" = slot,
 		"queue_number" = queue_number,
@@ -118,6 +123,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	if(islist(data["tile"]) && length(data["tile"]) == 2 && isnum(data["tile"][1]) && isnum(data["tile"][2]))
 		tile = data["tile"]
 	world_seed = isnum(data["world"]) ? data["world"] : null
+	world_stamp = istext(data["world_stamp"]) ? data["world_stamp"] : null
 	state = data["state"]
 	slot = isnum(data["slot"]) ? data["slot"] : 0
 	queue_number = isnum(data["queue_number"]) ? data["queue_number"] : 0
@@ -168,7 +174,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	config["ai_work"] = ai_work ? TRUE : FALSE
 	config["ai_rest"] = ai_rest.Copy()
 	var/datum/fortress_world/current = fortress_world()
-	if(current && current.seed == world_seed)
+	if(current?.holds(src))
 		var/list/names = list()
 		var/list/home = site["home"]
 		if(islist(home))
@@ -259,7 +265,10 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 /datum/fortress_store/proc/save(datum/fortress_record/record)
 	if(record.deleted)
 		return FALSE // an admin deleted it (fortress_admin.dm): its folder must not come back
-	return write_json("[root][record.id]/fortress.json", record.to_list())
+	. = write_json("[root][record.id]/fortress.json", record.to_list())
+	// What its slot reads as cfg/fortress.json; the host copies it when it starts one.
+	if(. && record.state == FORTRESS_STATE_QUEUED)
+		write_json("[root][record.id]/slot.json", record.slot_config())
 
 /datum/fortress_store/proc/save_hosting()
 	return write_json("[root]hosting.json", list("max_running" = max_running, "allow_private" = allow_private))
@@ -302,7 +311,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	return "You already lead [limit == 1 ? "a fortress" : "[limit] fortresses"], the most one player may lead. Hand over the lead from the Fortress roster first."
 
 /// Makes, saves and queues a fortress. Returns the record, or text saying why not.
-/datum/fortress_store/proc/create(name, owner, list/members, list/site, public, list/tile, world_seed, list/embark)
+/datum/fortress_store/proc/create(name, owner, list/members, list/site, public, list/tile, world_seed, list/embark, world_stamp)
 	load()
 	var/refusal = lead_refusal(owner)
 	if(refusal)
@@ -319,6 +328,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	record.site = site.Copy()
 	record.tile = tile ? tile.Copy() : null
 	record.world_seed = world_seed
+	record.world_stamp = world_stamp
 	record.embark = embark ? embark.Copy() : null
 	record.open_to_all = (public || !allow_private) ? TRUE : FALSE
 	record.created = fortress_now()
@@ -339,7 +349,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		return taken
 	for(var/id in records)
 		var/datum/fortress_record/record = records[id]
-		if(record.tile && record.world_seed == fortress_world.seed)
+		if(record.tile && fortress_world.holds(record))
 			taken["[fortress_world.tile(record.tile[1], record.tile[2])]"] = record
 	return taken
 

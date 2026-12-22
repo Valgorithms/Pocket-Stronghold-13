@@ -95,6 +95,7 @@
 #include "fortress_work_details.dm"
 #include "fortress_work_orders.dm"
 #include "fortress_world.dm"
+#include "fortress_world_params.dm"
 #include "game_switch.dm"
 #include "home_civ.dm"
 #include "host_lifecycle.dm"

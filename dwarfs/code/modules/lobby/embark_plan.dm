@@ -14,7 +14,8 @@
 // Plan JSON:
 // {
 //   "dwarves": [ {"name": "", "profession": "Miner", "skills": {"mining": 4}} x7 ],
-//   "supplies": {"pickaxe": 1, "plump_helmet": 30}
+//   "supplies": {"pickaxe": 1, "plump_helmet": 30},
+//   "budget": 1000            the world's embark points
 // }
 // A blank name gets a random dwarf name on arrival. Skill levels run from
 // SKILL_LEVEL_NONE (1) to EMBARK_MAX_SKILL.
@@ -132,6 +133,8 @@
 	var/list/dwarves = list()
 	/// Supply id = count.
 	var/list/supplies = list()
+	/// What the wagon may cost: the world's embark points (world_params.dm).
+	var/budget = EMBARK_POINTS
 
 /// The balanced plan Play Now takes.
 /datum/embark_plan/proc/play_now()
@@ -149,7 +152,23 @@
 		"plump_helmet" = 30, "turnip" = 20, "sausage" = 20, "beer" = 20,
 		"seeds_plump_helmet" = 10, "seeds_cave_wheat" = 10, "seeds_barley" = 5,
 		"seeds_turnip" = 5, "seeds_carrot" = 5, "seeds_pig_tail" = 5, "seeds_cotton" = 5)
+	trim_to_budget()
 	return src
+
+/// Leaves things behind until the plan fits its budget: supplies first, most of what
+/// there is most of, then skills.
+/datum/embark_plan/proc/trim_to_budget()
+	while(points_left() < 0 && length(supplies))
+		var/most
+		for(var/id in supplies)
+			if(!most || supplies[id] > supplies[most])
+				most = id
+		supplies[most] = round(supplies[most] / 2)
+		if(!supplies[most])
+			supplies -= most
+	if(points_left() < 0)
+		for(var/list/dwarf in dwarves)
+			dwarf["skills"] = list()
 
 /datum/embark_plan/proc/skill_points()
 	. = 0
@@ -167,7 +186,7 @@
 			. += entry[3] * supplies[id]
 
 /datum/embark_plan/proc/points_left()
-	return EMBARK_POINTS - skill_points() - supply_points()
+	return budget - skill_points() - supply_points()
 
 /// Supply items the wagon carries.
 /datum/embark_plan/proc/supply_count()
@@ -180,10 +199,12 @@
 	for(var/list/dwarf in dwarves)
 		var/list/skills = dwarf["skills"]
 		dwarf_data += list(list("name" = dwarf["name"], "profession" = dwarf["profession"], "skills" = skills.Copy()))
-	return list("dwarves" = dwarf_data, "supplies" = supplies.Copy())
+	return list("dwarves" = dwarf_data, "supplies" = supplies.Copy(), "budget" = budget)
 
-/// Fills the plan from decoded JSON. Returns null, or what is wrong.
-/datum/embark_plan/proc/from_list(list/data)
+/// Fills the plan from decoded JSON. Returns null, or what is wrong. The budget is the
+/// one the plan was made with, unless points gives another (a template kept for some
+/// other world).
+/datum/embark_plan/proc/from_list(list/data, points)
 	if(!islist(data) || !islist(data["dwarves"]) || !islist(data["supplies"]))
 		return "a plan needs dwarves and supplies"
 	if(length(data["dwarves"]) != EMBARK_DWARVES)
@@ -221,8 +242,9 @@
 			new_supplies[id] = count
 	dwarves = new_dwarves
 	supplies = new_supplies
+	budget = isnum(points) ? points : (isnum(data["budget"]) ? clamp(data["budget"], 0, 10000) : EMBARK_POINTS)
 	if(points_left() < 0)
-		return "the plan costs [EMBARK_POINTS - points_left()] of [EMBARK_POINTS] embark points"
+		return "the plan costs [budget - points_left()] of [budget] embark points"
 	return null
 
 // ---- templates ----------------------------------------------------------------

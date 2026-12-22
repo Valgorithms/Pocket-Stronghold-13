@@ -4,7 +4,7 @@ How to pick an embark site on the world map, prepare the first wagon and arrive 
 
 ## Picking a site
 
-The lobby's world map is generated with civilizations, settlements, neighbours and megabeast lairs. **Find Site** helps you pick an embark site. Where you settle matters:
+The lobby's world map shows civilizations, settlements, neighbours and megabeast lairs (see [Worlds and the World Designer](worlds.md)). **Find Site** helps you pick an embark site. Where you settle matters:
 
 - your **home civilization** is the dwarf civilization with the nearest settlement; it sends migrants, a yearly caravan and a liaison;
 - hostile **neighbours** within raid range decide who attacks you (see [Raids, Sieges and Beasts](../defence/threats.md));
@@ -12,7 +12,7 @@ The lobby's world map is generated with civilizations, settlements, neighbours a
 
 ## Preparing the journey
 
-Before leaving, the party leader prepares the first wagon in the **Prepare for the Journey** window: the seven dwarves who go, each one's profession and extra skills, and the supplies, all paid from one budget of 1,000 embark points. Skills can be bought up to proficient.
+Before leaving, the party leader prepares the first wagon in the **Prepare for the Journey** window: the seven dwarves who go, each one's profession and extra skills, and the supplies, all paid from one budget of embark points: 1,000, unless the host gave the world another number. Skills can be bought up to proficient.
 
 **Play Now** fills in a ready, balanced plan. Plans can be saved as named templates (up to ten) and loaded for later embarks.
 

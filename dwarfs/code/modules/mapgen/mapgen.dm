@@ -133,6 +133,8 @@ GLOBAL_VAR(surface_z)
 	keys = list("ore", "plants", "mobs", "forest", "troll_rock")
 	/// MAPGEN_CAVE_*: small pockets, a cavern, or the magma sea.
 	var/cave_role = MAPGEN_CAVE_POCKETS
+	/// Which great cavern this level is, counted from the top.
+	var/cavern_number = 0
 	/// Amount of troll spawn attempts per chunk in generate_rest()
 	var/troll_amount = 0
 	/// Levels below the surface.
@@ -154,11 +156,16 @@ GLOBAL_VAR(surface_z)
 	var/list/allowed = allowed_cells()
 	cell_kind = new /list(cells)
 
+	// A world may have fewer caverns, or no magma sea: that level is then rock with pockets.
+	if(cave_role == MAPGEN_CAVE_CAVERN && cavern_number > column.cavern_layers)
+		cave_role = MAPGEN_CAVE_POCKETS
+	if(cave_role == MAPGEN_CAVE_MAGMA && !column.magma_sea)
+		cave_role = MAPGEN_CAVE_POCKETS
 	switch(cave_role)
 		if(MAPGEN_CAVE_MAGMA)
 			plan_magma(column)
 		if(MAPGEN_CAVE_CAVERN)
-			plan_open(column, column.cavern_openness, 0.018, 0.035, column.cavern_water)
+			plan_open(column, column.cavern_openness, 0.018, column.cavern_passage, column.cavern_water)
 		else
 			plan_open(column, 0.04, 0.03, 0.015, 0.08)
 
@@ -282,7 +289,10 @@ GLOBAL_VAR(surface_z)
 	for(var/turf/T in grid_turfs(z, 30, 4))
 		generate_wild_plants(T, SSplants.cave_plants, 3, 7)
 
+	var/veins = column.site.veins_per_patch()
 	for(var/turf/T in grid_turfs(z, 30, 2))
+		if(veins < 2 && !prob(veins * 50))
+			continue
 		generate_ore(T, column)
 
 	if(depth == 1)
@@ -381,6 +391,7 @@ GLOBAL_VAR(surface_z)
 
 /datum/map_generator/caves/middle_upper
 	cave_role = MAPGEN_CAVE_CAVERN
+	cavern_number = 1
 	hardness_level = 2
 	troll_amount = 8
 
@@ -390,6 +401,7 @@ GLOBAL_VAR(surface_z)
 
 /datum/map_generator/caves/middle_bottom
 	cave_role = MAPGEN_CAVE_CAVERN
+	cavern_number = 2
 	hardness_level = 4
 	troll_amount = 18
 
@@ -448,7 +460,12 @@ GLOBAL_VAR(surface_z)
 				else
 					T.ChangeTurfQuick(/turf/open/floor/dirt/grass, flags = CHANGETURF_DEFER_CHANGE)
 				continue
-			if(column.water[i])
+			if(column.crater["[i]"])
+				if(column.crater["[i]"] == "lava")
+					T.ChangeTurfQuick(/turf/open/lava, flags = CHANGETURF_DEFER_CHANGE)
+				else
+					place_rock_floor(T, "e")
+			else if(column.water[i])
 				T.ChangeTurfQuick(/turf/open/water, flags = CHANGETURF_DEFER_CHANGE)
 			else if(column.near_water(i) && !column.embark[i])
 				if(sand_noise[i] > -0.1)

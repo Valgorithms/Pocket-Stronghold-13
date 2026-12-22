@@ -8,7 +8,7 @@ The fortress keeps its own calendar, counted in play time: a year is two hours o
 
 Seasons change the surface only. Underground stays the same all year.
 
-- **Winter** freezes surface water. You can walk on the ice at full speed, but not drink from it or fill from it. Spring thaws it.
+- **Winter** freezes surface water. You can walk on the ice at full speed, but not drink from it or fill from it. Spring thaws it. On hot land the water stays open and the soil soft all winter.
 - Surface plants stop growing in winter, and seeds cannot be planted in frozen soil. **Underground farms grow all year.**
 - Goblins do not set out on raids in winter.
 - Each race's caravan comes in its own season.

@@ -13,6 +13,13 @@
 //   "temperature": 40,        0 freezing to 100 scorching (recorded for later systems)
 //   "evil": 10,               0 to 100 (recorded for later systems)
 //   "savagery": 80,           0 to 100: how many wild animals roam the map
+//   "cavern_layers": 2,       0 to 2 great caverns (these seven come from the lobby's
+//   "cavern_open": 40,        world settings, world_params.dm); 0-100, open share of a cavern
+//   "cavern_passage": 50,     0-100, how wide its winding passages are
+//   "cavern_water": 30,       0-100, how much of it lies under water
+//   "magma": true,            a magma sea on the deepest level
+//   "minerals": 100,          DF's mineral scarcity: 100 everywhere to 100000 almost none
+//   "volcano": false,         a volcano's magma pool on the surface
 //   "save_root": "fortresses/hill-12",
 //   "roster": ["somekey", "otherkey"],
 //   "banned": ["badkey"],     never let in, even when public
@@ -60,6 +67,14 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 	var/temperature
 	var/evil
 	var/savagery
+	/// From the world's settings; null in older worlds and in round mode.
+	var/cavern_layers
+	var/cavern_open
+	var/cavern_passage
+	var/cavern_water
+	var/magma
+	var/minerals
+	var/volcano
 	var/save_root
 	var/list/roster = list()
 	/// Players banned from this fortress, even when it is public.
@@ -94,7 +109,7 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(!isnum(data["seed"]) || data["seed"] != round(data["seed"]) || data["seed"] < 1 || data["seed"] > 999999)
 			return "seed must be a whole number from 1 to 999999"
 		seed = data["seed"]
-	for(var/key in list("relief", "trees", "temperature", "evil", "savagery"))
+	for(var/key in list("relief", "trees", "temperature", "evil", "savagery", "cavern_open", "cavern_passage", "cavern_water"))
 		var/value = data[key]
 		if(isnull(value))
 			continue
@@ -109,6 +124,20 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(data["lakes"] != TRUE && data["lakes"] != FALSE)
 			return "lakes must be true or false"
 		lakes = data["lakes"]
+	for(var/key in list("magma", "volcano"))
+		if(isnull(data[key]))
+			continue
+		if(data[key] != TRUE && data[key] != FALSE)
+			return "[key] must be true or false"
+		vars[key] = data[key]
+	if(!isnull(data["cavern_layers"]))
+		if(!(data["cavern_layers"] in list(0, 1, 2)))
+			return "cavern_layers must be 0, 1 or 2"
+		cavern_layers = data["cavern_layers"]
+	if(!isnull(data["minerals"]))
+		if(!isnum(data["minerals"]) || data["minerals"] < 100 || data["minerals"] > 100000)
+			return "minerals must be a number from 100 to 100000"
+		minerals = data["minerals"]
 	if(!isnull(data["save_root"]))
 		if(!istext(data["save_root"]) || !findtext(data["save_root"], regex(@"^[A-Za-z0-9_\-/]{1,120}$")) || findtext(data["save_root"], ".."))
 			return "save_root must be a relative folder of letters, digits, -, _ and /"
@@ -201,7 +230,17 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 	return null
 
 /datum/embark_site/proc/signature()
-	return "[relief];[trees];[river];[lakes]"
+	. = "[relief];[trees];[river];[lakes]"
+	// Only when a world sets them, so older saves still fit their site.
+	if(!isnull(cavern_layers) || !isnull(minerals) || !isnull(volcano))
+		. += ";[cavern_layers];[cavern_open];[cavern_passage];[cavern_water];[magma];[minerals];[volcano]"
+
+/// Ore veins for each patch of rock: 2 where ore is everywhere, down to a few in a hundred.
+/datum/embark_site/proc/veins_per_patch()
+	if(isnull(minerals) || minerals <= 100)
+		return 2
+	// Each tenfold rise in scarcity halves the ore.
+	return 2 * 0.5 ** log(10, minerals / 100)
 
 /// Mountain bias for the relief: -0.3 flat to +0.3 mountainous.
 /datum/embark_site/proc/mountain_bias()

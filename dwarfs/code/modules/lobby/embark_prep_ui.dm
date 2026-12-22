@@ -22,6 +22,7 @@
 	src.fortress_name = fortress_name
 	src.open_to_all = public
 	plan = new
+	plan.budget = world_shown.embark_points()
 	plan.play_now()
 
 /datum/embark_prep_view/ui_state(mob/user)
@@ -59,7 +60,7 @@
 		var/list/entry = supplies[id]
 		supply_data += list(list("id" = id, "name" = entry[1], "category" = entry[2], "cost" = entry[3]))
 	return list(
-		"points" = EMBARK_POINTS,
+		"points" = plan.budget,
 		"dwarf_count" = EMBARK_DWARVES,
 		"max_skill" = EMBARK_MAX_SKILL,
 		"max_supply" = EMBARK_SUPPLY_LIMIT,
@@ -155,7 +156,7 @@
 			var/list/templates = embark_templates(viewer.ckey)
 			var/list/data = templates[params["name"]]
 			var/datum/embark_plan/loaded = new
-			var/error = loaded.from_list(data)
+			var/error = loaded.from_list(data, plan.budget)
 			if(error)
 				to_chat(viewer, span_warning("That template can't be used: [error]."))
 				return FALSE
