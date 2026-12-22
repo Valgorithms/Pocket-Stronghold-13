@@ -98,7 +98,9 @@
 	// Sieges bring trolls to break down walls, one more for each title past town.
 	if(GLOB.fortress.title >= FORTRESS_TITLE_TOWN)
 		for(var/n in 1 to 1 + GLOB.fortress.title - FORTRESS_TITLE_TOWN)
-			goblins += new /mob/living/simple_animal/hostile/troll/siege(select_spawn(rand(-5,5), rand(-5,5)))
+			var/mob/living/simple_animal/hostile/troll/siege/troll = new(select_spawn(rand(-5,5), rand(-5,5)))
+			troll.AddComponent(/datum/component/siege_march)
+			goblins += troll
 
 	for(var/mob/living/goblin in goblins)
 		for(var/mob/living/other_goblin in goblins-goblin)

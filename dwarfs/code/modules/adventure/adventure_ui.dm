@@ -59,7 +59,7 @@
 
 /datum/adventure_talk/ui_interact(mob/M, datum/tgui/ui)
 	ui = SStgui.try_update_ui(M, src, ui)
-	if(!ui)
+	if(!ui && !QDELETED(src))
 		ui = new(M, src, "_AdventureTalk", other.real_name)
 		ui.open()
 
@@ -193,7 +193,7 @@
 
 /datum/adventure_log/ui_interact(mob/M, datum/tgui/ui)
 	ui = SStgui.try_update_ui(M, src, ui)
-	if(!ui)
+	if(!ui && !QDELETED(src))
 		ui = new(M, src, "_AdventureLog", "Adventure Log")
 		ui.open()
 

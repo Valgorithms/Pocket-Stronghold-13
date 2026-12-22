@@ -159,6 +159,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		A.place_member(key, !!saved)
 	for(var/list/record in companion_records)
 		A.place_companion(record, !!saved)
+	A.size_beast()
 	if(!saved)
 		A.story("The party comes to [A.place["text"]].")
 	log_world("Adventure: visit [A.visit], [A.place["kind"]] [A.place["name"]], [length(A.party)] in the party.")
@@ -376,6 +377,15 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	return TRUE
 
 // ---- hooks into the slot -----------------------------------------------------------
+
+/// Puts an arriving player straight in their adventurer: there is no migrant to choose.
+/mob/dead/new_player/proc/adventure_enter()
+	set waitfor = FALSE
+	if(!GLOB.adventure || GLOB.adventure.join_refusal(ckey))
+		return
+	sleep(1 SECONDS) // The client finishes logging in first.
+	if(!QDELETED(src) && client && !spawning && SSticker?.IsRoundInProgress())
+		AttemptLateSpawn()
 
 /mob/dead/new_player/proc/adventure_join_refused()
 	var/refusal = GLOB.adventure?.join_refusal(ckey)

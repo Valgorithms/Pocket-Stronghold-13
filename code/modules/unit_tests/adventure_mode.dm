@@ -24,6 +24,9 @@
 	TEST_ASSERT_EQUAL(H.real_name, "Ada Reeve", "the body has the sheet's name")
 	TEST_ASSERT_EQUAL(H.get_skill_level(/datum/skill/melee/sword), SKILL_LEVEL_COMPETENT, "the body has the sheet's skills")
 	TEST_ASSERT(H.stat != CONSCIOUS, "it sleeps until its player comes")
+	H.update_blindness()
+	fortress_wake_dwarf(H)
+	TEST_ASSERT(!length(H.client_colours), "waking up brings back all colour")
 	TEST_ASSERT(locate(/obj/item/stack/bandage) in H.GetAllContents(), "it carries a pack")
 	TEST_ASSERT_EQUAL(H.fortress_profession, "Swordsman", "a human's trade reads as a human's")
 
@@ -129,6 +132,10 @@
 	store.adventure_absorb(record)
 	var/list/cleared = made.site_on(target)
 	TEST_ASSERT_EQUAL(cleared["type"], "ruin", "a cleared place stands empty")
+	var/list/emptied = made.adventure_place(made.tile_x(target), made.tile_y(target))
+	TEST_ASSERT(emptied["emptied"] && (emptied["kind"] in list("tower", "cave")), "and keeps its shape, not a village's")
+	for(var/list/quest in made.quest_offers(start, made.road_distances(start), list()))
+		TEST_ASSERT(quest["kind"] != "recover" || quest["place"] != cleared["name"], "nobody lost a keepsake there")
 	TEST_ASSERT(isnull(store.adventure_travel(record, start_x, start_y)), "the party goes back")
 	TEST_ASSERT(fexists("[root][record.id]/save/complete.txt"), "to the place it left")
 	TEST_ASSERT_EQUAL(length(record.adventure["place"]["residents"]), 1, "where a friend settled down")
@@ -202,6 +209,14 @@
 	foe.death()
 	TEST_ASSERT(A.check_cleared(), "it is once they are dead")
 	TEST_ASSERT_EQUAL(clearing["state"], "done", "and that does the quest to clear it")
+
+	A.place["beast"] = "Urthog"
+	A.place["beast_kind"] = "dragon"
+	var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast = A.spawn_foe("beast", run_loc_floor_bottom_left)
+	allocated += beast
+	var/full_health = beast.maxHealth
+	A.size_beast()
+	TEST_ASSERT(beast.maxHealth < full_health && beast.health == beast.maxHealth, "a beast in its lair matches the party")
 
 	var/mob/living/carbon/human/one = A.bodies["onekey"]
 	one.death()

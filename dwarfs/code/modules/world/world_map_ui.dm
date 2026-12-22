@@ -40,7 +40,7 @@
 
 /datum/world_map_view/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
+	if(!ui && !QDELETED(src))
 		ui = new(user, src, "_WorldMap", "World of [world_shown.name]")
 		ui.open()
 
@@ -145,7 +145,7 @@
 		if(site["type"] == "lair")
 			panel["site"] = "[site["name"]], lair of [lair_beast_text(site)][site["slain"] ? " (slain[site["slain_by"] ? " by [site["slain_by"]]" : ""])" : ""]"
 		else if(site["type"] == "ruin")
-			panel["site"] = "[site["name"]], once [site["former"]], razed by [site["razed_by"]] in year [site["razed"]]"
+			panel["site"] = "[site["name"]], once [site["former"]], [site["cleared"] ? "emptied" : "razed"] by [site["razed_by"]] in year [site["razed"]]"
 		else
 			panel["site"] = "[site["name"]], [site["type"]][civ ? " of [civ["name"]]" : ""]"
 	var/list/told = list()

@@ -76,8 +76,9 @@
 			to_chat(L, span_userdanger("Your side has lost. Fall back to the edge of the map."))
 			continue
 		QDEL_NULL(L.ai_controller)
+		qdel(L.GetComponent(/datum/component/siege_march))
 		if(landmark)
-			walk_to(L, get_turf(landmark), 0, 4)
+			L.AddComponent(/datum/component/siege_march, get_turf(landmark))
 
 /datum/fortress_state/proc/end_siege(how)
 	var/what = siege.siege ? "siege" : "raid"

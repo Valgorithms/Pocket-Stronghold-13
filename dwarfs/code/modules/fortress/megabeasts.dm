@@ -136,7 +136,11 @@
 	melee_damage_upper = 65
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon/strike_effect(mob/living/victim)
-	victim.adjust_fire_stacks(3)
+	// One sized to a small party (adventure_places.dm) breathes fire less often.
+	var/share = melee_damage_upper / initial(melee_damage_upper)
+	if(!prob(share * 100))
+		return
+	victim.adjust_fire_stacks(max(round(3 * share), 1))
 	victim.IgniteMob()
 	breathe_fire(victim)
 
@@ -232,6 +236,7 @@
 	if(!arrival)
 		return
 	beast = megabeast_arrive(lair, arrival)
+	beast.AddComponent(/datum/component/siege_march)
 	announce_to_ghosts(beast)
 
 /datum/round_event/megabeast_attack/announce(fake)

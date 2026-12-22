@@ -63,6 +63,8 @@
 	if(now_blind)
 		overlay_fullscreen("blind", /atom/movable/screen/fullscreen/blind)
 		// You are blind why should you be able to make out details like color, only shapes near you
+		// A mob can go blind again while blind; a second grey would stay when it wakes.
+		remove_client_colour(/datum/client_colour/monochrome/blind)
 		add_client_colour(/datum/client_colour/monochrome/blind)
 	else
 		clear_alert("blind")

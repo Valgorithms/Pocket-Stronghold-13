@@ -3,6 +3,10 @@
 	desc = "You feel as if a new dwarf could spring from it any second!"
 	icon = 'dwarfs/icons/structures/sarcophagus.dmi'
 	icon_state = "sarcophagus"
+	materials = /datum/material/stone
+
+/obj/structure/dwarf_spawner/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
 
 /obj/structure/dwarf_spawner/attack_ghost(mob/user)
 	if(SSticker.current_state < GAME_STATE_PLAYING)

@@ -139,6 +139,8 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 
 	if(new_materials)
 		W.apply_material(new_materials)
+	else if(W.materials) // stone sprites are drawn in red until a palette is laid over them
+		W.apply_material(W.materials)
 
 	if(GLOB.world_save_tracking)
 		GLOB.world_save_dirty[W] = TRUE

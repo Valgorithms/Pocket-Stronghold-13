@@ -35,9 +35,9 @@ The party shares one purse. **Adventure Log** in the IC tab shows the purse, ren
 
 ## Quests
 
-- **Slay** a named beast in its lair.
+- **Slay** a named beast in its lair. A bigger party meets a stronger beast, but a lone adventurer still needs good arms and armour.
 - **Clear** a cave, tower or goblin fortress of its foes.
-- **Bring back** something lost when a settlement fell.
+- **Bring back** a keepsake last seen in some ruins.
 - **Carry a letter** to the leader of another settlement.
 
 Go back to whoever gave you the quest for the coins. Each quest you finish also earns renown.

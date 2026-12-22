@@ -11,7 +11,10 @@
 
 /// Storey a mover will be on after a step from from_turf to to_turf: its own, or the other end of the stairs it takes.
 /proc/storey_step_target(atom/movable/mover, turf/from_turf, turf/to_turf)
-	var/storey = mover.storey
+	return storey_step_from(mover.storey, from_turf, to_turf)
+
+/// The same for anything standing on storey of from_turf.
+/proc/storey_step_from(storey, turf/from_turf, turf/to_turf)
 	if(!isturf(from_turf) || !isturf(to_turf))
 		return storey
 	var/dir = get_dir(from_turf, to_turf)

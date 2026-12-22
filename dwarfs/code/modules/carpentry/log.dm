@@ -7,6 +7,7 @@
 	icon_state = "log"
 	throw_range = 0
 	w_class = WEIGHT_CLASS_BULKY
+	materials = /datum/material/wood/pine
 
 /obj/item/log/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)

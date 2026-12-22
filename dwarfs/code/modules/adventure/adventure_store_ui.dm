@@ -78,7 +78,7 @@
 
 /datum/adventurer_create/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
+	if(!ui && !QDELETED(src))
 		ui = new(user, src, "_AdventurerCreate", "Your adventurer")
 		ui.open()
 
@@ -214,7 +214,7 @@
 
 /datum/adventure_map/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
+	if(!ui && !QDELETED(src))
 		ui = new(user, src, "_AdventureMap", record ? "[record.name]: where to?" : "Begin an adventure")
 		ui.open()
 

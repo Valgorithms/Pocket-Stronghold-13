@@ -35,6 +35,9 @@
 	storey_floor = TRUE
 	var/raised = FALSE
 
+/obj/structure/drawbridge/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
 /obj/structure/drawbridge/Initialize(mapload)
 	. = ..()
 	// The bridge takes the place of the lattice it was built on.
@@ -44,10 +47,10 @@
 /obj/structure/drawbridge/update_icon_state()
 	. = ..()
 	if(raised)
-		icon = 'dwarfs/icons/turf/walls_wooden.dmi'
+		icon = get_material_icon('dwarfs/icons/turf/walls_wooden.dmi')
 		icon_state = "wooden_wall-0"
 	else
-		icon = 'dwarfs/icons/turf/floors.dmi'
+		icon = get_material_icon('dwarfs/icons/turf/floors.dmi')
 		icon_state = "wooden"
 
 /obj/structure/drawbridge/examine(mob/user)
@@ -139,6 +142,9 @@
 	materials = /datum/material/wood/pine/treated
 	var/loaded = TRUE
 	var/mob/living/captive
+
+/obj/structure/cage_trap/build_material_icon(_file, state)
+	return apply_palettes(..(), list(materials, /datum/material/iron))
 
 /obj/structure/cage_trap/Initialize(mapload)
 	. = ..()

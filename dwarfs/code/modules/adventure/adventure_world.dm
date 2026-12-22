@@ -120,9 +120,11 @@
 			here["slain"] = site["slain"] ? TRUE : FALSE
 			here["text"] = site["slain"] ? "[site["name"]], where [lair_beast_text(site)] once laired" : "[site["name"]], the lair of [lair_beast_text(site)]"
 		if("ruin")
-			here["kind"] = "ruin"
+			// A cave or a tower a party emptied keeps its shape.
+			here["emptied"] = site["cleared"] ? TRUE : FALSE
+			here["kind"] = !site["cleared"] ? "ruin" : (site["former"] == site_type_text("tower") ? "tower" : "cave")
 			here["race"] = findtext(site["former"], "mountain hall") || findtext(site["former"], "hillocks") ? "dwarf" : "human"
-			here["text"] = "the ruins of [site["name"]]"
+			here["text"] = site["cleared"] ? "[site["name"]], [site["former"]] that stands empty" : "the ruins of [site["name"]]"
 		if("dark fortress", "cave")
 			here["kind"] = site["type"]
 		else
@@ -187,9 +189,12 @@
 				coin = (site["type"] == "cave" ? 70 : 150) + d * 2
 				renown = site["type"] == "cave" ? 2 : 5
 			if("ruin")
+				// Nobody lost a circlet in a cave or a tower the party emptied.
+				if(site["cleared"])
+					continue
 				kind = "recover"
 				target = "[pick("silver circlet", "old coronet", "wedding circlet", "bronze circlet")] of the [pick("Marsh", "Holt", "Ironvein", "Goldbeard", "Reeve", "Barrow")] family"
-				text = "Bring back the [target], lost when [site["name"]] fell, [way]."
+				text = "Bring back the [target], last seen in the ruins of [site["name"]], [way]."
 				coin = 60 + d * 2
 				renown = 2
 			else
@@ -230,7 +235,7 @@
 			if("dark fortress")
 				. += "Goblins hold [site["name"]], [way]."
 			if("ruin")
-				. += "[site["name"]] has lain in ruins since [site["razed_by"]] came, [way]."
+				. += "[site["name"]] has [site["cleared"] ? "stood empty" : "lain in ruins"] since [site["razed_by"]] came, [way]."
 			else
 				continue
 		told[type] = TRUE

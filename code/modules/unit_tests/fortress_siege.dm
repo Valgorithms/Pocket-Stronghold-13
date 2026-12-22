@@ -48,3 +48,36 @@
 		for(var/mob/living/soldier as anything in soldiers)
 			qdel(soldier)
 	QDEL_NULL(fort.siege)
+
+/// Attackers make for the nearest living dwarf wherever the fortress stands, and
+/// creatures walk there on their own.
+/datum/unit_test/siege_march
+
+/datum/unit_test/siege_march/Run()
+	var/turf/start = run_loc_floor_bottom_left
+	var/turf/end = locate(start.x + 4, start.y, start.z)
+	var/list/old_dwarves = GLOB.dwarf_list
+	GLOB.dwarf_list = list()
+	TEST_ASSERT(isnull(siege_march_prey(start)), "with no dwarves there is no prey")
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, end)
+	GLOB.dwarf_list = list(dwarf)
+	TEST_ASSERT_EQUAL(siege_march_prey(start), dwarf, "they make for the dwarf")
+	TEST_ASSERT_EQUAL(siege_march_leg(start, end), end, "a near goal is one leg")
+	dwarf.faction = list("goblin") // no prey, so the march alone moves it
+
+	var/mob/living/simple_animal/hostile/troll/siege/troll = allocate(/mob/living/simple_animal/hostile/troll/siege, start)
+	var/list/way = siege_find_way(troll, end)
+	TEST_ASSERT_EQUAL(length(way), 3, "the way ends one step from the dwarf")
+	var/turf/middle = locate(start.x + 2, start.y, start.z)
+	var/obj/structure/table/wood/table = allocate(/obj/structure/table/wood, middle)
+	table.density = TRUE
+	TEST_ASSERT(siege_step_cost(troll, middle, 0) > 1, "breaking through costs more than walking")
+	qdel(table)
+	var/datum/component/siege_march/march = troll.AddComponent(/datum/component/siege_march)
+	var/until = world.time + 20 SECONDS
+	UNTIL(get_dist(troll, end) <= 1 || world.time > until)
+	TEST_ASSERT(get_dist(troll, end) <= 1, "the troll walks up to the dwarf")
+	troll.death()
+	march.process(1)
+	TEST_ASSERT(QDELETED(march), "a dead attacker stops marching")
+	GLOB.dwarf_list = old_dwarves

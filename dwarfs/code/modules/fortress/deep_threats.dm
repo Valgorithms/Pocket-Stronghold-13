@@ -151,8 +151,6 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 	see_in_dark = 8
 	robust_searching = TRUE
 	stat_attack = HARD_CRIT
-	/// The place it was woken from, which it makes for when it has no prey.
-	var/turf/lair_goal
 	/// Its body: "spider", "blob" or "brute". Picked at random when not set.
 	var/body_plan
 
@@ -177,13 +175,6 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 			desc = "A huge one-eyed blob with a spiral shell and long feelers. It is older than any fortress."
 		if("brute")
 			desc = "A huge eyeless brute with great horns. Its ribs are on the outside. It is older than any fortress."
-
-/mob/living/simple_animal/hostile/cave_dragon/forgotten/Life(delta_time, times_fired)
-	. = ..()
-	if(stat == DEAD || target || !lair_goal || lair_goal.z != z || get_dist(src, lair_goal) <= 3)
-		return
-	if(prob(50))
-		Goto(lair_goal, move_to_delay, 3)
 
 /datum/round_event_control/forgotten_beast
 	name = "Forgotten Beast"
@@ -213,7 +204,8 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 	beast = new(lair)
 	if(GLOB.deep_breach_storey)
 		beast.set_storey(GLOB.deep_breach_storey)
-	beast.lair_goal = breach
+	// It makes for the breach that woke it when it has no prey.
+	beast.AddComponent(/datum/component/siege_march, breach, GLOB.deep_breach_storey)
 	announce_to_ghosts(beast)
 	GLOB.fortress.add_chronicle("[beast.name] woke in the deep caverns.")
 

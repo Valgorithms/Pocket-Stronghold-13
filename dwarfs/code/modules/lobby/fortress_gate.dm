@@ -31,7 +31,10 @@
 
 /// Called when a player reaches the lobby screen of a fortress slot.
 /mob/dead/new_player/proc/fortress_slot_login()
-	if(!fortress_slot_world() || !client || fortress_admitted(ckey, client))
+	if(!fortress_slot_world() || !client)
+		return
+	if(fortress_admitted(ckey, client))
+		adventure_enter()
 		return
 	var/datum/embark_site/site = embark_site()
 	if(ckey in site.banned)

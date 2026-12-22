@@ -1,0 +1,291 @@
+// How attackers find the fortress.
+//
+// A fortress stands wherever its wagon stopped, so attackers make for the nearest living
+// dwarf, not for the middle of the map, and follow it below ground by the same stairs the
+// dwarves use. /datum/component/siege_march walks an attacker while it has no prey; its own
+// AI fights. Goblins and soldiers take it from their AI (move_to_fortress in
+// goblin_behaviors.dm), megabeasts, the undead, siege trolls and forgotten beasts from their
+// events, and retreating attackers with the map edge as their goal.
+//
+// The way is found by siege_find_way(), which knows storeys. It is walked in legs of
+// SIEGE_MARCH_LEG tiles so that a path across a whole map is never searched at once.
+
+#define SIEGE_MARCH_LEG 50
+/// Tiles looked at for one leg before giving up.
+#define SIEGE_MARCH_SEARCH 9000
+/// Ways tried in vain before attackers shut in by cliffs or water go around off the map.
+#define SIEGE_MARCH_TRIES 4
+/// Between two tries that found no way.
+#define SIEGE_MARCH_REST (4 SECONDS)
+/// What breaking through a thing costs a way, in tiles walked.
+#define SIEGE_MARCH_BREAK 12
+#define SIEGE_MARCH_DOOR 3
+
+/// Who an attack makes for: the nearest living dwarf on attacker's level, the awake first. Null when there is none.
+/proc/siege_march_prey(atom/attacker)
+	var/turf/here = get_turf(attacker)
+	if(!here)
+		return null
+	var/best = INFINITY
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.stat == DEAD || H.z != here.z)
+			continue
+		var/distance = get_dist(here, H) + (H.stat == CONSCIOUS ? 0 : world.maxx + world.maxy)
+		if(distance < best)
+			best = distance
+			. = H
+
+/// The end of the next leg towards goal: goal itself when it is near, or an open tile on the
+/// way. Tries is how many ways have failed so far: each looks farther to the sides.
+/proc/siege_march_leg(atom/attacker, turf/goal, tries = 0)
+	var/turf/here = get_turf(attacker)
+	var/distance = get_dist(here, goal)
+	if(distance <= SIEGE_MARCH_LEG)
+		return goal
+	var/share = SIEGE_MARCH_LEG / distance
+	for(var/attempt in 1 + tries * 10 to 20 + tries * 10)
+		// Wider each time, to get around lakes and hills.
+		var/turf/T = locate(
+			clamp(round(here.x + (goal.x - here.x) * share) + rand(-attempt, attempt), 1, world.maxx),
+			clamp(round(here.y + (goal.y - here.y) * share) + rand(-attempt, attempt), 1, world.maxy),
+			here.z)
+		if(siege_step_cost(attacker, T, 0) == 1)
+			return T
+	return goal
+
+/// What a step onto storey of T costs walker: 1 when it is open, more when something there has
+/// to be opened or broken, 0 when there is no way through.
+/proc/siege_step_cost(mob/living/walker, turf/T, storey)
+	. = 1
+	var/mob/living/simple_animal/hostile/beast = walker
+	var/smashes = istype(beast) ? beast.environment_smash : 0
+	if(!storey)
+		if(isopenspace(T) || islava(T) || istype(T, /turf/open/water))
+			return 0
+		if(T.density)
+			if(!iswallturf(T) || !(smashes & (ENVIRONMENT_SMASH_WALLS | ENVIRONMENT_SMASH_RWALLS)))
+				return 0
+			. = SIEGE_MARCH_BREAK
+	else if(!storey_walkable(T, storey))
+		return 0
+	for(var/obj/O in T)
+		if(!O.density || (GLOB.storey_pieces_count && !storey_shares(O, storey)) || O.CanPass(walker, get_dir(T, walker)))
+			continue
+		if(istype(O, /obj/structure/mineral_door) && iscarbon(walker))
+			. = max(., SIEGE_MARCH_DOOR)
+		else if(isstructure(O) && smashes >= ENVIRONMENT_SMASH_STRUCTURES)
+			. = max(., SIEGE_MARCH_BREAK)
+		else
+			return 0
+
+/// The way for walker to within one step of storey of goal, as a list of list(turf, storey),
+/// or null. Sleeps when the search is long.
+/proc/siege_find_way(mob/living/walker, turf/goal, goal_storey = 0)
+	var/turf/start = get_turf(walker)
+	if(!start || !goal || start.z != goal.z)
+		return null
+	// Tiles reached, by number: where, how far, and from which.
+	var/list/turfs = list(start)
+	var/list/storeys = list(walker.storey)
+	var/list/costs = list(0)
+	var/list/froms = list(0)
+	// Per storey, turf = the best cost so far.
+	var/list/best = list("[walker.storey]" = list())
+	best["[walker.storey]"][start] = 0
+	// Tiles still to look from, by cost plus distance left. Costs are whole, so no sorting.
+	var/first = abs(start.x - goal.x) + abs(start.y - goal.y) + 1
+	var/list/open = list()
+	open.len = first
+	open[first] = list(1)
+	var/looked = 0
+	var/bucket = first
+	while(bucket <= length(open))
+		var/list/here = open[bucket]
+		if(!length(here))
+			bucket++
+			continue
+		var/n = here[length(here)]
+		here.len--
+		var/turf/T = turfs[n]
+		var/storey = storeys[n]
+		var/cost = costs[n]
+		if(best["[storey]"][T] < cost)
+			continue
+		if(storey == goal_storey && get_dist(T, goal) <= 1)
+			var/list/way = list()
+			while(froms[n])
+				way.Insert(1, list(list(turfs[n], storeys[n])))
+				n = froms[n]
+			return way
+		if(++looked > SIEGE_MARCH_SEARCH)
+			return null
+		CHECK_TICK
+		if(QDELETED(walker))
+			return null
+		for(var/dir in GLOB.cardinals)
+			var/turf/next = get_step(T, dir)
+			if(!next)
+				continue
+			var/next_storey = GLOB.storey_pieces_count ? storey_step_from(storey, T, next) : storey
+			var/list/known = best["[next_storey]"]
+			if(!known)
+				known = list()
+				best["[next_storey]"] = known
+			if(!isnull(known[next]) && known[next] <= cost + 1)
+				continue
+			var/step_cost = siege_step_cost(walker, next, next_storey)
+			if(!step_cost)
+				continue
+			var/total = cost + step_cost
+			if(!isnull(known[next]) && known[next] <= total)
+				continue
+			known[next] = total
+			turfs += next
+			storeys += next_storey
+			costs += total
+			froms += n
+			var/place = total + abs(next.x - goal.x) + abs(next.y - goal.y) + 1
+			if(place > length(open))
+				open.len = place
+			if(!open[place])
+				open[place] = list()
+			open[place] += length(turfs)
+			bucket = min(bucket, place)
+	return null
+
+/// An attacker with no way to the fortress leaves by the map edge and comes in from another
+/// side. Returns TRUE if it moved. It never does so in sight of a player.
+/proc/siege_go_around(mob/living/attacker)
+	if(!length(GLOB.start_landmarks_map_edge))
+		return FALSE
+	var/turf/arrival = get_turf(pick(GLOB.start_landmarks_map_edge))
+	if(!arrival || arrival.z != attacker.z)
+		return FALSE
+	for(var/mob/M as anything in GLOB.player_list)
+		if(M.z == attacker.z && (get_dist(M, attacker) <= 12 || get_dist(M, arrival) <= 12))
+			return FALSE
+	attacker.forceMove(arrival)
+	attacker.set_storey(0)
+	return TRUE
+
+/datum/component/siege_march
+	/// Where it goes. Null: to the nearest dwarf, asked again on every leg.
+	var/turf/fixed_goal
+	var/fixed_storey = 0
+	var/walking = FALSE
+	/// Ways looked for in vain since the last one found.
+	var/tries = 0
+	COOLDOWN_DECLARE(rest)
+
+/datum/component/siege_march/Initialize(turf/goal, goal_storey = 0)
+	if(!isliving(parent))
+		return COMPONENT_INCOMPATIBLE
+	fixed_goal = goal
+	fixed_storey = goal_storey
+	START_PROCESSING(SSprocessing, src)
+
+/datum/component/siege_march/Destroy(force, silent)
+	STOP_PROCESSING(SSprocessing, src)
+	return ..()
+
+/datum/component/siege_march/process(delta_time)
+	var/mob/living/walker = parent
+	if(walker.stat == DEAD)
+		qdel(src)
+		return
+	if(!walking && COOLDOWN_FINISHED(src, rest) && !busy())
+		INVOKE_ASYNC(src, PROC_REF(march))
+
+/// TRUE while the walker has something better to do: a player inside, prey, or a fall.
+/datum/component/siege_march/proc/busy()
+	var/mob/living/walker = parent
+	if(QDELETED(src) || QDELETED(walker) || walker.stat || walker.client || !isturf(walker.loc) || walker.buckled)
+		return TRUE
+	if(isanimal(walker))
+		var/mob/living/simple_animal/hostile/beast = walker
+		return istype(beast) && beast.target
+	var/datum/ai_controller/controller = walker.ai_controller
+	if(!controller)
+		return FALSE
+	if(controller.blackboard[BB_FOLLOW_TARGET])
+		return TRUE
+	return LAZYLEN(controller.current_behaviors) && (locate(/datum/ai_behavior/goblin_attack_mob) in controller.current_behaviors)
+
+/// Walks one leg.
+/datum/component/siege_march/proc/march()
+	var/mob/living/walker = parent
+	var/turf/goal = fixed_goal
+	var/goal_storey = fixed_storey
+	if(!goal)
+		var/mob/living/prey = siege_march_prey(walker)
+		goal = get_turf(prey) || locate(round(world.maxx / 2), round(world.maxy / 2), walker.z)
+		goal_storey = prey ? storey_of(prey) : 0
+	if(!goal || goal.z != walker.z)
+		return
+	var/mob/living/simple_animal/hostile/beast = walker
+	if(istype(beast))
+		beast.stop_automated_movement = TRUE
+		// Nobody was near where it arrived, so its AI may have gone to sleep.
+		if(beast.AIStatus == AI_IDLE && get_dist(beast, goal) <= beast.vision_range * 2)
+			beast.toggle_ai(AI_ON)
+	else
+		beast = null
+	if(walker.storey == goal_storey && get_dist(walker, goal) <= 1)
+		return
+	walking = TRUE
+	var/turf/leg = siege_march_leg(walker, goal, tries)
+	var/list/way = siege_find_way(walker, leg, leg == goal ? goal_storey : 0)
+	if(length(way))
+		tries = 0
+		walk_way(way, beast)
+	else if(!way)
+		tries++
+		if(tries >= SIEGE_MARCH_TRIES && !fixed_goal && !QDELETED(walker) && siege_go_around(walker))
+			tries = 0
+		COOLDOWN_START(src, rest, SIEGE_MARCH_REST)
+	walking = FALSE
+
+/datum/component/siege_march/proc/walk_way(list/way, mob/living/simple_animal/hostile/beast)
+	var/mob/living/walker = parent
+	var/blocked = 0
+	while(length(way) && !busy())
+		var/list/next = way[1]
+		// Cut a corner on one storey.
+		if(length(way) >= 2)
+			var/list/after = way[2]
+			if(after[2] == walker.storey && next[2] == walker.storey && ISDIAGONALDIR(get_dir(walker, after[1])))
+				walker.Move(after[1], get_dir(walker, after[1]))
+				if(walker.loc == after[1])
+					way.Cut(1, 3)
+					sleep(pace(beast))
+					continue
+		if(QDELETED(src) || QDELETED(walker))
+			return
+		if(walker.loc != next[1])
+			if(get_dist(walker, next[1]) > 1)
+				return // pushed off the way
+			var/heading = get_dir(walker, next[1])
+			walker.Move(next[1], heading)
+			if(walker.loc != next[1])
+				if(++blocked > 8)
+					return
+				if(beast?.environment_smash)
+					beast.DestroyObjectsInDirection(heading)
+				sleep(1 SECONDS)
+				continue
+		blocked = 0
+		way.Cut(1, 2)
+		sleep(pace(beast))
+
+/datum/component/siege_march/proc/pace(mob/living/simple_animal/hostile/beast)
+	if(beast)
+		return max(beast.move_to_delay, 1)
+	var/mob/living/walker = parent
+	return max(walker.cached_multiplicative_slowdown, 2)
+
+#undef SIEGE_MARCH_LEG
+#undef SIEGE_MARCH_SEARCH
+#undef SIEGE_MARCH_TRIES
+#undef SIEGE_MARCH_REST
+#undef SIEGE_MARCH_BREAK
+#undef SIEGE_MARCH_DOOR
