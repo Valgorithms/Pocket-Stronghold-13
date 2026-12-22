@@ -279,7 +279,7 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			if(!key)
 				key = "[shown]:"
 				for(var/obj/structure/storey/P as anything in pieces)
-					key += "[REF(P)];"
+					key += "[REF(P)][P.icon_state][P.name];" // a floor laid on it is the same piece with a new look
 		var/alpha = 0
 		if(rock)
 			var/lum = 0
@@ -410,6 +410,50 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	G.layer = TURF_LAYER
 	return G
 
+/// The picture of piece P in the colours of its materials, stone when it has none (natural rock).
+/// Rock, tiles, planks and walls are drawn as a red template, like the turfs they stand for.
+/proc/storey_piece_icon(obj/structure/storey/P)
+	var/static/list/coloured = list()
+	var/file = "[P.icon]"
+	var/obj/structure/storey/dug/D = P
+	// One made while running (stairs) is coloured already, and water and magma have no material.
+	if(!file || (istype(D) && D.fluid) || !length(SSmaterials.materials))
+		return P.icon
+	var/list/of = P.materials || /datum/material/stone
+	var/key = "[file]|[P.icon_state]|[islist(of) ? list2params(of) : of]"
+	if(findtext(P.icon_state, "-")) // joined to what is beside it, and never a template
+		return P.icon
+	if(!coloured[key])
+		coloured[key] = apply_palettes(icon(P.icon, P.icon_state), of)
+	return coloured[key]
+
+/// The state of storey_piece_icon(P): it holds the one state only, without a name.
+/proc/storey_piece_state(obj/structure/storey/P, picture)
+	return picture == P.icon ? storey_joined_state(P) : ""
+
+/// The state of a hilltop's grass, joined to the grass beside it on its storey as a turf's is.
+/// Any other piece keeps its own.
+/proc/storey_joined_state(obj/structure/storey/P)
+	var/turf/open/floor/dirt/grass/grass = /turf/open/floor/dirt/grass
+	if(P.icon_state != initial(grass.icon_state))
+		return P.icon_state
+	// As in icon_smoothing.dm: the sides are their own directions, then the corners.
+	var/static/list/corners = list("[NORTHEAST]" = (1<<4), "[SOUTHEAST]" = (1<<5), "[SOUTHWEST]" = (1<<6), "[NORTHWEST]" = (1<<7))
+	var/joined = NONE
+	for(var/dir in GLOB.alldirs)
+		// A corner joins only between two joined sides; GLOB.alldirs has the sides first.
+		var/bit = corners["[dir]"] || dir
+		if(bit != dir && (joined & dir) != dir)
+			continue
+		var/turf/beside = get_step(P, dir)
+		if(!beside)
+			joined |= bit
+			continue
+		var/obj/structure/storey/floor/other = storey_piece_at(beside, P.storey, /obj/structure/storey/floor)
+		if(other?.icon_state == P.icon_state)
+			joined |= bit
+	return "[initial(grass.base_icon_state)]-[joined]"
+
 /// Sets ground image G to what tile T shows: key from storey_view_tiles, pieces drawn bottom up.
 /proc/storey_draw_ground(image/G, turf/T, key, list/pieces)
 	G.overlays.Cut()
@@ -428,15 +472,16 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	var/base_done = FALSE
 	for(var/obj/structure/storey/P as anything in pieces)
 		if(istype(P, /obj/structure/storey/dug) || istype(P, /obj/structure/storey/floor))
-			G.icon = P.icon
-			G.icon_state = P.icon_state
+			G.icon = storey_piece_icon(P)
+			G.icon_state = storey_piece_state(P, G.icon)
 			G.dir = P.dir
 			G.color = P.color
 			base_done = TRUE
 	for(var/obj/structure/storey/P as anything in pieces)
 		if(istype(P, /obj/structure/storey/dug) || istype(P, /obj/structure/storey/floor))
 			continue
-		var/image/top = image(P.icon, null, P.icon_state, dir = P.dir)
+		var/picture = storey_piece_icon(P)
+		var/image/top = image(picture, null, storey_piece_state(P, picture), dir = P.dir)
 		top.color = P.color
 		top.appearance_flags = RESET_COLOR
 		if(!base_done)
