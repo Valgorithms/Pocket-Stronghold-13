@@ -294,7 +294,18 @@
 /obj/update_overlays()
 	. = ..()
 	if(resistance_flags & ON_FIRE)
-		. += custom_fire_overlay ? custom_fire_overlay : GLOB.fire_overlay
+		. += custom_fire_overlay ? custom_fire_overlay : burning_overlay()
+
+/// The flame on a burning object. Objects differ in which one they get, so a burning heap doesn't flicker in step.
+/obj/proc/burning_overlay()
+	var/static/list/flames
+	if(!flames)
+		flames = list()
+		for(var/n in 1 to FIRE_FLAME_STATES)
+			var/mutable_appearance/flame = mutable_appearance('icons/effects/fire.dmi', "flame[n]")
+			flame.appearance_flags = RESET_COLOR
+			flames += flame
+	return flames[hex2num(copytext(REF(src), -4, -1)) % FIRE_FLAME_STATES + 1]
 
 /// Handles exposing an object to reagents.
 /obj/expose_reagents(list/reagents, datum/reagents/source, methods=TOUCH, volume_modifier=1, show_message=TRUE)

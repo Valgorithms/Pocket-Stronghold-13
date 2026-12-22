@@ -71,9 +71,7 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 	name = "fire"
 	desc = "Flames! Fetch water."
 	icon = 'icons/effects/fire.dmi'
-	icon_state = "fire"
-	pixel_x = -8
-	pixel_y = 9
+	icon_state = "flame1"
 	anchored = TRUE
 	layer = ABOVE_MOB_LAYER
 	light_range = 3
@@ -83,14 +81,32 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 
 /obj/effect/fortress_fire/Initialize(mapload)
 	. = ..()
-	// A tile burns with several flames, the ones in front drawn last.
-	for(var/list/offset in list(list(17, 1), list(2, -11), list(17, -14)))
-		var/mutable_appearance/flame = mutable_appearance(icon, icon_state)
-		flame.pixel_x = offset[1] + rand(-2, 2)
-		flame.pixel_y = offset[2] + rand(-2, 2)
-		add_overlay(flame)
+	lay_flames()
 	GLOB.fortress_fires += src
 	START_PROCESSING(SSobj, src)
+
+/// Lays three to five flames about the tile. Each has its own place, size and pace, so a
+/// large fire never shows rows of flames that all move together.
+/obj/effect/fortress_fire/proc/lay_flames()
+	var/flames = rand(3, 5)
+	var/depth = 32 / flames
+	var/last_x = rand(-14, 14)
+	icon_state = "flame[rand(1, FIRE_FLAME_STATES)]"
+	pixel_x = last_x
+	pixel_y = 19 - round(rand() * depth)
+	// From the back of the tile to the front, so the ones in front are drawn last.
+	for(var/n in 1 to flames - 1)
+		var/flame_x = rand(-14, 14)
+		if(abs(flame_x - last_x) < 8)
+			flame_x += flame_x > 0 ? -14 : 14
+		last_x = flame_x
+		var/mutable_appearance/flame = mutable_appearance(icon, "flame[rand(1, FIRE_FLAME_STATES)]")
+		flame.appearance_flags = PIXEL_SCALE
+		flame.pixel_x = flame_x - pixel_x
+		flame.pixel_y = 19 - round((n + rand()) * depth) - pixel_y
+		var/size = rand(75, 140) / 100
+		flame.transform = matrix(pick(-size, size), 0, 0, 0, size, 0)
+		add_overlay(flame)
 
 /obj/effect/fortress_fire/Destroy()
 	GLOB.fortress_fires -= src
