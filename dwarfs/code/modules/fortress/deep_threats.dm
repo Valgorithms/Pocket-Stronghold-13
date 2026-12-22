@@ -16,6 +16,8 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 
 #define CAVE_IN_SPAN 3
 #define CAVE_IN_WARNING (3 SECONDS)
+/// From the first stones showing under the ceiling to their landing (/obj/effect/temp_visual/rockfall).
+#define CAVE_IN_FALL (0.3 SECONDS)
 #define CAVE_IN_DAMAGE 30
 #define FORTIFICATION_FAR_PASS 25
 #define FORTIFICATION_CARVE_TIME (10 SECONDS)
@@ -106,6 +108,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 		return
 	T.visible_message(span_warning("The ceiling groans and dust trickles down!"))
 	playsound(T, 'sound/effects/explosioncreak1.ogg', 60, TRUE)
+	new /obj/effect/temp_visual/dust_trickle(T, CAVE_IN_WARNING)
 	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(cave_in), T), CAVE_IN_WARNING)
 
 /// Drops rock on T and on some open tiles around it.
@@ -117,8 +120,15 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 		if(!isopenspace(T) && !islava(T) && prob(50))
 			falling += T
 	playsound(center, 'sound/effects/break_stone.ogg', 80, TRUE)
-	for(var/turf/open/T as anything in falling)
+	for(var/turf/T as anything in falling)
 		new /obj/effect/temp_visual/rockfall(T)
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(cave_in_land), falling), CAVE_IN_FALL)
+
+/// The falling rock of cave_in() lands on these tiles.
+/proc/cave_in_land(list/falling)
+	for(var/turf/T as anything in falling)
+		if(!isopenturf(T))
+			continue
 		for(var/mob/living/L in T)
 			L.apply_damage(CAVE_IN_DAMAGE, BRUTE, BODY_ZONE_HEAD, L.run_armor_check(BODY_ZONE_HEAD, BLUNT))
 			L.Knockdown(3 SECONDS)
@@ -253,6 +263,8 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 		if(same_storey(L, storey_piece_at(T, storey, /obj/structure/storey/dug)))
 			to_chat(L, span_warning("The ceiling groans and dust trickles down!"))
 	playsound(T, 'sound/effects/explosioncreak1.ogg', 60, TRUE)
+	var/obj/effect/temp_visual/dust_trickle/dust = new(T, CAVE_IN_WARNING)
+	dust.set_storey(storey)
 	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(storey_cave_in), T, storey), CAVE_IN_WARNING)
 
 /// Fills the cell of storey at center, and some dug cells around it, with rock again.
@@ -267,6 +279,11 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 	playsound(center, 'sound/effects/break_stone.ogg', 80, TRUE)
 	for(var/turf/T as anything in falling)
 		storey_new(/obj/effect/temp_visual/rockfall, T, storey)
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(storey_cave_in_land), falling, storey), CAVE_IN_FALL)
+
+/// The falling rock of storey_cave_in() lands on these cells.
+/proc/storey_cave_in_land(list/falling, storey)
+	for(var/turf/T as anything in falling)
 		var/list/escape = list()
 		for(var/turf/out in orange(1, T))
 			if(!(out in falling) && storey_walkable(out, storey))
@@ -288,6 +305,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 
 #undef CAVE_IN_SPAN
 #undef CAVE_IN_WARNING
+#undef CAVE_IN_FALL
 #undef CAVE_IN_DAMAGE
 #undef FORTIFICATION_FAR_PASS
 #undef FORTIFICATION_CARVE_TIME

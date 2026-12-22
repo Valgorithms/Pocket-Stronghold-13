@@ -22,6 +22,8 @@
 	rock = rock.ChangeTurf(/turf/closed/mineral/stone)
 	TEST_ASSERT(dwarf_ai_tool(dwarf, TOOL_PICKAXE), "the miner carries a pick")
 	TEST_ASSERT(fort.designate(rock, 0, "dig"), "rock is marked for digging")
+	var/obj/effect/designation/mark = locate() in rock
+	TEST_ASSERT(mark && mark.layer > rock.layer, "the mark shows on top of the rock")
 	TEST_ASSERT(!fort.designate(locate(base.x + 1, base.y + 1, base.z), 0, "dig"), "open floor can't be marked for digging")
 	plan(controller)
 	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_need/dig) in controller.current_behaviors, "an AI miner goes to dig the marked rock")

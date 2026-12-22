@@ -100,6 +100,15 @@
 	GLOB.world_save_dirty -= spot
 	spot.ScrapeAway()
 	TEST_ASSERT(istype(spot, /turf/open/floor/dirt), "Paving dug up after a load left [spot.type], not the dirt under it")
+
+	spot.ChangeTurf(/turf/open/floor/bigtiles, /turf/open/floor/dirt)
+	cell = json_decode(json_encode(list("turf" = SSworld_save.save_atom_turf(spot))))
+	SSworld_save.load_cell(spot, cell)
+	TEST_ASSERT_EQUAL(length(spot.baseturfs), length(spot.baseturf_materials), "Each layer under a loaded floor has its materials")
+	cell["turf"]["b"] = list("/turf/no/longer/in/the/game")
+	SSworld_save.load_cell(spot, cell)
+	GLOB.world_save_dirty -= spot
+	TEST_ASSERT(ispath(islist(spot.baseturfs) ? spot.baseturfs[1] : spot.baseturfs, /turf), "A layer the game no longer has is dropped")
 	for(var/obj/item/stack/sheet/sheets in spot)
 		qdel(sheets)
 	spot.ChangeTurf(test_turf_type)

@@ -263,6 +263,7 @@ SUBSYSTEM_DEF(world_save)
 /datum/controller/subsystem/world_save/proc/save_atom_turf(turf/T)
 	var/list/record = list("t" = T.type)
 	var/list/saved_vars = save_vars(T)
+	saved_vars?.Remove("baseturfs", "baseturf_materials") // kept as "b" and "bm" below
 	if(length(saved_vars))
 		record["v"] = saved_vars
 	if(T.materials)
@@ -384,7 +385,11 @@ SUBSYSTEM_DEF(world_save)
 		var/list/bases = load_turf_layers(turf_record["b"])
 		var/list/base_materials = load_turf_layers(turf_record["bm"])
 		// A layer whose type is gone from the game would shift the rest: use the turf's own base instead.
-		if((null in bases) || length(bases) != length(base_materials))
+		var/unknown = length(bases) != length(base_materials)
+		for(var/base in bases)
+			if(!ispath(base, /turf))
+				unknown = TRUE
+		if(unknown)
 			bases = null
 			base_materials = null
 		if(T.type != turf_path || bases)
