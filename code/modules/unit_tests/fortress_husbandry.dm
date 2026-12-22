@@ -39,6 +39,18 @@
 	fort.pasture_animals_near(herder, null)
 	TEST_ASSERT(!goat.pasture_name, "Let roam clears the pasture")
 
+	// A companion comes along at once, and its own wandering does not end the walk.
+	GLOB.dwarf_list |= herder
+	goat.follow_key = fortress_member_key(herder)
+	goat.forceMove(locate(base.x + 4, base.y, base.z))
+	fort.animal_follow(goat)
+	var/until = world.time + 10 SECONDS
+	UNTIL(get_dist(goat, herder) <= 2 || world.time > until)
+	TEST_ASSERT(get_dist(goat, herder) <= 2, "A companion walks to its dwarf")
+	animal_stop_following(goat)
+	TEST_ASSERT(!goat.follow_key && !goat.stop_automated_movement, "Told to stay, it wanders again")
+	GLOB.dwarf_list -= herder
+
 	var/obj/item/food/egg/fertile/egg = allocate(/obj/item/food/egg/fertile, base)
 	herder.put_in_hands(egg)
 	egg.hatch()

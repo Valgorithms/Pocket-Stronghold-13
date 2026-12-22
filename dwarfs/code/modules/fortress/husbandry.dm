@@ -47,8 +47,8 @@
 	for(var/mob/living/simple_animal/A in range(ANIMAL_NEAR_RANGE, user))
 		if(!husbandry_keeps(A) || !same_storey(A, user))
 			continue
+		animal_stop_following(A)
 		A.pasture_name = S?.name
-		A.follow_key = null
 		.++
 
 /// Every half minute: strays walk back to their pasture, grazers eat, companions follow.
@@ -68,21 +68,37 @@
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(fortress_member_key(H) != A.follow_key)
 			continue
-		if(H.stat != DEAD && H.z == A.z && get_dist(A, H) > 2)
+		if(H.stat == DEAD)
+			break
+		// Its own wandering would end the walk after a step or two.
+		A.stop_automated_movement = TRUE
+		if(H.z == A.z && get_dist(A, H) > 2)
 			walk_to(A, H, 2, 3)
 		return
-	// The dwarf is gone: it waits where it is.
+	// The dwarf is gone: it stays about where it is.
+	A.stop_automated_movement = initial(A.stop_automated_movement)
+
+/// A follows nobody any more.
+/proc/animal_stop_following(mob/living/simple_animal/A)
+	if(!A.follow_key)
+		return
+	A.follow_key = null
+	A.stop_automated_movement = initial(A.stop_automated_movement)
+	walk(A, 0)
 
 /datum/fortress_state/proc/animal_pasture(mob/living/simple_animal/A)
 	var/datum/stockpile/S = pasture_named(A.pasture_name)
 	if(!S)
 		A.pasture_name = null
+		A.stop_automated_movement = initial(A.stop_automated_movement)
 		return
 	var/turf/T = get_turf(A)
 	if(!S.contains(T, storey_of(A)))
 		if(T?.z == S.z)
+			A.stop_automated_movement = TRUE
 			walk_to(A, locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z), 0, 4)
 		return
+	A.stop_automated_movement = initial(A.stop_automated_movement)
 	walk(A, 0)
 	if(world.time < A.last_grazed + PASTURE_GRAZE_TIME || !istype(T, /turf/open/floor/dirt/grass))
 		return
@@ -137,14 +153,14 @@
 				return
 			A.follow_key = fortress_member_key(src)
 			A.pasture_name = null
+			fort.animal_follow(A)
 			to_chat(src, span_notice("[A] follows you now."))
 		if("Tell my animals to stay")
 			var/key = fortress_member_key(src)
 			var/count = 0
 			for(var/mob/living/simple_animal/A in GLOB.mob_living_list)
 				if(A.follow_key == key)
-					A.follow_key = null
-					walk(A, 0)
+					animal_stop_following(A)
 					count++
 			to_chat(src, span_notice("[count] animal\s stay where they are."))
 
