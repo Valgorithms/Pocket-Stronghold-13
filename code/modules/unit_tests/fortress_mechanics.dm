@@ -97,6 +97,14 @@
 	qdel(control)
 	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten)
 	TEST_ASSERT(findtext(beast.name, " the Forgotten Beast"), "A forgotten beast should get a name of its own")
+	TEST_ASSERT(beast.body_plan, "A forgotten beast should wake with a body")
+	var/list/pictures = icon_states(beast.icon)
+	for(var/plan in list("spider", "blob", "brute"))
+		beast.set_body_plan(plan)
+		TEST_ASSERT(beast.icon_state in pictures, "A forgotten [plan] should have a picture")
+		TEST_ASSERT(beast.icon_dead in pictures, "A forgotten [plan] should have a dead picture")
+	beast.death(FALSE)
+	TEST_ASSERT_EQUAL(beast.icon_state, "forgotten_brute_dead", "A dead forgotten beast should look dead")
 
 /// A murder hole drops what is let go through it on whoever stands under it, and pours containers on them.
 /datum/unit_test/murder_hole/Run()

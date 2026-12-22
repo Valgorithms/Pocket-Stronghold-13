@@ -49,6 +49,9 @@
 		var/path = megabeast_path(kind)
 		var/mob/living/simple_animal/hostile/cave_dragon/megabeast/test_beast = allocate(path, run_loc_floor_bottom_left)
 		TEST_ASSERT_EQUAL(test_beast.kind, kind, "[kind] makes the right beast")
+		var/list/pictures = icon_states(test_beast.icon)
+		TEST_ASSERT(test_beast.icon_state in pictures, "the [kind] has a picture")
+		TEST_ASSERT(test_beast.icon_dead in pictures, "the [kind] has a dead picture")
 		qdel(test_beast)
 
 	var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast = megabeast_arrive(coming, run_loc_floor_bottom_left)

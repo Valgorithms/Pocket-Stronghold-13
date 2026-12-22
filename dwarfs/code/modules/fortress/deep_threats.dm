@@ -142,12 +142,19 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 // ---- forgotten beasts ---------------------------------------------------------------
 
 /mob/living/simple_animal/hostile/cave_dragon/forgotten
-	desc = "A vast thing from the deepest caverns, older than any fortress. It has woken, and it is hungry."
+	desc = "A vast thing from the deepest caverns, older than any fortress."
+	icon = 'dwarfs/icons/mob/megabeasts.dmi'
+	icon_state = "forgotten_spider"
+	icon_dead = "forgotten_spider_dead"
+	base_pixel_x = -56
+	pixel_x = -56
 	see_in_dark = 8
 	robust_searching = TRUE
 	stat_attack = HARD_CRIT
 	/// The place it was woken from, which it makes for when it has no prey.
 	var/turf/lair_goal
+	/// Its body: "spider", "blob" or "brute". Picked at random when not set.
+	var/body_plan
 
 /mob/living/simple_animal/hostile/cave_dragon/forgotten/Initialize(mapload)
 	. = ..()
@@ -155,6 +162,21 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 	var/static/list/second = list("ak", "oth", "ul", "esh", "orm", "ith", "ung", "ax", "em", "orn")
 	name = "[pick(first)][pick(second)] the Forgotten Beast"
 	real_name = name
+	set_body_plan(body_plan || pick("spider", "blob", "brute"))
+
+/// Gives the beast one of its bodies: the picture and what a dwarf sees.
+/mob/living/simple_animal/hostile/cave_dragon/forgotten/proc/set_body_plan(plan)
+	body_plan = plan
+	icon_living = "forgotten_[plan]"
+	icon_dead = "forgotten_[plan]_dead"
+	icon_state = stat == DEAD ? icon_dead : icon_living
+	switch(plan)
+		if("spider")
+			desc = "A huge spider with a red stripe down its back. It is older than any fortress."
+		if("blob")
+			desc = "A huge one-eyed blob with a spiral shell and long feelers. It is older than any fortress."
+		if("brute")
+			desc = "A huge eyeless brute with great horns. Its ribs are on the outside. It is older than any fortress."
 
 /mob/living/simple_animal/hostile/cave_dragon/forgotten/Life(delta_time, times_fired)
 	. = ..()
