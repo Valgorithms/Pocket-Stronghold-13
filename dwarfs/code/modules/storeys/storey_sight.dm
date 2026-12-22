@@ -279,7 +279,7 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			if(!key)
 				key = "[shown]:"
 				for(var/obj/structure/storey/P as anything in pieces)
-					key += "[REF(P)][storey_joined_state(P)][P.name][P.engraved];" // a floor laid on it is the same piece with a new look
+					key += "[REF(P)][storey_joined_state(P)][P.name][P.engraved][islist(P.materials) ? REF(P.materials) : P.materials];" // a floor laid on it is the same piece with a new look
 		var/alpha = 0
 		if(rock)
 			var/lum = 0

@@ -578,10 +578,10 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 
 			if(OFFSET_HAIR in H.dna.species.offset_features)
 				facial_overlay.pixel_x += H.dna.species.offset_features[OFFSET_HAIR][1]
-				facial_overlay.pixel_y += H.dna.species.offset_features[OFFSET_HAIR][2]
+				facial_overlay.pixel_z += H.dna.species.offset_features[OFFSET_HAIR][2]
 				if(gradient_overlay)
 					gradient_overlay.pixel_x += H.dna.species.offset_features[OFFSET_HAIR][1]
-					gradient_overlay.pixel_y += H.dna.species.offset_features[OFFSET_HAIR][2]
+					gradient_overlay.pixel_z += H.dna.species.offset_features[OFFSET_HAIR][2]
 
 			standing += facial_overlay
 			if(gradient_overlay)
@@ -662,10 +662,10 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 				hair_overlay.alpha = hair_alpha
 				if(OFFSET_HAIR in H.dna.species.offset_features)
 					hair_overlay.pixel_x += H.dna.species.offset_features[OFFSET_HAIR][1]
-					hair_overlay.pixel_y += H.dna.species.offset_features[OFFSET_HAIR][2]
+					hair_overlay.pixel_z += H.dna.species.offset_features[OFFSET_HAIR][2]
 					if(gradient_overlay)
 						gradient_overlay.pixel_x += H.dna.species.offset_features[OFFSET_HAIR][1]
-						gradient_overlay.pixel_y += H.dna.species.offset_features[OFFSET_HAIR][2]
+						gradient_overlay.pixel_z += H.dna.species.offset_features[OFFSET_HAIR][2]
 		if(hair_overlay.icon)
 			standing += hair_overlay
 			if(gradient_overlay)
@@ -708,7 +708,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 			lip_overlay.color = species_human.lip_color
 			if(OFFSET_FACE in species_human.dna.species.offset_features)
 				lip_overlay.pixel_x += species_human.dna.species.offset_features[OFFSET_FACE][1]
-				lip_overlay.pixel_y += species_human.dna.species.offset_features[OFFSET_FACE][2]
+				lip_overlay.pixel_z += species_human.dna.species.offset_features[OFFSET_FACE][2]
 			standing += lip_overlay
 
 		// eyes

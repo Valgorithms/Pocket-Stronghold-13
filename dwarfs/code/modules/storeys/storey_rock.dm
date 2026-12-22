@@ -134,6 +134,7 @@
 	// The cell on storey becomes the stairwell: open, so it is only entered down the stairs.
 	var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
 	if(D)
+		D.lose_engraving()
 		D.open = TRUE
 		D.floor = FALSE
 		D.icon = null

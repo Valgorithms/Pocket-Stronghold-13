@@ -178,6 +178,12 @@
 
 /obj/structure/cage_trap/proc/on_entered(datum/source, atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	SIGNAL_HANDLER
+	// Still on its way down the stairs: look again once it has arrived on its storey.
+	if(!isnull(arrived.storey_pending))
+		addtimer(CALLBACK(src, PROC_REF(on_entered), source, arrived), 1)
+		return
+	if(arrived.loc != loc)
+		return
 	if(!loaded || captive || !storey_shares(arrived, storey) || !catches(arrived))
 		return
 	INVOKE_ASYNC(src, PROC_REF(catch_mob), arrived)

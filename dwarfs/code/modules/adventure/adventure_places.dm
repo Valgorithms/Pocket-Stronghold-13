@@ -50,7 +50,7 @@
 /datum/adventure_state/proc/fortress_heart()
 	var/list/made = list()
 	for(var/obj/structure/S in world)
-		if(S.z == GLOB.surface_z && S.materials && isturf(S.loc) && !istype(S, /obj/structure/storey))
+		if(S.z == GLOB.surface_z && S.materials && isturf(S.loc) && !istype(S, /obj/structure/storey) && !istype(S, /obj/structure/plant))
 			made += S
 	var/most = 0
 	for(var/i in 1 to min(length(made), 60))

@@ -455,5 +455,6 @@
 	TEST_ASSERT_EQUAL(length(storey_lights_near(A, -2, 5)), 0, "and not the one under it")
 	var/list/tiles = storey_view_tiles(A, -1, 2, 2, lights)
 	TEST_ASSERT(tiles[A][2] < 60, "the miner's tile is bright")
-	torch.attack_self(miner)
-	TEST_ASSERT(torch.on || length(storey_lights_near(A, -1, 5)) == dark, "a torch put out lights nothing")
+	torch.toggle_on(miner, FALSE)
+	TEST_ASSERT(!torch.on, "the torch goes out")
+	TEST_ASSERT_EQUAL(length(storey_lights_near(A, -1, 5)), dark, "a torch put out lights nothing")

@@ -52,11 +52,17 @@
 /// Attackers make for the nearest living dwarf wherever the fortress stands, and
 /// creatures walk there on their own.
 /datum/unit_test/siege_march
+	var/list/old_dwarves
+
+/datum/unit_test/siege_march/Destroy()
+	if(old_dwarves)
+		GLOB.dwarf_list = old_dwarves
+	return ..()
 
 /datum/unit_test/siege_march/Run()
 	var/turf/start = run_loc_floor_bottom_left
 	var/turf/end = locate(start.x + 4, start.y, start.z)
-	var/list/old_dwarves = GLOB.dwarf_list
+	old_dwarves = GLOB.dwarf_list
 	GLOB.dwarf_list = list()
 	TEST_ASSERT(isnull(siege_march_prey(start)), "with no dwarves there is no prey")
 	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, end)
@@ -80,4 +86,16 @@
 	troll.death()
 	march.process(1)
 	TEST_ASSERT(QDELETED(march), "a dead attacker stops marching")
-	GLOB.dwarf_list = old_dwarves
+
+	// A person opens a door on the way, and finds no way through a locked one.
+	var/mob/living/carbon/human/raider = allocate(/mob/living/carbon/human, start)
+	var/obj/structure/mineral_door/door = allocate(/obj/structure/mineral_door/material, middle)
+	TEST_ASSERT(siege_step_cost(raider, middle, 0) > 1, "a shut door slows a raider")
+	raider.AddComponent(/datum/component/siege_march)
+	until = world.time + 20 SECONDS
+	UNTIL(get_dist(raider, end) <= 1 || world.time > until)
+	TEST_ASSERT(get_dist(raider, end) <= 1, "the raider comes through the door")
+	door.set_density(TRUE)
+	var/datum/component/lock/lock = door.AddComponent(/datum/component/lock)
+	lock.locked = TRUE
+	TEST_ASSERT_EQUAL(siege_step_cost(raider, middle, 0), 0, "a locked door is no way in")

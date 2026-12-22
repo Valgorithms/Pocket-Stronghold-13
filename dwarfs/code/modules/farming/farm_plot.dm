@@ -48,9 +48,8 @@
 		source.growth_modifiers = list()
 	source.growth_modifiers["fertilizer"] = fertlevel ? 0.8 : 1
 
-/// Lays a plot of soil on the floor of storey at T, for the dirt user holds: cave crops grow in it below
-/// ground, surface crops on a hilltop or a roof. Returns TRUE when it did.
-/proc/storey_lay_plot(turf/T, storey, obj/item/stack/dirt/dirt, mob/user)
+/// TRUE when a plot fits on storey at T. Tells user why not.
+/proc/storey_room_for_plot(turf/T, storey, obj/item/stack/dirt/dirt, mob/user)
 	if(!storey_floor_at(T, storey) || storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs))
 		to_chat(user, span_warning("There is no floor to spread [dirt] on."))
 		return FALSE
@@ -58,11 +57,18 @@
 	if(cell?.fluid || T.is_blocked_turf(TRUE, storey = storey) || storey_locate_at(/obj/structure/farm_plot, T, storey) || storey_locate_at(/obj/structure/plant, T, storey))
 		to_chat(user, span_warning("There is no room for a farm plot here."))
 		return FALSE
+	return TRUE
+
+/// Lays a plot of soil on the floor of storey at T, for the dirt user holds: cave crops grow in it below
+/// ground, surface crops on a hilltop or a roof. Returns TRUE when it did.
+/proc/storey_lay_plot(turf/T, storey, obj/item/stack/dirt/dirt, mob/user)
+	if(!storey_room_for_plot(T, storey, dirt, user))
+		return FALSE
 	if(dirt.get_amount() < FARM_PLOT_DIRT)
 		to_chat(user, span_warning("You need [FARM_PLOT_DIRT] dirt for a farm plot."))
 		return FALSE
 	to_chat(user, span_notice("You start spreading [dirt] on the floor..."))
-	if(!do_after(user, 3 SECONDS, T) || storey_locate_at(/obj/structure/farm_plot, T, storey) || !dirt.use(FARM_PLOT_DIRT))
+	if(!do_after(user, 3 SECONDS, T) || !storey_room_for_plot(T, storey, dirt, user) || !dirt.use(FARM_PLOT_DIRT))
 		return FALSE
 	storey_new(STOREY_IS_ROCK(storey) ? /obj/structure/farm_plot/muddy : /obj/structure/farm_plot/soil, T, storey)
 	user.adjust_experience(/datum/skill/farming, 7)

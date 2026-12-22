@@ -72,6 +72,9 @@
 		if(!O.density || (GLOB.storey_pieces_count && !storey_shares(O, storey)) || O.CanPass(walker, get_dir(T, walker)))
 			continue
 		if(istype(O, /obj/structure/mineral_door) && iscarbon(walker))
+			var/datum/component/lock/lock = O.GetComponent(/datum/component/lock)
+			if(lock?.locked)
+				return 0
 			. = max(., SIEGE_MARCH_DOOR)
 		else if(isstructure(O) && smashes >= ENVIRONMENT_SMASH_STRUCTURES)
 			. = max(., SIEGE_MARCH_BREAK)
@@ -271,6 +274,8 @@
 					return
 				if(beast?.environment_smash)
 					beast.DestroyObjectsInDirection(heading)
+				else if(iscarbon(walker))
+					dwarf_ai_open_doors(walker, next[1])
 				sleep(1 SECONDS)
 				continue
 		blocked = 0
