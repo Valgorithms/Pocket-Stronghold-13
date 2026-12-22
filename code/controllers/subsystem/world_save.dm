@@ -13,6 +13,7 @@
 //   complete.txt   written last; a save without it is not loaded
 //
 //   dwarves.json   every dwarf, worn and held items included (fortress_save.dm)
+//   adventure.json the party of an adventure (adventure_state.dm)
 //   fortress.json  GLOB.fortress: wealth, title, chronicle, orders, positions
 //
 // Off unless PERSISTENT_WORLD is set in game_options.txt.
@@ -178,7 +179,7 @@ SUBSYSTEM_DEF(world_save)
 /// TRUE when animal A is worth keeping: alive, nobody playing it, and tame or
 /// inside the fortress.
 /datum/controller/subsystem/world_save/proc/keep_animal(mob/living/simple_animal/A)
-	if(A.stat == DEAD || A.ckey || QDELETED(A))
+	if(A.stat == DEAD || A.ckey || QDELETED(A) || A.adventure_foe)
 		return FALSE
 	var/turf/T = get_turf(A)
 	if(!T || !(T.z in saved_levels()))

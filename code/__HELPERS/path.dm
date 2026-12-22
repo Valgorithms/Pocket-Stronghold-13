@@ -9,24 +9,24 @@
  * If no path was found, returns an empty list, which is important for bots like medibots who expect an empty list rather than nothing.
  *
  * Arguments:
- * * caller: The movable atom that's trying to find the path
+ * * mover: The movable atom that's trying to find the path
  * * end: What we're trying to path to. It doesn't matter if this is a turf or some other atom, we're gonna just path to the turf it's on anyway
  * * max_distance: The maximum number of steps we can take in a given path to search (default: 30, 0 = infinite)
  * * mintargetdistance: Minimum distance to the target before path returns, could be used to get near a target, but not right to it - for an AI mob with a gun, for example.
  * * simulated_only: Whether we consider turfs without atmos simulation (AKA do we want to ignore space)
  * * exclude: If we want to avoid a specific turf, like if we're a mulebot who already got blocked by some turf
  */
-/proc/get_path_to(caller, end, max_distance = 30, mintargetdist, simulated_only = TRUE, turf/exclude)
-	if(!caller || !get_turf(end))
+/proc/get_path_to(mover, end, max_distance = 30, mintargetdist, simulated_only = TRUE, turf/exclude)
+	if(!mover || !get_turf(end))
 		return
 
-	var/l = SSpathfinder.mobs.getfree(caller)
+	var/l = SSpathfinder.mobs.getfree(mover)
 	while(!l)
 		stoplag(3)
-		l = SSpathfinder.mobs.getfree(caller)
+		l = SSpathfinder.mobs.getfree(mover)
 
 	var/list/path
-	var/datum/pathfind/pathfind_datum = new(caller, end, max_distance, mintargetdist, simulated_only, exclude)
+	var/datum/pathfind/pathfind_datum = new(mover, end, max_distance, mintargetdist, simulated_only, exclude)
 	path = pathfind_datum.search()
 	qdel(pathfind_datum)
 
@@ -40,7 +40,7 @@
  * Note that this can only be used inside the [datum/pathfind][pathfind datum] since it uses variables from said datum.
  * If you really want to optimize things, optimize this, cuz this gets called a lot.
  */
-#define CAN_STEP(cur_turf, next) (next && !next.density && cur_turf.Adjacent(next) && !(simulated_only && (SSpathfinder.openspace_type_cache[next.type])) && !cur_turf.LinkBlockedWithAccess(next,caller) && (next != avoid))
+#define CAN_STEP(cur_turf, next) (next && !next.density && cur_turf.Adjacent(next) && !(simulated_only && (SSpathfinder.openspace_type_cache[next.type])) && !cur_turf.LinkBlockedWithAccess(next,mover) && (next != avoid))
 /// Another helper macro for JPS, for telling when a node has forced neighbors that need expanding
 #define STEP_NOT_HERE_BUT_THERE(cur_turf, dirA, dirB) ((!CAN_STEP(cur_turf, get_step(cur_turf, dirA)) && CAN_STEP(cur_turf, get_step(cur_turf, dirB))))
 
@@ -93,7 +93,7 @@
 /// The datum used to handle the JPS pathfinding, completely self-contained
 /datum/pathfind
 	/// The thing that we're actually trying to path for
-	var/atom/movable/caller
+	var/atom/movable/mover
 	/// The turf where we started at
 	var/turf/start
 	/// The turf we're trying to path to (note that this won't track a moving target)
@@ -115,8 +115,8 @@
 	/// A specific turf we're avoiding, like if a mulebot is being blocked by someone t-posing in a doorway we're trying to get through
 	var/turf/avoid
 
-/datum/pathfind/New(atom/movable/caller, atom/goal, max_distance, mintargetdist, simulated_only, avoid)
-	src.caller = caller
+/datum/pathfind/New(atom/movable/mover, atom/goal, max_distance, mintargetdist, simulated_only, avoid)
+	src.mover = mover
 	end = get_turf(goal)
 	open = new /datum/heap(GLOBAL_PROC_REF(HeapPathWeightCompare))
 	sources = new()
@@ -132,7 +132,7 @@
  * return null, which [/proc/get_path_to] translates to an empty list (notable for simple bots, who need empty lists)
  */
 /datum/pathfind/proc/search()
-	start = get_turf(caller)
+	start = get_turf(mover)
 	if(!start || !end)
 		stack_trace("Invalid A* start or destination")
 		return
@@ -148,7 +148,7 @@
 
 	//then run the main loop
 	while(!open.is_empty() && !path)
-		if(!caller)
+		if(!mover)
 			return
 		current_processed_node = open.pop() //get the lower f_value turf in the open list
 		if(max_distance && (current_processed_node.number_tiles > max_distance))//if too many steps, don't process that path
@@ -323,16 +323,16 @@
 			return
 
 /**
- * For seeing if we can actually move between 2 given turfs while accounting for our access and the caller's pass_flags
+ * For seeing if we can actually move between 2 given turfs while accounting for our access and the mover's pass_flags
  *
  * Arguments:
- * * caller: The movable, if one exists, being used for mobility checks to see what tiles it can reach
+ * * mover: The movable, if one exists, being used for mobility checks to see what tiles it can reach
  * * simulated_only: Do we only worry about turfs with simulated atmos, most notably things that aren't space?
 */
-/turf/proc/LinkBlockedWithAccess(turf/destination_turf, caller)
+/turf/proc/LinkBlockedWithAccess(turf/destination_turf, mover)
 	var/reverse_dir = get_dir(destination_turf, src)
 	for(var/obj/iter_object in destination_turf)
-		if(!iter_object.CanAStarPass(reverse_dir, caller))
+		if(!iter_object.CanAStarPass(reverse_dir, mover))
 			return TRUE
 
 	return FALSE

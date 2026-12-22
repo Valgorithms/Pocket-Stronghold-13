@@ -529,18 +529,21 @@
       "id": "custom-worlds",
       "title": "Custom worlds",
       "summary": "World generation as free as Dwarf Fortress's: a World Designer with presets, any world size from 17 to 257 tiles, a written history, and the option to paste Dwarf Fortress world settings.",
-      "status": "in_progress",
+      "status": "completed",
       "wiki": "getting-started/worlds.html",
       "evidence": [
-        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 148, "label": "World Designer and world history", "state": "open"}
+        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 148, "label": "World Designer and world history", "state": "merged"}
       ]
     },
     {
       "id": "adventure-mode",
       "title": "Adventure Mode",
       "summary": "A second way to play the same generated world, after Dwarf Fortress's Adventurer mode: create an adventurer or a party, travel the world map, visit towns, lairs and other parties' fortresses, take on quests from the people you meet, and retire into the world when you are done.",
-      "status": "planned",
-      "evidence": []
+      "status": "completed",
+      "wiki": "getting-started/adventure.html",
+      "evidence": [
+        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 149, "label": "Adventurers, parties, travel, quests and trade", "state": "merged"}
+      ]
     }
   ]
 }

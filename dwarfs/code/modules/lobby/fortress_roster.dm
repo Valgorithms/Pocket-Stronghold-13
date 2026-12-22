@@ -156,7 +156,7 @@
 /// Makes member key the leader; the old leader stays a member. Refused when key
 /// already leads as many fortresses as one player may.
 /datum/fortress_store/proc/hand_over(datum/fortress_record/record, key)
-	if(key == record.owner || !(key in record.members) || at_lead_limit(key))
+	if(key == record.owner || !(key in record.members) || !may_take_lead(record, key))
 		return FALSE
 	var/old = record.owner
 	record.owner = key
@@ -214,7 +214,7 @@
 			continue
 		var/best
 		for(var/key in record.members)
-			if(key == record.owner || today - record.last_seen(key) >= FORTRESS_LEADER_AWAY_DAYS || at_lead_limit(key))
+			if(key == record.owner || today - record.last_seen(key) >= FORTRESS_LEADER_AWAY_DAYS || !may_take_lead(record, key))
 				continue
 			if(!best || record.visits(key) > record.visits(best))
 				best = key

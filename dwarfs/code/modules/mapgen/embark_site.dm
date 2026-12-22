@@ -160,6 +160,11 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(data["public"] != TRUE && data["public"] != FALSE)
 			return "public must be true or false"
 		open_to_all = data["public"]
+	if(!isnull(data["adventure"]))
+		var/adventure_error = adventure_check(data["adventure"])
+		if(adventure_error)
+			return "adventure [adventure_error]"
+		adventure = data["adventure"]
 	var/ai_error = load_ai(data)
 	if(ai_error)
 		return ai_error

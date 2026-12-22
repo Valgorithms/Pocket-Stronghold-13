@@ -1,0 +1,62 @@
+# Adventure Mode
+
+Walk the same world as an adventurer, alone or with a party: take on quests, fight what lives in caves and towers, trade, and settle down when you have had enough.
+
+## Your adventurer
+
+Press **Ready** in the lobby (or use **Fortress Menu**), pick **Adventure Mode**, then **Make your adventurer**. You choose a name, a people (dwarf or human), a background, a trade and skills. Your trade sets the clothes and gear you start with.
+
+| Background | Skill points |
+| --- | --- |
+| Peasant | 60 |
+| Hero | 140 |
+| Demigod | 240 |
+
+The adventurer you save is the one you bring to every adventure you join. From the first visit on, the adventure keeps their wounds, skills and pack.
+
+## Setting out
+
+Pick **Begin an adventure** and choose a settlement at peace on the world map. If you lead a lobby party, everyone in it comes along. A party has up to seven players, and you can lead one adventure on top of your fortresses.
+
+Others find your adventure on the Fortress board and ask to join. You approve or reject them as you would for a fortress.
+
+## In a settlement
+
+Click someone with an empty hand, or use **Talk To** in the IC tab.
+
+| Who | What they do |
+| --- | --- |
+| Mayor, expedition leader or druid | Offers quests and pays for the ones you finished |
+| Trader | Sells gear, food and drink, and buys what you hold in your hand |
+| Wanderer | Joins the party for some coins. A party can have two companions, and renown lowers the price |
+| Anyone | Tells you what they heard about places nearby |
+
+The party shares one purse. **Adventure Log** in the IC tab shows the purse, renown, party, quests and the foes left where you are. The **Story** chat tab keeps what happened to you.
+
+## Quests
+
+- **Slay** a named beast in its lair.
+- **Clear** a cave, tower or goblin fortress of its foes.
+- **Bring back** something lost when a settlement fell.
+- **Carry a letter** to the leader of another settlement.
+
+Go back to whoever gave you the quest for the coins. Each quest you finish also earns renown.
+
+## Travelling
+
+When you are done in a place, the leader gathers the party and presses **Set out** in the Adventure Log. You can't set out with a foe close by, or with a party member too far away. Everyone goes back to the lobby, and the leader picks the next place on the world map.
+
+- Wounds heal on the road, a little each day, and everyone gets hungrier.
+- Crossing savage land can mean an ambush where you stop.
+- A people at war lets no strangers in.
+- Places stay as you left them. The game keeps the last 12 places your party visited.
+
+You can also visit public fortresses that other players founded. You walk through a copy of the fortress as it was last saved, so nothing you do there changes the real one.
+
+## Death and settling down
+
+A dead adventurer is gone, and their body and belongings stay where they fell. When the party sets out again, you join with the adventurer you have made since.
+
+In a settlement at peace you can press **Settle down** in the Adventure Log. Your adventurer stays there as one of its people, and other parties can meet them. The world's legends remember what your party did.
+
+The adventure ends when nobody is left in the party.

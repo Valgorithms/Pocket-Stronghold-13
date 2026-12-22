@@ -158,6 +158,9 @@ SUBSYSTEM_DEF(fortress)
 	runlevels = RUNLEVEL_GAME
 
 /datum/controller/subsystem/fortress/fire(resumed)
+	if(GLOB.adventure)
+		GLOB.adventure.tick()
+		return
 	var/datum/fortress_state/fort = GLOB.fortress
 	fort.update_title()
 	fort.check_positions()

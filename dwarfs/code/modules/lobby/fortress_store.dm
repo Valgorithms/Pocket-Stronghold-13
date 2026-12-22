@@ -19,6 +19,7 @@
 //   "queue_number": 12,          rises each time a fortress asks for a slot: lowest
 //                                goes first (first come first served)
 //   "created": "2026-12-16 02:10",
+//   "adventure": {...},         only for an adventure's party (adventure_store.dm)
 //   "banned": {"key": "2026-12-16 02:10"}, may not join or ask to join (fortress_roster.dm)
 //   "leader_only": false,        only the leader's presence lets members wake it
 //   "activity": {"key": {"last": 9480, "visits": 3}}, day last seen and times seen
@@ -83,7 +84,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		"slot" = slot,
 		"queue_number" = queue_number,
 		"created" = created,
-		"embark" = embark))
+		"embark" = embark,
+		"adventure" = adventure))
 
 /// Fills the record from decoded JSON. Returns null, or what is wrong.
 /datum/fortress_record/proc/from_list(list/data)
@@ -131,6 +133,9 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	var/roster_error = roster_from_list(data)
 	if(roster_error)
 		return roster_error
+	var/adventure_error = adventure_from_list(data)
+	if(adventure_error)
+		return adventure_error
 	embark = null
 	if(islist(data["embark"]))
 		var/datum/embark_plan/plan = new
@@ -143,7 +148,10 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	return store || GLOB.fortress_store
 
 /// Public unless the owner made it private and the host allows private fortresses.
+/// An adventure's party always asks its leader.
 /datum/fortress_record/proc/is_public()
+	if(adventure)
+		return FALSE
 	return open_to_all || !home().allow_private
 
 /datum/fortress_record/proc/is_member(key)
@@ -173,6 +181,9 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	config["banned"] = assoc_to_keys(banned)
 	config["ai_work"] = ai_work ? TRUE : FALSE
 	config["ai_rest"] = ai_rest.Copy()
+	if(adventure)
+		config["adventure"] = adventure_config()
+		return config
 	var/datum/fortress_world/current = fortress_world()
 	if(current?.holds(src))
 		var/list/names = list()
@@ -299,7 +310,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 /datum/fortress_store/proc/at_lead_limit(key)
 	var/count = 0
 	for(var/datum/fortress_record/record as anything in owned_by(key))
-		if(!is_fallen(record))
+		if(!record.adventure && !is_fallen(record))
 			count++
 	return count >= CONFIG_GET(number/fortresses_per_owner)
 
@@ -316,6 +327,19 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	var/refusal = lead_refusal(owner)
 	if(refusal)
 		return refusal
+	var/datum/fortress_record/record = new_record(name, owner, members)
+	if(istext(record))
+		return record
+	record.site = site.Copy()
+	record.tile = tile ? tile.Copy() : null
+	record.world_seed = world_seed
+	record.world_stamp = world_stamp
+	record.embark = embark ? embark.Copy() : null
+	record.open_to_all = (public || !allow_private) ? TRUE : FALSE
+	return add_record(record, "[record.owner] founded [record.name][record.is_public() ? "" : " (private)"].")
+
+/// A blank record with an id of its own, or text saying why there is none.
+/datum/fortress_store/proc/new_record(name, owner, list/members)
 	var/id = new_id()
 	if(!id)
 		return "No free fortress name was found. Try again."
@@ -325,20 +349,18 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	record.name = name
 	record.owner = owner
 	record.members = uniqueList(list(owner) + members)
-	record.site = site.Copy()
-	record.tile = tile ? tile.Copy() : null
-	record.world_seed = world_seed
-	record.world_stamp = world_stamp
-	record.embark = embark ? embark.Copy() : null
-	record.open_to_all = (public || !allow_private) ? TRUE : FALSE
+	return record
+
+/// Saves a new record, queues it and tells Discord. Returns it, or why it failed.
+/datum/fortress_store/proc/add_record(datum/fortress_record/record, announcement)
 	record.created = fortress_now()
 	record.queue_number = next_queue_number()
 	record.state = FORTRESS_STATE_QUEUED
-	record.note_seen(owner)
+	record.note_seen(record.owner)
 	if(!save(record))
 		return "The fortress could not be saved."
-	records[id] = record
-	webhook_send_fortress_event("founded", record.name, record.id, "[record.owner] founded [record.name][record.is_public() ? "" : " (private)"].")
+	records[record.id] = record
+	webhook_send_fortress_event("founded", record.name, record.id, announcement)
 	return record
 
 /// Tiles of the world that hold a fortress founded in it: tile index = record.
@@ -349,7 +371,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		return taken
 	for(var/id in records)
 		var/datum/fortress_record/record = records[id]
-		if(record.tile && fortress_world.holds(record))
+		if(record.tile && !record.adventure && fortress_world.holds(record))
 			taken["[fortress_world.tile(record.tile[1], record.tile[2])]"] = record
 	return taken
 
@@ -475,7 +497,8 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		"banned" = json_encode(assoc_to_keys(record.banned)),
 		"public" = record.is_public() ? "1" : "0",
 		"ai_work" = record.ai_work ? "1" : "0",
-		"ai_rest" = json_encode(record.ai_rest)))
+		"ai_rest" = json_encode(record.ai_rest),
+		"party" = record.adventure ? json_encode(record.adventure_newcomers()) : ""))
 	world.Export("byond://127.0.0.1:[record.slot]?[query]")
 
 /// The host's state report for a fortress slot. Returns null, or what is wrong.
@@ -509,9 +532,13 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		// Woken only to update (fortress_admin.dm): it sleeps again unless somebody wants in.
 		var/sleep_again = record.update_run && !length(record.waiting)
 		record.update_run = FALSE
+		if(record.adventure)
+			push_roster(record) // whoever joined the party while the slot started
 		fortress_started(record)
 		if(sleep_again)
 			stop_after_update(record)
+	if(record.adventure && state == FORTRESS_STATE_PARKED)
+		adventure_parked(record)
 	return null
 
 /datum/fortress_store/proc/host_snapshot()

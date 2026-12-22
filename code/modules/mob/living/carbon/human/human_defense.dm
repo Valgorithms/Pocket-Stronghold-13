@@ -197,6 +197,8 @@
 	return dna.species.spec_attacked_by(I, user, affecting, a_intent, src)
 
 /mob/living/carbon/human/attack_hand(mob/user, list/modifiers)
+	if(adventure_talk_click(user))
+		return
 	if(..()) //to allow surgery to return properly.
 		return
 	if(ishuman(user))

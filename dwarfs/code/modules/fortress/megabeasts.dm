@@ -43,6 +43,8 @@
 		return FALSE
 	slain_beasts[beast] = killer || "the fortress"
 	add_chronicle("[beast] was slain[killer ? " by [killer]" : ""].")
+	if(src == GLOB.fortress)
+		GLOB.adventure?.beast_died(beast)
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(H.stat == DEAD)
 			continue

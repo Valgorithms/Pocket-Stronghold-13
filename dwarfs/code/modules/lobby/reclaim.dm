@@ -71,6 +71,8 @@
 
 /// TRUE when the fortress has fallen and nobody has set out to reclaim it since.
 /datum/fortress_store/proc/is_fallen(datum/fortress_record/record)
+	if(record.adventure)
+		return FALSE
 	var/list/state = saved_state(record)
 	if(!state["fallen"])
 		return FALSE

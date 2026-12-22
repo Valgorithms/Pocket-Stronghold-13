@@ -38,7 +38,11 @@
 
 /// May the AI run H now? (Ignores whether a player is in it.)
 /proc/dwarf_ai_allowed(mob/living/carbon/human/H)
-	if(!istype(H) || H.stat == DEAD || !(H in GLOB.dwarf_list))
+	if(!istype(H) || H.stat == DEAD)
+		return FALSE
+	if(H.adventurer || H.adventure_role)
+		return TRUE // under its own AI (adventure_people.dm)
+	if(!(H in GLOB.dwarf_list))
 		return FALSE
 	var/datum/embark_site/site = embark_site()
 	if(H.fortress_owner)
@@ -53,7 +57,7 @@
 /// the AI may not run them.
 /datum/fortress_state/proc/check_dwarf_ai()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.client)
+		if(H.stat == DEAD || H.client || H.adventurer)
 			continue
 		if(dwarf_ai_allowed(H))
 			dwarf_ai_take(H)
@@ -179,33 +183,15 @@
 		controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	var/obj/structure/bed/hospital/bed = H.buckled
-	if(istype(bed))
-		if(H.health < H.maxHealth * DWARF_AI_HEALED)
-			return SUBTREE_RETURN_FINISH_PLANNING
-		bed.unbuckle_mob(H)
+	if(dwarf_ai_resting(H))
+		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(world.time < controller.blackboard[BB_DWARF_NEXT_THINK])
 		return SUBTREE_RETURN_FINISH_PLANNING
 	controller.blackboard[BB_DWARF_NEXT_THINK] = world.time + 2 SECONDS
 
-	if(H.health < H.maxHealth * DWARF_AI_HURT)
-		bed = dwarf_ai_find(H, controller, /obj/structure/bed/hospital)
-		if(bed)
-			controller.queue_behavior(/datum/ai_behavior/dwarf_need/rest, bed)
-			return SUBTREE_RETURN_FINISH_PLANNING
-
-	if(H.hydration < HYDRATION_LEVEL_THIRSTY)
-		var/atom/drink = dwarf_ai_find_drink(H, controller)
-		if(drink)
-			controller.queue_behavior(/datum/ai_behavior/dwarf_need/drink, drink)
-			return SUBTREE_RETURN_FINISH_PLANNING
-
-	if(H.nutrition < NUTRITION_LEVEL_HUNGRY)
-		var/obj/item/food = dwarf_ai_find(H, controller, /obj/item/food)
-		if(food)
-			controller.queue_behavior(/datum/ai_behavior/dwarf_need/eat, food)
-			return SUBTREE_RETURN_FINISH_PLANNING
+	if(dwarf_ai_basic_needs(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(duty && dwarf_ai_duty(H, controller, duty))
 		return SUBTREE_RETURN_FINISH_PLANNING
@@ -234,13 +220,48 @@
 		dwarf_ai_wander(H)
 	return SUBTREE_RETURN_FINISH_PLANNING
 
+/// TRUE while H lies in a hospital bed and still needs it; gets it up once healed.
+/proc/dwarf_ai_resting(mob/living/carbon/human/H)
+	var/obj/structure/bed/hospital/bed = H.buckled
+	if(!istype(bed))
+		return FALSE
+	if(H.health < H.maxHealth * DWARF_AI_HEALED)
+		return TRUE
+	bed.unbuckle_mob(H)
+	return FALSE
+
+/// Rest, drink and food, whatever else H does. TRUE when it went to see to one.
+/proc/dwarf_ai_basic_needs(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	if(H.health < H.maxHealth * DWARF_AI_HURT)
+		var/obj/structure/bed/hospital/bed = dwarf_ai_find(H, controller, /obj/structure/bed/hospital)
+		if(bed)
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/rest, bed)
+			return TRUE
+	if(H.hydration < HYDRATION_LEVEL_THIRSTY)
+		var/atom/drink = dwarf_ai_find_drink(H, controller)
+		if(drink)
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/drink, drink)
+			return TRUE
+	if(H.nutrition < NUTRITION_LEVEL_HUNGRY)
+		var/obj/item/food = dwarf_ai_find(H, controller, /obj/item/food)
+		if(food)
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/eat, food)
+			return TRUE
+	return FALSE
+
 /// A hostile creature H can see on its storey within range, closest first, or null.
 /proc/dwarf_ai_threat(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	var/best_dist = INFINITY
 	for(var/mob/living/M in oview(range, H))
-		if(M.stat != CONSCIOUS || !same_storey(H, M) || H.faction_check_mob(M))
+		if(M.stat != CONSCIOUS || !same_storey(H, M))
 			continue
-		if(!istype(M, /mob/living/simple_animal/hostile) && !istype(M.ai_controller, /datum/ai_controller/goblin))
+		// Goblins and their war bands are people too, and share the "neutral" faction
+		// every person starts with, so what counts is whose side they fight for.
+		var/datum/ai_controller/goblin/raider = M.ai_controller
+		if(istype(raider))
+			if(raider.ally_faction in H.faction)
+				continue
+		else if(!istype(M, /mob/living/simple_animal/hostile) || H.faction_check_mob(M))
 			continue
 		var/dist = get_dist(H, M)
 		if(dist < best_dist)

@@ -177,13 +177,17 @@
 	controller.current_movement_target = target
 	controller.blackboard[BB_DWARF_TARGET] = target
 
+/// TRUE while H should stay in the fight.
+/datum/ai_behavior/dwarf_fight/proc/may_fight(mob/living/carbon/human/H)
+	return !!dwarf_ai_on_duty(H)
+
 /datum/ai_behavior/dwarf_fight/perform(delta_time, datum/ai_controller/dwarf/controller, mob/living/target)
 	. = ..()
 	var/mob/living/carbon/human/H = controller.pawn
 	if(QDELETED(target) || target.stat != CONSCIOUS)
 		finish_action(controller, TRUE)
 		return
-	if(!dwarf_ai_on_duty(H) || !same_storey(H, target) || get_dist(H, target) > DWARF_CHASE_RANGE)
+	if(!may_fight(H) || !same_storey(H, target) || get_dist(H, target) > DWARF_CHASE_RANGE)
 		finish_action(controller, FALSE)
 		return
 	if(get_dist(H, target) <= 1)

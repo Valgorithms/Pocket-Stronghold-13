@@ -8,6 +8,7 @@
 - [The Lobby and Your Fortress](getting-started/lobby.md)
 - [Worlds and the World Designer](getting-started/worlds.md)
 - [Embarking](getting-started/embark.md)
+- [Adventure Mode](getting-started/adventure.md)
 
 # The fortress
 

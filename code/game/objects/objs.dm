@@ -200,10 +200,10 @@
  * Arguments:
  * * ID- An ID card representing what access we have (and thus if we can open things like airlocks or windows to pass through them). The ID card's physical location does not matter, just the reference
  * * to_dir- What direction we're trying to move in, relevant for things like directional windows that only block movement in certain directions
- * * caller- The movable we're checking pass flags for, if we're making any such checks
+ * * mover- The movable we're checking pass flags for, if we're making any such checks
  **/
-/obj/proc/CanAStarPass(to_dir, atom/movable/caller)
-	if(istype(caller) && (caller.pass_flags & pass_flags_self))
+/obj/proc/CanAStarPass(to_dir, atom/movable/mover)
+	if(istype(mover) && (mover.pass_flags & pass_flags_self))
 		return TRUE
 	. = !density
 

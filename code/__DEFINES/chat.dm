@@ -23,5 +23,7 @@
 #define MESSAGE_TYPE_ADMINLOG "adminlog"
 #define MESSAGE_TYPE_ATTACKLOG "attacklog"
 #define MESSAGE_TYPE_DEBUG "debug"
+/// What a fortress or an adventure will be remembered for: the Story tab.
+#define MESSAGE_TYPE_STORY "story"
 
 #define examine_block(title, content) ("<div class='examine_block'><div class='examine_title'>"+title+"</div><div class='examine_content'>"+content+"</div></div>")

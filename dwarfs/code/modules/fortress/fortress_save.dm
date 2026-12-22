@@ -39,7 +39,11 @@
 
 /// TRUE when H is stored as a fortress dwarf.
 /datum/controller/subsystem/world_save/proc/keep_dwarf(mob/living/carbon/human/H)
-	if(QDELETED(H) || !isdwarf(H))
+	if(QDELETED(H))
+		return FALSE
+	// A living adventurer is saved with the party (adventure_state.dm); a dead one
+	// stays where they fell.
+	if(H.adventurer ? H.stat != DEAD : !isdwarf(H))
 		return FALSE
 	var/turf/T = get_turf(H)
 	return T && (T.z in saved_levels())
@@ -58,6 +62,8 @@
 		"burn" = round(H.getFireLoss(), 0.1),
 		"nutrition" = round(H.nutrition, 0.1),
 		"hydration" = round(H.hydration, 0.1))
+	if(!isdwarf(H))
+		record["species"] = "human" // an adventurer or companion
 	if(H.fortress_profession)
 		record["profession"] = H.fortress_profession
 	record["uid"] = fortress_identity_key(H)
@@ -100,8 +106,7 @@
 	var/mob/living/carbon/human/H = new(T)
 	if(isnum(record["storey"]) && record["storey"])
 		H.set_storey(record["storey"])
-	if(!isdwarf(H))
-		H.set_species(/datum/species/dwarf, icon_update = FALSE)
+	adventure_set_race(H, record["species"] || "dwarf")
 	var/list/look = record["look"]
 	for(var/name in fortress_dwarf_look_vars())
 		if(!isnull(look?[name]))
@@ -182,6 +187,8 @@
 	if(!ckey)
 		return null
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(GLOB.adventure && !H.adventurer)
+			continue // a visited fortress's own dwarves are nobody's to take
 		if(H.fortress_owner == ckey && !H.key && fortress_dwarf_free(H))
 			return H
 
@@ -189,6 +196,8 @@
 /// the one with profession if there is one, else the first. A new migrant waits a
 /// while for the roster members it is reserved for.
 /proc/fortress_unclaimed_dwarf(profession, ckey)
+	if(GLOB.adventure)
+		return null
 	var/mob/living/carbon/human/first
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.fortress_owner || H.key || !H.fortress_profession || !fortress_dwarf_free(H))
@@ -244,6 +253,7 @@
 	relationships_save_record(record)
 	designations_save_record(record)
 	visitors_save_record(record)
+	adventure_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -288,6 +298,7 @@
 	relationships_load_record(record)
 	designations_load_record(record)
 	visitors_load_record(record)
+	adventure_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])
@@ -347,6 +358,7 @@
 /datum/controller/subsystem/world_save/proc/save_fortress(folder)
 	text2file(json_encode(GLOB.fortress.save_record()), "[folder]fortress.json")
 	text2file(json_encode(GLOB.fortress.relations_record()), "[folder]relations.json")
+	save_adventure(folder)
 
 /datum/controller/subsystem/world_save/proc/load_fortress(folder)
 	if(fexists("[folder]fortress.json"))
