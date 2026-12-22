@@ -193,13 +193,22 @@
 		if(!.[id])
 			.[id] = rand(1, most)
 
-/// Puts the caravan's wagon on a free tile next to the depot.
+/// Puts the caravan's wagon on a free tile by the depot: two tiles to its side when
+/// there is room, since both pictures are two tiles wide, or else right next to it.
 /datum/fortress_state/proc/park_wagon()
 	var/obj/structure/trade_depot/D = caravan?.depot_obj()
 	if(!D)
 		return
 	var/turf/spot
+	for(var/dir in list(EAST, WEST))
+		var/turf/beside = get_step(D, dir)
+		var/turf/T = beside && get_step(beside, dir)
+		if(T && !isclosedturf(beside) && !beside.is_blocked_turf() && !isclosedturf(T) && !T.is_blocked_turf())
+			spot = T
+			break
 	for(var/dir in GLOB.alldirs)
+		if(spot)
+			break
 		var/turf/T = get_step(D, dir)
 		if(T && !isclosedturf(T) && !T.is_blocked_turf())
 			spot = T
@@ -280,8 +289,10 @@
 /obj/structure/caravan_wagon
 	name = "caravan wagon"
 	desc = "A merchant wagon parked beside the trade depot. Trade with its merchants at the depot."
-	icon = 'dwarfs/icons/structures/crate.dmi'
-	icon_state = "wooden"
+	icon = 'dwarfs/icons/structures/trade.dmi'
+	icon_state = "wagon"
+	pixel_x = -16
+	base_pixel_x = -16
 	anchored = TRUE
 	density = TRUE
 	resistance_flags = INDESTRUCTIBLE

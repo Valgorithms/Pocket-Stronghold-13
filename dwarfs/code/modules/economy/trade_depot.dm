@@ -52,8 +52,10 @@ GLOBAL_LIST_EMPTY(trade_depots)
 /obj/structure/trade_depot
 	name = "trade depot"
 	desc = "Where caravans park and trade. Put goods to sell on the depot or the tiles around it, loose or in crates."
-	icon = 'dwarfs/icons/structures/sign.dmi'
-	icon_state = "sign"
+	icon = 'dwarfs/icons/structures/trade.dmi'
+	icon_state = "depot"
+	pixel_x = -16
+	base_pixel_x = -16
 	anchored = TRUE
 	density = TRUE
 	materials = /datum/material/wood/pine/treated
