@@ -435,7 +435,12 @@
 	TEST_ASSERT(storey_cave_in_unsupported(A, -1, 0), "a cell with nothing around it is unsupported")
 	storey_cave_in(A, -1)
 	TEST_ASSERT(!QDELETED(D) && storey_dug(A, -1), "a supported cell does not cave in")
-	qdel(D)
+	var/obj/item/stick/caught = allocate(/obj/item/stick, A)
+	caught.set_storey(-1)
+	storey_cave_in_land(list(A), -1)
+	TEST_ASSERT(QDELETED(D) && !storey_dug(A, -1), "rock that lands fills the cell")
+	for(var/obj/effect/temp_visual/effect as anything in list(/obj/effect/temp_visual/rockfall, /obj/effect/temp_visual/dust_trickle))
+		TEST_ASSERT(initial(effect.icon_state) in icon_states(initial(effect.icon)), "[effect] has no picture")
 
 /// A torch carried below ground lights its own storey, and only that one.
 /datum/unit_test/storey_carried_light

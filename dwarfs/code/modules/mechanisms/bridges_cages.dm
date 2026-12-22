@@ -12,12 +12,19 @@
 // The captive stays inside until a dwarf releases it, or tames it if it is an
 // animal. An empty sprung cage is set again with an empty hand.
 //
-// Art: placeholders from the wooden floor, wooden wall and crate sprites.
+// Art: the cage is drawn by tools/sprites/create_cage.py. The bridge still uses placeholders
+// from the wooden floor and wooden wall sprites.
 
 #define DRAWBRIDGE_MAX_SPAN 12
 #define DRAWBRIDGE_FLING_RANGE 3
 #define CAGE_RESET_TIME (3 SECONDS)
 #define CAGE_TAME_TIME (10 SECONDS)
+/// How long the gate takes to fall: the frames of "front_closing" in cage.dmi.
+#define CAGE_SNAP_TIME 3
+/// How far the cage's floor lies above the bottom of the tile, in pixels.
+#define CAGE_FLOOR_HEIGHT 3
+/// Captives with a picture wider than a tile are drawn this wide, crouched to fit behind the bars.
+#define CAGE_CAPTIVE_WIDTH 40
 
 /obj/structure/drawbridge
 	name = "drawbridge"
@@ -134,17 +141,25 @@
 /obj/structure/cage_trap
 	name = "cage trap"
 	desc = "A cage of timber and iron bars on a hair trigger. It snaps shut on the first creature that steps in, unless that is a dwarf of the fortress."
-	icon = 'dwarfs/icons/structures/crate.dmi'
-	icon_state = "wooden_open"
+	icon = 'dwarfs/icons/structures/cage.dmi'
+	icon_state = "cage"
 	anchored = TRUE
 	density = FALSE
-	layer = ABOVE_MOB_LAYER
-	materials = /datum/material/wood/pine/treated
+	// Its floor and back lie behind whoever is inside; the front is an overlay over them.
+	layer = LOW_OBJ_LAYER
+	materials = list(PART_PLANKS=/datum/material/wood/pine/treated, PART_INGOT=/datum/material/iron)
 	var/loaded = TRUE
+	/// TRUE while the gate falls
+	var/tmp/snapping = FALSE
 	var/mob/living/captive
 
 /obj/structure/cage_trap/build_material_icon(_file, state)
-	return apply_palettes(..(), list(materials, /datum/material/iron))
+	// Cages from older saves know only their wood.
+	return apply_palettes(..(), islist(materials) ? list(materials[PART_PLANKS], materials[PART_INGOT]) : list(materials, /datum/material/iron))
+
+/obj/structure/cage_trap/apply_material(list/_materials)
+	. = ..()
+	update_appearance()
 
 /obj/structure/cage_trap/Initialize(mapload)
 	. = ..()
@@ -159,7 +174,49 @@
 
 /obj/structure/cage_trap/update_icon_state()
 	. = ..()
-	icon_state = loaded ? "wooden_open" : "wooden"
+	icon_state = "back"
+
+/obj/structure/cage_trap/update_overlays()
+	. = ..()
+	if(captive)
+		. += captive_picture()
+	var/front = loaded ? "front_open" : (snapping ? "front_closing" : "front_shut")
+	. += mutable_appearance(get_material_icon(initial(icon)), front, ABOVE_MOB_LAYER)
+
+/// The captive as seen between the bars.
+/obj/structure/cage_trap/proc/captive_picture()
+	var/mutable_appearance/picture = new(captive)
+	picture.layer = MOB_LAYER
+	picture.plane = FLOAT_PLANE
+	picture.invisibility = 0
+	picture.pixel_y += CAGE_FLOOR_HEIGHT
+	var/icon/size = icon(captive.icon)
+	if(size.Width() > world.icon_size)
+		var/scale = CAGE_CAPTIVE_WIDTH / size.Width()
+		var/matrix/fitted = matrix(captive.transform)
+		picture.transform = fitted.Scale(scale)
+		// Scaling is about the middle: bring the feet back down to the floor.
+		picture.pixel_y -= round(size.Height() * (1 - scale) / 2)
+	return picture
+
+/// The captive turned, died or changed its looks. Told before the change shows, so draw it a moment later.
+/obj/structure/cage_trap/proc/on_captive_changed(datum/source)
+	SIGNAL_HANDLER
+	addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_appearance), UPDATE_OVERLAYS), 1, TIMER_UNIQUE)
+
+/obj/structure/cage_trap/proc/stop_snapping()
+	snapping = FALSE
+	update_appearance(UPDATE_OVERLAYS)
+
+/// However the captive left, the cage is empty now.
+/obj/structure/cage_trap/Exited(atom/movable/gone, direction)
+	. = ..()
+	if(gone != captive)
+		return
+	UnregisterSignal(captive, list(COMSIG_ATOM_DIR_CHANGE, COMSIG_ATOM_UPDATED_ICON, COMSIG_LIVING_DEATH))
+	captive = null
+	set_density(FALSE)
+	update_appearance()
 
 /obj/structure/cage_trap/examine(mob/user)
 	. = ..()
@@ -195,7 +252,10 @@
 	loaded = FALSE
 	captive = L
 	L.forceMove(src)
+	RegisterSignal(L, list(COMSIG_ATOM_DIR_CHANGE, COMSIG_ATOM_UPDATED_ICON, COMSIG_LIVING_DEATH), PROC_REF(on_captive_changed))
 	set_density(TRUE)
+	snapping = TRUE
+	addtimer(CALLBACK(src, PROC_REF(stop_snapping)), CAGE_SNAP_TIME)
 	update_appearance()
 	playsound(src, 'sound/effects/bang.ogg', 50, TRUE)
 	visible_message(span_danger("[src] snaps shut on [L]!"))
@@ -206,12 +266,7 @@
 /obj/structure/cage_trap/proc/release()
 	if(!captive)
 		return FALSE
-	var/mob/living/L = captive
-	captive = null
-	set_density(FALSE)
-	update_appearance()
-	if(!QDELETED(L) && L.loc == src)
-		L.forceMove(get_turf(src))
+	captive.forceMove(get_turf(src)) // Exited() does the rest
 	return TRUE
 
 /obj/structure/cage_trap/relaymove(mob/living/user, direction)
@@ -244,6 +299,7 @@
 	if(!do_after(user, CAGE_RESET_TIME, src) || QDELETED(src) || loaded || captive)
 		return TRUE
 	loaded = TRUE
+	set_density(FALSE) // a cage saved with a captive loads empty but still shut
 	update_appearance()
 	to_chat(user, span_notice("You set [src]."))
 	return TRUE
@@ -278,3 +334,6 @@
 #undef DRAWBRIDGE_FLING_RANGE
 #undef CAGE_RESET_TIME
 #undef CAGE_TAME_TIME
+#undef CAGE_SNAP_TIME
+#undef CAGE_FLOOR_HEIGHT
+#undef CAGE_CAPTIVE_WIDTH

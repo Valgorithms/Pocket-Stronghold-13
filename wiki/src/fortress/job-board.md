@@ -25,4 +25,4 @@ A fortress keeps at most 12 repeat orders, and an order at most 4 conditions.
 
 **Stockpiles** (IC tab) can post hauling orders: one order per stockpile whose kind of goods lies about outside every stockpile. See [Stockpiles, Taverns and Temples](stockpiles.md).
 
-**Designate** marks rock to dig out and trees to fell. Marked tiles show a tint. AI dwarves work the nearest designation on their storey, and players can do the work themselves; a designation clears once done.
+**Designate** marks rock to dig out and trees to fell. Marked tiles show a tint with a pickaxe or an axe on it. AI dwarves work the nearest designation on their storey, and players can do the work themselves; a designation clears once done.

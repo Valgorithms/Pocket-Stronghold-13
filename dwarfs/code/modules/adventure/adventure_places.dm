@@ -157,10 +157,11 @@
 					var/obj/structure/debris/brick/rubble = new(T)
 					rubble.apply_material(/datum/material/stone)
 				continue
+			// The floor runs under the walls, so a broken wall leaves floor, and dug up floor leaves dirt.
+			T = T.ChangeTurf(look[2], /turf/open/floor/dirt)
 			if(is_wall && !is_door)
-				T.ChangeTurf(look[1])
+				T.PlaceOnTop(look[1])
 				continue
-			T = T.ChangeTurf(look[2])
 			if(is_door && !decay)
 				var/obj/structure/mineral_door/material/door = new(T)
 				door.apply_material(look[3])
@@ -233,7 +234,7 @@
 	for(var/dy in -4 to 4)
 		for(var/dx in -4 to 4)
 			var/turf/T = at(dx, dy)
-			T.ChangeTurf(/turf/open/floor/bigtiles)
+			T.ChangeTurf(/turf/open/floor/bigtiles, /turf/open/floor/dirt)
 	put(/obj/structure/well, 0, 0)
 	for(var/corner in list(list(-4, -4), list(4, -4), list(-4, 4), list(4, 4)))
 		put_light(corner[1], corner[2])

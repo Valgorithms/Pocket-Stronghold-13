@@ -2,7 +2,7 @@
 //
 // After Dwarf Fortress's designations: the leader or the manager (anyone while the
 // fortress has no living leader) marks rock to dig out and trees to fell with the
-// Designate verb. Marked tiles show a tint. A dwarf the AI runs works the nearest
+// Designate verb. Marked tiles show a tint with a pickaxe or an axe on it. A dwarf the AI runs works the nearest
 // designation on its own storey, before hauling: it takes a pick (or an axe) it
 // carries, or fetches one lying in sight, walks next to the work and does it the way
 // a player would, until the rock is dug or the tree is down. Players can dig or fell
@@ -20,10 +20,9 @@
 
 /obj/effect/designation
 	name = "designation"
-	icon = 'icons/effects/alphacolors.dmi'
-	icon_state = "white"
-	alpha = 50
-	layer = ABOVE_OPEN_TURF_LAYER
+	icon = 'dwarfs/icons/effects/fortress.dmi'
+	icon_state = "mark_dig"
+	layer = ABOVE_NORMAL_TURF_LAYER // over undug rock, under what stands on the tile
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	anchored = TRUE
 
@@ -95,6 +94,7 @@
 	if(old)
 		qdel(old)
 	var/obj/effect/designation/mark = storey_new(/obj/effect/designation, spot[1], spot[2])
+	mark.icon_state = designations[key] == DESIGNATE_DIG ? "mark_dig" : "mark_chop"
 	mark.color = designations[key] == DESIGNATE_DIG ? "#e0c040" : "#60c040"
 	mark.name = designations[key] == DESIGNATE_DIG ? "marked for digging" : "marked for felling"
 	designation_marks[key] = mark

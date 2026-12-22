@@ -258,14 +258,26 @@ SUBSYSTEM_DEF(world_save)
 	return written
 
 /// A storable record of turf T: its type, changed vars and materials. Turf
-/// contents are stored with the cell, not here.
+/// contents are stored with the cell, not here. "b" and "bm" are the turfs it was
+/// laid over and their materials, when that isn't what its type stands on anyway.
 /datum/controller/subsystem/world_save/proc/save_atom_turf(turf/T)
 	var/list/record = list("t" = T.type)
 	var/list/saved_vars = save_vars(T)
+	saved_vars?.Remove("baseturfs", "baseturf_materials") // kept as "b" and "bm" below
 	if(length(saved_vars))
 		record["v"] = saved_vars
 	if(T.materials)
 		record["m"] = T.materials
+	if(islist(T.baseturfs))
+		record["b"] = T.baseturfs
+		record["bm"] = T.baseturf_materials
+	else
+		var/usual_base = initial(T.baseturfs)
+		if(!usual_base || ispath(usual_base, /turf/baseturf_bottom) || ispath(usual_base, /turf/baseturf_skipover))
+			usual_base = /turf/open/openspace // as assemble_baseturfs() does
+		if(T.baseturfs != usual_base)
+			record["b"] = list(T.baseturfs)
+			record["bm"] = list(T.baseturf_materials)
 	return record
 
 // ---- Loading ----
@@ -348,6 +360,14 @@ SUBSYSTEM_DEF(world_save)
 	A.update_appearance()
 	return A
 
+/// The layers saved under a turf, one entry each: a layer's materials may be null or a list. Null if none were saved.
+/datum/controller/subsystem/world_save/proc/load_turf_layers(list/saved)
+	if(!length(saved))
+		return null
+	. = list()
+	for(var/i in 1 to length(saved))
+		. += list(load_value(saved[i]))
+
 /// Puts one saved cell back at T: clears what generation placed there,
 /// changes the turf and makes its contents.
 /datum/controller/subsystem/world_save/proc/load_cell(turf/T, list/cell)
@@ -362,8 +382,18 @@ SUBSYSTEM_DEF(world_save)
 	var/turf_path = text2path("[turf_record["t"]]")
 	if(ispath(turf_path, /turf))
 		var/materials = turf_record["m"] ? load_value(turf_record["m"]) : null
-		if(T.type != turf_path)
-			T = T.ChangeTurf(turf_path, null, null, NONE, materials)
+		var/list/bases = load_turf_layers(turf_record["b"])
+		var/list/base_materials = load_turf_layers(turf_record["bm"])
+		// A layer whose type is gone from the game would shift the rest: use the turf's own base instead.
+		var/unknown = length(bases) != length(base_materials)
+		for(var/base in bases)
+			if(!ispath(base, /turf))
+				unknown = TRUE
+		if(unknown)
+			bases = null
+			base_materials = null
+		if(T.type != turf_path || bases)
+			T = T.ChangeTurf(turf_path, bases, base_materials, NONE, materials)
 		else if(materials)
 			T.apply_material(materials)
 		var/list/saved_vars = turf_record["v"]

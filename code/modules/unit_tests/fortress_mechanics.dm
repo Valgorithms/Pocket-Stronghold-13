@@ -71,6 +71,48 @@
 	TEST_ASSERT(!wall.CanPass(archer, NORTH), "A wall with an arrow slit should still stop people")
 	wall.ChangeTurf(test_turf_type)
 
+/// A broken wall leaves a floor players know, also after a save, and never the generator's green template tile.
+/datum/unit_test/broken_wall_floor/Run()
+	for(var/turf/closed/wall/path as anything in typesof(/turf/closed/wall))
+		TEST_ASSERT(!ispath(initial(path.baseturfs), /turf/open/genturf), "[path] stands on ungenerated turf")
+	var/turf/spot = locate(run_loc_floor_bottom_left.x + 2, run_loc_floor_bottom_left.y + 2, run_loc_floor_bottom_left.z)
+	var/turf/closed/wall/wall = spot.ChangeTurf(/turf/closed/wall/stone)
+	wall.dismantle_wall()
+	TEST_ASSERT(istype(spot, /turf/open/floor/rock), "A broken wall with nothing known under it left [spot.type]")
+
+	spot.ChangeTurf(/turf/open/floor/wooden, /turf/open/floor/dirt)
+	spot.PlaceOnTop(/turf/closed/wall/wooden)
+	var/list/cell = json_decode(json_encode(list("turf" = SSworld_save.save_atom_turf(spot))))
+	spot.ChangeTurf(/turf/open/floor/dirt/grass)
+	SSworld_save.load_cell(spot, cell)
+	GLOB.world_save_dirty -= spot
+	TEST_ASSERT(istype(spot, /turf/closed/wall/wooden), "The wall loads")
+	wall = spot
+	wall.dismantle_wall()
+	TEST_ASSERT(istype(spot, /turf/open/floor/wooden), "A wall broken after a load left [spot.type], not the floor it was built on")
+	spot.ScrapeAway()
+	TEST_ASSERT(istype(spot, /turf/open/floor/dirt), "Floor dug up after a load left [spot.type], not the dirt under it")
+
+	spot.ChangeTurf(/turf/open/floor/bigtiles, /turf/open/floor/dirt)
+	cell = json_decode(json_encode(list("turf" = SSworld_save.save_atom_turf(spot))))
+	spot.ChangeTurf(/turf/open/floor/dirt/grass)
+	SSworld_save.load_cell(spot, cell)
+	GLOB.world_save_dirty -= spot
+	spot.ScrapeAway()
+	TEST_ASSERT(istype(spot, /turf/open/floor/dirt), "Paving dug up after a load left [spot.type], not the dirt under it")
+
+	spot.ChangeTurf(/turf/open/floor/bigtiles, /turf/open/floor/dirt)
+	cell = json_decode(json_encode(list("turf" = SSworld_save.save_atom_turf(spot))))
+	SSworld_save.load_cell(spot, cell)
+	TEST_ASSERT_EQUAL(length(spot.baseturfs), length(spot.baseturf_materials), "Each layer under a loaded floor has its materials")
+	cell["turf"]["b"] = list("/turf/no/longer/in/the/game")
+	SSworld_save.load_cell(spot, cell)
+	GLOB.world_save_dirty -= spot
+	TEST_ASSERT(ispath(islist(spot.baseturfs) ? spot.baseturfs[1] : spot.baseturfs, /turf), "A layer the game no longer has is dropped")
+	for(var/obj/item/stack/sheet/sheets in spot)
+		qdel(sheets)
+	spot.ChangeTurf(test_turf_type)
+
 /// A mined tile with no wall or rock near it is unsupported; a wall nearby holds the ceiling up.
 /datum/unit_test/cave_in_support/Run()
 	var/turf/center = locate(run_loc_floor_bottom_left.x + 2, run_loc_floor_bottom_left.y + 2, run_loc_floor_bottom_left.z)
@@ -326,6 +368,7 @@
 	var/turf/base = run_loc_floor_bottom_left
 	var/turf/cage_turf = locate(base.x + 1, base.y + 1, base.z)
 	var/obj/structure/cage_trap/cage = allocate(/obj/structure/cage_trap, cage_turf)
+	var/bare_overlays = length(cage.update_overlays())
 	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, base)
 	dwarf.set_species(/datum/species/dwarf)
 	dwarf.forceMove(cage_turf)
@@ -336,7 +379,18 @@
 	stranger.forceMove(cage_turf)
 	TEST_ASSERT_EQUAL(cage.captive, stranger, "A goblin is caught")
 	TEST_ASSERT(stranger.loc == cage && cage.density && !cage.loaded, "The captive is shut inside")
+	TEST_ASSERT_EQUAL(length(cage.update_overlays()), bare_overlays + 1, "The captive shows behind the bars")
 	var/mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon, base)
 	TEST_ASSERT(!cage.catches(beast), "A megabeast is too big for a cage")
 	cage.release()
 	TEST_ASSERT(stranger.loc == cage_turf && !cage.captive && !cage.density, "Released, the captive steps out")
+	TEST_ASSERT_EQUAL(length(cage.update_overlays()), bare_overlays, "An empty cage shows nobody")
+	cage.loaded = TRUE
+	var/mob/living/simple_animal/hostile/troll/troll = new(base)
+	troll.forceMove(cage_turf)
+	TEST_ASSERT_EQUAL(cage.captive, troll, "A troll is caught")
+	qdel(troll)
+	TEST_ASSERT(!cage.captive && !cage.density, "A cage whose captive is gone is empty")
+	var/list/states = icon_states(initial(cage.icon))
+	for(var/state in list("cage", "back", "front_open", "front_shut", "front_closing"))
+		TEST_ASSERT(state in states, "Cage picture [state] is missing")

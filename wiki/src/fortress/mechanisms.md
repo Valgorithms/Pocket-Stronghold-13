@@ -15,7 +15,7 @@ A drawbridge is a timber span, built lowered, that a lever or pressure plate rai
 
 ## Cage traps
 
-A set cage snaps shut on the first creature to step in that is not a dwarf of the fortress. Megabeasts and forgotten beasts are too big for it. The captive stays inside until a dwarf releases it, or tames it if it is an animal. Reset an empty sprung cage with an empty hand.
+A set cage snaps shut on the first creature to step in that is not a dwarf of the fortress. Megabeasts and forgotten beasts are too big for it. The captive can be seen behind the bars and stays inside until a dwarf releases it, or tames it if it is an animal. Reset an empty sprung cage with an empty hand.
 
 ## Carved floors and engravings
 
