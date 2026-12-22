@@ -236,10 +236,33 @@
 	election.votes[fortress_member_key(voter)] = candidate_key
 	return TRUE
 
+/// Dwarves without a player vote for the player's dwarf they like best, since positions are for players.
+/// One with no friend among them keeps their vote.
+/datum/fortress_state/proc/cast_ai_votes()
+	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
+		if(H.stat != CONSCIOUS || H.client || !istype(H.ai_controller, /datum/ai_controller/dwarf) || election.votes[fortress_member_key(H)])
+			continue
+		var/mob/living/favourite
+		var/most = 0
+		for(var/candidate_key in election.candidates)
+			var/datum/weakref/ref = election.candidates[candidate_key]
+			var/mob/living/M = ref?.resolve()
+			if(!M || M.stat == DEAD || has_grudge(H.real_name, M.real_name))
+				continue
+			if(!M.client && istype(M.ai_controller, /datum/ai_controller/dwarf))
+				continue
+			var/bond = bond_between(H.real_name, M.real_name)
+			if(bond > most)
+				most = bond
+				favourite = M
+		if(favourite)
+			cast_vote(H, favourite)
+
 /// Counts the votes and seats the winner. A tie is settled by lot.
 /datum/fortress_state/proc/finish_election()
 	if(!election)
 		return null
+	cast_ai_votes()
 	var/list/tally = list()
 	for(var/voter in election.votes)
 		var/candidate_key = election.votes[voter]
@@ -389,7 +412,7 @@
 		if(P.holder_mob())
 			parts += "[P.holder_name] is the [id]."
 	for(var/datum/fortress_mandate/mandate as anything in mandates)
-		parts += "Mandate: [mandate.made] of [mandate.needed] [mandate.item_name], [DisplayTimeText(max(mandate.deadline - world.time, 0))] left."
+		parts += "Mandate: [mandate.made] of [mandate.needed] [mandate.item_name], [DisplayTimeText(max(mandate.deadline - world.time, 0), 1)] left."
 	return parts.Join(" ")
 
 #undef MAYOR_ELECTION_TIME

@@ -322,7 +322,7 @@
 		spots += arrival
 	for(var/list/dwarf in plan.dwarves)
 		embark_make_dwarf(dwarf, pick(spots))
-	GLOB.fortress.add_chronicle("Seven dwarves arrived by wagon to found [site.fortress_name || "the fortress"].")
+	GLOB.fortress.add_chronicle("Seven dwarves arrived by wagon to [GLOB.fortress.reclaims ? "reclaim" : "found"] [site.fortress_name || "the fortress"].")
 	log_world("Embark: wagon arrived at [arrival.x],[arrival.y],[arrival.z] with [plan.supply_count()] supplies.")
 
 /// Packs the plan's supplies into wagon crates around the arrival point.

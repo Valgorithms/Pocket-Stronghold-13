@@ -422,6 +422,7 @@
 			cast_directional_light()
 		add_dynamic_lumi()
 	overlay_lighting_flags |= LIGHTING_ON
+	GLOB.carried_lights += src
 	get_new_turfs()
 
 
@@ -432,6 +433,7 @@
 	if(current_holder)
 		remove_dynamic_lumi()
 	overlay_lighting_flags &= ~LIGHTING_ON
+	GLOB.carried_lights -= src
 	clean_old_turfs()
 
 

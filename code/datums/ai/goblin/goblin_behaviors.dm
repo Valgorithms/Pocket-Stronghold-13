@@ -70,32 +70,15 @@
 		else
 			owner.UnarmedAttack(target, null)
 
+/// Marching itself is /datum/component/siege_march, which knows the ways between storeys.
 /datum/ai_behavior/move_to_fortress
-	behavior_flags = AI_BEHAVIOR_REQUIRE_MOVEMENT | AI_BEHAVIOR_MOVE_AND_PERFORM
 
 /datum/ai_behavior/move_to_fortress/perform(delta_time, datum/ai_controller/controller, ...)
 	. = ..()
-
-	if(controller.blackboard[BB_GOBLIN_DESTINATION_REACHED])
-		finish_action(controller, TRUE)
-		return
-
-	if(controller.blackboard[BB_FOLLOW_TARGET])
-		finish_action(controller, FALSE)
-		return
-
-	var/mob/living/carbon/owner = controller.pawn
-
-	var/turf/fortress_turf = locate(world.maxx/2, world.maxy/2, GLOB.surface_z)
-	if(fortress_turf in view(10, owner))
-		finish_action(controller, TRUE)
-	else
-		controller.current_movement_target = fortress_turf
-
-/datum/ai_behavior/move_to_fortress/finish_action(datum/ai_controller/controller, succeeded)
-	. = ..()
-	if(succeeded)
-		controller.blackboard[BB_GOBLIN_DESTINATION_REACHED] = TRUE
+	var/mob/living/owner = controller.pawn
+	if(!controller.blackboard[BB_FOLLOW_TARGET] && !owner.GetComponent(/datum/component/siege_march))
+		owner.AddComponent(/datum/component/siege_march)
+	finish_action(controller, TRUE)
 
 /datum/ai_behavior/goblin_wander
 	behavior_flags = AI_BEHAVIOR_REQUIRE_MOVEMENT | AI_BEHAVIOR_MOVE_AND_PERFORM

@@ -108,6 +108,7 @@
 		var/path = prob(35) ? /mob/living/simple_animal/hostile/undead/zombie : /mob/living/simple_animal/hostile/undead
 		var/mob/living/simple_animal/hostile/undead/dead = new path(pick(spots))
 		dead.faction |= "necromancer"
+		dead.AddComponent(/datum/component/siege_march)
 		if(n == 1)
 			announce_to_ghosts(dead)
 	GLOB.fortress.add_chronicle("A siege of [count] undead came[fortress_neighbour_from(tower)].")

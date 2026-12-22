@@ -1336,6 +1336,7 @@
 #include "dwarfs\code\modules\fortress\personality.dm"
 #include "dwarfs\code\modules\fortress\relationships.dm"
 #include "dwarfs\code\modules\fortress\siege.dm"
+#include "dwarfs\code\modules\fortress\siege_march.dm"
 #include "dwarfs\code\modules\fortress\skill_rust.dm"
 #include "dwarfs\code\modules\fortress\squads.dm"
 #include "dwarfs\code\modules\fortress\stockpiles.dm"

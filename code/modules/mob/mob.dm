@@ -444,6 +444,12 @@
 		return
 
 	face_atom(examinify)
+	// Off the surface a tile is that storey's rock, floor or wall, not the turf (dwarfs/code/modules/storeys).
+	if(isturf(examinify) && storey_of(src))
+		examinify = storey_seen_at(examinify, storey_of(src))
+		if(!examinify)
+			to_chat(src, span_info("That's rock."))
+			return
 	var/list/result
 	if(client)
 		LAZYINITLIST(client.recent_examines)

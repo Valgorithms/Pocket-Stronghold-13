@@ -75,8 +75,12 @@
 	// A target who says nothing leaves no statement.
 	pt.facets[FACET_CONFIDENCE] = 100
 	pt.facets[FACET_GREGARIOUSNESS] = 100
+	ps.facets[FACET_CONFIDENCE] = 0
+	ps.facets[FACET_GREGARIOUSNESS] = 0
 	var/statements_before = length(fort.justice_statements)
 	TEST_ASSERT(isnull(fort.interrogate(sheriff, suspect, case.id)), "A target the sheriff cannot outwit says nothing")
+	ps.facets[FACET_CONFIDENCE] = 100
+	ps.facets[FACET_GREGARIOUSNESS] = 100
 	TEST_ASSERT_EQUAL(length(fort.justice_statements), statements_before, "Saying nothing records no statement")
 	pt.facets[FACET_CONFIDENCE] = 0
 	pt.facets[FACET_GREGARIOUSNESS] = 0

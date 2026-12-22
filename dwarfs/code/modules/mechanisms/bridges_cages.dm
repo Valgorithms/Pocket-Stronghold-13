@@ -35,6 +35,9 @@
 	storey_floor = TRUE
 	var/raised = FALSE
 
+/obj/structure/drawbridge/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
 /obj/structure/drawbridge/Initialize(mapload)
 	. = ..()
 	// The bridge takes the place of the lattice it was built on.
@@ -44,10 +47,10 @@
 /obj/structure/drawbridge/update_icon_state()
 	. = ..()
 	if(raised)
-		icon = 'dwarfs/icons/turf/walls_wooden.dmi'
+		icon = get_material_icon('dwarfs/icons/turf/walls_wooden.dmi')
 		icon_state = "wooden_wall-0"
 	else
-		icon = 'dwarfs/icons/turf/floors.dmi'
+		icon = get_material_icon('dwarfs/icons/turf/floors.dmi')
 		icon_state = "wooden"
 
 /obj/structure/drawbridge/examine(mob/user)
@@ -140,6 +143,9 @@
 	var/loaded = TRUE
 	var/mob/living/captive
 
+/obj/structure/cage_trap/build_material_icon(_file, state)
+	return apply_palettes(..(), list(materials, /datum/material/iron))
+
 /obj/structure/cage_trap/Initialize(mapload)
 	. = ..()
 	var/static/list/loc_connections = list(
@@ -172,7 +178,13 @@
 
 /obj/structure/cage_trap/proc/on_entered(datum/source, atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	SIGNAL_HANDLER
-	if(!loaded || captive || !catches(arrived))
+	// Still on its way down the stairs: look again once it has arrived on its storey.
+	if(!isnull(arrived.storey_pending))
+		addtimer(CALLBACK(src, PROC_REF(on_entered), source, arrived), 1)
+		return
+	if(arrived.loc != loc)
+		return
+	if(!loaded || captive || !storey_shares(arrived, storey) || !catches(arrived))
 		return
 	INVOKE_ASYNC(src, PROC_REF(catch_mob), arrived)
 

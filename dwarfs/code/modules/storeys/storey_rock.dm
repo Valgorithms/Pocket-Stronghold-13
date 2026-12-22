@@ -134,6 +134,7 @@
 	// The cell on storey becomes the stairwell: open, so it is only entered down the stairs.
 	var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
 	if(D)
+		D.lose_engraving()
 		D.open = TRUE
 		D.floor = FALSE
 		D.icon = null
@@ -167,6 +168,12 @@
 		return FALSE
 	if(I?.tool_behaviour == TOOL_BUILDER_HAMMER && istype(I, /obj/item/builder_hammer))
 		return storey_place_blueprint(T, storey, I, user)
+	if(I?.tool_behaviour == TOOL_CHISEL)
+		storey_chisel(T, storey, I, user)
+		return TRUE
+	if(istype(I, /obj/item/stack/dirt))
+		storey_lay_plot(T, storey, I, user)
+		return TRUE
 	if(storey > 0 && I?.tool_behaviour == TOOL_PICKAXE)
 		storey_cut_hill_rock(T, storey, I, user)
 		return TRUE

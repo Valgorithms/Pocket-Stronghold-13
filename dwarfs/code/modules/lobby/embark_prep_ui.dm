@@ -33,7 +33,7 @@
 
 /datum/embark_prep_view/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
+	if(!ui && !QDELETED(src))
 		ui = new(user, src, "_EmbarkPrep", "Prepare for the journey to [fortress_name]")
 		ui.open()
 

@@ -148,6 +148,9 @@ SUBSYSTEM_DEF(world_save)
 				continue
 		else if(name == "icon" && !istext(value) && !isnull(value))
 			// Icons are kept by name (storey pieces wear the look of the turf they stand for).
+			// One coloured by materials while running has no name: load_vars() makes it again.
+			if("[value]" == "")
+				continue
 			value = "icon:[value]"
 		else if(!istext(value) && !ispath(value) && !isnull(value))
 			continue
@@ -305,6 +308,8 @@ SUBSYSTEM_DEF(world_save)
 	for(var/name in saved_vars)
 		if(!(name in A.vars) || (name in skipped_vars))
 			continue
+		if(name == "icon" && saved_vars[name] == "icon:") // a nameless one, from saves before this was left out
+			continue
 		A.vars[name] = load_value(saved_vars[name])
 	var/list/reagents = record["r"]
 	if(A.reagents && length(reagents))
@@ -363,7 +368,7 @@ SUBSYSTEM_DEF(world_save)
 			T.apply_material(materials)
 		var/list/saved_vars = turf_record["v"]
 		for(var/name in saved_vars)
-			if((name in T.vars) && !(name in skipped_vars))
+			if((name in T.vars) && !(name in skipped_vars) && !(name == "icon" && saved_vars[name] == "icon:"))
 				T.vars[name] = load_value(saved_vars[name])
 		T.update_appearance()
 	for(var/list/record in cell["contents"])

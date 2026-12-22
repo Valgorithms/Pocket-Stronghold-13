@@ -927,6 +927,8 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		return
 	if(CONFIG_GET(flag/see_own_notes))
 		add_verb(src, /client/proc/self_notes)
+	if(fortress_slot_world() && !GLOB.adventure && embark_site().lobby_port)
+		add_verb(src, /client/proc/return_to_lobby)
 
 
 #undef UPLOAD_LIMIT

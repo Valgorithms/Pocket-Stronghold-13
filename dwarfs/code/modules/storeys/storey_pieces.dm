@@ -37,6 +37,7 @@
 
 /obj/structure/storey/Destroy()
 	var/turf/T = loc
+	lose_engraving()
 	storey_index_remove()
 	// What stood on this floor falls (storey_build.dm).
 	if(floor && isturf(T))
@@ -72,6 +73,17 @@
 	if(!length(T.storey_pieces))
 		T.storey_pieces = null
 	GLOB.storey_pieces_count--
+
+/// The grade of the engraving on this piece, or 0 (engraving.dm). The fortress record puts it back after a load.
+/obj/structure/storey/var/tmp/engraved = 0
+
+/// The engraving on this piece goes with it.
+/obj/structure/storey/proc/lose_engraving()
+	if(!engraved)
+		return
+	engraved = 0
+	if(isturf(loc))
+		GLOB.fortress.lose_engraving(loc, storey)
 
 /// A cell dug out of the rock under the surface, with the floor of the turf it was folded from.
 /obj/structure/storey/dug

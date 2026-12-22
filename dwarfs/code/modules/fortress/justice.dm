@@ -798,6 +798,10 @@ GLOBAL_LIST_EMPTY(restraints)
 	can_buckle = TRUE
 	buckle_lying = 0
 	max_integrity = 300
+	materials = /datum/material/iron
+
+/obj/structure/restraint/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
 
 /obj/structure/restraint/Initialize(mapload)
 	. = ..()

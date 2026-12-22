@@ -71,7 +71,9 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 	name = "fire"
 	desc = "Flames! Fetch water."
 	icon = 'icons/effects/fire.dmi'
-	icon_state = "1"
+	icon_state = "fire"
+	pixel_x = -8
+	pixel_y = 9
 	anchored = TRUE
 	layer = ABOVE_MOB_LAYER
 	light_range = 3
@@ -81,6 +83,12 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 
 /obj/effect/fortress_fire/Initialize(mapload)
 	. = ..()
+	// A tile burns with several flames, the ones in front drawn last.
+	for(var/list/offset in list(list(17, 1), list(2, -11), list(17, -14)))
+		var/mutable_appearance/flame = mutable_appearance(icon, icon_state)
+		flame.pixel_x = offset[1] + rand(-2, 2)
+		flame.pixel_y = offset[2] + rand(-2, 2)
+		add_overlay(flame)
 	GLOB.fortress_fires += src
 	START_PROCESSING(SSobj, src)
 
@@ -98,7 +106,6 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 	if(!isturf(T) || !fortress_fire_fuel(T, storey))
 		qdel(src)
 		return FALSE
-	icon_state = pick("1", "2", "3")
 	for(var/obj/O in T)
 		if(storey_of(O) == storey && fortress_flammable(O))
 			O.take_damage(FIRE_DAMAGE, BURN, FIRE, 0)

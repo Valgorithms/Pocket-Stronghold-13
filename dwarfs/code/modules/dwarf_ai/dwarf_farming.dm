@@ -1,4 +1,4 @@
-// Dwarf AI phase 3, farming: dwarves the AI runs tend the farm plots in sight on
+// Dwarf AI phase 3, farming: dwarves the AI runs tend the farm plots and tilled fields in sight on
 // their storey, after designated digging and felling and before hauling:
 // 1. harvest a ripe crop (the produce and seeds fall at their feet for haulers);
 // 2. clear a dead plant from its plot;
@@ -8,14 +8,24 @@
 /// How far a farmer looks for plots and seeds.
 #define DWARF_FARM_SIGHT 15
 
-/// TRUE when seeds may be sown in plot.
-/proc/dwarf_farm_seeds_fit(obj/item/growable/seeds/seeds, obj/structure/farm_plot/plot)
+/// The crop growing in plot, a farm plot or a tilled field, or null.
+/proc/dwarf_farm_crop(atom/plot)
+	var/obj/structure/farm_plot/P = plot
+	var/turf/open/floor/tilled/field = plot
+	return istype(P) ? P.myplant : (istype(field) ? field.myplant : null)
+
+/// TRUE when seeds may be sown in plot. A dry field kills what is sown in it.
+/proc/dwarf_farm_seeds_fit(obj/item/growable/seeds/seeds, atom/plot)
 	if(!istype(seeds) || !seeds.plant)
 		return FALSE
-	return !length(plot.allowed_species) || (initial(seeds.plant.species) in plot.allowed_species)
+	var/obj/structure/farm_plot/P = plot
+	if(istype(P))
+		return P.takes_seeds(seeds)
+	var/turf/open/floor/tilled/field = plot
+	return istype(field) && field.waterlevel && !istype(seeds, /obj/item/growable/seeds/tree) && initial(seeds.plant.surface) == !!SSmapping.level_trait(field.z, ZTRAIT_ABOVE_GROUND)
 
 /// Seeds H carries that fit plot, or null.
-/proc/dwarf_farm_carried_seeds(mob/living/carbon/human/H, obj/structure/farm_plot/plot)
+/proc/dwarf_farm_carried_seeds(mob/living/carbon/human/H, atom/plot)
 	for(var/obj/item/growable/seeds/seeds in H.held_items)
 		if(dwarf_farm_seeds_fit(seeds, plot))
 			return seeds
@@ -26,12 +36,18 @@
 
 /// Chooses farm work for H. Returns TRUE when it queued something.
 /proc/dwarf_ai_farm(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	var/obj/structure/farm_plot/empty_plot
+	var/atom/empty_plot
 	var/best_empty = INFINITY
+	var/list/plots = list()
 	for(var/obj/structure/farm_plot/plot in range(DWARF_FARM_SIGHT, H))
+		plots += plot
+	if(!storey_of(H))
+		for(var/turf/open/floor/tilled/field in RANGE_TURFS(DWARF_FARM_SIGHT, H))
+			plots += field
+	for(var/atom/plot as anything in plots)
 		if(!same_storey(H, plot) || controller.has_failed(plot))
 			continue
-		var/obj/structure/plant/crop = plot.myplant
+		var/obj/structure/plant/crop = dwarf_farm_crop(plot)
 		if(crop)
 			if(crop.dead)
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_clear, plot)
@@ -40,7 +56,8 @@
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_harvest, crop)
 				return TRUE
 			continue
-		if(winter_holds(plot))
+		var/turf/open/floor/tilled/field = plot
+		if(winter_holds(plot) || (istype(field) && !field.waterlevel))
 			continue
 		var/dist = get_dist(H, plot)
 		if(dist < best_empty)
@@ -57,12 +74,13 @@
 			return TRUE
 	return FALSE
 
-/datum/ai_behavior/dwarf_need/farm_clear/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/farm_plot/plot)
-	return plot.myplant?.dead
+/datum/ai_behavior/dwarf_need/farm_clear/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/plot)
+	var/obj/structure/plant/crop = dwarf_farm_crop(plot)
+	return crop?.dead
 
-/datum/ai_behavior/dwarf_need/farm_clear/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/farm_plot/plot)
+/datum/ai_behavior/dwarf_need/farm_clear/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/plot)
 	plot.attack_hand(H)
-	return !plot.myplant
+	return !dwarf_farm_crop(plot)
 
 /datum/ai_behavior/dwarf_need/farm_harvest/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/crop)
 	return crop.harvestable && !crop.dead
@@ -73,14 +91,14 @@
 	INVOKE_ASYNC(crop, TYPE_PROC_REF(/obj/structure/plant, harvest), H)
 	return TRUE
 
-/datum/ai_behavior/dwarf_need/farm_sow/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/farm_plot/plot)
-	return !plot.myplant && !winter_holds(plot)
+/datum/ai_behavior/dwarf_need/farm_sow/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/plot)
+	return !dwarf_farm_crop(plot) && !winter_holds(plot)
 
-/datum/ai_behavior/dwarf_need/farm_sow/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/farm_plot/plot)
+/datum/ai_behavior/dwarf_need/farm_sow/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/plot)
 	var/obj/item/growable/seeds/seeds = dwarf_farm_carried_seeds(H, plot)
 	if(!seeds || !dwarf_ai_wield(H, seeds))
 		return FALSE
 	plot.attackby(seeds, H)
-	return !!plot.myplant
+	return !!dwarf_farm_crop(plot)
 
 #undef DWARF_FARM_SIGHT

@@ -21,8 +21,8 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	centre = find_centre()
 	if(place["kind"] == "fortress")
-		var/obj/landmark = length(GLOB.start_landmarks_map_edge) ? pick(GLOB.start_landmarks_map_edge) : null
-		arrival = get_turf(landmark) || centre
+		centre = fortress_heart() || centre
+		arrival = fortress_approach(centre)
 		return
 	if(!islist(fort.adventure_place))
 		fort.adventure_place = list("foes" = list(), "residents" = list())
@@ -44,6 +44,36 @@
 		add_resident(resident)
 	spawn_foes()
 	settle_quests()
+
+/// The busiest spot of a visited fortress: the thing its dwarves built or brought with the
+/// most others round it. Null when nothing of theirs is left.
+/datum/adventure_state/proc/fortress_heart()
+	var/list/made = list()
+	for(var/obj/structure/S in world)
+		if(S.z == GLOB.surface_z && S.materials && isturf(S.loc) && !istype(S, /obj/structure/storey) && !istype(S, /obj/structure/plant))
+			made += S
+	var/most = 0
+	for(var/i in 1 to min(length(made), 60))
+		var/obj/structure/S = length(made) > 60 ? pick(made) : made[i]
+		var/near = 0
+		for(var/obj/structure/other as anything in made)
+			if(get_dist(S, other) <= 10)
+				near++
+		CHECK_TICK
+		if(near > most)
+			most = near
+			. = get_turf(S)
+
+/// Open ground at the edge of sight from heart, where visitors come in.
+/datum/adventure_state/proc/fortress_approach(turf/heart)
+	var/list/spots = list()
+	for(var/turf/T in orange(16, heart))
+		if(get_dist(T, heart) >= 12 && isopenturf(T) && !istype(T, /turf/open/water) && !islava(T) && !isopenspace(T) && !T.is_blocked_turf(storey = 0))
+			spots += T
+	if(length(spots))
+		return pick(spots)
+	var/obj/landmark = length(GLOB.start_landmarks_map_edge) ? pick(GLOB.start_landmarks_map_edge) : null
+	return get_turf(landmark) || heart
 
 /// Level, dry ground near the embark site to build on.
 /datum/adventure_state/proc/find_centre()
@@ -124,7 +154,8 @@
 			var/is_door = dx == door_x && dy == door_y
 			if(prob(decay))
 				if(is_wall && prob(50))
-					new /obj/structure/debris/brick(T)
+					var/obj/structure/debris/brick/rubble = new(T)
+					rubble.apply_material(/datum/material/stone)
 				continue
 			if(is_wall && !is_door)
 				T.ChangeTurf(look[1])
@@ -156,6 +187,8 @@
 
 /// A crate of loot worth about worth coins, better the more there is.
 /datum/adventure_state/proc/put_treasure(dx, dy, worth)
+	if(place["emptied"]) // the party that cleared it took it
+		return
 	var/obj/structure/closet/crate/wooden/crate = put(/obj/structure/closet/crate/wooden, dx, dy)
 	crate.name = "old chest"
 	crate.desc = "Somebody put this here and never came back for it."
@@ -317,6 +350,8 @@
 
 /// The foes a place starts with: kind = number.
 /datum/adventure_state/proc/starting_foes()
+	if(place["emptied"])
+		return list()
 	switch(place["kind"])
 		if("dark fortress")
 			return list("goblin" = 7, "goblin leader" = 1, "troll" = 1)
@@ -393,6 +428,17 @@
 	foe.adventure_foe = kind
 	foes += foe
 	return foe
+
+/// A megabeast is made for a whole fortress to wear down. At home in its lair it meets
+/// the party with strength to match: more for every player and companion.
+/datum/adventure_state/proc/size_beast()
+	var/fighters = max(length(party) + length(companions), 1)
+	for(var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast in foes)
+		beast.maxHealth = min(initial(beast.maxHealth), 100 + fighters * 100)
+		beast.health = beast.maxHealth
+		var/share = min(0.25 + fighters * 0.08, 1)
+		beast.melee_damage_lower = round(initial(beast.melee_damage_lower) * share)
+		beast.melee_damage_upper = round(initial(beast.melee_damage_upper) * share)
 
 /// Writes how many foes are left into the place, for its save.
 /datum/adventure_state/proc/note_foes()

@@ -48,3 +48,54 @@
 		for(var/mob/living/soldier as anything in soldiers)
 			qdel(soldier)
 	QDEL_NULL(fort.siege)
+
+/// Attackers make for the nearest living dwarf wherever the fortress stands, and
+/// creatures walk there on their own.
+/datum/unit_test/siege_march
+	var/list/old_dwarves
+
+/datum/unit_test/siege_march/Destroy()
+	if(old_dwarves)
+		GLOB.dwarf_list = old_dwarves
+	return ..()
+
+/datum/unit_test/siege_march/Run()
+	var/turf/start = run_loc_floor_bottom_left
+	var/turf/end = locate(start.x + 4, start.y, start.z)
+	old_dwarves = GLOB.dwarf_list
+	GLOB.dwarf_list = list()
+	TEST_ASSERT(isnull(siege_march_prey(start)), "with no dwarves there is no prey")
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, end)
+	GLOB.dwarf_list = list(dwarf)
+	TEST_ASSERT_EQUAL(siege_march_prey(start), dwarf, "they make for the dwarf")
+	TEST_ASSERT_EQUAL(siege_march_leg(start, end), end, "a near goal is one leg")
+	dwarf.faction = list("goblin") // no prey, so the march alone moves it
+
+	var/mob/living/simple_animal/hostile/troll/siege/troll = allocate(/mob/living/simple_animal/hostile/troll/siege, start)
+	var/list/way = siege_find_way(troll, end)
+	TEST_ASSERT_EQUAL(length(way), 3, "the way ends one step from the dwarf")
+	var/turf/middle = locate(start.x + 2, start.y, start.z)
+	var/obj/structure/table/wood/table = allocate(/obj/structure/table/wood, middle)
+	table.density = TRUE
+	TEST_ASSERT(siege_step_cost(troll, middle, 0) > 1, "breaking through costs more than walking")
+	qdel(table)
+	var/datum/component/siege_march/march = troll.AddComponent(/datum/component/siege_march)
+	var/until = world.time + 20 SECONDS
+	UNTIL(get_dist(troll, end) <= 1 || world.time > until)
+	TEST_ASSERT(get_dist(troll, end) <= 1, "the troll walks up to the dwarf")
+	troll.death()
+	march.process(1)
+	TEST_ASSERT(QDELETED(march), "a dead attacker stops marching")
+
+	// A person opens a door on the way, and finds no way through a locked one.
+	var/mob/living/carbon/human/raider = allocate(/mob/living/carbon/human, start)
+	var/obj/structure/mineral_door/door = allocate(/obj/structure/mineral_door/material, middle)
+	TEST_ASSERT(siege_step_cost(raider, middle, 0) > 1, "a shut door slows a raider")
+	raider.AddComponent(/datum/component/siege_march)
+	until = world.time + 20 SECONDS
+	UNTIL(get_dist(raider, end) <= 1 || world.time > until)
+	TEST_ASSERT(get_dist(raider, end) <= 1, "the raider comes through the door")
+	door.set_density(TRUE)
+	var/datum/component/lock/lock = door.AddComponent(/datum/component/lock)
+	lock.locked = TRUE
+	TEST_ASSERT_EQUAL(siege_step_cost(raider, middle, 0), 0, "a locked door is no way in")

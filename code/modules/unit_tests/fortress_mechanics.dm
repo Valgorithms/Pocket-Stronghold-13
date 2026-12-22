@@ -199,6 +199,18 @@
 	TEST_ASSERT(!fort.holds_position(alice, FORTRESS_POSITION_MANAGER), "An emptied position should have no holder")
 	fort.set_position(FORTRESS_POSITION_MAYOR, null)
 	fort.set_position(FORTRESS_POSITION_MANAGER, null)
+
+	// A dwarf without a player votes for the friend they like best, and only for a player's dwarf.
+	cara.real_name = "Cara"
+	cara.ai_controller = new /datum/ai_controller/dwarf(cara)
+	GLOB.dwarf_list |= cara
+	fort.add_bond("Cara", "Alice", 5)
+	fort.election = new
+	for(var/mob/M in list(alice, bob, cara))
+		fort.election.candidates[fortress_member_key(M)] = WEAKREF(M)
+	TEST_ASSERT_EQUAL(fort.finish_election(), alice, "The friend of a dwarf without a player gets their vote")
+	fort.set_position(FORTRESS_POSITION_MAYOR, null)
+	GLOB.dwarf_list -= cara
 	qdel(fort)
 
 /// A mandate counts the items made toward it, and is broken when time runs out.

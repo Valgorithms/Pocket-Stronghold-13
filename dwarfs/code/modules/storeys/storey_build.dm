@@ -75,6 +75,8 @@
 	var/obj/structure/storey/dug/D = P
 	if(istype(D) && (D.open || D.fluid))
 		return null
+	P.engraved = 0
+	GLOB.fortress.lose_engraving(T, storey) // also one a save has yet to put back
 	P.icon = initial(shown.icon)
 	P.icon_state = initial(shown.icon_state)
 	P.name = initial(shown.name)

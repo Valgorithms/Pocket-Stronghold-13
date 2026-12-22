@@ -1,8 +1,8 @@
 // Scripted dwarf AI (no AI/LLM): dwarves nobody is playing look after themselves.
 //
 // A dwarf the AI runs decides, in this order:
-// 1. danger: run from a hostile creature it can see on its storey (a squad member on
-//    orders fights it instead, dwarf_military.dm);
+// 1. danger: run from a hostile creature it can see on its storey, striking back when
+//    caught (a squad member on orders fights it instead, dwarf_military.dm);
 // 2. hurt: lie in a free hospital bed until mostly healed;
 // 3. thirst: drink from open water or a drink lying nearby;
 // 4. hunger: eat food lying nearby (rotten food is left alone);
@@ -332,6 +332,9 @@
 		return
 	if(H.buckled)
 		H.buckled.unbuckle_mob(H)
+	// Caught: strike back with whatever is in hand between steps.
+	if(get_dist(H, threat) <= 1 && same_storey(H, threat))
+		dwarf_ai_strike(H, threat)
 	if(!step_away(H, threat, DWARF_AI_FLEE_RANGE + 2))
 		// Cornered: try any open side.
 		for(var/direction in shuffle(GLOB.alldirs))
@@ -340,6 +343,9 @@
 
 /datum/ai_behavior/dwarf_flee/finish_action(datum/ai_controller/controller, succeeded)
 	controller.blackboard[BB_DWARF_THREAT] = null
+	var/mob/living/carbon/human/H = controller.pawn
+	if(istype(H))
+		H.a_intent = INTENT_HELP
 	return ..()
 
 /// Walks to a target, then uses it once.

@@ -123,6 +123,26 @@
 	lastcycle_health = world.time
 	lastcycle_eat = world.time
 	update_appearance(UPDATE_ICON)
+	return INITIALIZE_HINT_LATELOAD
+
+/// A crop that comes back with a saved world finds the soil it was sown in.
+/obj/structure/plant/LateInitialize()
+	. = ..()
+	// A crop just sown gets its soil and its storey right after this.
+	if(isturf(loc) && (istype(loc, /turf/open/floor/tilled) || (locate(/obj/structure/farm_plot) in loc)))
+		addtimer(CALLBACK(src, PROC_REF(find_plot)), 0)
+
+/obj/structure/plant/proc/find_plot()
+	if(plot || dummy || dead || !isturf(loc))
+		return
+	var/turf/open/floor/tilled/field = loc
+	if(istype(field) && !storey)
+		if(!field.myplant)
+			field.take_plant(src)
+		return
+	var/obj/structure/farm_plot/farm_plot = storey_locate_at(/obj/structure/farm_plot, loc, storey)
+	if(farm_plot && !farm_plot.myplant)
+		farm_plot.take_plant(src)
 
 /obj/structure/plant/Destroy()
 	. = ..()

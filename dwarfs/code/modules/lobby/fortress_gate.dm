@@ -29,9 +29,24 @@
 	else
 		qdel(C)
 
+/// The way back to the lobby from a fortress. add_verbs_from_config() gives it in a slot only.
+/client/proc/return_to_lobby()
+	set name = "Return to Lobby"
+	set category = "Fortress"
+	var/away = "Go back to the lobby? The fortress goes on without you."
+	if(isliving(mob) && mob.stat != DEAD)
+		away = "Go back to the lobby? Your dwarf rests or works while you are away, as set in the roster."
+	if(tgui_alert(mob, away, "Return to Lobby", list("Go back", "Stay")) != "Go back")
+		return
+	log_game("[ckey] went back to the lobby.")
+	fortress_send_to_lobby(src, "You leave for the lobby.")
+
 /// Called when a player reaches the lobby screen of a fortress slot.
 /mob/dead/new_player/proc/fortress_slot_login()
-	if(!fortress_slot_world() || !client || fortress_admitted(ckey, client))
+	if(!fortress_slot_world() || !client)
+		return
+	if(fortress_admitted(ckey, client))
+		adventure_enter()
 		return
 	var/datum/embark_site/site = embark_site()
 	if(ckey in site.banned)

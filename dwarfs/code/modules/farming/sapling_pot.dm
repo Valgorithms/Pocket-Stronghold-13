@@ -27,7 +27,7 @@
 		source.adjust_damage(-rand(1, 3) * delta_time)
 	if(source.age >= 2)
 		source.adjust_damage(-rand(1, 3) * delta_time)
-	var/is_above_ground = SSmapping.level_trait(z, ZTRAIT_ABOVE_GROUND)
+	var/is_above_ground = SSmapping.level_trait(z, ZTRAIT_ABOVE_GROUND) && !STOREY_IS_ROCK(storey)
 	if((source.surface && !is_above_ground) || (!source.surface && is_above_ground))
 		source.adjust_damage(-rand(1,3) * delta_time)
 
@@ -90,7 +90,7 @@
 				return
 			var/obj/item/growable/seeds/S = O
 			var/obj/structure/plant/plant = S.plant
-			var/is_above_ground = SSmapping.level_trait(z, ZTRAIT_ABOVE_GROUND)
+			var/is_above_ground = SSmapping.level_trait(z, ZTRAIT_ABOVE_GROUND) && !STOREY_IS_ROCK(storey)
 			var/is_surface_plant = initial(plant.surface)
 			if((!is_surface_plant && is_above_ground) || (is_surface_plant && !is_above_ground))
 				to_chat(user, span_warning("This will not grow here!"))

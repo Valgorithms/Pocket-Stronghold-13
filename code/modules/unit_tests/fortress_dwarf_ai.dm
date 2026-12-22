@@ -44,8 +44,28 @@
 	TEST_ASSERT_EQUAL(dwarf_ai_threat(dwarf), troll, "the troll is seen as a threat")
 	plan(controller)
 	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_flee) in controller.current_behaviors, "the dwarf runs before it eats")
+	// Caught by it, the dwarf hits back between steps.
+	var/obj/item/pickaxe/pick = allocate(/obj/item/pickaxe)
+	dwarf.put_in_active_hand(pick)
+	dwarf.next_move = 0
+	controller.blackboard["dwarf_threat"] = troll
+	var/datum/ai_behavior/dwarf_flee/flee = locate() in controller.current_behaviors
+	flee.perform(1, controller)
+	TEST_ASSERT(dwarf.next_move > world.time, "a dwarf that is caught strikes back")
 	controller.CancelActions()
 	qdel(troll)
+
+	// A bear led too far from where it took offence lets its prey go, until it is hurt.
+	var/mob/living/simple_animal/hostile/bear/bear = allocate(/mob/living/simple_animal/hostile/bear, beside)
+	bear.AIStatus = AI_OFF
+	TEST_ASSERT(bear.CanAttack(dwarf), "a bear may attack a dwarf")
+	bear.GiveTarget(dwarf)
+	bear.chase_start = locate(base.x + 20, base.y, base.z)
+	bear.Life(2, 1)
+	TEST_ASSERT(!bear.target && !bear.CanAttack(dwarf), "a bear led too far gives up")
+	bear.adjustHealth(1)
+	TEST_ASSERT(bear.CanAttack(dwarf), "a hurt bear fights again")
+	qdel(bear)
 
 	// A player's dwarf whose player chose "sleeps while away".
 	dwarf.fortress_owner = "dwarfaitestkey"
