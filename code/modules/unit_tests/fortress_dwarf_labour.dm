@@ -29,6 +29,11 @@
 	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_need/dig) in controller.current_behaviors, "an AI miner goes to dig the marked rock")
 	TEST_ASSERT_EQUAL(controller.current_movement_target, rock, "it digs the marked tile")
 	controller.CancelActions()
+	var/stood_at = dwarf.pixel_x
+	var/matrix/stance = matrix(dwarf.transform)
+	dwarf.work_swing(rock)
+	TEST_ASSERT_EQUAL(dwarf.pixel_x, stood_at, "a swing at the rock ends where it began")
+	TEST_ASSERT(dwarf.transform ~= stance, "and in the same stance")
 
 	var/turf/dug = rock.ChangeTurf(/turf/open/floor/rock)
 	fort.check_designations()

@@ -19,7 +19,7 @@ A set cage snaps shut on the first creature to step in that is not a dwarf of th
 
 ## Carved floors and engravings
 
-A chisel used on a rough rock floor cuts it into tiles. Used on tiles or a stone wall it engraves them: pick a subject from the fortress's chronicle. An engraving makes its room more beautiful and adds to the fortress's wealth. This works on the surface and below ground.
+A chisel used on a rough rock floor cuts it into tiles. Used on tiles or a stone wall it engraves them: pick a subject from the fortress's chronicle. The carving shows on the stone, cut deeper the better the work is. An engraving makes its room more beautiful and adds to the fortress's wealth. This works on the surface and below ground.
 
 ## Arrow slits
 

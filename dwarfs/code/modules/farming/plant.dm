@@ -256,6 +256,7 @@
 	var/speed_mod = user.get_skill_modifier(/datum/skill/farming, SKILL_SPEED_MODIFIER)
 	var/min_mod = user.get_skill_modifier(/datum/skill/farming, SKILL_AMOUNT_MIN_MODIFIER)
 	var/max_mod = user.get_skill_modifier(/datum/skill/farming, SKILL_AMOUNT_MAX_MODIFIER)
+	user.work_swings(src)
 	if(!do_after(user, 5 SECONDS * speed_mod, src))
 		return FALSE
 	if(QDELETED(src) || !harvestable)

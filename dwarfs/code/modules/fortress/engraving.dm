@@ -93,7 +93,7 @@
 		var/obj/structure/storey/P = storey_engravable(T, storey)
 		P.engraved = entry["grade"]
 	else
-		T.add_overlay(engraving_mark(entry["grade"]))
+		T.add_overlay(engraving_mark(entry["grade"], T))
 	var/area/A = get_area(T)
 	if(A)
 		A.totalbeauty += entry["grade"] * ENGRAVING_BEAUTY_PER_GRADE
@@ -101,16 +101,18 @@
 	if(!storey)
 		RegisterSignal(T, COMSIG_TURF_CHANGE, PROC_REF(on_engraved_turf_change), TRUE)
 
-/proc/engraving_mark(grade)
+/// The carving seen on an engraved tile: better work is cut deeper. The tile at T always shows the same symbol.
+/proc/engraving_mark(grade, turf/T)
+	var/static/list/symbols = list("dwarf", "pickaxe", "axe", "hammer", "anvil", "circle", "sword", "goblin")
 	var/static/list/marks = list()
-	if(!marks["[grade]"])
-		var/mutable_appearance/mark = mutable_appearance('dwarfs/icons/structures/sign_symbols.dmi', pick("dwarf", "pickaxe", "axe", "hammer", "anvil", "circle", "sword", "goblin"))
-		mark.alpha = 40 + grade * 10
-		mark.color = "#3a3a3a"
-		mark.pixel_w = 8
-		mark.pixel_z = 8
-		marks["[grade]"] = mark
-	return marks["[grade]"]
+	var/symbol = symbols[(T.x * 3 + T.y * 5) % length(symbols) + 1]
+	var/key = "[symbol][grade]"
+	if(!marks[key])
+		var/mutable_appearance/mark = mutable_appearance('dwarfs/icons/effects/fortress.dmi', "engraving_[symbol]")
+		mark.alpha = min(170 + grade * 15, 255)
+		mark.appearance_flags = RESET_COLOR
+		marks[key] = mark
+	return marks[key]
 
 /// The engraved stone is dug out or rebuilt: the engraving is gone.
 /datum/fortress_state/proc/on_engraved_turf_change(turf/source, path, list/new_baseturfs, flags, list/post_change_callbacks)

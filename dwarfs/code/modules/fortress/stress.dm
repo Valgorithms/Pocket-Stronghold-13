@@ -14,6 +14,8 @@
 
 /// How long a breakdown lasts.
 #define STRESS_BREAKDOWN_TIME (3 MINUTES)
+/// Between the bouts of shivering in a breakdown.
+#define STRESS_SHIVER_INTERVAL (2.5 SECONDS)
 /// The shortest time between two breakdowns of the same dwarf.
 #define STRESS_BREAKDOWN_COOLDOWN (15 MINUTES)
 
@@ -78,7 +80,17 @@
 	SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "stress_breakdown", /datum/mood_event/stress_breakdown, null, null, cause)
 	to_chat(H, span_userdanger("It is all too much. Your hands shake and nothing you make comes out right. ([cause])"))
 	add_chronicle("[H.real_name] broke down under stress.")
+	shiver(H)
 	return TRUE
+
+/// A dwarf in a breakdown shivers, in short bouts, until it is over.
+/datum/fortress_state/proc/shiver(mob/living/L)
+	if(QDELETED(L) || L.stat == DEAD || !in_breakdown(L))
+		return
+	if(L.stat == CONSCIOUS)
+		animate(L, pixel_x = 2, time = 1, loop = 6, flags = ANIMATION_RELATIVE|ANIMATION_PARALLEL)
+		animate(pixel_x = -2, time = 1, flags = ANIMATION_RELATIVE)
+	addtimer(CALLBACK(src, PROC_REF(shiver), L), STRESS_SHIVER_INTERVAL)
 
 /// Breaks down the dwarves whose stress has peaked.
 /datum/fortress_state/proc/check_stress()
@@ -131,4 +143,5 @@
 	timeout = 10 MINUTES
 
 #undef STRESS_BREAKDOWN_TIME
+#undef STRESS_SHIVER_INTERVAL
 #undef STRESS_BREAKDOWN_COOLDOWN

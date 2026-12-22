@@ -30,6 +30,12 @@
 	TEST_ASSERT(fort.created_wealth > wealth_before, "An engraving adds wealth")
 	TEST_ASSERT(findtext(fort.engraving_text(floor), "superior engraving of the fortress itself"), "Examining shows the engraving")
 
+	var/list/pictures = icon_states('dwarfs/icons/effects/fortress.dmi')
+	for(var/i in 0 to 7)
+		var/turf/T = locate(floor.x + i, floor.y, floor.z)
+		var/mutable_appearance/mark = engraving_mark(3, T)
+		TEST_ASSERT(mark.icon_state in pictures, "The carving [mark.icon_state] has no picture")
+
 	var/list/record = fort.engravings_save_record(list())
 	fort.engravings_load_record(json_decode(json_encode(record)))
 	TEST_ASSERT(fort.engravings[engraving_key(floor)], "Engravings should survive a save")

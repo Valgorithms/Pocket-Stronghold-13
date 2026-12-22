@@ -81,6 +81,7 @@
 	var/mob/living/carbon/human/visitor = fort.visitor_arrive(list("civ" = "The Test Hold", "race" = "dwarf"), tavern, "bard")
 	TEST_ASSERT(istype(visitor), "a visitor comes")
 	made += visitor
+	TEST_ASSERT(locate(/obj/item/lute) in visitor.held_items, "a bard holds a lute")
 	TEST_ASSERT(tavern.contains(get_turf(visitor), storey_of(visitor)), "the visitor turns up in the tavern")
 	TEST_ASSERT(!(visitor in GLOB.dwarf_list), "a visitor is not a fortress dwarf")
 	TEST_ASSERT(visitor in fort.visitors, "the fortress knows its visitor")

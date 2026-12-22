@@ -3,6 +3,9 @@
 - mark_dig, mark_chop: the marks laid on rock to dig and trees to fell. A light tint over
   the whole tile and the pickaxe or axe of dwarfs/icons/items/tools.dmi on it, in greys so
   the game can colour them.
+- engraving_*: the symbols of dwarfs/icons/structures/sign_symbols.dmi cut into stone: a dark
+  groove with a light lower edge, so they show on dark and pale stone alike.
+- notes: music notes drifting up from a player. Loops.
 - dust_trickle: dust and grit running down from a ceiling that is about to give way. Loops.
 - rockfall (its own file, 64x64): stones from dwarfs/icons/structures/debris.dmi coming down in a cloud of dust
   that thins out over the rock they leave. Played once.
@@ -12,6 +15,7 @@ Run from the repository root:
 """
 
 import argparse
+import math
 import os
 import random
 import sys
@@ -30,6 +34,22 @@ OUTPUT = os.path.join(ICONS, "effects", "fortress.dmi")
 ROCKFALL = os.path.join(ICONS, "effects", "rockfall.dmi")
 TINT = (255, 255, 255, 62)
 OUTLINE = (30, 30, 30, 200)
+GROOVE = (0, 0, 0, 150)
+GROOVE_EDGE = (0, 0, 0, 215)
+GROOVE_LIGHT = (255, 246, 228, 215)
+SYMBOLS = ("dwarf", "pickaxe", "axe", "hammer", "anvil", "circle", "sword", "goblin")
+NOTE = (
+    "..oooo.",
+    "..o##oo",
+    "..o#o#o",
+    "..o#ooo",
+    "ooo#o..",
+    "o###o..",
+    "o###o..",
+    "ooooo..",
+)
+NOTE_FILL = (250, 236, 190)
+NOTE_EDGE = (52, 38, 28)
 DUST = (128, 118, 106)
 GRIT = [(150, 140, 126, 235), (112, 102, 92, 235), (84, 76, 70, 235)]
 
@@ -68,6 +88,42 @@ def mark(tool):
         out.paste(OUTLINE, (x + dx, y + dy), solid)
     out.paste(picture, (x, y), solid)
     return out
+
+
+def engraving(symbol):
+    """A sign symbol at twice its size, sunk into the tile and lit from the upper left."""
+    small = sprite("structures/sign_symbols.dmi", symbol)
+    cut = set()
+    for x in range(small.width * 2):
+        for y in range(small.height * 2):
+            if small.getpixel((x // 2, y // 2))[3]:
+                cut.add((x + (W - small.width * 2) // 2, y + H - 16 - small.height))
+    out = Image.new("RGBA", (W, H))
+    for x, y in cut:
+        shaded = (x - 1, y) not in cut or (x, y - 1) not in cut
+        out.putpixel((x, y), GROOVE_EDGE if shaded else GROOVE)
+        for lit in ((x + 1, y), (x, y + 1)):
+            if lit not in cut:
+                out.putpixel(lit, GROOVE_LIGHT)
+    return out
+
+
+def notes(count=12):
+    """Three notes drifting up and fading, a third of the way apart."""
+    frames = []
+    for n in range(count):
+        frame = Image.new("RGBA", (W, H))
+        for i, (left, sway) in enumerate(((20, 2), (6, -2), (14, 2))):
+            age = ((n + i * count // 3) % count) / count
+            x = left + round(sway * math.sin(age * math.pi * 2))
+            y = 16 - round(14 * age)
+            alpha = round(255 * min(1, (1 - age) * 2))
+            for row, line in enumerate(NOTE):
+                for column, mark_ in enumerate(line):
+                    if mark_ != ".":
+                        frame.putpixel((x + column, y + row), (NOTE_FILL if mark_ == "#" else NOTE_EDGE) + (alpha,))
+        frames.append(frame)
+    return frames
 
 
 def stones():
@@ -164,12 +220,15 @@ def main():
         "mark_dig": [mark("pickaxe")],
         "mark_chop": [mark("axe")],
         "dust_trickle": dust_trickle(),
+        "notes": notes(),
     }
+    for symbol in SYMBOLS:
+        states[f"engraving_{symbol}"] = [engraving(symbol)]
     out = dmi.Dmi(W, H)
     for name, frames in states.items():
         state = out.state(name)
         for frame in frames:
-            state.frame(frame, delay=1)
+            state.frame(frame, delay=2 if name == "notes" else 1)
     out.to_file(OUTPUT)
     falling = [rockfall(seed) for seed in range(4)]
     out = dmi.Dmi(BIG, BIG)

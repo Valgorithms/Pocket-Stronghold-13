@@ -1346,6 +1346,7 @@
 #include "dwarfs\code\modules\fortress\wealth.dm"
 #include "dwarfs\code\modules\fortress\work_details.dm"
 #include "dwarfs\code\modules\fortress\work_orders.dm"
+#include "dwarfs\code\modules\fortress\work_swings.dm"
 #include "dwarfs\code\modules\glassworking\sand.dm"
 #include "dwarfs\code\modules\hosting\bot_bridge.dm"
 #include "dwarfs\code\modules\hosting\game_switch.dm"

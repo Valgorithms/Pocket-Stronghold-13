@@ -46,8 +46,14 @@
 	fort.check_season()
 	TEST_ASSERT_EQUAL(fort.applied_season, CALENDAR_WINTER, "The first season check should apply the saved season")
 	TEST_ASSERT_EQUAL(length(fort.chronicle), chronicle_len, "The first season check should be quiet")
+	GLOB.surface_z = base.z
+	pond = pond_spot.ChangeTurf(/turf/open/water)
+	TEST_ASSERT(pond.frozen, "Water made in winter should be ice")
 	fort.caravan_minutes = CARAVAN_YEAR_MINUTES
 	fort.check_season()
+	TEST_ASSERT(!pond.frozen, "Water made in winter should thaw in spring")
+	pond.ChangeTurf(old_type)
+	GLOB.surface_z = base.z + 1
 	TEST_ASSERT_EQUAL(fort.applied_season, CALENDAR_SPRING, "Spring should follow winter")
 	TEST_ASSERT_EQUAL(length(fort.chronicle), chronicle_len + 1, "A new season should go in the chronicle")
 	TEST_ASSERT(findtext(fort.chronicle[length(fort.chronicle)]["time"], "Year 2"), "Chronicle entries should carry the fortress date")

@@ -481,7 +481,7 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			G.color = P.color
 			base_done = TRUE
 			if(P.engraved)
-				G.overlays += engraving_mark(P.engraved)
+				G.overlays += engraving_mark(P.engraved, P.loc)
 	for(var/obj/structure/storey/P as anything in pieces)
 		if(istype(P, /obj/structure/storey/dug) || istype(P, /obj/structure/storey/floor))
 			continue
@@ -498,7 +498,7 @@ GLOBAL_LIST_EMPTY(carried_lights)
 		else
 			G.overlays += top
 		if(P.engraved)
-			G.overlays += engraving_mark(P.engraved)
+			G.overlays += engraving_mark(P.engraved, P.loc)
 
 /// Keeps the storey views of every client off the surface up to date as lights and people move.
 SUBSYSTEM_DEF(storey_views)
