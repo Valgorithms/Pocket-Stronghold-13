@@ -110,7 +110,7 @@
 			caravan_leave("The caravan from [caravan.civ_name] has packed up and left.")
 		else if(left <= CARAVAN_WARNING && !caravan.warned)
 			caravan.warned = TRUE
-			tell_dwarves(span_notice("The merchants from [caravan.civ_name] will leave in [DisplayTimeText(left)]."))
+			tell_dwarves(span_notice("The merchants from [caravan.civ_name] will leave in [DisplayTimeText(left, 1)]."))
 		return
 	// No caravan comes through an attack; it arrives once the attack is over.
 	if(!playing || siege)
@@ -307,7 +307,7 @@
 
 /datum/fortress_state/proc/caravan_words()
 	if(caravan)
-		return "A caravan from [caravan.civ_name] is at the trade depot for another [DisplayTimeText(max(caravan.leaves_at - world.time, 0))]."
+		return "A caravan from [caravan.civ_name] is at the trade depot for another [DisplayTimeText(max(caravan.leaves_at - world.time, 0), 1)]."
 	return "The next caravan from [caravan_civ_name()] sets out in about [max(round(next_caravan - caravan_minutes), 0)] minutes of play."
 
 #undef CARAVAN_FIRST_MINUTES

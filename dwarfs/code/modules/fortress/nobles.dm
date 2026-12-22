@@ -389,7 +389,7 @@
 		if(P.holder_mob())
 			parts += "[P.holder_name] is the [id]."
 	for(var/datum/fortress_mandate/mandate as anything in mandates)
-		parts += "Mandate: [mandate.made] of [mandate.needed] [mandate.item_name], [DisplayTimeText(max(mandate.deadline - world.time, 0))] left."
+		parts += "Mandate: [mandate.made] of [mandate.needed] [mandate.item_name], [DisplayTimeText(max(mandate.deadline - world.time, 0), 1)] left."
 	return parts.Join(" ")
 
 #undef MAYOR_ELECTION_TIME

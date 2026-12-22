@@ -99,7 +99,7 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	data["partners"] = fort.partners_data(user)
 	if(!C)
 		return data
-	data["leaves_in"] = DisplayTimeText(max(C.leaves_at - world.time, 0))
+	data["leaves_in"] = DisplayTimeText(max(C.leaves_at - world.time, 0), 1)
 	data["home"] = C.home
 	data["merchant_mood"] = caravan_mood_words(C.mood)
 	data["relations"] = fort.caravan_relations()

@@ -8,7 +8,7 @@
  * - Things off the surface carry STOREY_INVISIBILITY. People on the surface (SEE_INVISIBLE_LIVING)
  *   never see them; anyone off the surface sees at least that level.
  * - Lights off the surface leave the surface lighting alone (lighting_source.dm) and are kept
- *   in GLOB.storey_lights instead.
+ *   in GLOB.storey_lights instead. Carried lights (torches, lanterns) are in GLOB.carried_lights.
  * - Each client off the surface gets a /datum/storey_view: per tile, an override image with
  *   the storey's own ground (dug floor, rock face, wall, stairs) in place of the surface turf,
  *   blank override images on things of other storeys, and a darkness image whose alpha comes
@@ -36,6 +36,8 @@
 
 /// Light sources off the surface (/datum/light_source); they light their storey only.
 GLOBAL_LIST_EMPTY(storey_lights)
+/// Every lit torch, lantern, candle and the like (/datum/component/overlay_lighting), on any storey.
+GLOBAL_LIST_EMPTY(carried_lights)
 
 /// Invisibility this thing had before it left the surface; null while it is on the surface.
 /atom/movable/var/tmp/storey_base_invisibility
@@ -204,6 +206,15 @@ GLOBAL_LIST_EMPTY(storey_lights)
 		if(storey_of(L.top_atom) != s)
 			continue
 		. += list(list(T, L.light_range, L.light_power))
+	for(var/datum/component/overlay_lighting/L as anything in GLOB.carried_lights)
+		if(QDELETED(L) || !L.current_holder)
+			continue
+		var/turf/T = get_turf(L.current_holder)
+		if(!T || T.z != center.z || get_dist(T, center) > reach + L.range || storey_of(L.current_holder) != s)
+			continue
+		var/atom/lamp = L.parent
+		if(lamp.light_power > 0)
+			. += list(list(T, L.range, lamp.light_power))
 
 /// The tiles within rx, ry of center that someone on storey s standing there sees, by BYOND's own
 /// rule on the storey's rock and walls: turf -> TRUE. clear, when given, is filled with

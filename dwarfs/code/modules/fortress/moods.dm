@@ -114,7 +114,7 @@
 			lines += "- [mood.demands[path]] more [initial(I.name)]"
 	if(mood_demands_met())
 		lines += "Everything is gathered. Use Strange mood at the workshop to begin."
-	lines += "[DisplayTimeText(max(mood.deadline - world.time, 0))] left."
+	lines += "[DisplayTimeText(max(mood.deadline - world.time, 0), 1)] left."
 	return lines.Join("<br>")
 
 /datum/fortress_state/proc/mood_demands_met()

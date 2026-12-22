@@ -147,7 +147,7 @@
 	var/list/diagnosis = medical_diagnosis(H)
 	. += span_notice("[H]: [length(diagnosis) ? jointext(diagnosis, "; ") : "no injuries left"].")
 	if(world.time < tended_until)
-		. += span_notice("Tended by [tended_by] for another [DisplayTimeText(tended_until - world.time)].")
+		. += span_notice("Tended by [tended_by] for another [DisplayTimeText(tended_until - world.time, 1)].")
 	else
 		. += span_notice("Nobody is tending [H.p_them()].")
 

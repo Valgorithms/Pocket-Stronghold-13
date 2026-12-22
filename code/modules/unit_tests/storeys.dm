@@ -436,3 +436,24 @@
 	storey_cave_in(A, -1)
 	TEST_ASSERT(!QDELETED(D) && storey_dug(A, -1), "a supported cell does not cave in")
 	qdel(D)
+
+/// A torch carried below ground lights its own storey, and only that one.
+/datum/unit_test/storey_carried_light
+
+/datum/unit_test/storey_carried_light/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	allocate(/obj/structure/storey/dug, A, -1)
+	var/mob/living/carbon/human/miner = allocate(/mob/living/carbon/human, A)
+	miner.set_storey(-1)
+	var/obj/item/flashlight/fueled/torch/torch = allocate(/obj/item/flashlight/fueled/torch, A)
+	TEST_ASSERT(miner.put_in_hands(torch), "the torch is in hand")
+	var/dark = length(storey_lights_near(A, -1, 5))
+	torch.attack_self(miner)
+	TEST_ASSERT(torch.on, "the torch burns")
+	var/list/lights = storey_lights_near(A, -1, 5)
+	TEST_ASSERT_EQUAL(length(lights), dark + 1, "the torch lights the miner's storey")
+	TEST_ASSERT_EQUAL(length(storey_lights_near(A, -2, 5)), 0, "and not the one under it")
+	var/list/tiles = storey_view_tiles(A, -1, 2, 2, lights)
+	TEST_ASSERT(tiles[A][2] < 60, "the miner's tile is bright")
+	torch.attack_self(miner)
+	TEST_ASSERT(torch.on || length(storey_lights_near(A, -1, 5)) == dark, "a torch put out lights nothing")
