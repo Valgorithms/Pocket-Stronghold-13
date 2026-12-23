@@ -23,15 +23,38 @@
 	var/list/doors
 	for(var/obj/structure/mineral_door/door in T)
 		if(!GLOB.storey_pieces_count || door.storey == dest_storey)
+			var/datum/component/lock/lock = door.GetComponent(/datum/component/lock)
+			if(lock?.locked)
+				return FALSE
 			LAZYADD(doors, door)
 	if(T.is_blocked_turf(TRUE, mover, doors, storey = dest_storey))
 		return FALSE
-	if(GLOB.storey_pieces_count)
-		if(!dest_storey && !storey && cur.LinkBlockedWithAccess(T, mover))
+	if(!dest_storey && !storey) // off the surface storey_floor_at() and is_blocked_turf() have seen to it
+		var/reverse_dir = get_dir(T, cur)
+		for(var/obj/O in T)
+			if((O in doors) || (GLOB.storey_pieces_count && !storey_shares(O, storey)))
+				continue
+			if(!O.CanAStarPass(reverse_dir, mover))
+				return FALSE
+	// Nobody swaps places with somebody on a chair.
+	for(var/mob/living/L in T)
+		if(L.buckled && L.density && L != mover && (!GLOB.storey_pieces_count || storey_of(L) == dest_storey))
 			return FALSE
-	else if(cur.LinkBlockedWithAccess(T, mover))
-		return FALSE
-	return TRUE
+	return !dwarf_ai_fenced(cur, T, storey, dest_storey)
+
+/// TRUE when a fence stands between cur, on storey, and T, on dest_storey, or a gate that can't
+/// be walked through that way. A shut gate that opens the way is not one: see dwarf_ai_open_doors().
+/proc/dwarf_ai_fenced(turf/cur, turf/T, storey, dest_storey = storey)
+	var/direction = get_dir(cur, T)
+	for(var/turf/there as anything in list(cur, T))
+		var/on_storey = there == cur ? storey : dest_storey
+		for(var/obj/structure/fence/fence in there)
+			if(fence.storey == on_storey && fence.bars(direction, there == cur))
+				return TRUE
+		for(var/obj/structure/gate/gate in there)
+			if(gate.storey == on_storey && (gate.dir & (EAST|WEST)) && (direction & (NORTH|SOUTH)))
+				return TRUE
+	return FALSE
 
 /// Target storey for a movement controller's current target.
 /proc/dwarf_ai_target_storey(datum/ai_controller/controller, atom/target)
@@ -44,8 +67,8 @@
 
 /// The steps mover takes to come within min_dist of target (on target_storey if given),
 /// or null when it can't. Each step is a turf (normal or stairs move) or list(turf, storey)
-/// for climbing a ladder. An empty list means it is there already.
-/proc/dwarf_ai_path(atom/movable/mover, atom/target, min_dist = 1, target_storey = null)
+/// for climbing a ladder. An empty list means it is there already. avoid: turfs to go round.
+/proc/dwarf_ai_path(atom/movable/mover, atom/target, min_dist = 1, target_storey = null, list/avoid)
 	var/turf/start = get_turf(mover)
 	var/turf/goal = get_turf(target)
 	if(!start || !goal || start.z != goal.z)
@@ -70,7 +93,7 @@
 		var/cur_key = DWARF_STATE_KEY(cur, cur_storey)
 		for(var/direction in GLOB.cardinals)
 			var/turf/next = get_step(cur, direction)
-			if(!next || get_dist(next, start) > DWARF_PATH_RANGE)
+			if(!next || get_dist(next, start) > DWARF_PATH_RANGE || (next in avoid))
 				continue
 			var/next_storey = GLOB.storey_pieces_count ? storey_step_from(cur_storey, cur, next) : cur_storey
 			if(abs(next_storey - start_storey) > DWARF_PATH_MAX_STOREY_DELTA)
@@ -167,10 +190,18 @@
 			else
 				var/turf/next_step = next_entry
 				var/step_storey = GLOB.storey_pieces_count ? storey_step_target(movable_pawn, get_turf(movable_pawn), next_step) : storey_of(movable_pawn)
+				if(dwarf_ai_in_the_way(movable_pawn, next_step, step_storey) && controller.pathing_attempts < max_pathing_attempts - 1)
+					controller.pathing_attempts++
+					var/list/round = dwarf_ai_path(movable_pawn, target, minimum_distance, target_storey, list(next_step))
+					if(length(round))
+						controller.movement_path = round
+						continue // the way round may begin with a ladder
 				dwarf_ai_open_doors(movable_pawn, next_step, step_storey)
+				var/turf/left = movable_pawn.loc
 				movable_pawn.Move(next_step, get_dir(movable_pawn, next_step), DELAY_TO_GLIDE_SIZE(controller.movement_delay))
 				if(get_turf(movable_pawn) == next_step)
 					controller.movement_path.Cut(1, 2)
+					dwarf_ai_shut_gate(controller, left)
 					continue
 				var/obj/structure/mineral_door/door = storey_locate_at(/obj/structure/mineral_door, next_step, step_storey)
 				if(door?.isSwitchingStates)
@@ -188,9 +219,29 @@
 		if(isnull(controller.movement_path))
 			controller.CancelActions()
 
-/// Opens closed mineral doors on T, on mover's storey (or dest_storey), unless they are locked.
+/// TRUE when somebody stands on T, on storey, whom mover should walk round: they are at work
+/// there, or they won't swap places.
+/proc/dwarf_ai_in_the_way(atom/movable/mover, turf/T, storey)
+	for(var/mob/living/L in T)
+		if(!L.density || (GLOB.storey_pieces_count && storey_of(L) != storey))
+			continue
+		if(L.buckled || L.a_intent != INTENT_HELP || L.ai_controller?.blackboard["dwarf_busy_until"] > world.time)
+			return TRUE
+	return FALSE
+
+/// Opens closed doors on T, on mover's storey (or dest_storey), unless they are locked, and a
+/// fence gate that is shut between mover and T.
 /proc/dwarf_ai_open_doors(atom/movable/mover, turf/T, dest_storey = null)
 	var/check_storey = isnull(dest_storey) ? storey_of(mover) : dest_storey
+	var/direction = get_dir(mover, T)
+	for(var/turf/there as anything in list(mover.loc, T))
+		var/on_storey = there == T ? check_storey : storey_of(mover)
+		for(var/obj/structure/gate/gate in there)
+			if(gate.open || (GLOB.storey_pieces_count && gate.storey != on_storey) || !gate.bars(direction, there == mover.loc) || !gate.toggle_open())
+				continue
+			var/mob/living/L = mover
+			if(istype(L) && L.ai_controller)
+				L.ai_controller.blackboard["dwarf_opened_gate"] = WEAKREF(gate)
 	for(var/obj/structure/mineral_door/door in T)
 		if(door.door_opened || door.isSwitchingStates || !door.anchored)
 			continue
@@ -199,6 +250,23 @@
 		if(SEND_SIGNAL(door, COMSIG_TRY_LOCKED_ACTION, mover))
 			continue
 		INVOKE_ASYNC(door, TYPE_PROC_REF(/obj/structure/mineral_door, SwitchState))
+
+/// Shuts the gate the pawn opened, once it is through and off the tile it left, and the door
+/// there if it is one of those who shut doors behind them.
+/proc/dwarf_ai_shut_gate(datum/ai_controller/controller, turf/left)
+	if(controller.blackboard["dwarf_shuts_doors"])
+		var/obj/structure/mineral_door/door = locate() in left
+		if(door?.door_opened)
+			INVOKE_ASYNC(door, TYPE_PROC_REF(/obj/structure/mineral_door, Close))
+	var/datum/weakref/opened = controller.blackboard["dwarf_opened_gate"]
+	if(!opened)
+		return
+	var/obj/structure/gate/gate = opened.resolve()
+	if(gate && gate.loc == get_turf(controller.pawn))
+		return // still in it
+	controller.blackboard -= "dwarf_opened_gate"
+	if(gate?.open && gate.loc == left)
+		gate.toggle_open()
 
 #undef DWARF_PATH_RANGE
 #undef DWARF_PATH_BUDGET
