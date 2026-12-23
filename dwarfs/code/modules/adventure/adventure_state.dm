@@ -307,6 +307,8 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	fort.check_season()
 	fort.check_cave_adaptation()
 	fort.check_food_decay()
+	if(place["kind"] == "fortress")
+		keep_house()
 	fort.check_dwarf_ai()
 	if(playing)
 		for(var/mob/living/carbon/human/H as anything in living_members())
@@ -319,6 +321,17 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	else if(!length(party))
 		over = TRUE
 		story("The adventure ends at [place["name"]].", TRUE)
+
+/// What a visited fortress needs besides: its dwarves go on with their orders, meet in the
+/// tavern and mind their animals while guests are there. Sieges, caravans, elections and
+/// the like wait for its own players.
+/datum/adventure_state/proc/keep_house()
+	var/datum/fortress_state/fort = GLOB.fortress
+	fort.check_engravings()
+	fort.tick_work_orders()
+	fort.check_animals()
+	fort.check_locations()
+	fort.check_relationships()
 
 // ---- setting out ---------------------------------------------------------------
 

@@ -1,6 +1,10 @@
 /// Towns of Adventure Mode: how they are laid out, that people really do their work in them,
 /// and what players can do there.
 
+/datum/unit_test
+	/// The level adventure_level() uses.
+	var/adventure_z
+
 /// The adventure of a place of this kind on a level of grass of its own, for tests that
 /// build one. adventure_level_done() ends it.
 /datum/unit_test/proc/adventure_level(kind)
@@ -10,9 +14,8 @@
 		z = world.maxz
 	var/area/surface/sky = locate() in GLOB.sortedAreas
 	sky ||= new
+	adventure_z = z
 	for(var/turf/T in block(locate(1, 1, z), locate(world.maxx, world.maxy, z)))
-		for(var/atom/movable/thing in T)
-			qdel(thing)
 		sky.contents += T
 		T.ChangeTurf(/turf/open/floor/dirt/grass)
 	var/datum/adventure_state/A = new
@@ -37,6 +40,10 @@
 			qdel(L)
 	GLOB.adventure = null
 	GLOB.fortress.adventure_place = null
+	// A test's own clearing up only covers the level tests run on.
+	for(var/turf/T in block(locate(1, 1, adventure_z), locate(world.maxx, world.maxy, adventure_z)))
+		for(var/atom/movable/thing in T)
+			qdel(thing)
 
 /// The same dice give the same town and other dice another one, with room for all the work and
 /// a bed for everybody.

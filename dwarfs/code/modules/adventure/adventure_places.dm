@@ -26,6 +26,8 @@
 	if(place["kind"] == "fortress")
 		centre = fortress_heart() || centre
 		arrival = fortress_approach(centre)
+		keep_house()
+		fort.check_dwarf_ai() // everybody is up and at work when the party comes
 		return
 	if(!islist(fort.adventure_place))
 		fort.adventure_place = list("foes" = list(), "residents" = list())

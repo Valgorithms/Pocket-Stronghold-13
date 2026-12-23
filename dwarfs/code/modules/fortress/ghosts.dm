@@ -149,6 +149,37 @@
 
 // ---- memorial slabs ----------------------------------------------------------
 
+GLOBAL_LIST_EMPTY(memorial_slabs)
+
+/// How long a dwarf stands at a memorial it passes, and how long until it stops at one again.
+#define MEMORIAL_STOP (4 SECONDS)
+#define MEMORIAL_AGAIN (5 MINUTES)
+/// The bond (relationships.dm) from which a dwarf never passes a friend's memorial by.
+#define MEMORIAL_BOND 40
+
+/// A dwarf the AI walks came past a memorial: it may stop and look at it for a moment, and a
+/// friend of the dead always does.
+/proc/dwarf_ai_pass_memorial(datum/ai_controller/controller)
+	if(world.time < controller.blackboard["dwarf_memorial_at"])
+		return
+	var/mob/living/carbon/human/H = controller.pawn
+	if(!istype(H) || !(H in GLOB.dwarf_list) || controller.blackboard["dwarf_threat"] || dwarf_ai_on_duty(H))
+		return
+	for(var/obj/structure/memorial_slab/slab as anything in GLOB.memorial_slabs)
+		if(!slab.engraved_name || slab.z != H.z || get_dist(H, slab) > 1 || !same_storey(H, slab))
+			continue
+		controller.blackboard["dwarf_memorial_at"] = world.time + MEMORIAL_AGAIN
+		if(prob(50) && GLOB.fortress.bond_between(H.real_name, slab.engraved_name) < MEMORIAL_BOND)
+			return
+		COOLDOWN_START(controller, movement_cooldown, MEMORIAL_STOP)
+		H.face_atom(slab)
+		H.visible_message(span_notice("[H] stops at [slab] for a moment."))
+		return
+
+#undef MEMORIAL_STOP
+#undef MEMORIAL_AGAIN
+#undef MEMORIAL_BOND
+
 /obj/structure/memorial_slab
 	name = "memorial slab"
 	desc = "A stone slab for remembering the dead. Engrave a name with a chisel to lay that dwarf to rest."
@@ -161,10 +192,15 @@
 
 /obj/structure/memorial_slab/Initialize(mapload)
 	. = ..()
+	GLOB.memorial_slabs += src
 	var/mutable_appearance/stone = mutable_appearance('dwarfs/icons/structures/sign_symbols.dmi', "tombstone")
 	stone.pixel_w = 12
 	stone.pixel_z = 15
 	add_overlay(stone)
+
+/obj/structure/memorial_slab/Destroy()
+	GLOB.memorial_slabs -= src
+	return ..()
 
 /obj/structure/memorial_slab/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
