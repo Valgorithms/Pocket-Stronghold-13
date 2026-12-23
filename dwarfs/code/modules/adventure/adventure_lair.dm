@@ -54,8 +54,8 @@
 	cover(mouth)
 	note("arrival", x_of(-reach - 3, road_side), y_of(-reach - 3, road_side), turn(entry, 180))
 
-/// Pillars of rock that hold the roof up: never against a wall, and none in front of the
-/// hoard.
+/// Pillars of rock that hold the roof up: never against a wall, and none between the way in
+/// and the hoard, so the beast can be seen from there.
 /datum/place_plan/lair/proc/raise_pillars(size)
 	var/list/ground = floor_near(hall_x, hall_y, hall_r - 1.5, 2)
 	var/list/pillars = list()
@@ -65,6 +65,8 @@
 		var/x = square[1]
 		var/y = square[2]
 		if(length(rock_beside(x, y)) || max(abs(x - hoard_x), abs(y - hoard_y)) < 5)
+			continue
+		if(off_line(x, y, x_of(mouth, mouth_side), y_of(mouth, mouth_side), hoard_x, hoard_y) < 3)
 			continue
 		var/crowded = FALSE
 		for(var/list/other as anything in pillars)
@@ -78,6 +80,15 @@
 			y += x == square[1] ? 1 : 0
 			if(fits(x, y))
 				set_mark(x, y, SITE_ROCK)
+
+/// How far x, y is from the line between two other places.
+/datum/place_plan/proc/off_line(x, y, x1, y1, x2, y2)
+	var/way_x = x2 - x1
+	var/way_y = y2 - y1
+	var/part = clamp(((x - x1) * way_x + (y - y1) * way_y) / max(way_x * way_x + way_y * way_y, 1), 0, 1)
+	var/dx = x1 + way_x * part - x
+	var/dy = y1 + way_y * part - y
+	return sqrt(dx * dx + dy * dy)
 
 // ---- building ------------------------------------------------------------------------
 

@@ -155,6 +155,9 @@
 		for(var/i in 1 to 2)
 			var/path = dice.choose(hides)
 			drop(path, square[1], square[2], 0, 4)
+		if(n == 1 && !state.place["emptied"])
+			var/obj/item/flashlight/fueled/candle/candle = drop(/obj/item/flashlight/fueled/candle, square[1], square[2], 0, 10)
+			candle.toggle_on(null, TRUE)
 
 /// Three heaps in the back chamber: what they brought in last, arms, and all the rest.
 /datum/place_builder/den/proc/put_heaps()
@@ -172,6 +175,9 @@
 			break
 	if(state.place["emptied"] || !length(middles)) // the party that cleared it took it
 		return
+	// Somebody's lantern still burns among it.
+	var/list/lit = middles[length(middles)]
+	lie_on_heap(new /obj/item/flashlight/fueled/lantern/lit(state.at(lit[1], lit[2])))
 	var/worth = DEN_LOOT
 	for(var/id in dice.mixed(list("copper_dagger", "copper_sword", "copper_spear", "iron_sword", "iron_axe", "shield", "leather_vest", "leather_boots", "iron_helmet")))
 		if(worth < DEN_LOOT * 0.6)
