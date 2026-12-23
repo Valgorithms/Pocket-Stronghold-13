@@ -81,6 +81,11 @@
 	torch = new /obj/item/flashlight/fueled/torch/lit(src)
 	update_appearance()
 
+/// A save keeps the torch inside, not which of the contents it is.
+/obj/structure/sconce/world_save_loaded()
+	. = ..()
+	torch = locate() in src
+
 /obj/structure/sconce/update_icon_state()
 	. = ..()
 	if(!torch)

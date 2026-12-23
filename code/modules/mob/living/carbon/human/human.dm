@@ -44,6 +44,7 @@
 /mob/living/carbon/human/Destroy()
 	QDEL_LIST(bioware)
 	GLOB.human_list -= src
+	GLOB.dwarf_list -= src // adventurers of other races are in it too
 	return ..()
 
 /mob/living/carbon/human/ZImpactDamage(turf/T, levels)

@@ -14,6 +14,11 @@
 	var/mutable_appearance/scribbels
 	var/static/list/sign_decals = list("pickaxe","arrow_right","arrow_left","dwarf","shovel","hammer","axe","hoe","cross","goblin","circle","sword","cauldron","bucket","cat","mug","anvil","meat","tombstone", "none")
 
+/// A save keeps the words, not the painting of them.
+/obj/structure/sign/world_save_loaded()
+	. = ..()
+	write(sign_text, add_decal_1, add_decal_2, text_color)
+
 /obj/structure/sign/proc/write(txt as text, decal_1, decal_2, picked_color)
 	sign_text = txt
 	cut_overlays()

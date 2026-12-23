@@ -26,6 +26,15 @@
 	. = ..()
 	STOP_PROCESSING(SSprocessing, src)
 
+/// A save keeps that it burned and what is inside, not its light, its smoke or the cooking.
+/obj/structure/oven/world_save_loaded()
+	. = ..()
+	particles.spawning = working ? 0.3 : 0
+	set_light_on(working)
+	update_light()
+	if(working && length(contents))
+		timerid = addtimer(CALLBACK(src, PROC_REF(try_cook), contents[1]), cooking_time, TIMER_STOPPABLE)
+
 /obj/structure/oven/build_material_icon(_file, state)
 	return apply_palettes(..(), list(materials[PART_INGOT], materials[PART_STONE]))
 
@@ -95,7 +104,7 @@
 	I.update_appearance()
 	var/obj/O = new R.result(get_turf(src))
 	O.apply_material(I.materials)
-	user.adjust_experience(/datum/skill/cooking, R.exp_gain)
+	user?.adjust_experience(/datum/skill/cooking, R.exp_gain)
 	if(R.consume_container)
 		qdel(I)
 	else
