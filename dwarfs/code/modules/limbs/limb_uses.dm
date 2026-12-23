@@ -227,7 +227,7 @@
 
 /// Sits down before the arms do anything: whoever sat while nobody watched has no limbs yet.
 /mob/living/carbon/human/proc/limbs_seat_first(obj/effect/limb_rig/person/R)
-	if(buckled && R.mode == LIMBS_IDLE)
+	if(buckled && !QDELETED(R) && R.mode == LIMBS_IDLE)
 		limbs_sit()
 
 // ---- Gestures ----
@@ -255,10 +255,10 @@
 
 /// Plays an instrument from the hands for so long. lie is how far the long side of its picture is turned anticlockwise from lying with its far end to the right.
 /mob/living/carbon/human/proc/limbs_play(obj/item/instrument, kind, lie, time)
-	return limbs_show(new /datum/limb_routine/tune/show(kind, instrument, lie, time), LIMB_NOTE)
+	return limbs_show(new /datum/limb_routine/tune/show(kind, instrument, lie, time), LIMB_NOTE, TRUE)
 
-/mob/living/carbon/human/proc/limbs_show(datum/limb_routine/show, beat)
-	if(!limbs_showing(world.time + 1))
+/mob/living/carbon/human/proc/limbs_show(datum/limb_routine/show, beat, seated = FALSE)
+	if(!limbs_showing(world.time + 1, seated))
 		return FALSE
 	var/obj/effect/limb_rig/person/R = limbs()
 	if(!istype(R) || !R.ready())
@@ -266,9 +266,13 @@
 	R.perform(show, beat)
 	return TRUE
 
-/// TRUE while a performance that ends at until can go on: nobody dances asleep, in a chair or with nobody to see it.
-/mob/living/carbon/human/proc/limbs_showing(until)
-	return world.time < until && !buckled && body_position != LYING_DOWN && limbs_can() && limbs_seen()
+/// TRUE while a performance that ends at until can go on: nobody dances asleep or with nobody to see it, or in a chair, where music can be played.
+/mob/living/carbon/human/proc/limbs_showing(until, seated = FALSE)
+	if(buckled)
+		var/obj/structure/seat = buckled
+		if(!seated || !istype(seat) || !seat.limb_seat())
+			return FALSE
+	return world.time < until && body_position != LYING_DOWN && limbs_can() && limbs_seen()
 
 /// A performance that ends by itself, or when the performer walks off or falls.
 /datum/limb_routine/show
@@ -317,7 +321,27 @@
 
 /datum/limb_routine/tune/show/can_go_on(obj/effect/limb_rig/R)
 	var/mob/living/carbon/human/H = R?.owner
-	return ..() && istype(H) && H.limbs_showing(ends_at)
+	return ..() && istype(H) && H.limbs_showing(ends_at, TRUE)
+
+// Whoever plays in a chair keeps a sitter's legs.
+/datum/limb_routine/tune/show/round_for(obj/effect/limb_rig/R)
+	. = ..()
+	if(!R?.owner?.buckled)
+		return
+	var/list/seat = limb_sit_pose(R.facing)
+	for(var/list/move in .)
+		var/list/pose = move[4]
+		pose = pose.Copy()
+		for(var/part in list("steady", "r_leg", "r_knee", "l_leg", "l_knee", "r_short", "l_short"))
+			if(part in seat)
+				pose[part] = seat[part]
+		move[4] = pose
+
+// And stays seated after.
+/datum/limb_routine/tune/show/left_by(obj/effect/limb_rig/person/R)
+	var/mob/living/carbon/human/H = R?.owner
+	if(H?.buckled)
+		addtimer(CALLBACK(H, TYPE_PROC_REF(/mob/living/carbon/human, limbs_seat_first), R), 1)
 
 #undef LIMB_DANCE_BEAT
 #undef LIMB_DANCE_TIME
