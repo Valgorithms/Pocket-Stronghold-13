@@ -18,24 +18,34 @@
 /obj/structure/debris/proc/spawn_loot(mob/user)
 	return
 
+/// Somebody cleared it away: what it was made of is left, and whatever lay under it.
+/obj/structure/debris/proc/clear_away(mob/user)
+	user.visible_message(span_notice("[user] cleans up \the [src]"), span_notice("You clean up [src]."))
+	for(var/obj/item/buried in src)
+		buried.forceMove(drop_location())
+		to_chat(user, span_notice("There was \a [buried] under it."))
+	spawn_loot()
+	qdel(src)
+
+/obj/structure/debris/examine(mob/user)
+	. = ..()
+	if((locate(/obj/item) in src) && get_dist(user, src) <= 2)
+		. += span_notice("Something lies under it.")
+
 /obj/structure/debris/attack_hand(mob/user)
 	if(!cleaning_tool)
 		to_chat(user, span_notice("You start cleaning up [src]..."))
 		user.limb_work_as("gather")
 		if(!do_after(user, 3 SECONDS, src))
 			return
-		user.visible_message(span_notice("[user] cleans up \the [src]"), span_notice("You clean up [src]."))
-		spawn_loot()
-		qdel(src)
+		clear_away(user)
 
 /obj/structure/debris/attackby(obj/item/I, mob/user, params)
 	if(cleaning_tool == I.tool_behaviour)
 		to_chat(user, span_notice("You start cleaning up [src]..."))
 		if(!I.use_tool(src, user, 4 SECONDS, volume=50))
 			return
-		user.visible_message(span_notice("[user] cleans up \the [src]"), span_notice("You clean up [src]."))
-		spawn_loot()
-		qdel(src)
+		clear_away(user)
 	else
 		. = ..()
 

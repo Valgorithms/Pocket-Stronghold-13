@@ -296,14 +296,6 @@
 	for(var/spot in list(list(-7, -7), list(7, -7), list(-7, 7), list(7, 7), list(0, 5)))
 		put_light(spot[1], spot[2])
 
-/datum/adventure_state/proc/build_ruin()
-	. = 16
-	clear_ground(centre, .)
-	build_room(-6, 4, 13, 9, SOUTH, 35)
-	build_room(-14, -8, 7, 7, EAST, 45)
-	build_room(8, -8, 7, 7, WEST, 45)
-	put_treasure(0, 10, 120)
-
 /datum/adventure_state/proc/build_camp()
 	. = 5
 	clear_ground(centre, .)
@@ -331,7 +323,8 @@
 		if("lair")
 			return place["slain"] ? list() : list("beast" = 1)
 		if("ruin")
-			return pick(list("skeleton" = 3), list("kobold" = 4), list("goblin" = 3), list())
+			var/dwellers = ruin_dwellers()
+			return dwellers ? list("[dwellers]" = dwellers == "kobold" ? 4 : 3) : list()
 		if("wilds")
 			return place["ambush"] == "goblin" ? list("goblin" = 3) : (place["ambush"] == "undead" ? list("zombie" = 3) : list())
 	return list()

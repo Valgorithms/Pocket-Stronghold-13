@@ -69,6 +69,14 @@ Kobolds live in caves: a narrow way in, a chamber with a fire, a side cave with 
 - A kobold that sees you shrieks, and all the others come running. If they lose you, they go back to what they were doing.
 - What lies on the heaps is yours once you have cleared the cave.
 
+## Ruins
+
+A ruin is a settlement that was sacked long ago: a hall and a few houses round an old well, with holes in the walls and grass growing in.
+
+- Things of worth lie under the rubble. Examine a heap from close by to see if there is something under it, then click it with an empty hand to clear it away.
+- A keepsake you were asked to bring back lies under the rubble by the seat at the head of the hall.
+- Look before you walk in. The dead stand still where they fell until you come close, and a fight wakes the rest. Kobolds or goblins may have moved in instead.
+
 ## Travelling
 
 When you are done in a place, the leader gathers the party and presses **Set out** in the Adventure Log. You can't set out with a foe close by, or with a party member too far away. Everyone goes back to the lobby, and the leader picks the next place on the world map.
