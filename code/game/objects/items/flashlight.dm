@@ -168,6 +168,15 @@
 	. = ..()
 	STOP_PROCESSING(SSobj, src)
 
+/// A save keeps whether it burned, not its light.
+/obj/item/flashlight/fueled/world_save_loaded()
+	. = ..()
+	if(on)
+		START_PROCESSING(SSobj, src)
+	else
+		STOP_PROCESSING(SSobj, src)
+	update_brightness()
+
 /obj/item/flashlight/fueled/toggle_on(mob/user, enable)
 	. = ..()
 	if(on)
@@ -297,6 +306,15 @@
 	slot_flags = ITEM_SLOT_BELT
 	materials = /datum/material/iron
 	can_disable = TRUE
+
+/obj/item/flashlight/fueled/lantern/lit
+
+/obj/item/flashlight/fueled/lantern/lit/Initialize()
+	. = ..()
+	fuel = rand(8000, 9000)
+	on = TRUE
+	update_brightness()
+	START_PROCESSING(SSobj, src)
 
 /obj/item/flashlight/fueled/lantern/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
