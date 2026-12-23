@@ -1270,6 +1270,7 @@
 #include "dwarfs\code\modules\adventure\adventure_den.dm"
 #include "dwarfs\code\modules\adventure\adventure_den_life.dm"
 #include "dwarfs\code\modules\adventure\adventure_dice.dm"
+#include "dwarfs\code\modules\adventure\adventure_fight.dm"
 #include "dwarfs\code\modules\adventure\adventure_foes.dm"
 #include "dwarfs\code\modules\adventure\adventure_goods.dm"
 #include "dwarfs\code\modules\adventure\adventure_ground.dm"

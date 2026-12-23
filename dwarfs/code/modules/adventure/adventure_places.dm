@@ -341,7 +341,8 @@
 		var/list/own = state["plan"]?["spots"]?["foe [kind]"]
 		for(var/n in 1 to left[kind])
 			if(n > length(own))
-				spawn_foe(kind, pick(spots))
+				var/turf/T = pick(spots)
+				give_post(spawn_foe(kind, T), open_side(T))
 				continue
 			give_post(spawn_foe(kind, at(own[n][1], own[n][2])), own[n][3])
 	if(left["kobold"] && state["plan"]?["spots"]?["den fire"])
@@ -357,6 +358,14 @@
 			for(var/mob/living/other as anything in foes - foe)
 				controller.add_teammate(other)
 
+/// A way to look from T with open ground ahead.
+/datum/adventure_state/proc/open_side(turf/T)
+	var/list/sides = list()
+	for(var/direction in GLOB.cardinals)
+		if(!isclosedturf(get_step(T, direction)))
+			sides += direction
+	return safepick(sides) || SOUTH
+
 /// foe waits where it is and looks that way until somebody comes (adventure_foes.dm).
 /datum/adventure_state/proc/give_post(mob/living/foe, direction)
 	foe.setDir(direction)
@@ -371,6 +380,9 @@
 		var/datum/ai_controller/goblin/home/controller = new(foe)
 		foe.ai_controller = controller
 		controller.stand_at(foe.loc, direction, place["ambush"] ? AMBUSH_SIGHT : 0)
+	else if(istype(foe, /mob/living/simple_animal/hostile/troll))
+		var/mob/living/simple_animal/hostile/troll/troll = foe
+		troll.wander = FALSE
 
 /// Open ground inside the place, away from where the party comes in.
 /datum/adventure_state/proc/foe_spots()
