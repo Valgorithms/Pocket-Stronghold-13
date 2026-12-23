@@ -1275,6 +1275,7 @@
 #include "dwarfs\code\modules\adventure\adventure_people.dm"
 #include "dwarfs\code\modules\adventure\adventure_places.dm"
 #include "dwarfs\code\modules\adventure\adventure_quests.dm"
+#include "dwarfs\code\modules\adventure\adventure_road.dm"
 #include "dwarfs\code\modules\adventure\adventure_ruin.dm"
 #include "dwarfs\code\modules\adventure\adventure_state.dm"
 #include "dwarfs\code\modules\adventure\adventure_store.dm"

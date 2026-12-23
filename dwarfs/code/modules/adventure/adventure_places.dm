@@ -10,13 +10,13 @@
 // - dark fortress (goblins), cave (kobolds), tower (the undead), lair (a megabeast):
 //   the foes at home and what they have hoarded.
 // - ruin: what is left of a settlement, and what moved in after.
-// - wilds: a camp by the road, now and then with company.
+// - wilds: a camp by the road, or an ambush on it (adventure_road.dm).
 // - fortress: a copy of a player's fortress as it was last saved. Nothing is built.
 
 /// Half the width of the ground levelled for a settlement.
 #define ADVENTURE_GROUND 19
-/// How near somebody comes to goblins in ambush before they jump out.
-#define AMBUSH_SIGHT 5
+/// How near somebody comes to those in ambush before they jump out.
+#define AMBUSH_SIGHT 3
 
 /// Finds the middle of the map's ground, builds what is not built, and brings in the
 /// people and foes who are left.
@@ -266,7 +266,7 @@
 		if("ruin")
 			. = build_ruin()
 		else
-			. = build_camp()
+			. = place["ambush"] ? build_road() : build_camp()
 
 /datum/adventure_state/proc/build_dark_fortress()
 	. = 16
@@ -367,6 +367,9 @@
 	var/mob/living/simple_animal/hostile/undead/dead = foe
 	if(istype(dead))
 		dead.stand_at(dead.loc, direction)
+		if(place["ambush"])
+			dead.lurk(TRUE)
+			dead.post_sight = AMBUSH_SIGHT
 	else if(istype(foe.ai_controller, /datum/ai_controller/goblin))
 		QDEL_NULL(foe.ai_controller)
 		var/datum/ai_controller/goblin/home/controller = new(foe)
@@ -442,21 +445,48 @@
 	if(islist(state))
 		state["foes"] = left
 		var/list/lying = list()
-		for(var/mob/living/simple_animal/body in fallen)
-			if(!QDELETED(body) && body.stat == DEAD && isturf(body.loc) && body.z == centre.z)
-				lying += list(list(body.adventure_foe, body.x - centre.x, body.y - centre.y, body.icon_dead))
+		for(var/mob/living/body as anything in fallen)
+			if(QDELETED(body) || body.stat != DEAD || !isturf(body.loc) || body.z != centre.z)
+				continue
+			var/mob/living/simple_animal/animal = body
+			lying += list(list(body.adventure_foe, body.x - centre.x, body.y - centre.y, istype(animal) ? animal.icon_dead : worn_by(body)))
 		state["fallen"] = lying
 	return left
 
 /// A foe that was killed here before still lies where it fell.
 /datum/adventure_state/proc/lay_fallen(list/record)
-	var/mob/living/simple_animal/body = spawn_foe(record[1], at(record[2], record[3]))
+	var/mob/living/body = spawn_foe(record[1], at(record[2], record[3]))
 	if(!body)
 		return
 	foes -= body
 	fallen += body
-	body.icon_dead = record[4]
+	var/mob/living/simple_animal/animal = body
+	if(istype(animal))
+		animal.icon_dead = record[4]
+	else
+		wear_again(body, record[4])
 	body.death()
+
+/// What a dead goblin still wears, as saved things by slot.
+/datum/adventure_state/proc/worn_by(mob/living/carbon/human/body)
+	. = list()
+	if(!istype(body))
+		return
+	for(var/slot in fortress_dress_order())
+		var/obj/item/thing = body.get_item_by_slot(slot)
+		if(thing && SSworld_save.saveable(thing))
+			. += list(list(slot, SSworld_save.save_atom(thing)))
+
+/// Dresses body in what it wore when the party left, and nothing else.
+/datum/adventure_state/proc/wear_again(mob/living/carbon/human/body, list/worn)
+	if(!istype(body))
+		return
+	for(var/obj/item/thing in body.get_equipped_items(TRUE) + body.held_items)
+		qdel(thing)
+	for(var/list/entry in worn)
+		var/obj/item/thing = SSworld_save.load_atom(entry[2], body.loc)
+		if(istype(thing))
+			body.equip_to_slot_if_possible(thing, entry[1], disable_warning = TRUE, bypass_equip_delay_self = TRUE, initial = TRUE)
 
 /// TRUE when the place had foes and none are left.
 /datum/adventure_state/proc/is_cleared()

@@ -8,6 +8,15 @@
 /// How far a fight that breaks out wakes the others.
 #define POST_NOISE 9
 
+/mob/living
+	/// It hides beside a road, and those who don't look closely miss it.
+	var/lurking = FALSE
+
+/// Hides behind the tree or wagon it stands at, which then covers it, or comes out.
+/mob/living/proc/lurk(hides)
+	lurking = hides
+	layer = hides ? BELOW_OBJ_LAYER : initial(layer)
+
 // ---- walking there ------------------------------------------------------------------
 
 /mob/living/simple_animal/hostile
@@ -68,6 +77,7 @@
 	if(!waiting)
 		return
 	waiting = FALSE
+	lurk(FALSE)
 	for(var/mob/living/simple_animal/hostile/undead/other in range(POST_NOISE, src))
 		if(other.waiting && other.stat != DEAD)
 			other.come_to(get_turf(target))
@@ -75,6 +85,7 @@
 /// It heard a fight at T and goes there.
 /mob/living/simple_animal/hostile/undead/proc/come_to(turf/T)
 	waiting = FALSE
+	lurk(FALSE)
 	if(AIStatus == AI_IDLE)
 		toggle_ai(AI_ON)
 	walk_over(T)
@@ -103,6 +114,8 @@
 	post = T
 	post_dir = direction
 	hidden = _hidden
+	var/mob/living/goblin = pawn
+	goblin.lurk(!!hidden)
 	blackboard[BB_GOBLIN_DESTINATION_REACHED] = TRUE
 
 /// One of the band has seen somebody, or was hit: all of them come out at once.
@@ -111,6 +124,7 @@
 		return
 	hidden = 0
 	var/mob/living/goblin = pawn
+	goblin.lurk(FALSE)
 	goblin.visible_message(span_danger("[goblin] jumps out!"))
 	for(var/mob/living/carbon/human/other in range(POST_NOISE * 2, goblin))
 		var/datum/ai_controller/goblin/home/controller = other.ai_controller

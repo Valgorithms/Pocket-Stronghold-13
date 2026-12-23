@@ -250,12 +250,6 @@
 		list(/obj/item/stack/sheet/mineral/gem/diamond, null), list(/obj/item/stack/sheet/mineral/gem/ruby, null), list(/obj/item/stack/sheet/mineral/gem/sapphire, null))
 	return kinds
 
-/// A wagon that will never roll again.
-/obj/structure/embark_wagon/broken
-	name = "broken cart"
-	desc = "One wheel is off, and its load lies about it."
-	logs = 3
-
 #undef LAIR_REACH
 #undef LAIR_LEAST
 #undef LAIR_HOARD
