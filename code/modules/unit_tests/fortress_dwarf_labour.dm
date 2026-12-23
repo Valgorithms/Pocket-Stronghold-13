@@ -29,11 +29,6 @@
 	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_need/dig) in controller.current_behaviors, "an AI miner goes to dig the marked rock")
 	TEST_ASSERT_EQUAL(controller.current_movement_target, rock, "it digs the marked tile")
 	controller.CancelActions()
-	var/stood_at = dwarf.pixel_x
-	var/matrix/stance = matrix(dwarf.transform)
-	dwarf.work_swing(rock)
-	TEST_ASSERT_EQUAL(dwarf.pixel_x, stood_at, "a swing at the rock ends where it began")
-	TEST_ASSERT(dwarf.transform ~= stance, "and in the same stance")
 
 	var/obj/structure/anvil/anvil = allocate(/obj/structure/anvil, locate(base.x + 1, base.y + 1, base.z))
 	var/obj/item/ingot/ingot = allocate(/obj/item/ingot, anvil)
@@ -45,8 +40,6 @@
 	qdel(embers)
 	anvil.miss(dwarf)
 	TEST_ASSERT(!(locate(/obj/effect/temp_visual/anvil_sparks) in get_turf(anvil)), "a bad blow throws none")
-	TEST_ASSERT_EQUAL(dwarf.pixel_x, stood_at, "the smith ends each blow where it began")
-	TEST_ASSERT(dwarf.transform ~= stance, "and in the same stance")
 	qdel(anvil)
 
 	var/turf/dug = rock.ChangeTurf(/turf/open/floor/rock)

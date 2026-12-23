@@ -80,6 +80,7 @@
 			to_chat(user, span_warning("[src] doesn't have any milk yet!"))
 			return
 		to_chat(user, span_notice("You start milking [src]..."))
+		user.limb_work_as("milk")
 		if(!do_after(user, 6 SECONDS, src))
 			return
 		I.reagents.add_reagent(/datum/reagent/consumable/milk, rand(10, 30))

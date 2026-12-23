@@ -96,7 +96,7 @@
 		if(length(controller.movement_path))
 			var/turf/next_step = controller.movement_path[1]
 			dwarf_ai_open_doors(movable_pawn, next_step)
-			movable_pawn.Move(next_step, get_dir(movable_pawn, next_step))
+			movable_pawn.Move(next_step, get_dir(movable_pawn, next_step), DELAY_TO_GLIDE_SIZE(controller.movement_delay))
 			if(get_turf(movable_pawn) == next_step)
 				controller.movement_path.Cut(1, 2)
 				continue

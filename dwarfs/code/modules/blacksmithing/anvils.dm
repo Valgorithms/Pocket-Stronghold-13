@@ -84,7 +84,7 @@
 
 /// Shows user's hammer coming down on the anvil, with embers off the ingot when the blow lands well.
 /obj/structure/anvil/proc/show_blow(mob/user, landed)
-	user.work_swing(src)
+	user.limb_act("chop", !!(user.active_hand_index % 2))
 	if(landed)
 		storey_new(/obj/effect/temp_visual/anvil_sparks, get_turf(src), storey_of(src))
 

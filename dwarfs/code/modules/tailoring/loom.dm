@@ -53,7 +53,7 @@
 	working = TRUE
 	update_appearance()
 	to_chat(user, span_notice("You start working at [src]..."))
-	user.work_swings(src)
+	user.limb_work_as("weave")
 	if(do_after(user, 15 SECONDS, src))
 		to_chat(user, span_notice("You finish working at [src]."))
 		ready = FALSE

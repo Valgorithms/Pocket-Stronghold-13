@@ -12,6 +12,23 @@ zip, `librust_g.so` and `libdflib.so` CI downloads. CI and the build scripts rea
 it, so a version change is one edit there: update the matching hash with it, or
 the download step fails.
 
+## Shared core and moving limbs
+
+`core/` is the shared core (the valzargaming/civ13-core repository) as a submodule: fill it with
+`git submodule update --init`, and again after a pull that moves it. `tgstation.dme` includes only the parts
+in use. Change core code in civ13-core, then move the submodule here; never edit it in place. The core asks the
+game through `/datum/core_hooks/ps13`.
+
+People walk, work and fight on limbs cut from the picture they already have, with Civ13's movements
+(`core/docs/limbs.md`). The game's side is `dwarfs/code/modules/limbs/`:
+
+- Timed work through `do_after()`, `do_mob()` or `do_after_mob()` shows by itself, by the tool in hand. For work without
+  a telling tool set `limb_work` on the thing worked on, or call `user.limb_work_as("weave")` just before the wait.
+- One movement: `user.limb_act("pull lever")`. The names are in `core/core/modules/limbs/limb_moves*.dm`.
+- A new weapon strikes by its `atck_type`; override `limb_blow()` for another blow. Set `limb_shape` when it has a
+  head across its handle, a barrel or an edge.
+- A new people needs masks from `tools/sprites/create_limb_masks.py`, and `limb_masks` and `limb_joints_type` on its species.
+
 ## Storey maps
 
 `_maps/map_files/Fortress/*.dmm` are authored in z-levels (caves under the surface, sky over

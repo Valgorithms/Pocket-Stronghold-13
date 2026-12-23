@@ -67,6 +67,7 @@
 	var/level = medicine_level(user)
 	var/delay = BANDAGE_DELAY * user.get_skill_modifier(/datum/skill/medicine, SKILL_SPEED_MODIFIER) * (H == user ? 1.5 : 1)
 	user.visible_message(span_notice("[user] starts binding [H]'s [BP.name]."), span_notice("You start binding [H == user ? "your" : "[H]'s"] [BP.name]."))
+	user.limb_work_as("treat")
 	if(!do_after(user, delay, H) || QDELETED(BP) || BP.owner != H)
 		return TRUE
 	if(!use(1))
@@ -170,6 +171,7 @@
 		return FALSE
 	user.visible_message(span_notice("[user] starts tending [H]."), span_notice("You start tending [H]."))
 	var/delay = HOSPITAL_TEND_DELAY * user.get_skill_modifier(/datum/skill/medicine, SKILL_SPEED_MODIFIER)
+	user.limb_work_as("treat")
 	if(!do_after(user, delay, src) || patient() != H)
 		return FALSE
 	set_tended(user)

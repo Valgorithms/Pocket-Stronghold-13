@@ -68,7 +68,7 @@
 		to_chat(user, span_warning("You need [FARM_PLOT_DIRT] dirt for a farm plot."))
 		return FALSE
 	to_chat(user, span_notice("You start spreading [dirt] on the floor..."))
-	user.work_swings(T)
+	user.limb_work_as("dig")
 	if(!do_after(user, 3 SECONDS, T) || !storey_room_for_plot(T, storey, dirt, user) || !dirt.use(FARM_PLOT_DIRT))
 		return FALSE
 	storey_new(STOREY_IS_ROCK(storey) ? /obj/structure/farm_plot/muddy : /obj/structure/farm_plot/soil, T, storey)

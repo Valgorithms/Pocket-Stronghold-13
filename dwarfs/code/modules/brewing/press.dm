@@ -158,8 +158,8 @@
 		icon_state = "press_working"
 		update_appearance()
 		to_chat(user, span_notice("You start juicing [src]'s contents..."))
-		user.work_swings(src)
 		while(get_pressable())
+			user.limb_work_as("crank")
 			if(!do_after(user, time_to_juice, src))
 				break
 			squeeze()

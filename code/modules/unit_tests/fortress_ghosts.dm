@@ -36,13 +36,12 @@
 	var/obj/structure/memorial_slab/slab = allocate(/obj/structure/memorial_slab, locate(base.x + 1, base.y + 1, base.z))
 	onlooker.forceMove(locate(base.x + 1, base.y + 2, base.z))
 	INVOKE_ASYNC(slab, TYPE_PROC_REF(/obj/structure/memorial_slab, carve), "Test Restless", onlooker)
-	TEST_ASSERT(swinging(onlooker), "A dwarf carving a memorial swings at it")
+	TEST_ASSERT(LAZYACCESS(onlooker.do_afters, slab), "A dwarf carves a memorial for a while")
 	onlooker.forceMove(locate(base.x + 3, base.y + 2, base.z))
 	var/deadline = world.time + 5 SECONDS
-	while((LAZYACCESS(onlooker.do_afters, slab) || swinging(onlooker)) && world.time < deadline)
+	while(LAZYACCESS(onlooker.do_afters, slab) && world.time < deadline)
 		stoplag(1)
 	TEST_ASSERT(!slab.engraved_name, "Walking off breaks off the carving")
-	TEST_ASSERT(!swinging(onlooker), "And ends the swings")
 	slab.engrave("Test Restless", onlooker)
 	TEST_ASSERT("Test Restless" in fort.memorials, "Engraving a slab should remember the name")
 	TEST_ASSERT(fort.laid_to_rest(body), "A memorial lays the dwarf to rest")
@@ -64,10 +63,3 @@
 	for(var/name in saved_vars)
 		fort.vars[name] = saved_vars[name]
 	fort.chronicle.Cut(chronicle_len + 1)
-
-/// Whether another swing at some work is due for this worker.
-/datum/unit_test/fortress_ghosts/proc/swinging(mob/worker)
-	for(var/datum/timedevent/timer as anything in worker.active_timers)
-		if(timer.callBack?.delegate == TYPE_PROC_REF(/mob, keep_swinging))
-			return TRUE
-	return FALSE

@@ -89,6 +89,7 @@
 	busy = TRUE
 	to_chat(user, span_notice("You start a ritual."))
 	activate()
+	user.limb_work_as("pray")
 	if(!do_after(user, 3 SECONDS, target = src))
 		busy = FALSE
 		deactivate()

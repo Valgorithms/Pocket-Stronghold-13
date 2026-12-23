@@ -193,7 +193,7 @@
 /// The work of engraving dead_name, chisel stroke by chisel stroke. Returns TRUE when it was finished.
 /obj/structure/memorial_slab/proc/carve(dead_name, mob/user)
 	to_chat(user, span_notice("You start engraving [dead_name]'s name..."))
-	user.work_swings(src)
+	user.limb_work_as("chisel")
 	if(!do_after(user, 10 SECONDS, src) || engraved_name)
 		return FALSE
 	engrave(dead_name, user)

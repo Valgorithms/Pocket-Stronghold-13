@@ -60,6 +60,7 @@
 
 /obj/item/log/large/pickup(mob/user)
 	to_chat(user, span_notice("You start lifting [src]..."))
+	user.limb_work_as("lift")
 	if(!do_after(user, 2 SECONDS, src))
 		return FALSE
 	. = ..()

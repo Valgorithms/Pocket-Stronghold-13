@@ -117,7 +117,7 @@
 			to_chat(user, span_warning("You don't have enough [O]!"))
 			return FALSE
 		to_chat(user, span_notice("You start patching a hole in [src]..."))
-		user.work_swings(src)
+		user.limb_work_as("dig")
 		if(do_after(user, 1 SECONDS, src))
 			O.use(5)
 			digged_up = FALSE
@@ -177,7 +177,7 @@
 			to_chat(user, span_warning("You don't have enough [O]!"))
 			return FALSE
 		to_chat(user, span_notice("You start patching a hole in [src]..."))
-		user.work_swings(src)
+		user.limb_work_as("dig")
 		if(do_after(user, 2 SECONDS, src))
 			O.use(5)
 			digged_up = FALSE
@@ -428,6 +428,7 @@
 		return
 	if(ishuman(user))
 		to_chat(user, span_notice("You start drinking from [src]..."))
+		user.limb_work_as("scoop")
 		if(do_after(user, 5 SECONDS, src))
 			playsound(user,'sound/items/drink.ogg', rand(10,50), TRUE)
 			user.adjust_hydration(rand(50,90), /datum/reagent/water)
