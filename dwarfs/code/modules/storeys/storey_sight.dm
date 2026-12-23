@@ -20,6 +20,11 @@
  * - Where the viewer's storey has nothing on a tile (open air beside a hilltop, a shaft in the
  *   rock), the first storey under it with ground shows through, dimmed, with what stands on
  *   it; over the bare surface the surface itself shows, as the level below did through open space.
+ * - A lowered drawbridge is ground of its storey: whoever stands on it shows as on a floor, and
+ *   what is under it does not show on top of it.
+ * - What blocked sight on a z-level blocks it on its own storey and on no other: a closed door
+ *   or a raised drawbridge off the surface keeps that in storey_opaque, because BYOND's opacity
+ *   is the whole tile's and would block sight and light on the surface over it as well.
  * - What stands on a tile out of sight is not drawn at all.
  */
 
@@ -41,14 +46,23 @@ GLOBAL_LIST_EMPTY(carried_lights)
 
 /// Invisibility this thing had before it left the surface; null while it is on the surface.
 /atom/movable/var/tmp/storey_base_invisibility
+/// TRUE while this thing is off the surface and blocks sight on its storey (a closed door, a
+/// raised drawbridge). Its own opacity is off then; /atom/movable/set_opacity keeps the two apart.
+/atom/movable/var/tmp/storey_opaque = FALSE
 
 /// Hides this thing from the surface while it is off it, and shows it again when it is back.
+/// What it blocks of the sight goes with it: its storey's while off the surface, the tile's on it.
 /atom/movable/proc/storey_visibility_update()
 	if(storey)
 		if(isnull(storey_base_invisibility) && invisibility < STOREY_INVISIBILITY)
 			storey_base_invisibility = invisibility
 			invisibility = STOREY_INVISIBILITY
+		if(opacity)
+			set_opacity(TRUE) // off the surface this lands in storey_opaque
 		return
+	if(storey_opaque)
+		storey_opaque = FALSE
+		set_opacity(TRUE)
 	if(isnull(storey_base_invisibility))
 		return
 	if(invisibility == STOREY_INVISIBILITY)
@@ -101,15 +115,19 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	if(STOREY_IS_ROCK(s))
 		lighting_alpha = LIGHTING_PLANE_ALPHA_INVISIBLE
 
-/// TRUE when sight passes through T on storey s: dug rock under the surface, anything but a wall over it.
+/// TRUE when sight passes through T on storey s: dug rock under the surface, anything but a wall
+/// over it, and nothing on that storey that blocks sight (a closed door, a raised drawbridge).
 /proc/storey_see_through(turf/T, s)
 	if(!T)
 		return FALSE
 	if(!s)
 		return !T.opacity
-	if(storey_wall_at(T, s))
+	if(storey_wall_at(T, s) || !storey_dug(T, s))
 		return FALSE
-	return storey_dug(T, s)
+	for(var/atom/movable/AM as anything in T)
+		if(AM.storey_opaque && AM.storey == s)
+			return FALSE
+	return TRUE
 
 /// TRUE when thing is hidden from a viewer on storey s: it is on another storey and no way spans s.
 /// shown is the storey that shows through on thing's tile (the viewer's own, or the one under
@@ -124,10 +142,15 @@ GLOBAL_LIST_EMPTY(carried_lights)
 		return FALSE
 	return shown == s || !storey_shares(thing, shown)
 
-/// The storey whose ground shows on T to someone on storey s when s has nothing there: the
-/// first one under s with a floor, a wall or undug rock; 0 for the surface. Null when there is none.
-/proc/storey_look_down(turf/T, s)
+/// The storey that shows on T to someone on storey s when s has nothing there: the first one
+/// under s with a floor, a wall, undug rock or a thing walked on as a floor (a lowered
+/// drawbridge); 0 for the surface. Null when there is none.
+/// With ground_only, things walked on as a floor are looked past: the storey whose ground is
+/// drawn under them.
+/proc/storey_look_down(turf/T, s, ground_only = FALSE)
 	for(var/t = s - 1, t >= STOREY_BOTTOM, t--)
+		if(!ground_only && storey_floor_thing(T, t))
+			return t
 		if(!t)
 			return 0
 		if(STOREY_IS_ROCK(t) && !storey_dug(T, t))
@@ -245,8 +268,9 @@ GLOBAL_LIST_EMPTY(carried_lights)
 /// key is "h" for a tile out of sight, "r" for undug rock in sight, "o" where the surface itself
 /// shows (open air with no storey under it), "v" for a void with nothing under it at all, and
 /// otherwise names the storey and the pieces drawn there.
-/// shown storey is the storey whose ground and things show on the tile: s itself, the storey
-/// under open air at s, or null for a tile out of sight.
+/// shown storey is the storey whose things show on the tile: s itself, the storey under open air
+/// at s, or null for a tile out of sight. Its ground is drawn there too, except under a lowered
+/// drawbridge, which has none of its own: there the ground under the bridge is drawn.
 /proc/storey_view_tiles(turf/center, s, rx, ry, list/lights)
 	. = list()
 	var/turf/low = locate(max(1, center.x - rx), max(1, center.y - ry), center.z)
@@ -265,19 +289,23 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			key = "r"
 		else
 			pieces = storey_drawn_pieces(T, s)
+			var/drawn = s
 			if(!length(pieces))
-				// Nothing of this storey here: what is under it shows through.
-				shown = storey_look_down(T, s)
-				if(isnull(shown))
+				// Nothing of this storey here: what is under it shows through, down to the first
+				// floor, which may be a lowered drawbridge (here, or on a storey under this one).
+				if(!storey_floor_thing(T, s))
+					shown = storey_look_down(T, s)
+				drawn = storey_look_down(T, s, TRUE)
+				if(isnull(drawn))
 					key = "v"
-				else if(!shown)
+				else if(!drawn)
 					key = "o"
-				else if(!storey_dug(T, shown))
+				else if(!storey_dug(T, drawn))
 					key = "r"
 				else
-					pieces = storey_drawn_pieces(T, shown)
+					pieces = storey_drawn_pieces(T, drawn)
 			if(!key)
-				key = "[shown]:"
+				key = "[drawn]:"
 				for(var/obj/structure/storey/P as anything in pieces)
 					key += "[REF(P)][storey_joined_state(P)][P.name][P.engraved][islist(P.materials) ? REF(P.materials) : P.materials];" // a floor laid on it is the same piece with a new look
 		var/alpha = 0

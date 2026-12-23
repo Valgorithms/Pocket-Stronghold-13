@@ -18,6 +18,7 @@ by concern: core, movement, pieces, sight, rock, build, surface, world.
 | the turf's floor | `storey_floor_at` |
 | `locate(type) in T` | `storey_locate_at` |
 | two things on the same turf | `get_turf(A) == get_turf(B) && same_storey(A, B)` (`same_storey` compares storeys only) |
+| writing or reading a thing's `opacity` | `set_opacity()`; off the surface it is kept in `storey_opaque`, so read `opacity || storey_opaque` |
 
 ## Making things
 

@@ -41,7 +41,7 @@
 /obj/structure/mineral_door/CanAllowThrough(atom/movable/mover, border_dir)
 	. = ..()
 	if(istype(mover, /obj/effect/beam))
-		return !opacity
+		return !opacity && !storey_opaque // off the surface a closed door's opacity is kept in storey_opaque
 
 /obj/structure/mineral_door/proc/TryToSwitchState(atom/user)
 	if(isSwitchingStates || !anchored)

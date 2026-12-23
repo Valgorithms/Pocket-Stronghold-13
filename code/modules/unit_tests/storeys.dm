@@ -219,6 +219,90 @@
 	up.storey_loaded()
 	TEST_ASSERT_EQUAL(up.invisibility, 0, "stairs from the surface are seen from it after a load")
 
+/// Doors and drawbridges on a storey: what blocks sight there blocks that storey and not the
+/// surface tile it shares, and a lowered drawbridge is ground to the eye as it is to the feet.
+/datum/unit_test/storey_sight_blockers
+
+/datum/unit_test/storey_sight_blockers/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	TEST_ASSERT(A && B && C, "test floor too small")
+
+	// A tunnel A-B-C on storey -1, with a door on B and a light on C.
+	allocate(/obj/structure/storey/dug, A, -1)
+	allocate(/obj/structure/storey/dug, B, -1)
+	allocate(/obj/structure/storey/dug, C, -1)
+	var/list/lights = list(list(C, 2, 1))
+	var/list/open_tiles = storey_view_tiles(A, -1, 2, 2, lights)
+	var/list/open_a = open_tiles[A]
+	var/list/open_c = open_tiles[C]
+	TEST_ASSERT(open_c[1] != "h", "the tunnel's end is in sight down an open tunnel")
+
+	var/obj/structure/mineral_door/door = allocate(/obj/structure/mineral_door, B)
+	TEST_ASSERT(door.opacity && !door.storey_opaque, "a closed door on the surface blocks the surface tile")
+	door.set_storey(-1)
+	TEST_ASSERT(!door.opacity, "a closed door off the surface does not block the surface tile over it")
+	TEST_ASSERT(door.storey_opaque, "a closed door off the surface blocks sight on its storey")
+	TEST_ASSERT(!storey_see_through(B, -1), "sight on the door's storey stops at the closed door")
+	TEST_ASSERT(storey_see_through(B, -2) == FALSE && !storey_dug(B, -2), "undug rock still blocks")
+	var/list/shut_tiles = storey_view_tiles(A, -1, 2, 2, lights)
+	var/list/shut_a = shut_tiles[A]
+	var/list/shut_b = shut_tiles[B]
+	var/list/shut_c = shut_tiles[C]
+	TEST_ASSERT(shut_b[1] != "h", "the closed door's own tile is in sight")
+	TEST_ASSERT_EQUAL(shut_c[1], "h", "what is behind a closed door is out of sight")
+	TEST_ASSERT(shut_a[2] > open_a[2], "a light behind a closed door does not shine through it")
+
+	door.set_opacity(FALSE) // as when it opens
+	TEST_ASSERT(!door.opacity && !door.storey_opaque, "an open door blocks nothing")
+	TEST_ASSERT(storey_see_through(B, -1), "sight passes an open door")
+	door.set_opacity(TRUE) // as when it closes
+	TEST_ASSERT(!door.opacity && door.storey_opaque, "a door closed off the surface blocks its storey only")
+	door.set_storey(0)
+	TEST_ASSERT(door.opacity && !door.storey_opaque, "back on the surface it blocks the surface tile again")
+	TEST_ASSERT(storey_see_through(B, -1), "a door on the surface does not block the storey under it")
+	qdel(door)
+
+	// A hilltop on A one storey up, and a lowered drawbridge over the open air on B beside it.
+	allocate(/obj/structure/storey/floor, A, 1)
+	var/obj/structure/drawbridge/bridge = allocate(/obj/structure/drawbridge, B)
+	bridge.set_storey(1)
+	TEST_ASSERT(storey_floor_at(B, 1), "a lowered drawbridge is a floor of its storey")
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, C)
+	var/mob/living/carbon/human/crosser = allocate(/mob/living/carbon/human, C)
+	crosser.set_storey(1)
+
+	// From its own storey.
+	var/list/tiles = storey_view_tiles(A, 1, 2, 2, list())
+	var/list/at_b = tiles[B]
+	var/list/at_c = tiles[C]
+	TEST_ASSERT_EQUAL(at_b[4], 1, "a lowered drawbridge is ground of the viewer's own storey")
+	TEST_ASSERT_EQUAL(at_b[2], 0, "a lowered drawbridge is not dimmed like open air")
+	TEST_ASSERT_EQUAL(at_b[1], "o", "the surface under the bridge is still the ground drawn there")
+	TEST_ASSERT(at_c[4] == 0 && at_c[2] > 0, "open air beside the bridge still shows the surface, dimmed")
+	TEST_ASSERT(!storey_hidden_from(bridge, 1, at_b[4]) && !storey_hidden_from(crosser, 1, at_b[4]), "the bridge and who crosses it show")
+	TEST_ASSERT(storey_hidden_from(walker, 1, at_b[4]), "who walks under the bridge does not show on top of it")
+	TEST_ASSERT(!storey_hidden_from(walker, 1, at_c[4]), "who walks under open air still shows")
+
+	// From the storey over it.
+	TEST_ASSERT_EQUAL(storey_look_down(B, 2), 1, "from above, the look stops at a lowered drawbridge")
+	TEST_ASSERT_EQUAL(storey_look_down(B, 2, TRUE), 0, "the ground drawn under the bridge is the surface")
+	var/list/from_above = storey_view_tiles(A, 2, 2, 2, list())
+	var/list/above_b = from_above[B]
+	TEST_ASSERT(above_b[4] == 1 && above_b[1] == "o" && above_b[2] > 0, "from above the bridge's storey shows over the surface, dimmed")
+	TEST_ASSERT(!storey_hidden_from(bridge, 2, above_b[4]) && !storey_hidden_from(crosser, 2, above_b[4]), "the bridge and who crosses it show from above")
+	TEST_ASSERT(storey_hidden_from(walker, 2, above_b[4]), "who walks under the bridge is hidden from above")
+
+	// Raised, it is a wall to the eye on its storey, and no floor.
+	bridge.set_raised(TRUE)
+	TEST_ASSERT(!bridge.opacity && bridge.storey_opaque, "a raised drawbridge off the surface blocks its storey only")
+	TEST_ASSERT(!storey_see_through(B, 1), "sight on its storey stops at a raised drawbridge")
+	TEST_ASSERT(storey_see_through(B, 2), "the storey over it is not blocked")
+	TEST_ASSERT_EQUAL(storey_look_down(B, 2), 0, "a raised drawbridge is no ground")
+	bridge.set_raised(FALSE)
+	TEST_ASSERT(!bridge.storey_opaque && storey_see_through(B, 1), "lowered again, sight passes over it")
+
 /// Rock storeys: digging undug rock out of a storey, its ore, and stairs dug up and down.
 /datum/unit_test/storey_rock
 
