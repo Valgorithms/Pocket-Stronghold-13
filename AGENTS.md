@@ -33,6 +33,9 @@ pieces, sight, rock, build, surface, world). Rules for new code on a storey map:
 - Pieces are `/obj/structure/storey/*`; atoms made during generation initialize later without
   their creation arguments, so set `storey` directly when `INITIALIZED_1` is not set yet, and
   never read the piece index while generating.
+- Change what a thing blocks of the sight with `set_opacity()`, never by writing `opacity`: off
+  the surface it is kept in `storey_opaque`, so a closed door blocks its own storey and not the
+  surface tile it shares. Read both (`opacity || storey_opaque`) when either may apply.
 
 ## CI
 
