@@ -177,6 +177,27 @@
 					rock += list(next)
 	for(var/list/square as anything in rock)
 		set_mark(square[1], square[2], SITE_ROCK)
+	fill_pockets()
+
+/// Grass shut in on all sides by the rock is rock as well.
+/datum/place_plan/proc/fill_pockets()
+	var/list/outside = list()
+	var/list/queue = list()
+	for(var/i in -reach to reach)
+		queue += list(list(i, -reach), list(i, reach), list(-reach, i), list(reach, i))
+	var/index = 1
+	while(index <= length(queue))
+		var/list/here = queue[index++]
+		var/x = here[1]
+		var/y = here[2]
+		if(max(abs(x), abs(y)) > reach || mark_at(x, y) || outside["[x],[y]"])
+			continue
+		outside["[x],[y]"] = TRUE
+		queue += list(list(x + 1, y), list(x - 1, y), list(x, y + 1), list(x, y - 1))
+	for(var/y in -reach to reach)
+		for(var/x in -reach to reach)
+			if(!mark_at(x, y) && !outside["[x],[y]"])
+				set_mark(x, y, SITE_ROCK)
 
 /// Everything dug and the rock next to it lies in the dark, but for what is less than
 /// mouth deep: the daylight reaches in there.
@@ -321,8 +342,9 @@
 		CHECK_TICK
 
 /// Fills the ground nothing uses: a few flowers and bushes near the houses, trees and wild
-/// growth more and more the further out.
-/datum/place_builder/proc/plant_ground()
+/// growth more and more the further out. wild: how many times as much of it as round a place
+/// people look after.
+/datum/place_builder/proc/plant_ground(wild = 1)
 	var/reach = plan.reach
 	for(var/y in -reach to reach)
 		for(var/x in -reach to reach)
@@ -332,20 +354,27 @@
 			if(!istype(T, /turf/open/floor/dirt/grass) || (locate(/obj/structure) in T))
 				continue
 			var/out = sqrt(x * x + y * y) / reach
-			if(crown_fits(x, y) && dice.chance(out * out * 9))
-				var/obj/structure/plant/tree/tree = new /obj/structure/plant/tree/pine(T)
-				tree.set_growthstage(dice.between(3, 7))
-				tree.update_appearance(UPDATE_ICON)
-			else if(dice.chance(1 + out * 7))
-				if(dice.chance(65) || !length(SSplants.surface_plants))
-					new /obj/structure/plant/decor/flower(T)
-				else
-					var/path = dice.choose(SSplants.surface_plants)
-					var/obj/structure/plant/wild = new path(T)
-					wild.lifespan = INFINITY
-					wild.growthstage = dice.between(1, wild.growthstages)
-					wild.update_appearance(UPDATE_ICON)
+			if(crown_fits(x, y) && dice.chance(out * out * 9 * wild))
+				plant_tree(T, dice.between(3, 7))
+			else if(dice.chance((1 + out * 7) * wild))
+				plant_wild(T)
 		CHECK_TICK
+
+/datum/place_builder/proc/plant_tree(turf/T, stage)
+	var/obj/structure/plant/tree/tree = new /obj/structure/plant/tree/pine(T)
+	tree.set_growthstage(stage)
+	tree.update_appearance(UPDATE_ICON)
+	return tree
+
+/datum/place_builder/proc/plant_wild(turf/T)
+	if(dice.chance(65) || !length(SSplants.surface_plants))
+		return new /obj/structure/plant/decor/flower(T)
+	var/path = dice.choose(SSplants.surface_plants)
+	var/obj/structure/plant/wild = new path(T)
+	wild.lifespan = INFINITY
+	wild.growthstage = dice.between(1, wild.growthstages)
+	wild.update_appearance(UPDATE_ICON)
+	return wild
 
 /// Something small at x, y, not quite in the middle of the tile. angle: how far it has
 /// fallen over.

@@ -15,6 +15,8 @@
 
 /// Half the width of the ground levelled for a settlement.
 #define ADVENTURE_GROUND 19
+/// How near somebody comes to goblins in ambush before they jump out.
+#define AMBUSH_SIGHT 5
 
 /// Finds the middle of the map's ground, builds what is not built, and brings in the
 /// people and foes who are left.
@@ -283,21 +285,6 @@
 	for(var/spot in list(list(-2, -12), list(2, -12), list(-4, 5), list(4, 5), list(-11, -5), list(11, -5)))
 		put_light(spot[1], spot[2])
 
-/datum/adventure_state/proc/build_cave()
-	. = 12
-	clear_ground(centre, .)
-	for(var/turf/T in range(11, centre))
-		var/d = sqrt((T.x - centre.x) ** 2 + (T.y - centre.y) ** 2)
-		if(d > 10.5)
-			continue
-		if(d > 7 + rand(0, 1) && !(abs(T.x - centre.x) <= 1 && T.y < centre.y))
-			T.ChangeTurf(/turf/closed/mineral/stone)
-		else
-			T.ChangeTurf(/turf/open/floor/rock)
-	put_treasure(-2, 5, 90)
-	put_treasure(2, 5, 60)
-	put_light(0, 4)
-
 /datum/adventure_state/proc/build_tower()
 	. = 12
 	clear_ground(centre, .)
@@ -363,8 +350,11 @@
 			if(n > length(own))
 				spawn_foe(kind, pick(spots))
 				continue
-			var/mob/living/foe = spawn_foe(kind, at(own[n][1], own[n][2]))
-			foe.setDir(own[n][3])
+			give_post(spawn_foe(kind, at(own[n][1], own[n][2])), own[n][3])
+	if(left["kobold"] && state["plan"]?["spots"]?["den fire"])
+		den = new(src, state["plan"])
+		for(var/mob/living/simple_animal/hostile/retaliate/kobold/lair/kobold in foes)
+			den.move_in(kobold)
 	for(var/list/record in state["fallen"])
 		lay_fallen(record)
 	// Goblins of one band answer each other's calls.
@@ -373,6 +363,18 @@
 		if(istype(controller))
 			for(var/mob/living/other as anything in foes - foe)
 				controller.add_teammate(other)
+
+/// foe waits where it is and looks that way until somebody comes (adventure_foes.dm).
+/datum/adventure_state/proc/give_post(mob/living/foe, direction)
+	foe.setDir(direction)
+	var/mob/living/simple_animal/hostile/undead/dead = foe
+	if(istype(dead))
+		dead.stand_at(dead.loc, direction)
+	else if(istype(foe.ai_controller, /datum/ai_controller/goblin))
+		QDEL_NULL(foe.ai_controller)
+		var/datum/ai_controller/goblin/home/controller = new(foe)
+		foe.ai_controller = controller
+		controller.stand_at(foe.loc, direction, place["ambush"] ? AMBUSH_SIGHT : 0)
 
 /// Open ground inside the place, away from where the party comes in.
 /datum/adventure_state/proc/foe_spots()
@@ -477,16 +479,5 @@
 			finish_quest(quest)
 	return TRUE
 
-/// Kobolds in their own cave go for anyone who walks in.
-/mob/living/simple_animal/hostile/retaliate/kobold/lair
-	faction = list("kobold")
-	melee_damage_lower = 3
-	melee_damage_upper = 8
-
-/mob/living/simple_animal/hostile/retaliate/kobold/lair/ListTargets()
-	for(var/mob/living/carbon/human/H in view(vision_range, src))
-		if(H.stat != DEAD && same_storey(src, H) && !faction_check_mob(H))
-			enemies |= WEAKREF(H)
-	return ..()
-
 #undef ADVENTURE_GROUND
+#undef AMBUSH_SIGHT
