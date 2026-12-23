@@ -29,6 +29,7 @@
 	if(!A)
 		return
 	QDEL_NULL(A.town)
+	QDEL_NULL(A.den)
 	for(var/mob/living/L as anything in A.foes + A.fallen + A.companions)
 		if(!QDELETED(L))
 			QDEL_NULL(L.ai_controller)

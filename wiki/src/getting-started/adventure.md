@@ -61,6 +61,14 @@ A lair is a great cave of bare rock with its beast asleep on a hoard at the far 
 - Get behind the pillars and boulders to break its line of sight. A beast that loses everybody goes back to its hoard and sleeps.
 - The hoard lies loose on the floor. Take what you like, and sell it to a trader.
 
+## Caves
+
+Kobolds live in caves: a narrow way in, a chamber with a fire, a side cave with bedding and a chamber at the back where they heap what they stole. It is dark away from the fire, so bring a light.
+
+- They take turns to guard the way in, eat, sleep and sort the loot. A sleeping kobold notices only what comes right up to it.
+- A kobold that sees you shrieks, and all the others come running. If they lose you, they go back to what they were doing.
+- What lies on the heaps is yours once you have cleared the cave.
+
 ## Travelling
 
 When you are done in a place, the leader gathers the party and presses **Set out** in the Adventure Log. You can't set out with a foe close by, or with a party member too far away. Everyone goes back to the lobby, and the leader picks the next place on the world map.
