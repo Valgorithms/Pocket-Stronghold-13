@@ -245,6 +245,7 @@
 /// Kobolds in their own cave go for anyone who walks in.
 /mob/living/simple_animal/hostile/retaliate/kobold/lair
 	faction = list("kobold")
+	vision_range = 6 // so a party that keeps away from the way in can plan first
 	melee_damage_lower = 3
 	melee_damage_upper = 8
 	var/datum/den_life/den
@@ -303,8 +304,8 @@
 	load = thing
 	thing.forceMove(src)
 	thing.pixel_x = thing.base_pixel_x
-	thing.pixel_y = thing.base_pixel_y - 4
-	thing.transform = matrix().Scale(0.7)
+	thing.pixel_y = thing.base_pixel_y - 7
+	thing.transform = matrix().Scale(0.5)
 	vis_contents += thing
 
 /// Puts down what it carries, here or there. Returns it.

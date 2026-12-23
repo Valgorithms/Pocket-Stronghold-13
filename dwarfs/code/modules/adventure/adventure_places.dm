@@ -39,6 +39,10 @@
 	var/fresh = !state["built"]
 	if(fresh)
 		state["built"] = TRUE
+		if(place["kind"] != "settlement")
+			// The map has two cats for the dwarves who settle on it, and nobody settles here.
+			for(var/mob/living/simple_animal/pet/cat/cat in GLOB.mob_list)
+				qdel(cat)
 		var/reach = build()
 		note_arrival()
 		if(!plan_spot("arrival"))

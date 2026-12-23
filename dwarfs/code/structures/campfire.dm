@@ -3,23 +3,19 @@
 /obj/structure/campfire
 	name = "campfire"
 	desc = "Logs in a ring of stones."
-	icon = 'dwarfs/icons/structures/debris.dmi'
-	icon_state = "rock_small"
+	icon = 'dwarfs/icons/structures/camp.dmi' // tools/sprites/create_camp.py
+	icon_state = "fire_ring"
 	anchored = TRUE
 	density = TRUE
 	pass_flags_self = PASSTABLE
 	layer = BELOW_OBJ_LAYER
-	light_color = LIGHT_COLOR_FIRE
-	light_range = 5
-	light_power = 1
+	light_color = "#ffb46a"
+	light_range = 7
+	light_power = 1.8
 	light_on = FALSE
-	materials = /datum/material/stone
 	/// Minutes it still burns for.
 	var/fuel = 0
 	var/burning = FALSE
-	/// What the wood is, and how large the flame is.
-	var/wood = "log"
-	var/flame_size = 1
 
 /obj/structure/campfire/lit
 	fuel = 60
@@ -29,15 +25,20 @@
 /obj/structure/campfire/embers
 	name = "smouldering wood"
 	desc = "It has burned for days."
+	icon = 'dwarfs/icons/structures/debris.dmi'
 	icon_state = "planks_small"
 	density = FALSE
-	light_range = 3
-	light_power = 0.7
+	light_range = 4
+	light_power = 1.2
 	materials = /datum/material/wood/pine/treated
 	fuel = INFINITY
 	burning = TRUE
-	wood = null
-	flame_size = 0.6
+
+/obj/structure/campfire/embers/build_material_icon(_file, state)
+	return apply_palettes(..(), materials)
+
+/obj/structure/campfire/embers/lay_fire()
+	return burning ? list(fire_layer("small_flames", TRUE)) : list()
 
 /obj/structure/campfire/Initialize(mapload)
 	. = ..()
@@ -52,31 +53,33 @@
 	. = ..()
 	set_burning(burning)
 
-/obj/structure/campfire/build_material_icon(_file, state)
-	return apply_palettes(..(), materials)
-
 /obj/structure/campfire/proc/set_burning(now)
 	burning = now && fuel > 0
 	set_light_on(burning)
 	update_light()
 	update_appearance()
 
+/// One layer of the fire. moving: it has several states that begin at another frame, so that
+/// two fires don't flicker in step.
+/obj/structure/campfire/proc/fire_layer(state, moving = FALSE)
+	if(moving)
+		state += "[hex2num(copytext(REF(src), -4, -1)) % 3 + 1]"
+	var/mutable_appearance/drawn = mutable_appearance('dwarfs/icons/structures/camp.dmi', state)
+	drawn.appearance_flags = RESET_COLOR
+	return drawn
+
+/// What lies in the ring, from the back to the front.
+/obj/structure/campfire/proc/lay_fire()
+	. = list()
+	if(fuel > 0)
+		. += fire_layer(burning ? "fire_logs_lit" : "fire_logs")
+	if(burning)
+		. += fire_layer("fire_flames", TRUE)
+	. += fire_layer("fire_stones")
+
 /obj/structure/campfire/update_overlays()
 	. = ..()
-	if(wood && fuel > 0)
-		var/icon/logs = create_material_icon(null, 'dwarfs/icons/items/components.dmi', null, /datum/material/wood/pine)
-		for(var/angle in list(25, -40))
-			var/mutable_appearance/laid = mutable_appearance(logs, wood)
-			laid.transform = turn(matrix().Scale(0.8), angle)
-			laid.appearance_flags = RESET_COLOR | PIXEL_SCALE
-			. += laid
-	if(burning)
-		// Fires differ, so that two of them don't flicker in step.
-		var/mutable_appearance/flame = mutable_appearance('icons/effects/fire.dmi', "flame[hex2num(copytext(REF(src), -4, -1)) % FIRE_FLAME_STATES + 1]")
-		flame.transform = matrix().Scale(flame_size)
-		flame.pixel_y = 6 * flame_size
-		flame.appearance_flags = RESET_COLOR | PIXEL_SCALE
-		. += flame
+	. += lay_fire()
 
 /obj/structure/campfire/process(delta_time)
 	if(!burning)
