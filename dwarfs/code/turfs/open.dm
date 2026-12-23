@@ -385,6 +385,7 @@
 
 /turf/open/water/set_smoothed_icon_state(new_junction)
 	. = ..()
+	show_water()
 	update_appearance(UPDATE_OVERLAYS)
 
 /turf/open/water/update_overlays()
@@ -396,7 +397,9 @@
 		if(T)
 			used_material = T.liquid_border_material || T.materials || /datum/material/stone
 		materials += used_material
-	var/image/border = image(create_material_icon(null, 'dwarfs/icons/turf/water_borders.dmi', null, materials), null, icon_state)
+	if(frozen)
+		. += mutable_appearance(icon, "drift-[water_shape()]")
+	var/image/border = image(create_material_icon(null, 'dwarfs/icons/turf/water_borders.dmi', null, materials), null, "water-[water_shape()]")
 	. += border
 
 /turf/open/water/attackby(obj/item/C, mob/user, params)
@@ -448,6 +451,8 @@
 
 /turf/open/floor/dirt/grass/Initialize(mapload)
 	. = ..()
+	if(surface_is_frozen() && z == GLOB.surface_z)
+		set_snowy(TRUE)
 	if(prob(5))
 		var/mutable_appearance/rock = mutable_appearance('dwarfs/icons/turf/decals.dmi', "rock[rand(1, 6)]")
 		rock.pixel_x += rand(-12, 12)

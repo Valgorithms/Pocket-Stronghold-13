@@ -9,6 +9,7 @@
 // - Winter freezes the water on the surface level. Ice can be walked on at full
 //   speed but not drunk from or filled from. Spring thaws it. Where the embark site is
 //   hot (temperature CALENDAR_WARM_SITE or more) winter never freezes anything.
+// - Snow lies on the grass all winter there. It is a picture only.
 // - Plants on the surface stop growing in winter, and seeds cannot be planted in
 //   frozen surface soil. Underground farms grow all year.
 // - Goblins do not set out on raids in winter.
@@ -107,22 +108,35 @@
 	add_chronicle(text)
 	tell_dwarves(span_boldnotice(text))
 
-/// Water turfs on the surface level. Looked up anew: water is dug and filled in between seasons.
-/proc/surface_water()
-	. = list()
-	if(!GLOB.surface_z)
-		return
-	for(var/turf/open/water/W in block(locate(1, 1, GLOB.surface_z), locate(world.maxx, world.maxy, GLOB.surface_z)))
-		. += W
-
 /// TRUE while winter's frost lies on the surface, so new water there is ice at once.
 /proc/surface_is_frozen()
 	return GLOB.fortress?.applied_season == CALENDAR_WINTER && winter_freezes()
 
-/// Freezes or thaws the water on the surface level.
+/// Freezes the surface, or thaws it: ice on the water and snow on the grass, hilltops included.
+/// Every turf is looked up anew: water is dug and filled in, and grass burns, between seasons.
 /proc/set_surface_frozen(frozen)
-	for(var/turf/open/water/W as anything in surface_water())
-		W.set_frozen(frozen)
+	if(!GLOB.surface_z)
+		return
+	var/turf/open/floor/dirt/grass/grass = /turf/open/floor/dirt/grass
+	var/grass_icon = initial(grass.icon)
+	var/bare = initial(grass.icon_state)
+	for(var/turf/T as anything in block(locate(1, 1, GLOB.surface_z), locate(world.maxx, world.maxy, GLOB.surface_z)))
+		if(istype(T, /turf/open/water))
+			var/turf/open/water/W = T
+			W.set_frozen(frozen)
+		else if(istype(T, /turf/open/floor/dirt/grass))
+			var/turf/open/floor/dirt/grass/G = T
+			G.set_snowy(frozen)
+		for(var/storey in T.storey_pieces)
+			for(var/obj/structure/storey/floor/F in T.storey_pieces[storey])
+				if(F.icon == grass_icon && (F.icon_state == bare || F.icon_state == "snow-0"))
+					F.icon_state = frozen ? "snow-0" : bare
+
+// The pictures of ice and snow are drawn by tools/sprites/create_winter.py.
+/// The ice is a sheet this many tiles wide and high: a tile shows the part it stands on.
+#define ICE_SHEET 8
+/// How many pictures of open snow there are besides the plain one.
+#define SNOW_PICTURES 24
 
 /turf/open/water
 	/// Iced over: walkable at full speed, cannot be drunk from or filled from.
@@ -136,11 +150,40 @@
 		name = "ice"
 		desc = "Frozen water. It will thaw in spring."
 		slowdown = 0
-		// Pale and flat: the water's own pattern shows faintly through.
-		color = list(0.6, 0, 0,  0, 0.6, 0,  0, 0, 0.6,  0.52, 0.6, 0.66)
 	else
 		name = initial(name)
 		desc = initial(desc)
 		slowdown = initial(slowdown)
-		color = initial(color)
+	show_water()
+	update_appearance(UPDATE_OVERLAYS)
 
+/// The number of the water's shape, by the water beside it.
+/turf/open/water/proc/water_shape()
+	return isnull(smoothing_junction) ? 255 : smoothing_junction
+
+/// Shows water or ice. The banks are overlays (update_overlays()).
+/turf/open/water/proc/show_water()
+	color = initial(color) // saves from before ice had its own picture hold a tint
+	icon_state = frozen ? "ice-[x % ICE_SHEET]-[y % ICE_SHEET]" : "[base_icon_state]-[water_shape()]"
+
+/// Lays snow over the grass, or melts it.
+/turf/open/floor/dirt/grass/proc/set_snowy(snowy)
+	var/picture = snowy ? "snow" : initial(base_icon_state)
+	if(base_icon_state == picture)
+		return
+	base_icon_state = picture
+	name = snowy ? "snowy grass" : initial(name)
+	desc = snowy ? "Snow lies over the grass. It will melt in spring." : initial(desc)
+	set_smoothed_icon_state(smoothing_junction || NONE)
+
+/turf/open/floor/dirt/grass/set_smoothed_icon_state(new_junction)
+	. = ..()
+	if(icon_state != "snow-255")
+		return
+	// Scattered by place, so no pattern shows and a tile looks the same every time.
+	var/number = (x * x * 7 + y * y * 11 + x * y * 13 + x * 5 + y * 3) % 61
+	if(number < SNOW_PICTURES)
+		icon_state = "snow-255-[number]"
+
+#undef ICE_SHEET
+#undef SNOW_PICTURES

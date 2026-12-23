@@ -1,7 +1,7 @@
 // Minecarts (Fortress Mode), after Dwarf Fortress.
 //
 // - Track (/obj/structure/minecart_track) is laid tile by tile from a blueprint. Each
-//   piece joins the track beside it on the same storey and shows straight or corner.
+//   piece joins the track beside it on the same storey and shows straight, bend or junction.
 // - A minecart (/obj/structure/minecart) holds up to MINECART_CAPACITY items: click it
 //   with an item to load it, with an empty hand to take the last one out.
 // - Alt-click it from behind to push it: it rolls along the track away from you,
@@ -9,7 +9,8 @@
 // - A track stop (a track piece with stop set, from its own blueprint) halts carts; a
 //   dumping stop tips the load out on the tile past it, in the direction of travel.
 //
-// Sprites: rails and cart from Civ13's trains.dmi; corner pieces are placeholders.
+// Sprites: rails and cart from Civ13's trains.dmi; bends and junctions are drawn from the
+// rails by tools/sprites/create_track_joins.py.
 
 #define MINECART_CAPACITY 30
 #define MINECART_STEP_DELAY 2
@@ -73,7 +74,12 @@
 	var/has_w = (WEST in dirs)
 	icon_state = "rails"
 	dir = NORTH
-	if(length(dirs) == 2 && (has_n || has_s) && (has_e || has_w))
+	if(length(dirs) == 4)
+		icon_state = "cross"
+	else if(length(dirs) == 3)
+		// A straight run, with a branch to the side across from the one that has no track.
+		icon_state = "tee_[!has_n ? "s" : (!has_s ? "n" : (!has_e ? "w" : "e"))]"
+	else if(length(dirs) == 2 && (has_n || has_s) && (has_e || has_w))
 		icon_state = "corner_[has_n ? "n" : "s"][has_e ? "e" : "w"]"
 	else if((has_e || has_w) && !has_n && !has_s)
 		dir = EAST

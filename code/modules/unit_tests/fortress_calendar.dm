@@ -25,8 +25,13 @@
 	pond.set_frozen(TRUE)
 	TEST_ASSERT_EQUAL(pond.name, "ice", "Frozen water should be ice")
 	TEST_ASSERT_EQUAL(pond.slowdown, 0, "Ice should not slow walkers")
+	TEST_ASSERT_EQUAL(findtext(pond.icon_state, "ice-"), 1, "Ice should have a picture of its own")
+	TEST_ASSERT(pond.icon_state in icon_states(pond.icon), "[pond.icon_state] should be drawn")
+	pond.set_smoothed_icon_state(NORTH)
+	TEST_ASSERT_EQUAL(findtext(pond.icon_state, "ice-"), 1, "Ice should stay ice when the water beside it changes")
 	pond.set_frozen(FALSE)
 	TEST_ASSERT_EQUAL(pond.slowdown, initial(pond.slowdown), "Thawed water should slow walkers again")
+	TEST_ASSERT_EQUAL(pond.icon_state, "water-[NORTH]", "Thawed water should take the shape it has now")
 	pond.ChangeTurf(old_type)
 
 	GLOB.surface_z = base.z
@@ -49,9 +54,17 @@
 	GLOB.surface_z = base.z
 	pond = pond_spot.ChangeTurf(/turf/open/water)
 	TEST_ASSERT(pond.frozen, "Water made in winter should be ice")
+	var/turf/meadow_spot = locate(base.x + 3, base.y + 3, base.z)
+	var/old_meadow = meadow_spot.type
+	var/turf/open/floor/dirt/grass/meadow = meadow_spot.ChangeTurf(/turf/open/floor/dirt/grass)
+	TEST_ASSERT_EQUAL(findtext(meadow.icon_state, "snow-"), 1, "Grass in winter should lie under snow")
+	meadow.set_smoothed_icon_state(255)
+	TEST_ASSERT(meadow.icon_state in icon_states(meadow.icon), "[meadow.icon_state] should be drawn")
 	fort.caravan_minutes = CARAVAN_YEAR_MINUTES
 	fort.check_season()
 	TEST_ASSERT(!pond.frozen, "Water made in winter should thaw in spring")
+	TEST_ASSERT_EQUAL(meadow.icon_state, "grass-255", "The snow should melt in spring")
+	meadow.ChangeTurf(old_meadow)
 	pond.ChangeTurf(old_type)
 	GLOB.surface_z = base.z + 1
 	TEST_ASSERT_EQUAL(fort.applied_season, CALENDAR_SPRING, "Spring should follow winter")
