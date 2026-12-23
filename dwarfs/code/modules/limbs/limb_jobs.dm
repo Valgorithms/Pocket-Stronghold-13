@@ -49,7 +49,7 @@
 
 /mob/living/carbon/human/limb_work_start(atom/target, delay)
 	if(delay < LIMB_WORK_SHORTEST)
-		limb_work_quick(target)
+		limb_work_quick(target, delay)
 		return 0
 	if(body_position == LYING_DOWN || pulledby || !limbs_can() || !limbs_seen())
 		return 0
@@ -71,8 +71,10 @@
 	if(number && istype(R))
 		R.work_ended(number)
 
-/// One swing for a tool whose work is over at once, as a master miner's is.
-/mob/living/carbon/human/proc/limb_work_quick(atom/target)
+/// One swing for a tool whose work is over at once, as a master miner's is, or as much of a named work as there is time for.
+/mob/living/carbon/human/proc/limb_work_quick(atom/target, time)
+	if(limb_work_named && limb_work_named_at == world.time)
+		return limb_work_for(limb_work_named, time, limb_left() != limb_work_named_other)
 	var/obj/item/tool = get_active_held_item()
 	switch(tool?.limb_work_with())
 		if("mine", "chop")
@@ -82,13 +84,13 @@
 	return target?.limb_work && limb_act_at(target, target.limb_work)
 
 /// Shows work that nothing waits for, a prayer say, for so long or until the next step.
-/mob/living/carbon/human/proc/limb_work_for(kind, time)
+/mob/living/carbon/human/proc/limb_work_for(kind, time, left = FALSE)
 	if(buckled || body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
 		return FALSE
 	var/obj/effect/limb_rig/person/R = limbs()
-	limb_work_loose = istype(R) && R.work(kind, null)
+	limb_work_loose = istype(R) && R.work(kind, null, left)
 	if(limb_work_loose)
-		addtimer(CALLBACK(src, PROC_REF(limb_work_stop), limb_work_loose), time)
+		addtimer(CALLBACK(R, TYPE_PROC_REF(/obj/effect/limb_rig/person, work_ended), limb_work_loose), time)
 	return !!limb_work_loose
 
 /// The motion that suits work at target with this tool.

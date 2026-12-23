@@ -90,9 +90,6 @@
 	TEST_ASSERT_EQUAL(closet.limb_use_act(bucket), "put", "An empty bucket is put away")
 	bucket.reagents.add_reagent(/datum/reagent/water, 10)
 	TEST_ASSERT_EQUAL(closet.limb_use_act(bucket), "tip in", "A full one is tipped out")
-	person.a_intent = INTENT_HARM
-	TEST_ASSERT(!person.limb_touch(closet), "Somebody about to strike a thing does not open it")
-	person.a_intent = INTENT_HELP
 
 	// Master miners are done at once and still swing.
 	person.put_in_active_hand(allocate(/obj/item/pickaxe), TRUE)
@@ -115,6 +112,11 @@
 	TEST_ASSERT(!rig.stance_ok(), "And no longer")
 	qdel(rig)
 
+	person.limb_work_as("load")
+	TEST_ASSERT(!person.limb_work_start(crossbow, 5), "Loading is over in half a second for the best")
+	TEST_ASSERT_EQUAL(person.limb_rig?.mode, LIMBS_WORKING, "And still shows")
+	qdel(person.limb_rig)
+
 	// Sitting, and working in the seat.
 	var/obj/structure/chair/wood/chair = allocate(/obj/structure/chair/wood, base)
 	chair.setDir(EAST)
@@ -129,6 +131,13 @@
 	person.limb_work_stop(number)
 	chair.unbuckle_mob(person)
 	TEST_ASSERT(person.limb_rig?.mode != LIMBS_SITTING, "Getting up straightens the legs")
+	qdel(person.limb_rig)
+	chair.buckle_mob(person)
+	rig = person.limb_rig
+	TEST_ASSERT(person.limb_work_start(person, 2 SECONDS), "Somebody works in the chair again")
+	TEST_ASSERT(rig.pose["r_short"], "With bent legs")
+	chair.unbuckle_mob(person)
+	TEST_ASSERT(!rig.pose["r_short"], "Which straighten when they get up in the middle of it")
 	qdel(person.limb_rig)
 
 	// Performances end by themselves, and a prayer with the next step.

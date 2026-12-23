@@ -24,24 +24,24 @@
 /mob/proc/limb_touch(atom/A)
 	return FALSE
 
-/// Uses I, held in the hand in use, on A.
+/// Uses I, held in either hand, on A.
 /mob/proc/limb_use(atom/A, obj/item/I)
 	return FALSE
 
 /mob/living/carbon/human/limb_touch(atom/A)
-	return a_intent != INTENT_HARM && limb_act_at(A, A.limb_touch_act())
+	return limb_act_at(A, A.limb_touch_act())
 
 /mob/living/carbon/human/limb_use(atom/A, obj/item/I)
-	return a_intent != INTENT_HARM && limb_act_at(A, A.limb_use_act(I))
+	return limb_act_at(A, A.limb_use_act(I), limb_held("l") == I)
 
-/// Plays a movement towards A with the hand in use.
-/mob/living/carbon/human/proc/limb_act_at(atom/A, name)
+/// Plays a movement towards A with the hand in use, or the left or right one.
+/mob/living/carbon/human/proc/limb_act_at(atom/A, name, left = limb_left())
 	if(!name)
 		return FALSE
 	var/turf/there = get_turf(A)
 	if(there && there != loc && !buckled)
 		setDir(get_cardinal_dir(src, there))
-	return limb_act(name, limb_left())
+	return limb_act(name, left)
 
 /atom/proc/limb_touch_act()
 	return touch_act
@@ -204,8 +204,13 @@
 
 /mob/living/carbon/human/limbs_stand()
 	var/obj/effect/limb_rig/person/R = limb_rig
-	if(istype(R) && R.mode == LIMBS_SITTING)
+	if(!istype(R))
+		return
+	if(R.mode == LIMBS_SITTING)
 		R.rest(3)
+	else if(R.mode == LIMBS_WORKING) // goes on with the work on straight legs
+		for(var/obj/effect/limb_rig/other in R.rigs())
+			other.strike(list(), 3, "out", "lower")
 
 // Who works in a chair stays seated.
 /obj/effect/limb_rig/person/dweller/seated()
