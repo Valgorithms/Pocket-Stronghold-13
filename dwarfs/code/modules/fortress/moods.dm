@@ -260,7 +260,7 @@
 		return TRUE
 	mood.working = TRUE
 	to_chat(owner, span_notice("You begin to work, possessed by the vision of what you must make..."))
-	owner.work_swings(workshop)
+	owner.limb_work_as(workshop.limb_work || "hammer")
 	var/success = do_after(owner, STRANGE_MOOD_WORK, workshop)
 	mood = fort.mood
 	if(!mood)

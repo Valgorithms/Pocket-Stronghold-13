@@ -301,7 +301,7 @@
 		to_chat(user, span_notice("[src] is set."))
 		return TRUE
 	user.visible_message(span_notice("[user] starts setting [src]."), span_notice("You start setting [src]."))
-	user.work_swings(src)
+	user.limb_work_as("tinker")
 	if(!do_after(user, CAGE_RESET_TIME, src) || QDELETED(src) || loaded || captive)
 		return TRUE
 	loaded = TRUE
@@ -316,6 +316,7 @@
 	if(!istype(animal))
 		return FALSE
 	user.visible_message(span_notice("[user] starts coaxing [animal] through the bars."), span_notice("You start coaxing [animal] through the bars."))
+	user.limb_work_as("feed")
 	if(!do_after(user, CAGE_TAME_TIME, src) || captive != animal)
 		return FALSE
 	animal.tame = TRUE

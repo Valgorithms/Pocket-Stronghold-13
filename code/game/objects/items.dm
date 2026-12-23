@@ -705,8 +705,6 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 				return
 
 		else
-			if(delay >= 1 SECONDS)
-				user.work_swings(target)
 			if(!do_after(user, delay, target=target, extra_checks=tool_check))
 				return
 	else

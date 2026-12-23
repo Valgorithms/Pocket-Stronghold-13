@@ -170,6 +170,7 @@ GLOBAL_LIST_EMPTY(species_list)
 
 	var/endtime = world.time+time
 	var/starttime = world.time
+	var/work_shown = user.limb_work_start(target, time)
 	. = TRUE
 
 	while (world.time < endtime)
@@ -191,6 +192,9 @@ GLOBAL_LIST_EMPTY(species_list)
 
 	if(!QDELETED(progbar))
 		progbar.end_progress()
+
+	if(work_shown)
+		user?.limb_work_stop(work_shown)
 
 	if(interaction_key)
 		LAZYREMOVE(user.do_afters, interaction_key)
@@ -253,6 +257,7 @@ GLOBAL_LIST_EMPTY(species_list)
 
 	var/endtime = world.time + delay
 	var/starttime = world.time
+	var/work_shown = user.limb_work_start(target, delay)
 	. = TRUE
 	while (world.time < endtime)
 		stoplag(1)
@@ -282,6 +287,9 @@ GLOBAL_LIST_EMPTY(species_list)
 
 	if(!QDELETED(progbar))
 		progbar.end_progress()
+
+	if(work_shown)
+		user?.limb_work_stop(work_shown)
 
 	if(interaction_key)
 		LAZYREMOVE(user.do_afters, interaction_key)
@@ -323,6 +331,7 @@ GLOBAL_LIST_EMPTY(species_list)
 
 	var/endtime = world.time + time
 	var/starttime = world.time
+	var/work_shown = user.limb_work_start(targets[1], time)
 	. = TRUE
 	while(world.time < endtime)
 		stoplag(1)
@@ -356,6 +365,9 @@ GLOBAL_LIST_EMPTY(species_list)
 
 	if(!QDELETED(progbar))
 		progbar.end_progress()
+
+	if(work_shown)
+		user?.limb_work_stop(work_shown)
 
 	if(interaction_key)
 		LAZYREMOVE(user.do_afters, interaction_key)

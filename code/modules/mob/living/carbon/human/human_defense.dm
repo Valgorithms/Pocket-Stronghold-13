@@ -143,6 +143,7 @@
 		if(parry_sound)
 			playsound(src, parry_sound, 60, TRUE, -1)
 		adjust_experience(used_skill, initial(used_skill.exp_per_parry))
+		limb_guard()
 		return TRUE
 	return FALSE
 

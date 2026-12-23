@@ -66,6 +66,7 @@
 		to_chat(user, span_warning("A wall blocks [src]."))
 		return TRUE
 	user.visible_message(span_notice("[user] climbs [target > user.storey ? "up" : "down"] [src]."), span_notice("You climb [target > user.storey ? "up" : "down"] [src]."))
+	user.limb_work_as("climb")
 	if(!do_after(user, 2 SECONDS, src))
 		return TRUE
 	if(user.storey != (target == storey ? from_storey : storey))

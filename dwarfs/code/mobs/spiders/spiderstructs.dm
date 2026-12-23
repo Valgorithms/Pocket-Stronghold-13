@@ -59,7 +59,7 @@
 
 /obj/structure/spider/stickyweb/attack_hand(mob/user)
 	to_chat(user, span_notice("You start collecting [src]..."))
-	user.work_swings(src)
+	user.limb_work_as("gather")
 	if(!do_after(user, 5 SECONDS, src))
 		return
 	to_chat(user, span_notice("You collect some webs."))

@@ -7,6 +7,7 @@ description: Pre-push checks for Pocket Stronghold 13 - compiling on the pinned 
 
 ## 1. Compile
 
+- First fill the shared core: `git submodule update --init` (a missing file under `core/` means this was skipped).
 - Windows: `BUILD.cmd`, or `tools/build/build.bat dm` (add `-Werror`, as the
   Windows CI job does).
 - Linux: `tools/build/build dm`. A cloud session can install the pinned BYOND

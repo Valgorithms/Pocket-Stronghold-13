@@ -76,6 +76,7 @@
 #include "fortress_justice.dm"
 #include "fortress_justice_interrogation.dm"
 #include "fortress_lead_limit.dm"
+#include "fortress_limbs.dm"
 #include "fortress_locations.dm"
 #include "fortress_lobby.dm"
 #include "fortress_megabeasts.dm"

@@ -171,7 +171,7 @@
 		to_chat(user, span_warning("[src] already has [MECHANISM_MAX_LINKS] cords tied to it."))
 		return
 	user.visible_message(span_notice("[user] starts running a cord from [src]."), span_notice("You start running a cord from [src]."))
-	user.work_swings(src)
+	user.limb_work_as("tinker")
 	if(!do_after(user, MECHANISM_TIE_TIME, src) || QDELETED(src) || QDELETED(S))
 		return
 	if((entry in links) || links.len >= MECHANISM_MAX_LINKS)
@@ -280,7 +280,7 @@
 		to_chat(user, span_notice("[src] is hung and ready."))
 		return TRUE
 	user.visible_message(span_notice("[user] starts hauling the stones back up into [src]."), span_notice("You start hauling the stones back up."))
-	user.work_swings(src)
+	user.limb_work_as("haul")
 	if(!do_after(user, STONE_FALL_RESET_TIME, src) || QDELETED(src) || loaded)
 		return TRUE
 	loaded = TRUE

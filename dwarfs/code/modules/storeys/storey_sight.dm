@@ -408,23 +408,49 @@ GLOBAL_LIST_EMPTY(carried_lights)
 				continue
 			if(storey_hidden_from(AM, s, isnull(shown) ? s : shown, in_sight))
 				hide[AM] = TRUE
+				if(length(AM.vis_contents))
+					storey_hide_hung(AM, hide)
 	for(var/atom/movable/AM as anything in blanks)
 		if(!hide[AM] || QDELETED(AM))
 			remove += blanks[AM]
 			blanks -= AM
 	for(var/atom/movable/AM as anything in hide)
-		if(blanks[AM])
-			continue
-		var/image/B = image(null, AM)
-		B.override = TRUE
-		B.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-		blanks[AM] = B
-		add += B
+		if(!blanks[AM])
+			add += blank(AM)
 
 	if(length(remove))
 		owner.images -= remove
 	if(length(add))
 		owner.images += add
+
+/// Adds to hide what hangs on thing, which a blank image on thing itself leaves showing: the limbs of people who move.
+/proc/storey_hide_hung(atom/movable/thing, list/hide)
+	for(var/atom/movable/hung in thing.vis_contents)
+		if(hide[hung])
+			continue
+		hide[hung] = TRUE
+		if(length(hung.vis_contents))
+			storey_hide_hung(hung, hide)
+
+/// Something new hangs on thing: hides it at once from everybody thing is hidden from.
+/proc/storey_hung_changed(atom/movable/thing)
+	for(var/client/C as anything in SSstorey_views.views)
+		var/datum/storey_view/V = SSstorey_views.views[C]
+		if(!C || !V.blanks[thing])
+			continue
+		var/list/hide = list()
+		storey_hide_hung(thing, hide)
+		for(var/atom/movable/hung as anything in hide)
+			if(!V.blanks[hung])
+				C.images += V.blank(hung)
+
+/// Makes the image that shows this client nothing in the place of thing.
+/datum/storey_view/proc/blank(atom/movable/thing)
+	var/image/B = image(null, thing)
+	B.override = TRUE
+	B.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	blanks[thing] = B
+	return B
 
 /// A ground image for tile T. It takes the place of the surface turf, except where surface is
 /// TRUE: open air with only the surface under it, where the surface turf itself shows as it is,
