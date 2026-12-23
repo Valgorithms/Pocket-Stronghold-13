@@ -27,6 +27,8 @@
 	var/list/allowed_species
 	///The currently planted plant
 	var/obj/structure/plant/myplant = null
+	/// Weeds were pulled here a short while ago.
+	var/weeded = FALSE
 
 /// TRUE when seeds grow in this plot.
 /obj/structure/farm_plot/proc/takes_seeds(obj/item/growable/seeds/seeds)
@@ -36,9 +38,24 @@
 /obj/structure/farm_plot/proc/take_plant(obj/structure/plant/P)
 	myplant = P
 	P.plot = src
+	// A save keeps no timers, so weeds are back when the place is.
+	weeded = FALSE
+	P.growth_modifiers?.Remove("weeded")
 	TRAY_NAME_UPDATE
 	P.update_appearance()
 	RegisterSignal(P, COMSIG_PLANT_EAT_TICK, PROC_REF(on_eat))
+
+/// Clears the weeds: what grows here grows faster until they come up again.
+/obj/structure/farm_plot/proc/weed()
+	weeded = TRUE
+	if(!myplant.growth_modifiers)
+		myplant.growth_modifiers = list()
+	myplant.growth_modifiers["weeded"] = 0.85
+	addtimer(CALLBACK(src, PROC_REF(weeds_grow)), 5 MINUTES)
+
+/obj/structure/farm_plot/proc/weeds_grow()
+	weeded = FALSE
+	myplant?.growth_modifiers?.Remove("weeded")
 
 /// The crop uses up fertilizer and grows faster on it.
 /obj/structure/farm_plot/proc/on_eat(obj/structure/plant/source, delta_time)
@@ -132,6 +149,19 @@
 		else
 			to_chat(user, span_warning("[capitalize(src.name)] already has seeds in it!"))
 			return
+
+	else if(O.tool_behaviour == TOOL_HOE)
+		if(!myplant || myplant.dead)
+			to_chat(user, span_warning("Nothing grows here to weed round."))
+			return
+		if(weeded)
+			to_chat(user, span_notice("There are no weeds here for now."))
+			return
+		to_chat(user, span_notice("You start hoeing out the weeds round [myplant]..."))
+		if(O.use_tool(src, user, 5 SECONDS, volume=50, used_skill=/datum/skill/farming) && myplant && !weeded)
+			user.visible_message(span_notice("[user] clears the weeds from [src]."), span_notice("You clear the weeds from [src]. [capitalize("[myplant]")] will grow faster for a while."))
+			user.adjust_experience(/datum/skill/farming, 2)
+			weed()
 
 	else if(istype(O, /obj/item/shovel))
 		user.visible_message(span_notice("[user] starts digging out [src]'s plants...") ,
