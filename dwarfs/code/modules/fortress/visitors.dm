@@ -127,7 +127,8 @@
 
 /// What an audience sees of a performance: a bard's notes, a dancer's turns, or a speaker's words.
 /datum/fortress_state/proc/visitor_show(mob/living/carbon/human/H, kind)
-	H.setDir(SOUTH)
+	if(!H.buckled)
+		H.setDir(SOUTH)
 	switch(kind)
 		if("dancer")
 			if(!H.limbs_perform("dance [pick("jig", "heel tap", "hornpipe", "highland", "polka")]", VISITOR_SHOW_TIME))

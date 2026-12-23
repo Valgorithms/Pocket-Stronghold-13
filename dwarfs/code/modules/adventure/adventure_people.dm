@@ -2,12 +2,15 @@
 // are run by scripts, on the dwarf AI's own movement, fighting and needs (dwarf_ai.dm),
 // so they eat, drink, walk, open doors and swing weapons by the rules players do.
 //
-// A settlement's people are made once, kept by name with the place, and stand about
-// their own part of it. The dead stay dead. Click one with an empty hand on help
-// intent, or use Talk To, to open the talk window (adventure_ui.dm).
+// A settlement's people are made once and kept with the place: name, looks, job and bed.
+// The dead stay dead. Everybody works at their own trade by day, drinks or dances in the
+// tavern in the evening and sleeps at home (adventure_town_work.dm). Click one with an
+// empty hand on help intent, or use Talk To, to open the talk window (adventure_ui.dm).
 //
-// Roles: the leader gives quests, the trader buys and sells, guards fight what
-// threatens the place, a wanderer may join the party.
+// Roles: the leader gives quests; the trader, the grocer and in a large place the outfitter
+// buy and sell; guards fight what threatens the place; a wanderer may join the party. The
+// smith, baker, innkeeper, performer, gardener, woodcutter, herder and water carrier keep
+// the place going.
 
 #define BB_DWARF_THREAT "dwarf_threat"
 #define BB_DWARF_TARGET "dwarf_target"
@@ -23,27 +26,33 @@
 #define ADVENTURE_SIGHT 10
 
 /mob/living/carbon/human
-	/// One of a settlement's people: list("name", "race", "gender", "role", "dead").
+	/// One of a settlement's people: list("name", "race", "gender", "role", "look", "dead"), and
+	/// where they sleep and sit: "bed", "table", "seat", "stall", "watch" (adventure_town_life.dm).
 	var/list/adventure_role
 	/// A companion told to wait stays where it is.
 	var/adventure_waiting = FALSE
 
 /// The people a settlement of this size has, by role.
 /datum/adventure_state/proc/settlement_roles()
-	. = list("leader", "trader", "guard", "guard", "wanderer", "villager", "villager")
+	. = list("leader", "trader", "grocer", "smith", "baker", "innkeeper", "performer", "gardener", "woodcutter", "herder", "carrier", "guard", "guard", "wanderer")
 	if(place["large"])
-		. += list("guard", "wanderer", "villager", "villager")
+		. += list("guard", "outfitter", "wanderer", "villager", "villager", "villager")
 
 /// A role as it is said here.
 /datum/adventure_state/proc/role_name(role)
-	if(role != "leader")
-		return role
-	switch(place["race"])
-		if("dwarf")
-			return "expedition leader"
-		if("elf")
-			return "druid"
-	return "mayor"
+	switch(role)
+		if("performer")
+			return "bard"
+		if("carrier")
+			return "water carrier"
+		if("leader")
+			switch(place["race"])
+				if("dwarf")
+					return "expedition leader"
+				if("elf")
+					return "druid"
+			return "mayor"
+	return role
 
 /// Names the people of a new settlement.
 /datum/adventure_state/proc/make_residents()
@@ -54,10 +63,13 @@
 	for(var/role in settlement_roles())
 		. += list(list("name" = "", "race" = race, "gender" = pick(MALE, FEMALE), "role" = role))
 
-/// Where a resident lives.
-/datum/adventure_state/proc/resident_spot(role)
-	var/turf/T
-	switch(role)
+/// Where a resident is when the party comes in.
+/datum/adventure_state/proc/resident_spot(list/resident)
+	var/turf/T = town?.turf_at(town.start_spot(resident))
+	if(T)
+		return T
+	// A place built before towns had plans.
+	switch(resident["role"])
 		if("leader")
 			T = at(0, 13)
 		if("trader")
@@ -80,7 +92,36 @@
 			return /datum/outfit/dwarf/speardwarf
 		if("wanderer")
 			return pick(/datum/outfit/dwarf/swordsdwarf, /datum/outfit/dwarf/axedwarf, /datum/outfit/dwarf/hammerdwarf)
+		if("smith")
+			return /datum/outfit/dwarf/blacksmith/town
+		if("gardener")
+			return /datum/outfit/dwarf/farmer/town
+		if("woodcutter")
+			return /datum/outfit/dwarf/logger
+		if("herder")
+			return /datum/outfit/dwarf/herder
+		if("performer")
+			return /datum/outfit/dwarf/bard
 	return /datum/outfit/dwarf
+
+/// Both hands free for the hammer and the tongs, which hangs on the belt in between.
+/datum/outfit/dwarf/blacksmith/town
+	name = "Town smith"
+	belt = null
+	belt_materials = null
+
+/datum/outfit/dwarf/farmer/town
+	name = "Town gardener"
+	head = null
+	head_materials = null
+
+/datum/outfit/dwarf/herder
+	name = "Herder"
+	l_hand = /obj/item/reagent_containers/glass/bucket
+
+/datum/outfit/dwarf/bard
+	name = "Bard"
+	l_hand = /obj/item/lute
 
 /datum/adventure_state/proc/resident_skills(role)
 	switch(role)
@@ -88,20 +129,58 @@
 			return list("spear" = SKILL_LEVEL_COMPETENT)
 		if("wanderer")
 			return list("sword" = SKILL_LEVEL_ADEQUATE, "axe" = SKILL_LEVEL_ADEQUATE, "hammer" = SKILL_LEVEL_ADEQUATE, "medicine" = SKILL_LEVEL_NOVICE)
+		if("smith")
+			return list("smithing" = SKILL_LEVEL_COMPETENT)
+		if("baker", "innkeeper")
+			return list("cooking" = SKILL_LEVEL_COMPETENT)
+		if("gardener", "herder")
+			return list("farming" = SKILL_LEVEL_COMPETENT)
+		if("woodcutter")
+			return list("logging" = SKILL_LEVEL_COMPETENT)
 	return null
+
+/// What a person looks like, for coming back the same: kept with a resident.
+/proc/adventure_look(mob/living/carbon/human/H)
+	return list("skin" = H.skin_tone, "hair" = H.hairstyle, "beard" = H.facial_hairstyle, "hair_colour" = H.hair_color, "eyes" = H.eye_color, "tunic" = H.w_uniform?.icon_state)
+
+/proc/adventure_wear_look(mob/living/carbon/human/H, list/look)
+	H.skin_tone = look["skin"]
+	H.hairstyle = look["hair"]
+	H.facial_hairstyle = look["beard"]
+	H.hair_color = look["hair_colour"]
+	H.facial_hair_color = look["hair_colour"]
+	H.eye_color = look["eyes"]
+	var/obj/item/clothing/under/tunic/tunic = H.w_uniform
+	if(istype(tunic) && findtext(look["tunic"], "tunic_") == 1)
+		tunic.name = initial(tunic.name)
+		tunic.select_color(copytext(look["tunic"], 7))
+		H.update_inv_w_uniform()
+	H.update_body()
+	H.update_hair()
+	H.update_body_parts()
 
 /// Puts a resident in the world.
 /datum/adventure_state/proc/spawn_resident(list/resident, turf/T)
-	T ||= resident_spot(resident["role"])
+	T ||= resident_spot(resident)
 	var/role = resident["role"]
 	var/mob/living/carbon/human/H = adventure_make_person(T, resident["race"], resident["gender"], resident["name"], resident_outfit(role), resident_skills(role))
 	resident["name"] = H.real_name
+	if(islist(resident["look"]))
+		adventure_wear_look(H, resident["look"])
+	else
+		resident["look"] = adventure_look(H)
+	adventure_teach_tongues(H)
 	// One of the place's people, not of a fortress.
 	GLOB.dwarf_list -= H
 	H.adventure_role = resident
 	RegisterSignal(H, COMSIG_LIVING_DEATH, PROC_REF(on_resident_death))
 	adventure_ai_take(H, role == "guard" ? /datum/ai_controller/dwarf/townsfolk/guard : /datum/ai_controller/dwarf/townsfolk)
 	return H
+
+/// People who travel, and people who trade with them, get by in each other's language.
+/proc/adventure_teach_tongues(mob/living/carbon/human/H)
+	H.grant_language(/datum/language/common)
+	H.grant_language(/datum/language/dwarven)
 
 /// Somebody who came to live here: kept with the place, once.
 /datum/adventure_state/proc/add_resident(list/resident, turf/T)
@@ -111,6 +190,7 @@
 	for(var/list/known in state["residents"])
 		if(known["name"] == resident["name"])
 			return null
+	town?.take_in(resident)
 	state["residents"] += list(resident)
 	return spawn_resident(resident, T)
 
@@ -132,6 +212,9 @@
 	residents -= list(H.adventure_role)
 	UnregisterSignal(H, COMSIG_LIVING_DEATH)
 	add_companion(H)
+	if(town)
+		H.ai_controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 10 SECONDS
+		INVOKE_ASYNC(src, PROC_REF(rise_and_follow), H)
 	story("[H.real_name] joined the party in [place["name"]].")
 	return null
 
@@ -164,8 +247,10 @@
 	planning_subtrees = list(/datum/ai_planning_subtree/adventurer)
 	/// Stands and fights instead of running.
 	var/fights = FALSE
-	/// Where it lives.
+	/// Where it lives, in a place without a plan.
 	var/turf/home
+	/// When to look round for danger again.
+	var/next_look = 0
 
 /datum/ai_controller/dwarf/townsfolk/guard
 	fights = TRUE
@@ -189,32 +274,51 @@
 			closest = distance
 			. = member
 
+/// What threatens H, looked for every second or two while nothing does.
+/datum/ai_controller/dwarf/townsfolk/proc/look_out(mob/living/carbon/human/H)
+	if(world.time < next_look)
+		return null
+	. = dwarf_ai_threat(H, ADVENTURE_SIGHT)
+	next_look = . ? 0 : world.time + 1.5 SECONDS
+
 /datum/ai_planning_subtree/adventurer/SelectBehaviors(datum/ai_controller/dwarf/controller, delta_time)
 	var/mob/living/carbon/human/H = controller.pawn
-	if(H.stat != CONSCIOUS || H.incapacitated(ignore_restraints = TRUE) || world.time < controller.blackboard[BB_DWARF_BUSY_UNTIL])
+	if(H.stat != CONSCIOUS || H.incapacitated(ignore_restraints = TRUE))
 		return SUBTREE_RETURN_FINISH_PLANNING
 	var/datum/ai_controller/dwarf/townsfolk/townsfolk = controller
 	var/resident = istype(townsfolk)
-	var/mob/living/threat = dwarf_ai_threat(H, ADVENTURE_SIGHT)
+	var/busy = world.time < controller.blackboard[BB_DWARF_BUSY_UNTIL]
+	if(busy && !resident)
+		return SUBTREE_RETURN_FINISH_PLANNING
+	var/mob/living/threat = resident ? townsfolk.look_out(H) : dwarf_ai_threat(H, ADVENTURE_SIGHT)
 	if(threat)
 		var/fights = (!resident || townsfolk.fights) && H.health > H.maxHealth * ADVENTURE_HURT && !controller.has_failed(threat)
+		if(fights || get_dist(H, threat) <= 6)
+			H.buckled?.unbuckle_mob(H)
+			controller.blackboard[BB_DWARF_THREAT] = threat // whatever was going on stops
 		if(fights)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight/adventurer, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
 		if(get_dist(H, threat) <= 6)
-			controller.blackboard[BB_DWARF_THREAT] = threat
 			controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
 			return SUBTREE_RETURN_FINISH_PLANNING
-	if(world.time < controller.blackboard[BB_DWARF_NEXT_THINK])
+	else if(resident)
+		controller.blackboard[BB_DWARF_THREAT] = null
+	if(busy || world.time < controller.blackboard[BB_DWARF_NEXT_THINK])
 		return SUBTREE_RETURN_FINISH_PLANNING
 	controller.blackboard[BB_DWARF_NEXT_THINK] = world.time + 1 SECONDS
+	var/datum/town_life/town = GLOB.adventure?.town
+	if(resident && town && H.adventure_role)
+		if(!H.buckled && town.part != TOWN_NIGHT && !length(townsfolk.steps) && dwarf_ai_basic_needs(H, controller))
+			return SUBTREE_RETURN_FINISH_PLANNING
+		controller.blackboard[BB_DWARF_NEXT_THINK] = 0
+		townsfolk.live(H, town)
+		return SUBTREE_RETURN_FINISH_PLANNING
 	if(dwarf_ai_basic_needs(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 	if(resident)
 		if(get_dist(H, townsfolk.home) > ADVENTURE_HOME_RANGE && !controller.has_failed(townsfolk.home))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_march, townsfolk.home)
-		else if(prob(15))
-			dwarf_ai_wander(H)
 		return SUBTREE_RETURN_FINISH_PLANNING
 	var/mob/living/carbon/human/boss = H.adventure_waiting ? null : GLOB.adventure?.leader_for(H)
 	if(boss && get_dist(H, boss) > ADVENTURE_FOLLOW_RANGE && same_storey(H, boss) && H.z == boss.z)

@@ -31,6 +31,17 @@ Click someone with an empty hand, or use **Talk To** in the IC tab.
 | Wanderer | Joins the party for some coins. A party can have two companions, and renown lowers the price |
 | Anyone | Tells you what they heard about places nearby |
 
+A road leads in past the guardhouse to the market round the well. Every settlement has its own streets, with a hall, a tavern, a smithy, a bakery, houses, a garden, a pen and a woodyard along them.
+
+The people work by day, go to the tavern in the evening and sleep in their own beds at night. A day takes about 20 minutes.
+
+- **Goods** on the stalls, on the smith's table and on the baker's are for sale. Examine one for its price, and pick it up to buy it.
+- **Bread and tools** are made while you watch: the smith forges new ones to sell and the baker bakes. A stall can run out until they do.
+- **News**: say something at the well, and people nearby leave their work to listen.
+- **The wanderer** sits in the tavern, their weapon on the table.
+- **Guards** walk from the gate to the hall and fight whoever threatens the place. Everybody else runs.
+- **Tools** people lay down are theirs, and you can't take them while they see you.
+
 The party shares one purse. **Adventure Log** in the IC tab shows the purse, renown, party, quests and the foes left where you are. The **Story** chat tab keeps what happened to you.
 
 ## Quests
