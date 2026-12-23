@@ -84,6 +84,7 @@
 	update_appearance()
 	to_chat(user, span_notice("You start working at [src]."))
 	var/channel = playsound(src, 'dwarfs/sounds/tools/quern/quern_mill_long.ogg', 70, TRUE)
+	user.work_swings(src)
 	if(do_after(user, work_time, src))
 		if(contents.len)
 			var/obj/item/growable/G = contents[1]

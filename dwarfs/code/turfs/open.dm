@@ -117,6 +117,7 @@
 			to_chat(user, span_warning("You don't have enough [O]!"))
 			return FALSE
 		to_chat(user, span_notice("You start patching a hole in [src]..."))
+		user.work_swings(src)
 		if(do_after(user, 1 SECONDS, src))
 			O.use(5)
 			digged_up = FALSE
@@ -176,6 +177,7 @@
 			to_chat(user, span_warning("You don't have enough [O]!"))
 			return FALSE
 		to_chat(user, span_notice("You start patching a hole in [src]..."))
+		user.work_swings(src)
 		if(do_after(user, 2 SECONDS, src))
 			O.use(5)
 			digged_up = FALSE

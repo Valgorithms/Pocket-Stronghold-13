@@ -105,6 +105,7 @@
 		if(selected_recipe.affecting_skill)
 			assembly_time *= user.get_skill_modifier(selected_recipe.affecting_skill, SKILL_SPEED_MODIFIER)
 
+		user?.work_swings(src)
 		if(user && !do_after(user, assembly_time, src))
 			busy = FALSE
 			stop_sound_channel_nearby(src, channel)

@@ -187,10 +187,16 @@
 	var/pick = tgui_input_list(user, "Whose memorial?", "Memorial slab", names)
 	if(!pick || engraved_name || !user.Adjacent(src))
 		return TRUE
-	to_chat(user, span_notice("You start engraving [pick]'s name..."))
+	carve(pick, user)
+	return TRUE
+
+/// The work of engraving dead_name, chisel stroke by chisel stroke. Returns TRUE when it was finished.
+/obj/structure/memorial_slab/proc/carve(dead_name, mob/user)
+	to_chat(user, span_notice("You start engraving [dead_name]'s name..."))
+	user.work_swings(src)
 	if(!do_after(user, 10 SECONDS, src) || engraved_name)
-		return TRUE
-	engrave(pick, user)
+		return FALSE
+	engrave(dead_name, user)
 	return TRUE
 
 /obj/structure/memorial_slab/proc/engrave(dead_name, mob/user)

@@ -19,6 +19,7 @@
 			to_chat(user, span_notice("Currently busy."))
 			return
 		busy = TRUE
+		user.work_swings(src)
 		if(!do_after(user, 15 SECONDS, target = src))
 			busy = FALSE
 			icon_state = "gemcutter"
