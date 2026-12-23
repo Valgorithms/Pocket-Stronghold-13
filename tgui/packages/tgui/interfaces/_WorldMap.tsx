@@ -199,7 +199,7 @@ export const _WorldMap = (props) => {
   return (
     <Window theme="dwarf" width={980} height={700}>
       <Window.Content scrollable>
-        {data.stale && (
+        {!!data.stale && (
           <NoticeBox danger>
             The host has made a new world since this map was opened. Close it
             and open the World Map again.

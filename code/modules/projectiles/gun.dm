@@ -134,6 +134,7 @@
 	if(recoil)
 		shake_camera(user, recoil + 1, recoil)
 
+	user.limb_shoot(src, pbtarget)
 	playsound(user, fire_sound, fire_sound_volume, vary_fire_sound)
 	if(message)
 		if(pointblank)

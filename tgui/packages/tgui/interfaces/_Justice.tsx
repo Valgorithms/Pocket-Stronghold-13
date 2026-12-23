@@ -169,7 +169,7 @@ const CaseView = (props: { item: Case }) => {
           {item.suspects.map((suspect) => (
             <Box key={suspect.key}>
               {suspect.name}{' '}
-              {judge && !item.closed && (
+              {!!judge && !item.closed && (
                 <Button.Confirm
                   icon="gavel"
                   tooltip={`Sentence: ${crimes[item.crime]} minutes in chains.`}
@@ -185,7 +185,7 @@ const CaseView = (props: { item: Case }) => {
         </LabeledList.Item>
         <LabeledList.Item label="Guard">
           {item.guard || 'None'}
-          {judge && (
+          {!!judge && (
             <Box mt={1}>
               <Dropdown
                 selected={item.guard || NO_GUARD}
@@ -214,7 +214,7 @@ const CaseView = (props: { item: Case }) => {
           <LabeledList.Item label="Outcome">{item.outcome}</LabeledList.Item>
         )}
       </LabeledList>
-      {can_interrogate && !item.closed && (
+      {!!can_interrogate && !item.closed && (
         <Interrogate id={item.id} />
       )}
     </Section>
@@ -299,7 +299,7 @@ const Guards = () => {
         {restraints} restraint{restraints === 1 ? '' : 's'} built,{' '}
         {restraints_wanted} wanted for the fortress.
       </NoticeBox>
-      {judge && (
+      {!!judge && (
         <Section title="Appoint a guard">
           <Stack>
             <Stack.Item grow>
@@ -427,7 +427,7 @@ export const _Justice = () => {
           {sheriff
             ? `${sheriff} is the sheriff and judges the fortress's cases.`
             : 'The fortress has no sheriff, so its leader judges the cases.'}
-          {judge && ' You judge them.'}
+          {!!judge && ' You judge them.'}
         </NoticeBox>
         <Tabs>
           <Tabs.Tab selected={tab === 'open'} onClick={() => setTab('open')}>

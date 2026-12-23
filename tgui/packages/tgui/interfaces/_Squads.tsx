@@ -57,7 +57,7 @@ const SquadView = (props: { squad: Squad }) => {
       title={`${squad.name}${squad.mine ? ' (your squad)' : ''}`}
       buttons={
         <>
-          {squad.mine && (
+          {!!squad.mine && (
             <Button
               icon="sign-out-alt"
               onClick={() => act('leave', { id: squad.id })}
@@ -65,7 +65,7 @@ const SquadView = (props: { squad: Squad }) => {
               Leave
             </Button>
           )}
-          {commander && (
+          {!!commander && (
             <Button.Confirm
               icon="trash"
               onClick={() => act('disband', { id: squad.id })}
@@ -83,7 +83,7 @@ const SquadView = (props: { squad: Squad }) => {
         <LabeledList.Item label="Uniform">
           {squad.uniform.length ? squad.uniform.join(', ') : 'None set'}
         </LabeledList.Item>
-        {squad.mine && !!missing && missing.length > 0 && (
+        {!!squad.mine && !!missing && missing.length > 0 && (
           <LabeledList.Item label="You lack" color="bad">
             {missing.join(', ')}
           </LabeledList.Item>
@@ -95,10 +95,10 @@ const SquadView = (props: { squad: Squad }) => {
           {squad.members.map((member) => (
             <Box key={member.key}>
               {member.name}
-              {member.captain && ', captain'}
+              {!!member.captain && ', captain'}
               {!member.here && ', away'}
-              {member.ready && ', ready'}{' '}
-              {commander && !member.captain && (
+              {!!member.ready && ', ready'}{' '}
+              {!!commander && !member.captain && (
                 <Button
                   compact
                   icon="star"
@@ -109,7 +109,7 @@ const SquadView = (props: { squad: Squad }) => {
                   Make captain
                 </Button>
               )}
-              {commander && (
+              {!!commander && (
                 <Button
                   compact
                   icon="user-minus"
@@ -124,7 +124,7 @@ const SquadView = (props: { squad: Squad }) => {
           ))}
         </LabeledList.Item>
       </LabeledList>
-      {squad.can_order && (
+      {!!squad.can_order && (
         <Stack mt={1}>
           <Stack.Item>
             <Button
@@ -158,7 +158,7 @@ const SquadView = (props: { squad: Squad }) => {
           </Stack.Item>
         </Stack>
       )}
-      {commander && (
+      {!!commander && (
         <Stack mt={1}>
           <Stack.Item>
             <Dropdown
@@ -203,7 +203,7 @@ export const _Squads = () => {
             ? `${commander_name} is the militia commander.`
             : 'The fortress has no militia commander, so its leader commands the squads.'}
         </NoticeBox>
-        {commander && (
+        {!!commander && (
           <Section title={`Raise a squad (${squads.length}/${max_squads})`}>
             <Stack>
               <Stack.Item grow>

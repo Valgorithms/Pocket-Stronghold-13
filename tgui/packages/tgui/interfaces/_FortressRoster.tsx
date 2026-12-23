@@ -265,7 +265,7 @@ const FortressPanel = (props: { fortress: Fortress }) => {
             </Button>
             <Button
               compact
-              icon="rotate"
+              icon="sync-alt"
               disabled={!!updateRefusal(fortress)}
               tooltip={
                 updateRefusal(fortress) ||

@@ -145,6 +145,8 @@
 		to_chat(user, span_warning("[src] is not on a track."))
 		return
 	user.visible_message(span_notice("[user] pushes [src]."), span_notice("You push [src]."))
+	user.setDir(direction)
+	user.limb_act("shove")
 	INVOKE_ASYNC(src, PROC_REF(roll_along), direction)
 
 /// The direction to roll on from track in direction, or null when the cart must stop.

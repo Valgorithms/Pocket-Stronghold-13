@@ -177,6 +177,7 @@
 			power_throw++
 		if(pulling && grab_state >= GRAB_NECK)
 			power_throw++
+		limb_act("throw", !!(active_hand_index % 2))
 		visible_message(span_danger("<b>[src]</b> throws <b>[thrown_thing.name]</b>[power_throw ? " really hard!" : "."]") , \
 						span_danger("You throw <b>[thrown_thing.name]</b>[power_throw ? " really hard!" : "."]"))
 		playsound(get_turf(src), 'sound/misc/throw.wav', 50, TRUE)

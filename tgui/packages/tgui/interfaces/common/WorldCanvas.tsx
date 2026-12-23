@@ -315,7 +315,7 @@ export const Legends = (props: {
             <Table.Cell collapsing>
               {!!event.x && !!event.y && (
                 <Button
-                  icon="location-dot"
+                  icon="map-marker"
                   tooltip="Show the place on the map"
                   onClick={() => onSelect(event.x || 1, event.y || 1)}
                 />

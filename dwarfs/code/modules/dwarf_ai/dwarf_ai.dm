@@ -399,6 +399,7 @@
 			return FALSE
 		playsound(H, 'sound/items/drink.ogg', rand(10, 50), TRUE)
 		H.adjust_hydration(rand(50, 90), /datum/reagent/water)
+		H.limb_touch(W)
 		H.visible_message(span_notice("[H] drinks from [W]."))
 		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
 		return TRUE

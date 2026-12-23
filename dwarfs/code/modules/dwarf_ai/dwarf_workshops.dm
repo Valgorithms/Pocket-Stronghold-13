@@ -246,6 +246,7 @@
 	for(var/obj/item/I in H.held_items)
 		if(!workshop.is_item_required(I))
 			continue
+		H.limb_use(workshop, I)
 		// A stack goes in one at a time.
 		for(var/i in 1 to 20)
 			if(QDELETED(I) || !(I in H.held_items) || workshop.selected_recipe.reqs[I.type] - workshop.type_amount(I.type) <= 0)

@@ -30,21 +30,28 @@
 /mob/proc/limb_work_stop(number)
 	return
 
-/// Names the work the timed action that starts next looks like.
-/mob/proc/limb_work_as(kind)
+/// Names the work the timed action that starts next looks like. other_hand is for work whose main thing, a crossbow being loaded, is in the hand not in use.
+/mob/proc/limb_work_as(kind, other_hand = FALSE)
 	return
 
 /mob/living/carbon/human
 	/// The work named for the timed action that starts next, and when.
 	var/tmp/limb_work_named = null
 	var/tmp/limb_work_named_at = -1
+	var/tmp/limb_work_named_other = FALSE
+	/// The number of the work shown by limb_work_for(), or 0.
+	var/tmp/limb_work_loose = 0
 
-/mob/living/carbon/human/limb_work_as(kind)
+/mob/living/carbon/human/limb_work_as(kind, other_hand = FALSE)
 	limb_work_named = kind
+	limb_work_named_other = other_hand
 	limb_work_named_at = world.time
 
 /mob/living/carbon/human/limb_work_start(atom/target, delay)
-	if(delay < LIMB_WORK_SHORTEST || body_position == LYING_DOWN || pulledby || !limbs_can() || !limbs_seen())
+	if(delay < LIMB_WORK_SHORTEST)
+		limb_work_quick(target)
+		return 0
+	if(body_position == LYING_DOWN || pulledby || !limbs_can() || !limbs_seen())
 		return 0
 	var/obj/effect/limb_rig/person/R = limbs()
 	if(!istype(R) || !R.ready())
@@ -53,12 +60,36 @@
 	var/turf/there = get_turf(target)
 	if(there && there != loc && !buckled)
 		setDir(get_cardinal_dir(src, there))
-	return R.work(limb_work_kind(target, get_active_held_item()), target, limb_left() && !!get_active_held_item())
+	limbs_seat_first(R)
+	var/left = limb_left() && !!get_active_held_item()
+	if(limb_work_named && limb_work_named_at == world.time && limb_work_named_other)
+		left = !limb_left()
+	return R.work(limb_work_kind(target, get_active_held_item()), target, left)
 
 /mob/living/carbon/human/limb_work_stop(number)
 	var/obj/effect/limb_rig/person/R = limb_rig
 	if(number && istype(R))
 		R.work_ended(number)
+
+/// One swing for a tool whose work is over at once, as a master miner's is.
+/mob/living/carbon/human/proc/limb_work_quick(atom/target)
+	var/obj/item/tool = get_active_held_item()
+	switch(tool?.limb_work_with())
+		if("mine", "chop")
+			return limb_act_at(target, get_inactive_held_item() && !HAS_TRAIT(tool, TRAIT_WIELDED) ? "chop" : "chop both")
+		if("hammer")
+			return limb_act_at(target, "chop")
+	return target?.limb_work && limb_act_at(target, target.limb_work)
+
+/// Shows work that nothing waits for, a prayer say, for so long or until the next step.
+/mob/living/carbon/human/proc/limb_work_for(kind, time)
+	if(buckled || body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
+		return FALSE
+	var/obj/effect/limb_rig/person/R = limbs()
+	limb_work_loose = istype(R) && R.work(kind, null)
+	if(limb_work_loose)
+		addtimer(CALLBACK(src, PROC_REF(limb_work_stop), limb_work_loose), time)
+	return !!limb_work_loose
 
 /// The motion that suits work at target with this tool.
 /mob/living/carbon/human/proc/limb_work_kind(atom/target, obj/item/tool)
@@ -69,6 +100,8 @@
 	. = tool?.limb_work_with()
 	if(.)
 		return
+	if(tool?.limb_mouth_work)
+		return target == src ? tool.limb_mouth_work : "feed"
 	if(target?.limb_work)
 		return target.limb_work
 	if(isliving(target) && target != src)

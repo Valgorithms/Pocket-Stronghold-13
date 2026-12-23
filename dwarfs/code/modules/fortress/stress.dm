@@ -83,11 +83,11 @@
 	shiver(H)
 	return TRUE
 
-/// A dwarf in a breakdown shivers, in short bouts, until it is over.
+/// A dwarf in a breakdown weeps, trembles and screams, in short bouts, until it is over.
 /datum/fortress_state/proc/shiver(mob/living/L)
 	if(QDELETED(L) || L.stat == DEAD || !in_breakdown(L))
 		return
-	if(L.stat == CONSCIOUS)
+	if(L.stat == CONSCIOUS && !L.limb_act(pick("scream", "cry", "tremble")))
 		animate(L, pixel_x = 2, time = 1, loop = 6, flags = ANIMATION_RELATIVE|ANIMATION_PARALLEL)
 		animate(pixel_x = -2, time = 1, flags = ANIMATION_RELATIVE)
 	addtimer(CALLBACK(src, PROC_REF(shiver), L), STRESS_SHIVER_INTERVAL)

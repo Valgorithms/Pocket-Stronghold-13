@@ -16,7 +16,10 @@
 	if(body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
 		return FALSE
 	var/obj/effect/limb_rig/person/R = limbs()
-	return istype(R) && R.act(name, left)
+	if(!istype(R))
+		return FALSE
+	limbs_seat_first(R)
+	return R.act(name, left)
 
 /// The blow this strikes when it hits something.
 /obj/item/proc/limb_blow()
