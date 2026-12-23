@@ -1,5 +1,6 @@
 // Where everything in a settlement goes (Adventure Mode). Only numbers here, no turfs: a
-// town is planned on squared paper, and adventure_town.dm builds what the plan says.
+// town is planned on squared paper (/datum/place_plan), and adventure_town.dm builds what
+// the plan says.
 //
 // The paper is square, with 0, 0 at the well in the middle of the town's square. First the
 // square and the roads are drawn, one of them the way the party comes in; then every
@@ -9,13 +10,8 @@
 // the wood yard further out. All of it is rolled on the town's own dice, so no two towns
 // have the same streets and one town always keeps its own.
 //
-// The plan (list, saved with the place):
-// - "reach": half the width of the paper. "entry": the direction the party comes from.
-// - "spots": name = list of list(x, y, direction to face): where people sit, stand, work
-//   and sleep, all counted from the well. adventure_work.dm is what goes on at them.
-
-/// How far a town reaches from its well at most.
-#define TOWN_REACH 26
+// The spots it notes are where people sit, stand, work and sleep, counted from the well.
+// adventure_town_work.dm is what goes on at them.
 
 /// The ground one building or yard stands on. Everything inside it is counted from its own
 /// front left corner: a goes along the front, b goes in from it.
@@ -67,15 +63,9 @@
 		more = turn(more, 180)
 	return side == "more" ? more : turn(more, 180)
 
-/datum/town_plan
-	var/datum/adventure_dice/dice
-	/// Half the width of the paper.
-	var/reach
-	/// What each square of the paper is taken by, row by row.
-	var/list/marks
+/datum/place_plan/town
 	/// The marks added up, for telling at once whether a stretch of ground is free.
 	var/list/sums
-	var/entry
 	var/list/datum/town_lot/lots = list()
 	/// Where the road leaves the paper, counted along the entry side.
 	var/entry_bend = 0
@@ -84,42 +74,14 @@
 	var/square_y
 	/// Market stalls: list(x, y, direction the seller looks, along x or not).
 	var/list/stalls = list()
-	/// name = list(list(x, y, direction)).
-	var/list/spots = list()
 
-/datum/town_plan/New(datum/adventure_dice/_dice, _reach = TOWN_REACH)
-	dice = _dice
-	reach = _reach
-	marks = new /list((reach * 2 + 1) ** 2)
-	entry = dice.choose(GLOB.cardinals)
-
-/datum/town_plan/proc/mark_at(x, y)
-	if(abs(x) > reach || abs(y) > reach)
-		return null
-	return marks[(y + reach) * (reach * 2 + 1) + x + reach + 1]
-
-/datum/town_plan/proc/set_mark(x, y, mark)
-	if(abs(x) <= reach && abs(y) <= reach)
-		marks[(y + reach) * (reach * 2 + 1) + x + reach + 1] = mark
-
-/// Marks x, y unless something is there already.
-/datum/town_plan/proc/draw(x, y, mark)
-	if(!mark_at(x, y))
-		set_mark(x, y, mark)
-
-/// Remembers that name happens at x, y.
-/datum/town_plan/proc/note(name, x, y, direction = SOUTH)
-	if(!spots[name])
-		spots[name] = list()
-	spots[name] += list(list(x, y, direction))
-
-/// The same, counted inside lot. side is the way somebody there looks.
-/datum/town_plan/proc/note_in(datum/town_lot/lot, name, a, b, side = "out")
+/// note(), counted inside lot. side is the way somebody there looks.
+/datum/place_plan/town/proc/note_in(datum/town_lot/lot, name, a, b, side = "out")
 	note(name, lot.x_of(a, b), lot.y_of(a, b), lot.way(side))
 
 // ---- roads ----------------------------------------------------------------------
 
-/datum/town_plan/proc/lay_square()
+/datum/place_plan/town/proc/lay_square()
 	square_x = dice.between(5, 7)
 	square_y = dice.between(5, 7)
 	for(var/y in -square_y to square_y)
@@ -130,7 +92,7 @@
 				set_mark(x, y, TOWN_SQUARE)
 
 /// A road three wide from the square, length long, that bends now and then.
-/datum/town_plan/proc/lay_road(direction, length)
+/datum/place_plan/town/proc/lay_road(direction, length)
 	var/side = 0
 	var/bend = dice.between(8, 11)
 	var/step_x = direction == EAST ? 1 : (direction == WEST ? -1 : 0)
@@ -143,7 +105,7 @@
 			draw(step_x * far + step_y * across, step_y * far + step_x * across, TOWN_ROAD)
 	return side
 
-/datum/town_plan/proc/lay_roads()
+/datum/place_plan/town/proc/lay_roads()
 	entry_bend = lay_road(entry, reach)
 	var/list/others = dice.mixed(GLOB.cardinals - entry)
 	// One road goes on to somewhere else; the last ends among the fields.
@@ -152,7 +114,7 @@
 	lay_road(others[3], reach - dice.between(6, 10))
 
 /// The square's four corners, one market stall to a corner.
-/datum/town_plan/proc/lay_stalls(amount)
+/datum/place_plan/town/proc/lay_stalls(amount)
 	var/list/corners = dice.mixed(list(list(-1, -1), list(1, -1), list(-1, 1), list(1, 1)))
 	for(var/list/corner as anything in corners)
 		var/sx = corner[1]
@@ -178,7 +140,7 @@
 // ---- lots -----------------------------------------------------------------------
 
 /// Adds the marks up, so taken() needs four looks for any stretch of ground.
-/datum/town_plan/proc/count_marks()
+/datum/place_plan/town/proc/count_marks()
 	var/size = reach * 2 + 1
 	sums = new /list((size + 1) ** 2)
 	for(var/i in 1 to size + 1)
@@ -192,7 +154,7 @@
 			sums[row * (size + 1) + column + 1] = sums[(row - 1) * (size + 1) + column + 1] + line
 
 /// TRUE when anything from x1, y1 to x2, y2 is taken.
-/datum/town_plan/proc/taken(x1, y1, x2, y2)
+/datum/place_plan/town/proc/taken(x1, y1, x2, y2)
 	var/size = reach * 2 + 2
 	var/left = x1 + reach
 	var/right = x2 + reach + 1
@@ -203,7 +165,7 @@
 /// The best free lot of w along a road and d deep with its door at door, close to near_x,
 /// near_y. The path from the door to the road is walk tiles at most. Null when there is no
 /// room left.
-/datum/town_plan/proc/place(kind, w, d, door, near_x, near_y, walk = 2, list/facings)
+/datum/place_plan/town/proc/place(kind, w, d, door, near_x, near_y, walk = 2, list/facings)
 	count_marks()
 	var/flip = dice.chance(50)
 	var/front = flip ? w - 1 - door : door
@@ -263,7 +225,7 @@
 	return found
 
 /// Draws the whole town, for people who need a home each and this many stalls.
-/datum/town_plan/proc/lay(homes, stall_count)
+/datum/place_plan/town/proc/lay(homes, stall_count)
 	lay_square()
 	lay_roads()
 	lay_stalls(stall_count)
@@ -301,7 +263,7 @@
 
 /// Feet and wheels keep no straight line: the edges of the roads bulge here and are
 /// overgrown there. Nothing is lost where a road is narrow.
-/datum/town_plan/proc/wear_roads()
+/datum/place_plan/town/proc/wear_roads()
 	var/list/wider = list()
 	var/list/narrower = list()
 	for(var/y in 1 - reach to reach - 1)
@@ -325,7 +287,7 @@
 
 /// A house, with a small yard in front as a rule. Smaller, or at the end of a longer path,
 /// when there is no room.
-/datum/town_plan/proc/place_house(kind, near_x, near_y)
+/datum/place_plan/town/proc/place_house(kind, near_x, near_y)
 	for(var/attempt in 1 to 6)
 		var/w = attempt == 1 ? dice.between(6, 8) : 6
 		var/yard = attempt < 3 && dice.chance(75) ? dice.between(2, 3) : 0
@@ -333,9 +295,3 @@
 		var/datum/town_lot/lot = place(yard ? "[kind] with yard" : kind, w, deep + yard, dice.between(2, w - 3), near_x, near_y, attempt * 2)
 		if(lot)
 			return lot
-
-/// The plan as it is saved.
-/datum/town_plan/proc/kept()
-	return list("reach" = reach, "entry" = entry, "spots" = spots)
-
-#undef TOWN_REACH

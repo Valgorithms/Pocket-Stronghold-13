@@ -35,8 +35,9 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 
 /datum/fortress_state
 	/// What the party has made of this place: list("built", "met", "cleared", "foes" = kind
-	/// to number left, "residents" = list, "centre" = list(x, y), "plan" = where everything is
-	/// (adventure_town_plan.dm), "clock" = the hour). Saved with the place.
+	/// to number left, "fallen" = where the others lie, "residents" = list, "centre" =
+	/// list(x, y), "plan" = where everything is (adventure_ground.dm), "clock" = the hour).
+	/// Saved with the place.
 	var/list/adventure_place
 
 /datum/adventure_state
@@ -67,8 +68,9 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	var/list/lost = list()
 	/// Lines for the world's history told in this place.
 	var/list/deeds = list()
-	/// Living foes of this place.
+	/// Living foes of this place, and the bodies of the others.
 	var/list/foes = list()
+	var/list/fallen = list()
 	/// Where the party came in.
 	var/turf/arrival
 	/// The middle of the place.

@@ -1,16 +1,51 @@
 /// Towns of Adventure Mode: how they are laid out, that people really do their work in them,
 /// and what players can do there.
 
+/// The adventure of a place of this kind on a level of grass of its own, for tests that
+/// build one. adventure_level_done() ends it.
+/datum/unit_test/proc/adventure_level(kind)
+	var/static/z
+	if(!z)
+		SSmapping.add_new_zlevel("adventure tests", list())
+		z = world.maxz
+	var/area/surface/sky = locate() in GLOB.sortedAreas
+	sky ||= new
+	for(var/turf/T in block(locate(1, 1, z), locate(world.maxx, world.maxy, z)))
+		for(var/atom/movable/thing in T)
+			qdel(thing)
+		sky.contents += T
+		T.ChangeTurf(/turf/open/floor/dirt/grass)
+	var/datum/adventure_state/A = new
+	A.place = list("kind" = kind, "name" = "Testham", "x" = 7, "y" = 9)
+	A.party = list("somebody" = list("name" = "Somebody"))
+	A.centre = locate(round(world.maxx / 2), round(world.maxy / 2), z)
+	A.arrival = A.centre
+	GLOB.adventure = A
+	GLOB.fortress.adventure_place = list("built" = TRUE, "met" = TRUE, "foes" = list(), "residents" = list())
+	return A
+
+/datum/unit_test/proc/adventure_level_done()
+	var/datum/adventure_state/A = GLOB.adventure
+	if(!A)
+		return
+	QDEL_NULL(A.town)
+	for(var/mob/living/L as anything in A.foes + A.fallen + A.companions)
+		if(!QDELETED(L))
+			QDEL_NULL(L.ai_controller)
+			qdel(L)
+	GLOB.adventure = null
+	GLOB.fortress.adventure_place = null
+
 /// The same dice give the same town and other dice another one, with room for all the work and
 /// a bed for everybody.
 /datum/unit_test/adventure_town_plan
 
 /datum/unit_test/adventure_town_plan/proc/plan_of(seed)
-	var/datum/town_plan/plan = new(new /datum/adventure_dice(seed, 12, 30, "plan"), 26)
+	var/datum/place_plan/town/plan = new(new /datum/adventure_dice(seed, 12, 30, "plan"), 26)
 	plan.lay(13, 3)
 	return plan
 
-/datum/unit_test/adventure_town_plan/proc/drawing(datum/town_plan/plan)
+/datum/unit_test/adventure_town_plan/proc/drawing(datum/place_plan/town/plan)
 	var/list/words = list(plan.entry)
 	for(var/datum/town_lot/lot as anything in plan.lots)
 		words += "[lot.kind] [lot.left],[lot.low] [lot.facing] [lot.w]x[lot.d]"
@@ -20,7 +55,7 @@
 	var/list/seen = list()
 	var/list/ways_in = list()
 	for(var/seed in list(3, 4711, 99999))
-		var/datum/town_plan/plan = plan_of(seed)
+		var/datum/place_plan/town/plan = plan_of(seed)
 		var/drawn = drawing(plan)
 		TEST_ASSERT(!seen[drawn], "town [seed] has streets of its own")
 		seen[drawn] = TRUE
@@ -43,24 +78,13 @@
 /datum/unit_test/adventure_town_life
 	var/datum/adventure_state/A
 
-/// A level of grass, with the roads and just the buildings the test looks at.
+/// The roads and just the buildings the test looks at.
 /datum/unit_test/adventure_town_life/proc/build_corner()
-	SSmapping.add_new_zlevel("adventure town test", list())
-	var/z = world.maxz
-	var/area/surface/sky = locate() in GLOB.sortedAreas
-	sky ||= new
-	for(var/turf/T in block(locate(1, 1, z), locate(world.maxx, world.maxy, z)))
-		sky.contents += T
-		T.ChangeTurf(/turf/open/floor/dirt/grass)
-	A = new
-	A.place = list("kind" = "settlement", "name" = "Testham", "race" = "human", "peaceful" = TRUE)
-	A.party = list("somebody" = list("name" = "Somebody"))
-	A.centre = locate(round(world.maxx / 2), round(world.maxy / 2), z)
-	A.arrival = A.centre
+	A = adventure_level("settlement")
+	A.place["race"] = "human"
+	A.place["peaceful"] = TRUE
 	A.coin = 500
-	GLOB.adventure = A
-	GLOB.fortress.adventure_place = list("built" = TRUE, "met" = TRUE, "foes" = list(), "residents" = list())
-	var/datum/town_plan/plan = new(new /datum/adventure_dice(7), 16)
+	var/datum/place_plan/town/plan = new(new /datum/adventure_dice(7), 16)
 	plan.lay_square()
 	plan.lay_roads()
 	plan.lay_stalls(1)
@@ -167,11 +191,9 @@
 	TEST_ASSERT(!listening, "and go back to work")
 
 /datum/unit_test/adventure_town_life/Destroy()
-	QDEL_NULL(A?.town)
 	for(var/mob/living/carbon/human/H in GLOB.human_list)
-		if(H.adventure_role || (H in A?.companions))
+		if(H.adventure_role)
 			QDEL_NULL(H.ai_controller)
 			qdel(H)
-	GLOB.adventure = null
-	GLOB.fortress.adventure_place = null
+	adventure_level_done()
 	return ..()
