@@ -33,8 +33,7 @@
 			if("recover")
 				if(!quest["placed"])
 					quest["placed"] = TRUE
-					var/obj/item/adventure_heirloom/heirloom = make_heirloom(quest)
-					heirloom.forceMove(at(0, 9))
+					bury_keepsake(make_heirloom(quest))
 			if("slay", "clear")
 				if(length(foes))
 					continue
