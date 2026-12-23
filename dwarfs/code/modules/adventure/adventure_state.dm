@@ -249,7 +249,14 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		if(entry["key"] == key)
 			return FALSE
 	party[key] = record
-	return !!place_member(key)
+	var/mob/living/carbon/human/H = place_member(key)
+	if(!H)
+		return FALSE
+	// Until the player is in, they walk up to the party by themselves.
+	if(!H.client)
+		adventure_ai_take(H, /datum/ai_controller/dwarf/companion)
+	story("[H.real_name] comes up the road and joins the party.")
+	return TRUE
 
 /// Why key can't enter this adventure now, or null.
 /datum/adventure_state/proc/join_refusal(key)

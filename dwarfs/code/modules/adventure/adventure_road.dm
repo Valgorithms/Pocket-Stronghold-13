@@ -35,15 +35,6 @@
 				break
 	note("arrival", start[1], start[2], turn(entry, 180))
 
-/// How far x, y is from the road, or 4 when it is no nearer.
-/datum/place_plan/road/proc/off_road(x, y)
-	for(var/r in 0 to 3)
-		for(var/dy in -r to r)
-			for(var/dx in -r to r)
-				if(max(abs(dx), abs(dy)) == r && mark_at(x + dx, y + dy) == SITE_GROUND)
-					return r
-	return 4
-
 /datum/adventure_state/proc/build_road()
 	var/datum/place_plan/road/plan = new(place_dice("road"), clamp(room_round() - 2, 12, ROAD_REACH))
 	plan.lay()
@@ -131,7 +122,7 @@
 			for(var/side in 3 to 7)
 				var/x = plan.x_of(deep, side * hand)
 				var/y = plan.y_of(deep, side * hand)
-				if(road.off_road(x, y) in list(2, 3))
+				if(plan.far_from(x, y, SITE_GROUND) in list(2, 3))
 					squares += list(list(x, y))
 		for(var/list/square as anything in dice.mixed(squares))
 			var/x = square[1]
@@ -146,22 +137,6 @@
 			plan.note("foe [kind]", x, y, plan.toward(x, y, road.wagon_x, road.wagon_y))
 			break
 		hand = -hand
-
-/// The forest: bushes and grass at the edge of the road, trees behind them.
-/datum/place_builder/road/proc/plant_woods()
-	for(var/y in -plan.reach to plan.reach)
-		for(var/x in -plan.reach to plan.reach)
-			if(plan.mark_at(x, y))
-				continue
-			var/turf/T = state.at(x, y)
-			if(!istype(T, /turf/open/floor/dirt/grass) || (locate(/obj/structure) in T))
-				continue
-			var/off = road.off_road(x, y)
-			if(off > 1 && crown_fits(x, y) && dice.chance(off * 5))
-				plant_tree(T, dice.between(3, 7))
-			else if(dice.chance(off > 2 ? 6 : 12))
-				plant_wild(T)
-		CHECK_TICK
 
 // ---- the wagon ----------------------------------------------------------------------
 

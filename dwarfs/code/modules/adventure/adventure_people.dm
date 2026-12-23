@@ -321,7 +321,10 @@
 			controller.queue_behavior(/datum/ai_behavior/dwarf_march, townsfolk.home)
 		return SUBTREE_RETURN_FINISH_PLANNING
 	var/mob/living/carbon/human/boss = H.adventure_waiting ? null : GLOB.adventure?.leader_for(H)
+	if(boss && GLOB.adventure.camp_life(H, controller, boss))
+		return SUBTREE_RETURN_FINISH_PLANNING
 	if(boss && get_dist(H, boss) > ADVENTURE_FOLLOW_RANGE && same_storey(H, boss) && H.z == boss.z)
+		H.buckled?.unbuckle_mob(H)
 		controller.queue_behavior(/datum/ai_behavior/adventure_follow, boss)
 	return SUBTREE_RETURN_FINISH_PLANNING
 

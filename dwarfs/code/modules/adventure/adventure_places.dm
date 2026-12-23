@@ -10,7 +10,7 @@
 // - dark fortress (goblins), cave (kobolds), tower (the undead), lair (a megabeast):
 //   the foes at home and what they have hoarded.
 // - ruin: what is left of a settlement, and what moved in after.
-// - wilds: a camp by the road, or an ambush on it (adventure_road.dm).
+// - wilds: a camp beside the road (adventure_camp.dm), or an ambush on it (adventure_road.dm).
 // - fortress: a copy of a player's fortress as it was last saved. Nothing is built.
 
 /// Half the width of the ground levelled for a settlement.
@@ -58,6 +58,8 @@
 		else
 			town.price_goods()
 			town.fill_up()
+	else if(plan_spot("campfire"))
+		camp_day = new(src)
 	for(var/list/resident in state["residents"])
 		if(!resident["dead"])
 			spawn_resident(resident)
@@ -161,6 +163,7 @@
 
 /// The tile dx, dy from the middle of the place.
 /datum/adventure_state/proc/at(dx, dy)
+	RETURN_TYPE(/turf)
 	return locate(centre.x + dx, centre.y + dy, centre.z)
 
 /// How this place builds: list(wall, floor, door materials, table, chair).
@@ -295,13 +298,6 @@
 	put_treasure(3, 5, 180)
 	for(var/spot in list(list(-7, -7), list(7, -7), list(-7, 7), list(7, 7), list(0, 5)))
 		put_light(spot[1], spot[2])
-
-/datum/adventure_state/proc/build_camp()
-	. = 5
-	clear_ground(centre, .)
-	put_light(0, 0)
-	for(var/spot in list(list(-2, 0), list(2, 0), list(0, 2)))
-		put(/obj/item/log, spot[1], spot[2])
 
 // ---- foes ----------------------------------------------------------------------
 

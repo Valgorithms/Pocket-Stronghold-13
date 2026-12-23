@@ -11,12 +11,6 @@
 //
 // What each of them does is in adventure_town_work.dm.
 
-/// Minutes in a day, when the evening begins, and when the night does.
-#define TOWN_DAY 20
-#define TOWN_DUSK 11
-#define TOWN_BEDTIME 16
-/// Seconds between two looks at the clock.
-#define TOWN_BEAT 5
 /// How near the well somebody stands to be heard, and from how far people come.
 #define TOWN_WELL_RANGE 4
 #define TOWN_HEARING 16
@@ -30,17 +24,9 @@
 	var/datum/town_life/town
 
 /datum/town_life
-	var/datum/adventure_state/state
+	parent_type = /datum/place_day
 	/// The plan's spots: name = list(list(x, y, direction)), counted from the well.
 	var/list/spots
-	/// Minutes since the day began.
-	var/minute = 1
-	/// Days since the party came.
-	var/day = 0
-	var/part = TOWN_WORK
-	var/next_beat = 0
-	var/list/area/sky = list()
-	var/light_now
 	/// Whoever speaks at the well, where they stood, and when people lose interest.
 	var/datum/weakref/speaker
 	var/turf/heard_at
@@ -55,74 +41,20 @@
 	var/always_watched = FALSE
 
 /datum/town_life/New(datum/adventure_state/_state, list/plan)
-	state = _state
 	spots = plan["spots"]
-	for(var/area/A in GLOB.sortedAreas)
-		if(A.type == /area/surface || A.type == /area/fortress/surface)
-			sky += A
-	var/list/kept = GLOB.fortress.adventure_place["clock"]
-	if(islist(kept) && kept["visit"] == state.visit)
-		minute = kept["minute"]
-	set_part()
-	shine()
-	START_PROCESSING(SSprocessing, src)
+	return ..(_state)
 
 /datum/town_life/Destroy()
-	STOP_PROCESSING(SSprocessing, src)
-	state = null
 	speaker = null
 	heard_at = null
 	ring = null
 	return ..()
 
-/datum/town_life/process(delta_time)
-	if(world.time < next_beat)
-		return
-	next_beat = world.time + TOWN_BEAT SECONDS
-	if(!GLOB.fortress.anyone_playing())
-		return
-	minute += TOWN_BEAT / 60
-	if(minute >= TOWN_DAY)
-		minute -= TOWN_DAY
-		day++
-	set_part()
-	shine()
-
-/// Works out what part of the day it is, and keeps the hour with the place.
-/datum/town_life/proc/set_part()
+/datum/town_life/set_part()
 	var/before = part
-	part = minute >= TOWN_BEDTIME ? TOWN_NIGHT : (minute >= TOWN_DUSK ? TOWN_EVENING : TOWN_WORK)
-	GLOB.fortress.adventure_place["clock"] = list("visit" = state.visit, "minute" = minute)
+	. = ..()
 	if(before == TOWN_NIGHT && part == TOWN_WORK)
 		INVOKE_ASYNC(src, PROC_REF(morning))
-
-/// Moves the clock to minute, for tests and for whoever needs an evening now.
-/datum/town_life/proc/set_minute(new_minute)
-	minute = new_minute
-	set_part()
-	shine()
-
-/// The light at this hour: list(colour, strength), between the hours named here.
-/datum/town_life/proc/light_at(when)
-	var/static/list/hours = list(
-		list(0, "#c9b6d6", 170), list(1, "#ffffff", 255), list(TOWN_DUSK - 1, "#ffffff", 255), list(TOWN_DUSK + 1, "#f0b27a", 200),
-		list(TOWN_DUSK + 3, "#9c86b8", 140), list(TOWN_BEDTIME, "#5d74b0", 90), list(TOWN_DAY - 1, "#5d74b0", 90), list(TOWN_DAY, "#c9b6d6", 170))
-	for(var/i in 2 to length(hours))
-		var/list/later = hours[i]
-		if(when > later[1])
-			continue
-		var/list/sooner = hours[i - 1]
-		var/share = (when - sooner[1]) / (later[1] - sooner[1])
-		return list(BlendRGB(sooner[2], later[2], share), round(sooner[3] + (later[3] - sooner[3]) * share))
-	return list("#ffffff", 255)
-
-/datum/town_life/proc/shine()
-	var/list/light = light_at(minute)
-	if(light_now == light[1] + "[light[2]]")
-		return
-	light_now = light[1] + "[light[2]]"
-	for(var/area/A as anything in sky)
-		A.set_base_lighting(light[1], light[2])
 
 // ---- where things are ---------------------------------------------------------------
 
@@ -522,10 +454,6 @@
 	SIGNAL_HANDLER
 	examine_list += span_notice("It is for sale: [adventure_item_price(source)] coins. Take it to buy it.")
 
-#undef TOWN_DAY
-#undef TOWN_DUSK
-#undef TOWN_BEDTIME
-#undef TOWN_BEAT
 #undef TOWN_WELL_RANGE
 #undef TOWN_HEARING
 #undef TOWN_PATIENCE
