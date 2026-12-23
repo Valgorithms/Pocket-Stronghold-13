@@ -96,6 +96,11 @@
 	update_icon()
 	isSwitchingStates = FALSE
 
+/// A save keeps whether the door stood open, not what it blocks of the sight.
+/obj/structure/mineral_door/world_save_loaded()
+	. = ..()
+	set_opacity(anchored && !door_opened && initial(opacity))
+
 /obj/structure/mineral_door/update_icon_state()
 	icon_state = "[initial(icon_state)][door_opened ? "open":""]"
 	return ..()

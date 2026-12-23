@@ -312,6 +312,13 @@ SUBSYSTEM_DEF(world_save)
 		return out
 	return value
 
+/// Called on a thing or turf the world save has just put back, once its saved vars are set (and,
+/// for a thing, its storey and contents). Saves never hold opacity, which is only ever set through
+/// set_opacity(): whatever opens and closes works out here what it blocks of the sight from how
+/// it stood, so saves written before this existed come back right as well.
+/atom/proc/world_save_loaded()
+	return
+
 /// Sets the saved vars of record on A.
 /datum/controller/subsystem/world_save/proc/load_vars(atom/A, list/record)
 	if(record["m"])
@@ -357,6 +364,7 @@ SUBSYSTEM_DEF(world_save)
 		piece.storey_loaded()
 	for(var/list/inner in record["c"])
 		load_atom(inner, A)
+	A.world_save_loaded()
 	A.update_appearance()
 	return A
 
@@ -400,6 +408,7 @@ SUBSYSTEM_DEF(world_save)
 		for(var/name in saved_vars)
 			if((name in T.vars) && !(name in skipped_vars) && !(name == "icon" && saved_vars[name] == "icon:"))
 				T.vars[name] = load_value(saved_vars[name])
+		T.world_save_loaded()
 		T.update_appearance()
 	for(var/list/record in cell["contents"])
 		load_atom(record, T)

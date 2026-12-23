@@ -102,6 +102,11 @@
 	else
 		obj_flags |= BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN
 
+/// A save keeps whether the bridge was raised, not that a raised bridge blocks the sight.
+/obj/structure/drawbridge/world_save_loaded()
+	. = ..()
+	set_opacity(raised)
+
 /// Throws whatever stood on the bridge to an open side.
 /obj/structure/drawbridge/proc/fling_off()
 	var/list/sides = list()

@@ -69,6 +69,12 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 	set_opacity(fortified_dir ? FALSE : initial(opacity))
 	update_appearance(UPDATE_OVERLAYS)
 
+/// A save keeps the arrow slit, not that a wall with one is seen through.
+/turf/closed/wall/stone/world_save_loaded()
+	. = ..()
+	if(fortified_dir)
+		set_opacity(FALSE)
+
 /turf/closed/wall/stone/update_overlays()
 	. = ..()
 	if(fortified_dir)
