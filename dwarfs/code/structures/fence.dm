@@ -159,6 +159,12 @@
 		vis_contents -= lower_gate
 	return TRUE
 
+/// A save keeps that the gate stood open, not its lower half, which is drawn apart from it.
+/obj/structure/gate/world_save_loaded()
+	. = ..()
+	if(open)
+		vis_contents |= lower_gate
+
 /obj/structure/gate/attack_hand(mob/user)
 	. = ..()
 	if(!toggle_open())

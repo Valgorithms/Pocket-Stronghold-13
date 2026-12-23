@@ -96,9 +96,11 @@
 	update_icon()
 	isSwitchingStates = FALSE
 
-/// A save keeps whether the door stood open, not what it blocks of the sight.
+/// A save keeps whether the door stood open, not what it blocks of the sight. It also keeps
+/// that the door was in the middle of opening or closing, which nothing would ever finish now.
 /obj/structure/mineral_door/world_save_loaded()
 	. = ..()
+	isSwitchingStates = FALSE
 	set_opacity(anchored && !door_opened && initial(opacity))
 
 /obj/structure/mineral_door/update_icon_state()
