@@ -22,12 +22,16 @@
 /obj/structure/fence/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
 
+/// TRUE when the fence is in the way of somebody going in direction: off its tile, or onto it.
+/obj/structure/fence/proc/bars(direction, leaving)
+	if(leaving)
+		return ((smoothing_junction & SOUTH) && (direction & WEST)) || (direction & NORTH)
+	return ((smoothing_junction & SOUTH) && (direction & (EAST|WEST))) || (direction & SOUTH)
+
 /obj/structure/fence/proc/on_exit(datum/source, atom/movable/leaving, direction)
 	SIGNAL_HANDLER
 
-	if((smoothing_junction & SOUTH) && (direction & WEST))
-		return COMPONENT_ATOM_BLOCK_EXIT
-	else if(direction & NORTH)
+	if(bars(direction, TRUE))
 		return COMPONENT_ATOM_BLOCK_EXIT
 
 	leaving.Bump(src)
@@ -36,13 +40,7 @@
 	. = ..()
 	if(!.)
 		return .
-	var/direction = get_dir(mover, src)
-	if((smoothing_junction & SOUTH) && (direction & (EAST|WEST)))
-		return FALSE
-	if(direction & SOUTH)
-		return FALSE
-
-	return TRUE
+	return !bars(get_dir(mover, src), FALSE)
 
 /obj/structure/fence/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/flashlight/fueled/lantern))
@@ -110,6 +108,15 @@
 	lower_gate.vis_flags = VIS_INHERIT_DIR|VIS_INHERIT_ICON|VIS_INHERIT_PLANE|VIS_INHERIT_ID
 	lower_gate.layer = ABOVE_MOB_LAYER
 	lower_gate.icon_state = "[src::icon_state]_l_open"
+
+/// TRUE when the gate is in the way of somebody going in direction: off its tile, or onto
+/// it. An open one still can't be walked through sideways.
+/obj/structure/gate/proc/bars(direction, leaving)
+	if(dir & (EAST|WEST))
+		if(direction & (NORTH|SOUTH))
+			return open || !leaving || (direction & NORTH)
+		return !open && !leaving
+	return !open && (direction & (leaving ? NORTH : SOUTH))
 
 /obj/structure/gate/proc/on_exit(datum/source, atom/movable/leaving, direction)
 	SIGNAL_HANDLER
