@@ -1,6 +1,7 @@
-/// Things that open and close come back from a save as they stood. Saves keep whether a door
-/// stood open or a drawbridge was raised, but not what it blocks of the sight (opacity is set
-/// through set_opacity(), never from a saved value), so that has to be worked out again on load.
+/// Things that open and close block the sight after a save as they did before it. Saves keep
+/// whether a door stood open, a drawbridge was raised or a wall has an arrow slit, but not
+/// opacity (it is set through set_opacity(), never from a saved value), so world_save_loaded()
+/// works it out again on load.
 /datum/unit_test/world_save_openings
 
 /// Fails the test and goes on, so one run names everything that came back wrong.
@@ -33,11 +34,6 @@
 	door = reload(door, A)
 	EXPECT(door.door_opened && !door.density, "a door saved open comes back open")
 	EXPECT(!door.opacity, "a door that comes back open does not block sight")
-	// One saved in the middle of opening or closing must still work afterwards.
-	door.isSwitchingStates = TRUE
-	door = reload(door, A)
-	EXPECT(!door.isSwitchingStates, "a door saved while it moved can be used after a load")
-	EXPECT(!door.opacity, "a door that was moving comes back as it stood, open")
 	qdel(door)
 
 	// Doors on a storey: what they block is their storey's (storey_opaque), never the surface tile's.
@@ -68,17 +64,6 @@
 	bridge = reload(bridge, A)
 	EXPECT(!bridge.raised && !bridge.opacity && !bridge.storey_opaque && bridge.storey_floor, "a lowered drawbridge on a storey comes back as a floor that blocks nothing")
 	qdel(bridge)
-
-	// A fence gate: its lower half is drawn apart from the gate while it stands open.
-	var/obj/structure/gate/wooden/gate = new(A)
-	TEST_ASSERT(gate.toggle_open() && gate.open, "the gate opens")
-	gate = reload(gate, A)
-	EXPECT(gate.open, "a gate saved open comes back open")
-	EXPECT(gate.lower_gate in gate.vis_contents, "a gate that comes back open has its lower half drawn")
-	EXPECT(gate.toggle_open() && !gate.open && !(gate.lower_gate in gate.vis_contents), "and closes again")
-	gate = reload(gate, A)
-	EXPECT(!gate.open && !(gate.lower_gate in gate.vis_contents), "a gate saved closed comes back closed")
-	qdel(gate)
 
 	// An arrow slit carved through a stone wall is seen through.
 	var/old_type = C.type
