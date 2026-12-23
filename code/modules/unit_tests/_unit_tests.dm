@@ -121,6 +121,7 @@
 #include "species_whitelists.dm"
 #include "stomach.dm"
 #include "storeys.dm"
+#include "structure_looks.dm"
 #include "world_save_icons.dm"
 #include "strippable.dm"
 #include "subsystem_init.dm"

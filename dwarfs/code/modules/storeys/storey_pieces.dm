@@ -85,9 +85,15 @@
 	if(isturf(loc))
 		GLOB.fortress.lose_engraving(loc, storey)
 
+// Ground and wall pieces start in bare rock: one that nothing gives a look (the landing of built
+// stairs, the ground under a folded wall) would otherwise draw the /obj/structure stand-in, a grey
+// table with a smiling face. Pieces saved without a look come back in this one too.
+
 /// A cell dug out of the rock under the surface, with the floor of the turf it was folded from.
 /obj/structure/storey/dug
 	name = "dug cell"
+	icon = /turf/open/floor/rock::icon
+	icon_state = /turf/open/floor/rock::icon_state
 	/// Open air under the surface: a dug cell with no floor.
 	var/open = FALSE
 	/// "water" or "lava" when the cell holds them (from the cave generator); lava cannot be walked.
@@ -101,10 +107,14 @@
 /// A floor over the surface.
 /obj/structure/storey/floor
 	name = "floor"
+	icon = /turf/open/floor/rock::icon
+	icon_state = /turf/open/floor/rock::icon_state
 
 /// A wall on a dug cell or a floor. It blocks its own storey only.
 /obj/structure/storey/wall
 	name = "wall"
+	icon = /turf/closed/rock_dormant::icon
+	icon_state = /turf/closed/rock_dormant::icon_state
 	density = TRUE
 	opacity = FALSE
 	floor = FALSE
