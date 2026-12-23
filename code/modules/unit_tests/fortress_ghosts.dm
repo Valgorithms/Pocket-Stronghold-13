@@ -38,7 +38,9 @@
 	INVOKE_ASYNC(slab, TYPE_PROC_REF(/obj/structure/memorial_slab, carve), "Test Restless", onlooker)
 	TEST_ASSERT(swinging(onlooker), "A dwarf carving a memorial swings at it")
 	onlooker.forceMove(locate(base.x + 3, base.y + 2, base.z))
-	sleep(1 SECONDS)
+	var/deadline = world.time + 5 SECONDS
+	while((LAZYACCESS(onlooker.do_afters, slab) || swinging(onlooker)) && world.time < deadline)
+		stoplag(1)
 	TEST_ASSERT(!slab.engraved_name, "Walking off breaks off the carving")
 	TEST_ASSERT(!swinging(onlooker), "And ends the swings")
 	slab.engrave("Test Restless", onlooker)

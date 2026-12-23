@@ -10,14 +10,19 @@
 
 /// Swings at target for as long as this mob's do_after() on it lasts. Call it just before the do_after().
 /mob/proc/work_swings(atom/target)
-	if(ismob(target))
+	if(ismob(target) || LAZYACCESS(do_afters, target)) // do_after() refuses a second job on the same thing
 		return
-	work_swing(target)
-	addtimer(CALLBACK(src, PROC_REF(keep_swinging), target), WORK_SWING_TIME, TIMER_UNIQUE)
+	swing_again(target)
 
-/mob/proc/keep_swinging(atom/target)
+/mob/proc/swing_again(atom/target)
+	work_swing(target)
+	// By reference: a unique timer tells its arguments apart by their text, and two heaps of debris read the same.
+	addtimer(CALLBACK(src, PROC_REF(keep_swinging), REF(target)), WORK_SWING_TIME, TIMER_UNIQUE)
+
+/mob/proc/keep_swinging(target_ref)
+	var/atom/target = locate(target_ref)
 	if(!QDELETED(src) && !QDELETED(target) && LAZYACCESS(do_afters, target))
-		work_swings(target)
+		swing_again(target)
 
 /// One swing at target. The lean is relative, so it adds up with walking and shivering.
 /mob/proc/work_swing(atom/target)
