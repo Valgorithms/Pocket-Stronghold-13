@@ -27,3 +27,13 @@
 	TEST_ASSERT_EQUAL(cart.roll_along(SOUTH, 0), 4, "Pushed back, it rolls all the way to the end")
 	TEST_ASSERT_EQUAL(get_turf(cart), base, "It stops where the track ends")
 	qdel(bar)
+
+	// A branch off the middle of the run, then one on its other side.
+	var/obj/structure/minecart_track/middle = track[4]
+	allocate(/obj/structure/minecart_track, locate(base.x + 3, base.y + 1, base.z))
+	TEST_ASSERT_EQUAL(middle.icon_state, "tee_e", "A run with a branch to the east shows a junction")
+	allocate(/obj/structure/minecart_track, locate(base.x + 1, base.y + 1, base.z))
+	TEST_ASSERT_EQUAL(middle.icon_state, "cross", "Two runs that meet show a crossing")
+	var/list/drawn = icon_states(middle.icon)
+	for(var/picture in list("tee_n", "tee_s", "tee_e", "tee_w", "cross", "corner_ne", "corner_nw", "corner_se", "corner_sw"))
+		TEST_ASSERT(picture in drawn, "The track picture [picture] is drawn")

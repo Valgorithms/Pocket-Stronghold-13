@@ -144,11 +144,11 @@
 /obj/item/lute
 	name = "lute"
 	desc = "A round-backed lute, worn smooth by travel."
-	icon = 'icons/obj/musician.dmi'
-	icon_state = "guitar"
-	inhand_icon_state = "guitar"
-	lefthand_file = 'icons/mob/inhands/equipment/instruments_lefthand.dmi'
-	righthand_file = 'icons/mob/inhands/equipment/instruments_righthand.dmi'
+	icon = 'dwarfs/icons/items/misc_items.dmi'
+	icon_state = "lute"
+	inhand_icon_state = "lute"
+	lefthand_file = 'dwarfs/icons/mob/inhand/lefthand.dmi'
+	righthand_file = 'dwarfs/icons/mob/inhand/righthand.dmi'
 	force = 5
 	w_class = WEIGHT_CLASS_BULKY
 
