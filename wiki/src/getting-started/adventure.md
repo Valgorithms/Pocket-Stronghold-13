@@ -53,6 +53,14 @@ The party shares one purse. **Adventure Log** in the IC tab shows the purse, ren
 
 Go back to whoever gave you the quest for the coins. Each quest you finish also earns renown.
 
+## Lairs
+
+A lair is a great cave of bare rock with its beast asleep on a hoard at the far end. No two are alike.
+
+- The beast lifts its head when it notices you: from across the cave if you carry a light, or once you are near in the dark. It gets up when you come close, stay too long or hurt it.
+- Get behind the pillars and boulders to break its line of sight. A beast that loses everybody goes back to its hoard and sleeps.
+- The hoard lies loose on the floor. Take what you like, and sell it to a trader.
+
 ## Travelling
 
 When you are done in a place, the leader gathers the party and presses **Set out** in the Adventure Log. You can't set out with a foe close by, or with a party member too far away. Everyone goes back to the lobby, and the leader picks the next place on the world map.

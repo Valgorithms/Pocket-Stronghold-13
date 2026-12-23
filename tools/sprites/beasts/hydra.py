@@ -301,8 +301,20 @@ def hydra(facing, t, walking):
 
 
 def hydra_dead():
-    """Slumped on its belly, its necks spread over the ground."""
+    return hydra_down(0, 2)
+
+
+def hydra_asleep(t):
+    return hydra_down(0.5 + 0.5 * wave(t), 0)
+
+
+def hydra_down(breath, jaw):
+    """Slumped on its belly, its necks spread over the ground. Its back rises as it breathes in."""
     s = Sketch()
+
+    def up(points):
+        return [(x, y - 2 * breath * max(0.0, 107 - y) / 44) for x, y in points]
+
     s.part(s.tube([(90, 84), (112, 78), (126, 84), (134, 76)], [20, 13, 8, 2]), SHADE, LINE, FAR, (0, 2))
 
     def back(half, side):
@@ -310,21 +322,21 @@ def hydra_dead():
         head_side(half, 24, 88, -8, SECOND, left=True, dead=True)
 
     s.both_sides(back)
-    body = s.shape([(36, 92), (40, 76), (54, 66), (72, 63), (90, 66), (104, 76), (108, 92), (100, 104), (72, 107), (44, 104)])
+    body = s.shape(up([(36, 92), (40, 76), (54, 66), (72, 63), (90, 66), (104, 76), (108, 92), (100, 104), (72, 107), (44, 104)]))
     s.part(body, BASE, LINE, SHADE, (0, 4))
-    scales(s, ((52, 74), (62, 70), (80, 70), (90, 75), (58, 80), (84, 80)))
-    for x, y in ((72, 63), (72, 72), (72, 81)):
+    scales(s, up(((52, 74), (62, 70), (80, 70), (90, 75), (58, 80), (84, 80))))
+    for x, y in up(((72, 63), (72, 72), (72, 81))):
         s.part(s.shape([(x - 4, y + 4), (x, y - 5), (x + 4, y + 4)], True), SHADE, LINE)
 
     def front(half, side):
         half.part(half.shape([(38, 88), (50, 84), (54, 96), (44, 104), (30, 106), (28, 101), (38, 98)]), BASE, LINE, SHADE, (0, 2))
         claws(half, 30, 106, 3)
         neck(half, [(62, 92), (50, 104), (36, 110), (28, 109)], [16, 13, 10, 9], NEAR)
-        head_side(half, 25, 108, -4, NEAR, 2, left=True, dead=True)
+        head_side(half, 25, 108, -4, NEAR, jaw, left=True, dead=True)
         neck(half, [(66, 94), (62, 104), (56, 112), (50, 115)], [15, 12, 10, 9], NEAR)
         head_side(half, 48, 115, -14, NEAR, left=True, dead=True)
 
     s.both_sides(front)
     neck(s, [(72, 88), (74, 100), (72, 110), (78, 115)], [18, 14, 11, 9], NEAR)
-    head_side(s, 80, 115, 4, NEAR, 2, dead=True)
+    head_side(s, 80, 115, 4, NEAR, jaw, dead=True)
     return s

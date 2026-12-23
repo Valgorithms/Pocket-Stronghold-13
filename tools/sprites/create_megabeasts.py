@@ -1,5 +1,6 @@
 """Draws dwarfs/icons/mob/megabeasts.dmi: the hydra, the roc, the bronze colossus and
-the forgotten beasts, each with an idle loop, a walking loop and a dead picture.
+the forgotten beasts, each with an idle loop, a walking loop and a dead picture. The ones
+that keep a lair also have a loop asleep.
 
 Run from the repository root:
     python3 tools/sprites/create_megabeasts.py [--preview preview.png]
@@ -25,9 +26,9 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
 from beasts.blob import blob, blob_dead  # noqa: E402
 from beasts.brute import brute, brute_dead  # noqa: E402
-from beasts.colossus import colossus, colossus_dead  # noqa: E402
-from beasts.hydra import hydra, hydra_dead  # noqa: E402
-from beasts.roc import roc, roc_dead  # noqa: E402
+from beasts.colossus import colossus, colossus_asleep, colossus_dead  # noqa: E402
+from beasts.hydra import hydra, hydra_asleep, hydra_dead  # noqa: E402
+from beasts.roc import roc, roc_asleep, roc_dead  # noqa: E402
 from beasts.spider import spider, spider_dead  # noqa: E402
 import dmi  # noqa: E402
 
@@ -43,6 +44,13 @@ BEASTS = {
     "forgotten_spider": (spider, spider_dead, 2.5, 1),
     "forgotten_blob": (blob, blob_dead, 3, 2),
     "forgotten_brute": (brute, brute_dead, 3, 1.5),
+}
+
+# The beasts that keep a lair, asleep: the drawing, how many frames it takes and how long each lasts.
+SLEEPERS = {
+    "hydra": (hydra_asleep, FRAMES, 6),
+    "roc": (roc_asleep, FRAMES, 6),
+    "colossus": (colossus_asleep, 1, 1),
 }
 
 
@@ -61,6 +69,11 @@ def build(names):
             state.frames = [image for i in range(FRAMES) for image in sides(alive, i / FRAMES, walking)]
             state.delays = [delay] * FRAMES
         sheet.state(name + "_dead").frames = [dead().image()]
+        if name in SLEEPERS:
+            asleep, count, delay = SLEEPERS[name]
+            state = sheet.state(name + "_asleep")
+            state.frames = [asleep(i / count).image() for i in range(count)]
+            state.delays = [delay] * count
     return sheet
 
 
@@ -75,12 +88,13 @@ def cut_off(sheet):
 
 
 def preview(sheet, path, zoom=2):
-    """An idle and a walking frame of each beast from every side, and it dead."""
+    """An idle and a walking frame of each beast from every side, and it dead and asleep."""
     names = [s.name for s in sheet.states if s.name.endswith("_dead")]
-    out = Image.new("RGBA", (SIZE[0] * 9, SIZE[1] * len(names)), (98, 104, 92, 255))
+    out = Image.new("RGBA", (SIZE[0] * 10, SIZE[1] * len(names)), (98, 104, 92, 255))
     for row, dead_name in enumerate(names):
         idle, walk = (s for s in sheet.states if s.name == dead_name[:-5])
         pictures = idle.frames[:4] + walk.frames[4:8] + sheet.get_state(dead_name).frames
+        pictures += [state.frames[0] for state in sheet.states if state.name == dead_name[:-5] + "_asleep"]
         for col, image in enumerate(pictures):
             out.alpha_composite(image, (col * SIZE[0], row * SIZE[1]))
     out.resize((out.width * zoom, out.height * zoom), Image.NEAREST).save(path)

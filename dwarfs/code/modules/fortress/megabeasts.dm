@@ -9,11 +9,27 @@
 // - Roc: fast, and its blows throw dwarves to the ground.
 // - Bronze colossus: slow and very hard to bring down.
 //
+// At home in its lair (an adventure's, adventure_lair.dm) a beast sleeps on its hoard until
+// somebody comes in. See "at home" below.
+//
 // A beast that is killed stays dead: the fortress saves it, the chronicle names who
 // killed it, every dwarf takes heart, and relations.json tells the lobby, which marks
 // the lair slain on the world map for every fortress.
 
 #define MEGABEAST_TITLE FORTRESS_TITLE_VILLAGE
+
+// A beast at home.
+#define BEAST_UP 0
+#define BEAST_WATCHING 1
+#define BEAST_ASLEEP 2
+/// How far it sees a light, hears steps, and lets somebody come.
+#define BEAST_SIGHT 15
+#define BEAST_HEARING 7
+#define BEAST_REACH 5
+/// How long it watches somebody, or waits for them to come back.
+#define BEAST_PATIENCE (15 SECONDS)
+/// How low it is when it starts to get up, of its height.
+#define BEAST_CROUCH 0.72
 
 /datum/fortress_state
 	/// Beast name to the name of who killed it.
@@ -112,6 +128,9 @@
 	return ..()
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/death(gibbed)
+	if(rest != BEAST_UP)
+		rest = BEAST_UP
+		animate(src, transform = matrix(), time = 0)
 	. = ..()
 	GLOB.fortress.beast_slain(beast_name || name, slayer)
 
@@ -124,7 +143,8 @@
 	if(. && isliving(target) && target != src)
 		strike_effect(target)
 
-// Art: the dragon is the cave dragon, tinted. tools/sprites/create_megabeasts.py draws the rest.
+// Art: the dragon is the cave dragon, tinted; tools/sprites/create_dragon_asleep.py draws it asleep.
+// tools/sprites/create_megabeasts.py draws the rest.
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon
 	desc = "A great scaled wyrm. Smoke curls from its jaws."
@@ -185,6 +205,7 @@
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/colossus
 	desc = "A giant of living bronze, green with age. The ground shakes as it walks."
 	kind = "bronze colossus"
+	lies_down = FALSE
 	icon = 'dwarfs/icons/mob/megabeasts.dmi'
 	icon_state = "colossus"
 	icon_living = "colossus"
@@ -199,6 +220,131 @@
 	attack_verb_simple = "smash"
 	attack_verb_continuous = "smashes"
 	attack_sound = 'sound/weapons/genhit3.ogg'
+
+// ---- at home ---------------------------------------------------------------------
+//
+// Asleep on its hoard, a beast lifts its head when it notices somebody: from afar if they
+// carry a light, from much nearer if they come in the dark. It watches them, and rises when
+// they come close, stay too long or hurt it. With nobody left to chase it goes back to its
+// hoard and lies down again.
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast
+	/// Where it sleeps at home, or null for one on the march.
+	var/turf/hoard
+	/// FALSE for one that sleeps on its feet.
+	var/lies_down = TRUE
+	var/rest = BEAST_UP
+	/// When it began to watch whoever came in, and when it last saw them.
+	var/watching_since = 0
+	var/seen_at = 0
+
+/// Makes there its home, and lays it to sleep.
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/settle_in(turf/there)
+	hoard = there
+	wander = FALSE
+	lie_down()
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/lie_down()
+	walk(src, 0)
+	rest = BEAST_ASLEEP
+	show_rest()
+
+/// Shows it asleep, or getting up from there.
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/show_rest()
+	if(rest == BEAST_ASLEEP)
+		icon_state = "[initial(icon_state)]_asleep"
+		return
+	if(icon_state == initial(icon_state))
+		return
+	icon_state = initial(icon_state)
+	if(!lies_down)
+		return
+	var/icon/picture = icon(icon, icon_state)
+	var/matrix/low = matrix()
+	low.Scale(1, BEAST_CROUCH)
+	low.Translate(0, -(1 - BEAST_CROUCH) * (picture.Height() / 2 - 4)) // its feet stay on the ground
+	transform = low
+	animate(src, transform = matrix(), time = 0.8 SECONDS, easing = SINE_EASING)
+
+/// Whoever it notices first in its lair: a light is seen from afar.
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/notice()
+	var/least = INFINITY
+	for(var/mob/living/carbon/human/H in dview(BEAST_SIGHT, get_turf(src)))
+		if(H.stat == DEAD || faction_check_mob(H) || !same_storey(src, H))
+			continue
+		var/turf/T = get_turf(H)
+		var/distance = get_dist(src, H)
+		if(distance < least && (distance <= BEAST_HEARING || T.get_lumcount() > 0.2))
+			least = distance
+			. = H
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/raise_head(mob/living/intruder)
+	rest = BEAST_WATCHING
+	watching_since = world.time
+	seen_at = world.time
+	show_rest()
+	face_atom(intruder)
+	visible_message(span_danger("[src] lifts its head and looks at [intruder]."), null, null, BEAST_SIGHT)
+	playsound(src, 'dwarfs/sounds/mobs/troll/troll_grunt.ogg', 80, TRUE, frequency = 0.6)
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/rise(mob/living/intruder)
+	if(rest == BEAST_UP)
+		return
+	rest = BEAST_UP
+	show_rest()
+	visible_message(span_userdanger("[src] rises from its hoard!"), null, null, BEAST_SIGHT)
+	playsound(src, 'dwarfs/sounds/mobs/troll/troll_grunt.ogg', 100, TRUE, frequency = 0.45)
+	toggle_ai(AI_ON)
+	if(intruder && CanAttack(intruder))
+		GiveTarget(intruder)
+	else
+		FindTarget()
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/handle_automated_action()
+	if(!hoard || stat || AIStatus == AI_OFF)
+		return ..()
+	if(rest == BEAST_UP)
+		. = ..()
+		if(!target && !QDELETED(src))
+			go_home()
+		return
+	var/mob/living/intruder = notice()
+	if(!intruder)
+		if(rest == BEAST_WATCHING && world.time > seen_at + BEAST_PATIENCE)
+			lie_down()
+		return TRUE
+	seen_at = world.time
+	if(rest == BEAST_ASLEEP)
+		raise_head(intruder)
+		return TRUE
+	face_atom(intruder)
+	if(get_dist(src, intruder) <= BEAST_REACH || world.time > watching_since + BEAST_PATIENCE)
+		rise(intruder)
+	return TRUE
+
+/// Nobody is left to chase: back to the hoard, and to sleep.
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/go_home()
+	if(AIStatus != AI_ON)
+		toggle_ai(AI_ON) // or it would never get there
+	if(loc != hoard)
+		walk_to(src, hoard, 0, move_to_delay)
+	else if(!notice())
+		lie_down()
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/consider_wakeup()
+	. = ..()
+	if(hoard && AIStatus == AI_IDLE && notice())
+		toggle_ai(AI_ON)
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/adjustHealth(amount, updating_health = TRUE, forced = FALSE)
+	. = ..()
+	if(. > 0 && rest != BEAST_UP && stat != DEAD)
+		rise()
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/examine(mob/user)
+	. = ..()
+	if(stat != DEAD && rest != BEAST_UP)
+		. += span_warning((rest == BEAST_ASLEEP ? "It is asleep." : "It is watching you."))
 
 // ---- the attack -----------------------------------------------------------------
 
@@ -256,3 +402,11 @@
 	return beast
 
 #undef MEGABEAST_TITLE
+#undef BEAST_UP
+#undef BEAST_WATCHING
+#undef BEAST_ASLEEP
+#undef BEAST_SIGHT
+#undef BEAST_HEARING
+#undef BEAST_REACH
+#undef BEAST_PATIENCE
+#undef BEAST_CROUCH

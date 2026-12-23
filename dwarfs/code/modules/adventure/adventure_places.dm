@@ -47,6 +47,7 @@
 					clear_tile(at(dx, dy))
 		state["residents"] = make_residents()
 	note_arrival()
+	close_roof()
 	if(place["kind"] == "settlement" && islist(state["plan"]))
 		town = new(src, state["plan"])
 		if(fresh)
@@ -128,6 +129,10 @@
 				least = cost
 				best = locate(x, y, z)
 	return best
+
+/// How far the land goes from the middle of the place at least.
+/datum/adventure_state/proc/room_round()
+	return min(centre.x, centre.y, world.maxx - centre.x, world.maxy - centre.y)
 
 // ---- building ------------------------------------------------------------------
 
@@ -304,23 +309,6 @@
 	for(var/spot in list(list(-7, -7), list(7, -7), list(-7, 7), list(7, 7), list(0, 5)))
 		put_light(spot[1], spot[2])
 
-/datum/adventure_state/proc/build_lair()
-	. = 12
-	clear_ground(centre, .)
-	for(var/turf/T in range(11, centre))
-		var/d = sqrt((T.x - centre.x) ** 2 + (T.y - centre.y) ** 2)
-		if(d > 10.5)
-			continue
-		if(d > 9 && prob(75) && T.y > centre.y - 8)
-			T.ChangeTurf(/turf/closed/mineral/stone)
-		else
-			T.ChangeTurf(/turf/open/floor/rock)
-			if(prob(6))
-				new /obj/effect/decal/remains/human(T)
-	put_treasure(-3, 6, 420)
-	put_treasure(0, 7, 320)
-	put_treasure(3, 6, 260)
-
 /datum/adventure_state/proc/build_ruin()
 	. = 16
 	clear_ground(centre, .)
@@ -370,8 +358,15 @@
 	var/list/left = state["foes"]
 	var/list/spots = foe_spots()
 	for(var/kind in left)
+		var/list/own = state["plan"]?["spots"]?["foe [kind]"]
 		for(var/n in 1 to left[kind])
-			spawn_foe(kind, pick(spots))
+			if(n > length(own))
+				spawn_foe(kind, pick(spots))
+				continue
+			var/mob/living/foe = spawn_foe(kind, at(own[n][1], own[n][2]))
+			foe.setDir(own[n][3])
+	for(var/list/record in state["fallen"])
+		lay_fallen(record)
 	// Goblins of one band answer each other's calls.
 	for(var/mob/living/foe as anything in foes)
 		var/datum/ai_controller/goblin/controller = foe.ai_controller
@@ -385,8 +380,6 @@
 	var/reach = place["kind"] == "wilds" ? 12 : 9
 	for(var/turf/T in range(reach, centre))
 		if(!isopenturf(T) || istype(T, /turf/open/water) || T.is_blocked_turf(storey = 0) || get_dist(T, arrival) < 9)
-			continue
-		if(place["kind"] == "lair" && T.y < centre.y)
 			continue
 		. += T
 	if(!length(.))
@@ -416,6 +409,8 @@
 			var/path = megabeast_path(place["beast_kind"])
 			var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast = new path(T)
 			beast.set_beast(place["beast"])
+			if(plan_spot("foe beast"))
+				beast.settle_in(T)
 			foe = beast
 	if(!foe)
 		return null
@@ -434,17 +429,35 @@
 		beast.melee_damage_lower = round(initial(beast.melee_damage_lower) * share)
 		beast.melee_damage_upper = round(initial(beast.melee_damage_upper) * share)
 
-/// Writes how many foes are left into the place, for its save.
+/// Writes how many foes are left into the place, for its save, and where the others lie.
 /datum/adventure_state/proc/note_foes()
 	var/list/left = list()
 	for(var/mob/living/foe as anything in foes.Copy())
 		if(QDELETED(foe) || foe.stat == DEAD)
 			foes -= foe
+			if(!QDELETED(foe))
+				fallen += foe
 			continue
 		left[foe.adventure_foe]++
-	if(islist(GLOB.fortress.adventure_place))
-		GLOB.fortress.adventure_place["foes"] = left
+	var/list/state = GLOB.fortress.adventure_place
+	if(islist(state))
+		state["foes"] = left
+		var/list/lying = list()
+		for(var/mob/living/simple_animal/body in fallen)
+			if(!QDELETED(body) && body.stat == DEAD && isturf(body.loc) && body.z == centre.z)
+				lying += list(list(body.adventure_foe, body.x - centre.x, body.y - centre.y, body.icon_dead))
+		state["fallen"] = lying
 	return left
+
+/// A foe that was killed here before still lies where it fell.
+/datum/adventure_state/proc/lay_fallen(list/record)
+	var/mob/living/simple_animal/body = spawn_foe(record[1], at(record[2], record[3]))
+	if(!body)
+		return
+	foes -= body
+	fallen += body
+	body.icon_dead = record[4]
+	body.death()
 
 /// TRUE when the place had foes and none are left.
 /datum/adventure_state/proc/is_cleared()

@@ -43,6 +43,7 @@
 
 /// A copy of things in another order.
 /datum/adventure_dice/proc/mixed(list/things)
+	RETURN_TYPE(/list)
 	. = things.Copy()
 	for(var/i in length(.) to 2 step -1)
 		var/other = between(1, i)

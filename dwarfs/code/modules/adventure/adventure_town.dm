@@ -3,10 +3,13 @@
 // Dwarves build in stone, humans and elves in wood. Floors are packed dirt or rough stone,
 // indoors and out. What stands in a building is what its people work, eat and sleep with, so
 // every seat looks at its table and every bench has its back to a wall, and each spot
-// somebody uses is noted in the plan for adventure_work.dm.
+// somebody uses is noted in the plan for adventure_town_work.dm.
 //
 // Goods lying on a stall, or on the smith's and the baker's tables, are for sale: taking one
 // pays for it out of the party's purse (see /datum/element/adventure_ware).
+
+/// How far a town reaches from its well at most.
+#define TOWN_REACH 26
 
 /datum/adventure_state/proc/build_settlement()
 	var/homes = 0
@@ -14,18 +17,18 @@
 		if(!(role in list("guard", "innkeeper", "performer", "wanderer")))
 			homes++
 	var/datum/adventure_dice/dice = place_dice("plan")
-	var/half = min(centre.x, centre.y, world.maxx - centre.x, world.maxy - centre.y)
-	var/datum/town_plan/plan = new(dice, clamp(half - 5, 12, 26))
+	var/datum/place_plan/town/plan = new(dice, clamp(room_round() - 5, 12, TOWN_REACH))
 	plan.lay(homes, place["large"] ? 3 : 2)
 	var/datum/adventure_town/town = new(src, plan)
 	town.build()
 	GLOB.fortress.adventure_place["plan"] = plan.kept()
 	return plan.reach
 
+#undef TOWN_REACH
+
 /datum/adventure_town
-	var/datum/adventure_state/state
-	var/datum/town_plan/plan
-	var/datum/adventure_dice/dice
+	parent_type = /datum/place_builder
+	var/datum/place_plan/town/town
 	/// What walls, floors, tables and chairs are here.
 	var/wall
 	var/floor
@@ -38,10 +41,9 @@
 	var/road = /turf/open/floor/dirt
 	var/paving = /turf/open/floor/dirt
 
-/datum/adventure_town/New(datum/adventure_state/_state, datum/town_plan/_plan)
-	state = _state
-	plan = _plan
-	dice = plan.dice
+/datum/adventure_town/New(datum/adventure_state/_state, datum/place_plan/town/_plan)
+	. = ..()
+	town = _plan
 	var/list/look = state.style()
 	wall = look[1]
 	door_materials = look[3]
@@ -56,7 +58,7 @@
 
 /datum/adventure_town/proc/build()
 	level()
-	for(var/datum/town_lot/lot as anything in plan.lots)
+	for(var/datum/town_lot/lot as anything in town.lots)
 		switch(splittext(lot.kind, " ")[1])
 			if("hall")
 				build_hall(lot)
@@ -105,48 +107,6 @@
 				qdel(tree)
 		CHECK_TICK
 
-/datum/adventure_town/proc/near_mark(x, y)
-	for(var/dy in -1 to 1)
-		for(var/dx in -1 to 1)
-			if(plan.mark_at(x + dx, y + dy))
-				return TRUE
-	return FALSE
-
-/// TRUE when a tree at x, y covers nothing of the town.
-/datum/adventure_town/proc/crown_fits(x, y)
-	for(var/dy in -1 to 3)
-		for(var/dx in -1 to 1)
-			if(plan.mark_at(x + dx, y + dy))
-				return FALSE
-	return TRUE
-
-/// Fills the ground nothing uses: a few flowers and bushes near the houses, trees and wild
-/// growth more and more the further out.
-/datum/adventure_town/proc/plant_ground()
-	var/reach = plan.reach
-	for(var/y in -reach to reach)
-		for(var/x in -reach to reach)
-			if(plan.mark_at(x, y))
-				continue
-			var/turf/T = state.at(x, y)
-			if(!istype(T, /turf/open/floor/dirt/grass) || (locate(/obj/structure) in T))
-				continue
-			var/out = sqrt(x * x + y * y) / reach
-			if(crown_fits(x, y) && dice.chance(out * out * 9))
-				var/obj/structure/plant/tree/tree = new /obj/structure/plant/tree/pine(T)
-				tree.set_growthstage(dice.between(3, 7))
-				tree.update_appearance(UPDATE_ICON)
-			else if(dice.chance(1 + out * 7))
-				if(dice.chance(65) || !length(SSplants.surface_plants))
-					new /obj/structure/plant/decor/flower(T)
-				else
-					var/path = dice.choose(SSplants.surface_plants)
-					var/obj/structure/plant/wild = new path(T)
-					wild.lifespan = INFINITY
-					wild.growthstage = dice.between(1, wild.growthstages)
-					wild.update_appearance(UPDATE_ICON)
-		CHECK_TICK
-
 // ---- putting things down ----------------------------------------------------------
 
 /// Makes path at a, b of lot, looking the way side is.
@@ -162,7 +122,7 @@
 /// A seat, noted as name for whoever sits there.
 /datum/adventure_town/proc/put_seat(datum/town_lot/lot, name, a, b, side, path = chair)
 	. = put(lot, path, a, b, side)
-	plan.note_in(lot, name, a, b, side)
+	town.note_in(lot, name, a, b, side)
 
 /// A torch on the wall that lies on side of a, b.
 /datum/adventure_town/proc/put_torch(datum/town_lot/lot, a, b, side)
@@ -172,7 +132,7 @@
 /// A bed, noted for whoever sleeps there.
 /datum/adventure_town/proc/put_bed(datum/town_lot/lot, name, a, b)
 	. = put(lot, /obj/structure/bed, a, b)
-	plan.note_in(lot, name, a, b)
+	town.note_in(lot, name, a, b)
 
 /// A sign that says what goes on behind it.
 /datum/adventure_town/proc/put_sign(datum/town_lot/lot, a, b, text, picture)
@@ -181,7 +141,6 @@
 /datum/adventure_town/proc/write_sign(obj/structure/sign/sign, text, picture)
 	sign.apply_material(wall == /turf/closed/wall/stone ? /datum/material/stone : /datum/material/wood/pine/treated)
 	sign.anchored = TRUE
-	sign.add_decal_1 = picture
 	sign.add_decal_1 = picture
 	sign.write(text, picture, null, sign.text_color)
 	return sign
@@ -249,8 +208,8 @@
 			T.ChangeTurf(/turf/open/floor/rock, /turf/open/floor/dirt)
 	plan.note("well", 0, -1, NORTH)
 	plan.note("speaker", dice.choose(list(-2, 2)), 0, SOUTH)
-	for(var/i in 1 to length(plan.stalls))
-		var/list/stall = plan.stalls[i]
+	for(var/i in 1 to length(town.stalls))
+		var/list/stall = town.stalls[i]
 		for(var/along in -1 to 1)
 			var/x = stall[1] + (stall[4] ? along : 0)
 			var/y = stall[2] + (stall[4] ? 0 : along)
@@ -267,7 +226,7 @@
 		var/across_y = across_x ? 0 : 3
 		plan.spots["round"] = list(gate_spots[1], list(across_x, across_y, plan.entry), hall_spots[1], list(-across_x, -across_y, turn(plan.entry, 180)))
 	// A lamp in each quarter of the square, by the road.
-	for(var/list/corner in list(list(2, plan.square_y), list(-2, -plan.square_y), list(plan.square_x, -2), list(-plan.square_x, 2)))
+	for(var/list/corner in list(list(2, town.square_y), list(-2, -town.square_y), list(town.square_x, -2), list(-town.square_x, 2)))
 		put_lamp(corner[1], corner[2])
 
 /// A post with a lantern on it.
@@ -289,7 +248,7 @@
 	var/far = plan.reach - 2
 	for(var/side in list(-1, 1))
 		for(var/i in 2 to dice.between(5, 7))
-			var/across = plan.entry_bend + side * i
+			var/across = town.entry_bend + side * i
 			var/x = step_x * far + step_y * across
 			var/y = step_y * far + step_x * across
 			if(plan.mark_at(x, y))
@@ -306,11 +265,11 @@
 				if(isopenturf(before))
 					new /obj/structure/sconce/lit(before, turn(plan.entry, 180))
 		// The guards stand just inside, at the edge of the road.
-		var/across = plan.entry_bend + side
+		var/across = town.entry_bend + side
 		plan.note("gate", step_x * (far - 1) + step_y * across, step_y * (far - 1) + step_x * across, plan.entry)
-	plan.note("arrival", step_x * (plan.reach + 3) + step_y * plan.entry_bend, step_y * (plan.reach + 3) + step_x * plan.entry_bend, turn(plan.entry, 180))
+	plan.note("arrival", step_x * (plan.reach + 3) + step_y * town.entry_bend, step_y * (plan.reach + 3) + step_x * town.entry_bend, turn(plan.entry, 180))
 	for(var/more in 1 to 5)
-		for(var/across in plan.entry_bend - 1 to plan.entry_bend + 1)
+		for(var/across in town.entry_bend - 1 to town.entry_bend + 1)
 			var/turf/T = state.at(step_x * (plan.reach + more) + step_y * across, step_y * (plan.reach + more) + step_x * across)
 			if(T)
 				state.clear_tile(T).ChangeTurf(road)
@@ -345,12 +304,12 @@
 	put_barrel(lot, 1, back, /datum/reagent/consumable/ethanol/beer)
 	var/obj/structure/barrel/milk = put_barrel(lot, lot.w - 2, back, /datum/reagent/consumable/milk)
 	milk.reagents.remove_all(200)
-	plan.note_in(lot, "milk", lot.w - 2, back - 1, "in")
+	town.note_in(lot, "milk", lot.w - 2, back - 1, "in")
 	put_sign(lot, lot.door + 2, -1, "[state.place["name"]]: the [state.role_name("leader")]'s hall", "circle")
 	// A guard's place beside the door, and the one the other guard turns round at.
-	plan.note_in(lot, "hall door", lot.door - 1, -1)
-	plan.note_in(lot, "hall door", lot.door + 1, -1)
-	plan.note_in(lot, "hall front", lot.door, -2, "in")
+	town.note_in(lot, "hall door", lot.door - 1, -1)
+	town.note_in(lot, "hall door", lot.door + 1, -1)
+	town.note_in(lot, "hall front", lot.door, -2, "in")
 	for(var/list/seat as anything in plan.spots["hall seat"])
 		if(dice.chance(40))
 			var/turf/T = get_step(state.at(seat[1], seat[2]), seat[3])
@@ -368,20 +327,20 @@
 		for(var/b in 1 to lot.d - 2 step 2)
 			put_bed(lot, "guest bed", lot.w - 2, b)
 		put_tables(lot, 10, lot.d - 2)
-		plan.note_in(lot, "guest table", 10, lot.d - 3, "in")
+		town.note_in(lot, "guest table", 10, lot.d - 3, "in")
 		put_torch(lot, 11, lot.d - 2, "in")
 	// Behind the bar.
 	put_tables(lot, 1, bar, 6, bar)
 	put_barrel(lot, 1, bar + 1, /datum/reagent/consumable/ethanol/beer)
 	put_barrel(lot, 2, bar + 1, /datum/reagent/consumable/ethanol/beer)
 	put_barrel(lot, 8, bar + 1)
-	plan.note_in(lot, "barrel", 8, bar, "in")
-	plan.note_in(lot, "bar", 4, bar + 1)
-	plan.note_in(lot, "tap", 3, bar + 1, "less")
+	town.note_in(lot, "barrel", 8, bar, "in")
+	town.note_in(lot, "bar", 4, bar + 1)
+	town.note_in(lot, "tap", 3, bar + 1, "less")
 	for(var/a in 3 to 5)
-		plan.note_in(lot, "bar front", a, bar - 1, "in")
-	plan.note_in(lot, "dance", 4, 3, "out")
-	plan.note_in(lot, "dance", 8, 3, "less")
+		town.note_in(lot, "bar front", a, bar - 1, "in")
+	town.note_in(lot, "dance", 4, 3, "out")
+	town.note_in(lot, "dance", 8, 3, "less")
 	for(var/i in 0 to 8)
 		var/obj/item/reagent_containers/glass/cup/cup = put(lot, dice.chance(70) ? /obj/item/reagent_containers/glass/cup/wooden : /obj/item/reagent_containers/glass/cup/metal, 3 + i % 3, bar)
 		if(i < 3)
@@ -396,7 +355,7 @@
 		var/a = corners[i][1]
 		var/b = corners[i][2]
 		if(i == length(corners))
-			plan.note_in(lot, "stage", a, b, a < 4 ? "more" : "less")
+			town.note_in(lot, "stage", a, b, a < 4 ? "more" : "less")
 			continue
 		put_tables(lot, a, b)
 		put_seat(lot, "tavern seat", a - 1, b, "more")
@@ -427,15 +386,15 @@
 		var/obj/item/ingot/ingot = put(lot, /obj/item/ingot, 6, 4)
 		ingot.apply_material(dice.choose(list(/datum/material/iron, /datum/material/iron, /datum/material/copper)))
 	put_tables(lot, 5, 0, 6, 0)
-	plan.note_in(lot, "forge", 1, 3, "in")
-	plan.note_in(lot, "forge fuel", 2, 3, "in")
-	plan.note_in(lot, "anvil", 3, 3, "out")
-	plan.note_in(lot, "quench", 4, 3, "in")
-	plan.note_in(lot, "ingots", 5, 3, "more")
-	plan.note_in(lot, "smith goods", 5, 1, "out")
-	plan.note_in(lot, "smith table", 5, 0)
-	plan.note_in(lot, "smith table", 6, 0)
-	plan.note_in(lot, "customer", 5, -1, "in")
+	town.note_in(lot, "forge", 1, 3, "in")
+	town.note_in(lot, "forge fuel", 2, 3, "in")
+	town.note_in(lot, "anvil", 3, 3, "out")
+	town.note_in(lot, "quench", 4, 3, "in")
+	town.note_in(lot, "ingots", 5, 3, "more")
+	town.note_in(lot, "smith goods", 5, 1, "out")
+	town.note_in(lot, "smith table", 5, 0)
+	town.note_in(lot, "smith table", 6, 0)
+	town.note_in(lot, "customer", 5, -1, "in")
 	put_torch(lot, 3, 4, "in")
 	put_sign(lot, 0, -1, "Smith", "anvil")
 
@@ -454,15 +413,15 @@
 		sack.reagents.add_reagent(/datum/reagent/flour/barley, 80)
 		sack.update_appearance()
 	put_tables(lot, 5, 1, 6, 1)
-	plan.note_in(lot, "oven", 2, 3, "in")
-	plan.note_in(lot, "oven fuel", 1, 3, "in")
-	plan.note_in(lot, "dough", 4, 3, "in")
-	plan.note_in(lot, "flour", 5, 3, "more")
-	plan.note_in(lot, "bakery water", 5, 3, "in")
-	plan.note_in(lot, "bread", 4, 1, "more")
-	plan.note_in(lot, "bread table", 5, 1)
-	plan.note_in(lot, "bread table", 6, 1)
-	plan.note_in(lot, "barrel", 6, 3, "in")
+	town.note_in(lot, "oven", 2, 3, "in")
+	town.note_in(lot, "oven fuel", 1, 3, "in")
+	town.note_in(lot, "dough", 4, 3, "in")
+	town.note_in(lot, "flour", 5, 3, "more")
+	town.note_in(lot, "bakery water", 5, 3, "in")
+	town.note_in(lot, "bread", 4, 1, "more")
+	town.note_in(lot, "bread table", 5, 1)
+	town.note_in(lot, "bread table", 6, 1)
+	town.note_in(lot, "barrel", 6, 3, "in")
 	put_torch(lot, 3, 4, "in")
 	put_torch(lot, 1, 1, "out")
 	put_sign(lot, lot.door + 1, -1, "Bread", "cauldron")
@@ -477,7 +436,7 @@
 	put_seat(lot, "guard seat", 5, 2, "out")
 	put_torch(lot, 2, lot.d - 2, "in")
 	put_barrel(lot, 1, 1)
-	plan.note_in(lot, "barrel", 1, 2, "out")
+	town.note_in(lot, "barrel", 1, 2, "out")
 	put_sign(lot, lot.door + 1, -1, "Guards", "sword")
 
 /// Somebody's home: beds along the back wall, a table, and often a small yard in front.
@@ -495,7 +454,7 @@
 	put_seat(lot, "home seat", far == 1 ? 2 : far - 1, yard + 1, far == 1 ? "less" : "more")
 	put_seat(lot, "home seat", far, yard + 2, "out")
 	put_torch(lot, round(lot.w / 2), back, "in")
-	plan.note_in(lot, "home", lot.door, yard + 1, "in")
+	town.note_in(lot, "home", lot.door, yard + 1, "in")
 	put(lot, /obj/item/reagent_containers/glass/cup/wooden, far, yard + 1)
 	if(!yard)
 		return
@@ -517,7 +476,7 @@
 				put(lot, /obj/item/log, far, yard - 1)
 		if(1)
 			put_barrel(lot, far, yard - 1)
-			plan.note_in(lot, "barrel", lot.door, yard - 1, far == 1 ? "less" : "more")
+			town.note_in(lot, "barrel", lot.door, yard - 1, far == 1 ? "less" : "more")
 		if(2)
 			put_crop(lot, dice.choose(list(/obj/structure/plant/garden/crop/turnip, /obj/structure/plant/garden/crop/carrot)), far, yard - 1)
 
@@ -546,8 +505,8 @@
 			else
 				b += dice.choose(list(-1, 1))
 	put_barrel(lot, lot.door > 3 ? 1 : lot.w - 2, 1)
-	plan.note_in(lot, "barrel", lot.door > 3 ? 2 : lot.w - 3, 1, lot.door > 3 ? "less" : "more")
-	plan.note_in(lot, "garden", lot.door, 1, "in")
+	town.note_in(lot, "barrel", lot.door > 3 ? 2 : lot.w - 3, 1, lot.door > 3 ? "less" : "more")
+	town.note_in(lot, "garden", lot.door, 1, "in")
 	var/path = dice.choose(list(/obj/item/growable/seeds/barley, /obj/item/growable/seeds/turnip, /obj/item/growable/seeds/carrot))
 	put(lot, path, lot.door > 3 ? 2 : lot.w - 3, 1)
 
@@ -555,12 +514,12 @@
 /datum/adventure_town/proc/build_pen(datum/town_lot/lot)
 	put_fence(lot, lot.w, lot.d, TRUE)
 	put_barrel(lot, 1, lot.d - 2)
-	plan.note_in(lot, "barrel", 1, lot.d - 3, "in")
-	plan.note_in(lot, "pen", lot.door, 1, "in")
-	plan.note_in(lot, "pen gate", lot.door, -1, "in")
+	town.note_in(lot, "barrel", 1, lot.d - 3, "in")
+	town.note_in(lot, "pen", lot.door, 1, "in")
+	town.note_in(lot, "pen gate", lot.door, -1, "in")
 	for(var/i in 1 to 3)
 		put(lot, /obj/item/growable/barley, lot.w - 2, lot.d - 2)
-	plan.note_in(lot, "feed", lot.w - 2, lot.d - 3, "in")
+	town.note_in(lot, "feed", lot.w - 2, lot.d - 3, "in")
 	var/list/animals = list(/mob/living/simple_animal/goat, /mob/living/simple_animal/goat/f, /mob/living/simple_animal/goat/f, /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken)
 	for(var/path in animals)
 		var/mob/living/simple_animal/animal = put(lot, path, dice.between(2, lot.w - 3), dice.between(2, lot.d - 3))
@@ -578,8 +537,8 @@
 	for(var/i in 1 to 4)
 		put(lot, /obj/item/log, 1, 1)
 	put_stack(lot, /obj/item/stack/sheet/planks, 5, 3, 30, /datum/material/wood/pine/treated)
-	plan.note_in(lot, "trunks", 2, lot.d - 3, "in")
-	plan.note_in(lot, "chopping", 3, 1)
-	plan.note_in(lot, "logs", 2, 1, "less")
-	plan.note_in(lot, "planks", 5, 2, "in")
+	town.note_in(lot, "trunks", 2, lot.d - 3, "in")
+	town.note_in(lot, "chopping", 3, 1)
+	town.note_in(lot, "logs", 2, 1, "less")
+	town.note_in(lot, "planks", 5, 2, "in")
 	put_sign(lot, lot.w - 1, 0, "Wood", "axe")

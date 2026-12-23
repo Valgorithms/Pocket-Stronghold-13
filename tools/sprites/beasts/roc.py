@@ -200,6 +200,46 @@ def roc(facing, t, walking):
     return {"south": roc_south, "north": roc_north, "east": roc_east}[facing](t, walking)
 
 
+def roc_asleep(t):
+    """Sitting low with its wings folded and its head sunk on its breast."""
+    s = Sketch()
+    breath = 0.5 + 0.5 * wave(t)
+    for tip in ((60, 112), (72, 113), (84, 112)):
+        feather(s, (72, 96), tip, FLIGHT_SHADE, LINE, 8)
+    s.part(s.shape([(46, 92), (52, 74), (62, 64 - breath), (72, 62 - breath), (82, 64 - breath), (92, 74), (98, 92), (94, 105), (84, 111),
+                    (60, 111), (50, 105)]), BROWN, LINE, SHADE, (0, 4))
+    s.fill(s.shape([(60, 80), (72, 74), (84, 80), (88, 94), (82, 107), (72, 109), (62, 107), (56, 94)]), PALE)
+    for y, xs in ((97, (62, 71, 80)), (103, (66, 76))):
+        for x in xs:
+            s.stroke([(x - 1, y), (x + 0.5, y + 2), (x + 2, y)], PALE_SHADE)
+
+    def folded(half, side):
+        # The long feathers lie down along the flank, under the coat of short ones.
+        for root, tip in (((46, 84), (39, 113)), ((50, 86), (46, 114)), ((54, 88), (53, 113))):
+            feather(half, root, tip, FLIGHT, LINE, 8)
+        coat = half.shape([(58, 68 - breath), (48, 72 - breath), (40, 84), (38, 98), (46, 103), (56, 99), (61, 86)])
+        half.part(coat, SHADE, LINE)
+        for low in (80, 88, 95):
+            for x in (43, 48, 53):
+                half.stroke([(x - 2, low), (x, low + 2), (x + 2, low)], FAR, half.inside(coat))
+
+    s.both_sides(folded)
+    y = round(68 - breath)
+
+    def crest(half, side):
+        for tip in ((61, y - 13), (58, y - 7), (60, y - 1)):
+            half.part(half.shape([(69, y - 8), tip, (65, tip[1] + 6)], True), BROWN, LINE)
+
+    s.both_sides(crest)
+    s.part(s.shape([(62, y - 2), (66, y - 9), (72, y - 11), (78, y - 9), (82, y - 2), (81, y + 7), (76, y + 12), (68, y + 12), (63, y + 7)]),
+           PALE, LINE, PALE_SHADE, (0, 2))
+    s.both_sides(lambda half, side: half.stroke([(64, y - 2), (65, y - 1), (68, y - 1), (69, y - 2)], LINE))
+    s.part(s.shape([(69, y), (75, y), (77, y + 6), (74, y + 12), (72, y + 15), (70, y + 12), (67, y + 6)]), GOLD, LINE, GOLD_SHADE, (0, 2))
+    s.dot(70, y + 3, LINE)
+    s.dot(73, y + 3, LINE)
+    return s
+
+
 def roc_dead():
     """On its back, its wings flung out and its feet in the air."""
     s = Sketch()

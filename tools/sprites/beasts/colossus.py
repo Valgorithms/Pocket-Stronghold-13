@@ -78,7 +78,7 @@ def skirt(s, xs, sway):
         rivets(s, (((a + b) / 2, 70),), LINE)
 
 
-def helm_front(s, y, front):
+def helm_front(s, y, front, lit=True):
     crest = s.shape([(68, y - 12), (72, y - 15), (76, y - 12), (76, y - 2), (68, y - 2)])
     s.part(crest, PATINA, LINE)
     for low in (-11, -8, -5):
@@ -95,8 +95,9 @@ def helm_front(s, y, front):
         # The slot of a warrior's helmet: eyes, and an opening down the middle.
         half.fill(half.shape([(64, y + 1), (70, y + 3), (72, y + 3), (72, y + 7), (69, y + 7), (65, y + 5)], True), DARK)
         half.fill(half.shape([(70, y + 6), (72, y + 6), (72, y + 17), (70, y + 16)], True), DARK)
-        for x, row in ((66, 3), (67, 3), (67, 4), (68, 4), (66, 4)):
-            half.dot(x, y + row, EYE)
+        if lit:
+            for x, row in ((66, 3), (67, 3), (67, 4), (68, 4), (66, 4)):
+                half.dot(x, y + row, EYE)
         half.stroke([(64, y), (70, y + 2)], LINE)
 
     s.both_sides(face)
@@ -123,7 +124,7 @@ def torso(s, front):
     patch(s, body, [(56, 58), (62, 62), (66, 67), (56, 67)])
 
 
-def colossus_front(t, walking, front):
+def colossus_front(t, walking, front, lit=True):
     s = Sketch()
     bob = round(1.5 * abs(wave(t))) if walking else round(0.5 + 0.5 * wave(t))
     lifts = [step(t, shift, 6, 6)[1] if walking else 0 for shift in (0.0, 0.5)]
@@ -135,7 +136,7 @@ def colossus_front(t, walking, front):
     top.both_sides(lambda half, side: arm_front(half, side, 0 if not walking else -lifts[1 - side] * 0.7, front))
     if front:
         top.part(top.shape([(68, 62), (76, 62), (78, 66), (76, 71), (68, 71), (66, 66)], True), BRONZE, LINE)
-    helm_front(top, 19, front)
+    helm_front(top, 19, front, lit)
     s.over(legs)
     lay(s, top, bob)
     return s
@@ -242,6 +243,11 @@ def colossus(facing, t, walking):
     if facing == "east":
         return colossus_east(t, walking)
     return colossus_front(t, walking, facing == "south")
+
+
+def colossus_asleep(t):
+    """Standing as still as any statue, with no light in its eyes."""
+    return colossus_front(0.75, False, True, lit=False)
 
 
 def colossus_dead():
