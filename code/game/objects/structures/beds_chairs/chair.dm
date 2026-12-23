@@ -111,11 +111,13 @@
 	. = ..()
 	handle_layer()
 	update_armrest()
+	M.limbs_sit()
 
-/obj/structure/chair/post_unbuckle_mob()
+/obj/structure/chair/post_unbuckle_mob(mob/living/M)
 	. = ..()
 	handle_layer()
 	update_armrest()
+	M.limbs_stand()
 
 /obj/structure/chair/setDir(newdir)
 	..()

@@ -105,6 +105,7 @@
 	state.body = 'dwarfs/icons/effects/limb_blank.dmi'
 	state.worn = list()
 	state.head = list()
+	state.hanging = list()
 	state.r_held = list()
 	state.l_held = list()
 	state.strapped = list()
@@ -118,6 +119,8 @@
 				state.head += drawn
 			else
 				state.worn += drawn
+				if(layer == SUIT_STORE_LAYER || (layer == BELT_LAYER && !istype(H.belt, /obj/item/storage/belt)))
+					state.hanging += drawn
 	var/list/robes = H.limb_robes()
 	if(robes.len)
 		state.skirts = robes

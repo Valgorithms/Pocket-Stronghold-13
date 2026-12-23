@@ -477,7 +477,7 @@ export const _TradeDepot = () => {
                       </Button>
                       {!data.home && (
                         <Button.Confirm
-                          icon="hand-fist"
+                          icon="fist-raised"
                           color="bad"
                           disabled={!can_trade}
                           onClick={() => act('seize')}

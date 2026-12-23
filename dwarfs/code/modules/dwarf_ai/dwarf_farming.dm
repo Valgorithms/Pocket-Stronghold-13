@@ -79,6 +79,7 @@
 	return crop?.dead
 
 /datum/ai_behavior/dwarf_need/farm_clear/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/plot)
+	H.limb_touch(plot)
 	plot.attack_hand(H)
 	return !dwarf_farm_crop(plot)
 
@@ -98,6 +99,7 @@
 	var/obj/item/growable/seeds/seeds = dwarf_farm_carried_seeds(H, plot)
 	if(!seeds || !dwarf_ai_wield(H, seeds))
 		return FALSE
+	H.limb_use(plot, seeds)
 	plot.attackby(seeds, H)
 	return !!dwarf_farm_crop(plot)
 

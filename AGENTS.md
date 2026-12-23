@@ -25,6 +25,10 @@ People walk, work and fight on limbs cut from the picture they already have, wit
 - Timed work through `do_after()`, `do_mob()` or `do_after_mob()` shows by itself, by the tool in hand. For work without
   a telling tool set `limb_work` on the thing worked on, or call `user.limb_work_as("weave")` just before the wait.
 - One movement: `user.limb_act("pull lever")`. The names are in `core/core/modules/limbs/limb_moves*.dm`.
+- Touching a thing with a bare hand shows its `touch_act`, using something on it its `use_act` (`limb_uses.dm`). AI code
+  that calls `attack_hand()` or `attackby()` itself calls `limb_touch()` or `limb_use()` first.
+- Work nothing waits for, such as prayer: `limb_work_for("pray", 4 SECONDS)`. Dances, tales and music:
+  `limbs_perform("dance jig", time)` and `limbs_play(lute, "strings", 45, time)`. A new seat overrides `limb_seat()`.
 - A new weapon strikes by its `atck_type`; override `limb_blow()` for another blow. Set `limb_shape` when it has a
   head across its handle, a barrel or an edge.
 - A new people needs masks from `tools/sprites/create_limb_masks.py`, and `limb_masks` and `limb_joints_type` on its species.

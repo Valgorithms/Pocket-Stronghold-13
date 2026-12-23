@@ -127,9 +127,18 @@
 
 /// What an audience sees of a performance: a bard's notes, a dancer's turns, or a speaker's words.
 /datum/fortress_state/proc/visitor_show(mob/living/carbon/human/H, kind)
-	if(kind == "dancer")
-		H.spin(VISITOR_SHOW_TIME, 3)
-		return
+	H.setDir(SOUTH)
+	switch(kind)
+		if("dancer")
+			if(!H.limbs_perform("dance [pick("jig", "heel tap", "hornpipe", "highland", "polka")]", VISITOR_SHOW_TIME))
+				H.spin(VISITOR_SHOW_TIME, 3)
+			return
+		if("bard")
+			var/obj/item/lute/lute = locate() in H.held_items
+			if(lute)
+				H.limbs_play(lute, "strings", 45, VISITOR_SHOW_TIME)
+		else
+			H.limbs_perform(list("talk", "talk", "hold out", "talk", "point out", "talk"), VISITOR_SHOW_TIME)
 	var/mutable_appearance/show
 	if(kind == "bard")
 		show = mutable_appearance('dwarfs/icons/effects/fortress.dmi', "notes", ABOVE_MOB_LAYER)

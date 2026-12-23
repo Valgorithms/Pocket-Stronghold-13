@@ -98,6 +98,10 @@ export const _AdventurerCreate = () => {
               <Dropdown
                 width="220px"
                 selected={data.profession}
+                displayText={
+                  data.trades.find((trade) => trade.id === data.profession)
+                    ?.name || data.profession
+                }
                 options={data.trades.map((trade) => ({
                   value: trade.id,
                   displayText: trade.name,

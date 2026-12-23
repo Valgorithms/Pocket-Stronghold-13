@@ -34,6 +34,7 @@
 				log_combat(thrownby, target, "splashed (thrown) [english_list(reagents.reagent_list)]")
 				message_admins("[ADMIN_LOOKUPFLW(thrownby)] splashed (thrown) [english_list(reagents.reagent_list)] on [target] at [ADMIN_VERBOSEJMP(target)].")
 			reagents.expose(M, TOUCH)
+			user.limb_splash(M)
 			log_combat(user, M, "splashed", R)
 			reagents.clear_reagents()
 		else
@@ -56,6 +57,7 @@
 					to_chat(M, span_warning("You cannot force any more of [src]'s contents down your throat!"))
 					return TRUE
 				to_chat(user, span_notice("You swallow a gulp from [src]."))
+				user.limb_act("sip", !!(user.active_hand_index % 2))
 
 			for(var/datum/reagent/R in reagents.reagent_list)
 				if(R in M.known_reagent_sounds)
@@ -111,6 +113,7 @@
 			user.visible_message(span_danger("[user] splashes [src]'s contents on [target]!") , \
 								span_notice("You splash [src]'s contents on [target]."))
 			reagents.expose(target, TOUCH)
+			user.limb_splash(target)
 			reagents.clear_reagents()
 			target.update_appearance()
 		return TRUE

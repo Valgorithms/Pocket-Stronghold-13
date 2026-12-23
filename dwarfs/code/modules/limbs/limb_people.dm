@@ -95,6 +95,10 @@
 
 /// Swings the legs for a step of so many tiles, as fast as the step is drawn.
 /mob/living/carbon/human/proc/limbs_step(tiles_x, tiles_y)
+	// Whoever walks off stops praying, dancing or playing at once.
+	if(limb_rig && (limb_rig.mode == LIMBS_ROUTINE || (limb_rig.mode == LIMBS_WORKING && limb_rig.run == limb_work_loose)))
+		limb_rig.rest(1)
+	limb_work_loose = 0
 	if(throwing || buckled || pulledby || !limbs_can() || !limbs_seen())
 		if(limb_rig && limb_rig.mode == LIMBS_GAIT)
 			qdel(limb_rig)

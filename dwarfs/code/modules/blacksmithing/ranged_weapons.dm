@@ -34,6 +34,7 @@
 			time *= user.get_skill_modifier(ranged_skill, SKILL_SPEED_MODIFIER)
 		if(user.get_skill_level(ranged_skill) >= 5)
 			action_flags = IGNORE_USER_LOC_CHANGE
+		user.limb_work_as("load", user.is_holding(src))
 		if(do_after(user, time, src, action_flags))
 			AC.forceMove(src)
 			chambered = AC
@@ -169,10 +170,12 @@
 			time *= user.get_skill_modifier(ranged_skill, SKILL_SPEED_MODIFIER)
 		if(user.get_skill_level(ranged_skill) >= 5)
 			action_flags = IGNORE_USER_LOC_CHANGE
+		user.limb_work_as("bow drawn", TRUE)
 		if(do_after(user, time, src, action_flags))
 			AC.forceMove(src)
 			chambered = AC
 			update_appearance()
+			user.limb_take_aim(src)
 			user.swap_hand()
 			user.activate_hand(user.active_hand_index)
 

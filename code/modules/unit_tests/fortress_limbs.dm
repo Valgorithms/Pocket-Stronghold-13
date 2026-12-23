@@ -62,6 +62,99 @@
 	qdel(worker.limb_rig)
 	TEST_ASSERT_EQUAL(worker.alpha, 255, "The worker is whole again")
 
+/// Moving limbs, things done in one movement: touching and using things, eating, shooting, sitting, dancing and praying.
+/datum/unit_test/fortress_limbs/uses/Run()
+	// Every movement a thing asks for is one the core has.
+	var/list/acts = list()
+	var/list/works = list()
+	for(var/atom/path as anything in subtypesof(/atom))
+		if(initial(path.touch_act))
+			acts[initial(path.touch_act)] = path
+		if(initial(path.use_act))
+			acts[initial(path.use_act)] = path
+		if(initial(path.limb_work))
+			works[initial(path.limb_work)] = path
+	for(var/act in acts)
+		TEST_ASSERT(length(limb_act_moves(act, EAST, FALSE)), "The core knows how to [act], for [acts[act]]")
+	for(var/kind in works)
+		TEST_ASSERT(length(limb_kept_strokes(kind, EAST)), "The core knows how to [kind], for [works[kind]]")
+
+	var/turf/base = locate(run_loc_floor_bottom_left.x + 1, run_loc_floor_bottom_left.y + 1, run_loc_floor_bottom_left.z)
+	var/turf/beside = get_step(base, EAST)
+	var/mob/living/carbon/human/person = seen_person(base, /datum/species/dwarf)
+	var/obj/structure/closet/closet = allocate(/obj/structure/closet, beside)
+	TEST_ASSERT(person.limb_touch(closet), "Touching a closet moves the arms")
+	TEST_ASSERT_EQUAL(person.dir, EAST, "Whoever touches a thing looks at it")
+	TEST_ASSERT(isnull(closet.limb_use_act(allocate(/obj/item/pickaxe))), "A tool is not put into a closet")
+	var/obj/item/reagent_containers/glass/bucket/bucket = allocate(/obj/item/reagent_containers/glass/bucket)
+	TEST_ASSERT_EQUAL(closet.limb_use_act(bucket), "put", "An empty bucket is put away")
+	bucket.reagents.add_reagent(/datum/reagent/water, 10)
+	TEST_ASSERT_EQUAL(closet.limb_use_act(bucket), "tip in", "A full one is tipped out")
+
+	// Master miners are done at once and still swing.
+	person.put_in_active_hand(allocate(/obj/item/pickaxe), TRUE)
+	TEST_ASSERT(!person.limb_work_start(closet, 1), "Work over at once has no rounds")
+	var/obj/effect/limb_rig/person/rig = person.limb_rig
+	TEST_ASSERT(istype(rig) && rig.acting, "But one swing")
+	person.drop_all_held_items()
+	qdel(rig)
+
+	var/obj/item/food/meal = allocate(/obj/item/food/meat/slab)
+	TEST_ASSERT_EQUAL(person.limb_work_kind(person, meal), "eat", "Food goes to one's own mouth")
+	TEST_ASSERT_EQUAL(person.limb_work_kind(allocate(/mob/living/carbon/human, beside), meal), "feed", "Or to another's")
+
+	var/obj/item/gun/crossbow/crossbow = allocate(/obj/item/gun/crossbow)
+	person.put_in_active_hand(crossbow, TRUE)
+	TEST_ASSERT(person.limb_take_aim(crossbow), "A loaded crossbow is held ready")
+	rig = person.limb_rig
+	TEST_ASSERT(rig.stance_ok(), "For as long as it is in hand")
+	person.drop_all_held_items()
+	TEST_ASSERT(!rig.stance_ok(), "And no longer")
+	qdel(rig)
+
+	person.limb_work_as("load")
+	TEST_ASSERT(!person.limb_work_start(crossbow, 5), "Loading is over in half a second for the best")
+	TEST_ASSERT_EQUAL(person.limb_rig?.mode, LIMBS_WORKING, "And still shows")
+	qdel(person.limb_rig)
+
+	// Sitting, and working in the seat.
+	var/obj/structure/chair/wood/chair = allocate(/obj/structure/chair/wood, base)
+	chair.setDir(EAST)
+	chair.buckle_mob(person)
+	TEST_ASSERT_EQUAL(person.buckled, chair, "A dwarf sits down")
+	rig = person.limb_rig
+	TEST_ASSERT(istype(rig) && rig.mode == LIMBS_SITTING, "With bent legs")
+	chair.setDir(SOUTH)
+	TEST_ASSERT_EQUAL(rig.facing, SOUTH, "A turned chair takes the sitter with it")
+	var/number = person.limb_work_start(person, 2 SECONDS)
+	TEST_ASSERT(number && rig.mode == LIMBS_WORKING && rig.seated(), "Who works in a chair stays seated")
+	person.limb_work_stop(number)
+	chair.unbuckle_mob(person)
+	TEST_ASSERT(person.limb_rig?.mode != LIMBS_SITTING, "Getting up straightens the legs")
+	qdel(person.limb_rig)
+	chair.buckle_mob(person)
+	rig = person.limb_rig
+	TEST_ASSERT(person.limb_work_start(person, 2 SECONDS), "Somebody works in the chair again")
+	TEST_ASSERT(rig.pose["r_short"], "With bent legs")
+	chair.unbuckle_mob(person)
+	TEST_ASSERT(!rig.pose["r_short"], "Which straighten when they get up in the middle of it")
+	qdel(person.limb_rig)
+
+	// Performances end by themselves, and a prayer with the next step.
+	TEST_ASSERT(person.limbs_perform("dance jig", 1 SECONDS), "A dwarf dances")
+	TEST_ASSERT_EQUAL(person.limb_rig.mode, LIMBS_ROUTINE, "On moving legs")
+	var/deadline = world.time + 15 SECONDS
+	while(person.limb_rig?.mode == LIMBS_ROUTINE && world.time < deadline)
+		stoplag(1)
+	TEST_ASSERT(person.limb_rig?.mode != LIMBS_ROUTINE, "And stops when the time is up")
+	TEST_ASSERT(person.limb_work_for("pray", 10 SECONDS), "A dwarf prays")
+	TEST_ASSERT_EQUAL(person.limb_rig.mode, LIMBS_WORKING, "On moving limbs")
+	TEST_ASSERT(person.Move(get_step(person, WEST), WEST), "And can walk on")
+	TEST_ASSERT_EQUAL(person.limb_rig?.mode, LIMBS_GAIT, "With legs that walk at once")
+	TEST_ASSERT(person.limbs_perform("dance jig", 10 SECONDS), "A dwarf dances again")
+	TEST_ASSERT(person.Move(get_step(person, EAST), EAST), "And walks off in the middle of it")
+	TEST_ASSERT_EQUAL(person.limb_rig?.mode, LIMBS_GAIT, "Without gliding away dancing")
+
 /// Somebody of a species whom the game takes to be watched by a player.
 /datum/unit_test/fortress_limbs/proc/seen_person(turf/T, species)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)

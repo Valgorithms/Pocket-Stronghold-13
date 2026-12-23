@@ -52,6 +52,7 @@
 		return
 
 	user.log_message(msg, LOG_EMOTE)
+	user.limb_emote(key)
 
 	var/dchatmsg = "<b>[user]</b> [msg]"
 

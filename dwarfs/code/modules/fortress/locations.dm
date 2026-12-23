@@ -111,6 +111,7 @@
 	if(istext(result))
 		to_chat(src, span_warning(result))
 		return
+	limb_work_for("pray", 4 SECONDS)
 	visible_message(span_notice("[src] bows [p_their()] head in prayer."), span_notice("You pray in the [temple_rank_name(result)] and feel at peace."))
 
 /datum/mood_event/tavern_company

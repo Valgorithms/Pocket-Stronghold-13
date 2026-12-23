@@ -103,7 +103,7 @@ const OrderRules = (props: { order: Order }) => {
   return (
     <Box mt={0.5}>
       <Stack align="center" mb={0.5}>
-        {order.canEdit && (
+        {!!order.canEdit && (
           <Stack.Item>
             <Dropdown
               width="9rem"
@@ -123,7 +123,7 @@ const OrderRules = (props: { order: Order }) => {
             ? 'Done once'
             : `Comes round again ${order.frequencyText}`}
         </Stack.Item>
-        {order.canEdit && order.conditions.length < maxConditions && (
+        {!!order.canEdit && order.conditions.length < maxConditions && (
           <Stack.Item>
             <Button
               icon={editing ? 'chevron-up' : 'plus'}
@@ -140,7 +140,7 @@ const OrderRules = (props: { order: Order }) => {
             {condition.met ? 'Met' : 'Not met'}
           </Stack.Item>
           <Stack.Item grow>{condition.text}</Stack.Item>
-          {order.canEdit && (
+          {!!order.canEdit && (
             <Stack.Item>
               <Button
                 icon="times"
@@ -230,12 +230,12 @@ const OrderCard = (props: { order: Order }) => {
       title={order.text}
       buttons={
         <>
-          {order.canClaim && (
-            <Button icon="hand" onClick={() => act('claim', { id: order.id })}>
+          {!!order.canClaim && (
+            <Button icon="hand-paper" onClick={() => act('claim', { id: order.id })}>
               Claim
             </Button>
           )}
-          {order.canFinish && (
+          {!!order.canFinish && (
             <Button
               icon="check"
               onClick={() => act('finish', { id: order.id })}
@@ -243,7 +243,7 @@ const OrderCard = (props: { order: Order }) => {
               Mark done
             </Button>
           )}
-          {order.canUnclaim && (
+          {!!order.canUnclaim && (
             <Button
               icon="undo"
               onClick={() => act('unclaim', { id: order.id })}
@@ -251,7 +251,7 @@ const OrderCard = (props: { order: Order }) => {
               Drop
             </Button>
           )}
-          {order.canConfirm && (
+          {!!order.canConfirm && (
             <>
               <Button
                 icon="check-double"
@@ -268,7 +268,7 @@ const OrderCard = (props: { order: Order }) => {
               </Button>
             </>
           )}
-          {order.canCancel && (
+          {!!order.canCancel && (
             <Button
               icon="trash"
               color="bad"
@@ -310,7 +310,7 @@ const Orders = () => {
   };
   return (
     <>
-      {can_post && (
+      {!!can_post && (
         <Section title="Post an order">
           <Stack>
             <Stack.Item grow>
