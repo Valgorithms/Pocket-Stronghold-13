@@ -252,6 +252,15 @@
 /// A hostile creature H can see on its storey within range, closest first, or null.
 /proc/dwarf_ai_threat(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	var/best_dist = INFINITY
+	for(var/mob/living/M as anything in dwarf_ai_threats(H, range))
+		var/dist = get_dist(H, M)
+		if(dist < best_dist)
+			best_dist = dist
+			. = M
+
+/// Everything H sees within range that threatens it.
+/proc/dwarf_ai_threats(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
+	. = list()
 	for(var/mob/living/M in oview(range, H))
 		if(M.stat != CONSCIOUS || M.lurking || !same_storey(H, M))
 			continue
@@ -263,10 +272,7 @@
 				continue
 		else if(!istype(M, /mob/living/simple_animal/hostile) || H.faction_check_mob(M))
 			continue
-		var/dist = get_dist(H, M)
-		if(dist < best_dist)
-			best_dist = dist
-			. = M
+		. += M
 
 /// TRUE when H may use thing for a need.
 /proc/dwarf_ai_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/movable/thing)

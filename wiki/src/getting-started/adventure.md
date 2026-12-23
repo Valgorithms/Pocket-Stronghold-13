@@ -53,6 +53,12 @@ The party shares one purse. **Adventure Log** in the IC tab shows the purse, ren
 
 Go back to whoever gave you the quest for the coins. Each quest you finish also earns renown.
 
+## Fights
+
+- Foes spread out: each goes for somebody of its own and comes from its own side. Stand in a doorway or a narrow passage, and only one can reach you.
+- Companions do the same, so you need not send them anywhere.
+- A companion with a third of their health left calls out and falls back behind the rest of you. The others go for whoever is after them. They do that for you too when you are badly hurt.
+
 ## Lairs
 
 A lair is a great cave of bare rock with its beast asleep on a hoard at the far end. No two are alike.
