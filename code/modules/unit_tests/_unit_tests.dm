@@ -51,6 +51,7 @@
 #include "adventure_road.dm"
 #include "adventure_ruin.dm"
 #include "adventure_town.dm"
+#include "adventure_visit.dm"
 #include "anchored_mobs.dm"
 #include "approved_music.dm"
 #include "bespoke_id.dm"

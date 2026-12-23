@@ -132,6 +132,8 @@
 			if(get_turf(movable_pawn) == next_step)
 				controller.movement_path.Cut(1, 2)
 				dwarf_ai_shut_gate(controller, left)
+				if(length(GLOB.memorial_slabs))
+					dwarf_ai_pass_memorial(controller) // ghosts.dm
 				continue
 			var/obj/structure/mineral_door/door = locate() in next_step
 			if(door?.isSwitchingStates)

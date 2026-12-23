@@ -103,7 +103,7 @@ When you are done in a place, the leader gathers the party and presses **Set out
 - A people at war lets no strangers in.
 - Places stay as you left them. The game keeps the last 12 places your party visited.
 
-You can also visit public fortresses that other players founded. You walk through a copy of the fortress as it was last saved, so nothing you do there changes the real one.
+You can also visit public fortresses that other players founded. You walk through a copy of the fortress as it was last saved, so nothing you do there changes the real one. Its dwarves are up and at work while you are there.
 
 ## Death and settling down
 
