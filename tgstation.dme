@@ -1265,6 +1265,8 @@
 #include "dwarfs\code\mobs\spiders\spiderorgans.dm"
 #include "dwarfs\code\mobs\spiders\spiderstructs.dm"
 #include "dwarfs\code\mobs\spiders\spidervenom.dm"
+#include "dwarfs\code\modules\adventure\adventure_camp.dm"
+#include "dwarfs\code\modules\adventure\adventure_day.dm"
 #include "dwarfs\code\modules\adventure\adventure_den.dm"
 #include "dwarfs\code\modules\adventure\adventure_den_life.dm"
 #include "dwarfs\code\modules\adventure\adventure_dice.dm"

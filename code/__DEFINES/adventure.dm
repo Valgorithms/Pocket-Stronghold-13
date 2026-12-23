@@ -4,7 +4,12 @@
 #define TOWN_LOT 3
 #define TOWN_PATH 4
 
-// Parts of a settlement's day (adventure_town_life.dm).
+/// Minutes in a day, when the evening begins, and when the night does (adventure_day.dm).
+#define TOWN_DAY 20
+#define TOWN_DUSK 11
+#define TOWN_BEDTIME 16
+
+// Parts of a day.
 #define TOWN_WORK "work"
 #define TOWN_EVENING "evening"
 #define TOWN_NIGHT "night"
@@ -18,3 +23,5 @@
 #define SITE_BLOCKED 14
 /// Free to walk on, but somebody or something needs it.
 #define SITE_HELD 15
+/// Grass in a wood that is kept free of trees.
+#define SITE_CLEARING 16

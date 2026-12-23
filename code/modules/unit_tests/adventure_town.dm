@@ -30,6 +30,7 @@
 		return
 	QDEL_NULL(A.town)
 	QDEL_NULL(A.den)
+	QDEL_NULL(A.camp_day)
 	for(var/mob/living/L as anything in A.foes + A.fallen + A.companions)
 		if(!QDELETED(L))
 			QDEL_NULL(L.ai_controller)

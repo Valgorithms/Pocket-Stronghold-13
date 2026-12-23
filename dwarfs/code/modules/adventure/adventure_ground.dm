@@ -229,6 +229,18 @@
 				return TRUE
 	return FALSE
 
+/// How far x, y is from the nearest mark, or from anything drawn at all: 4 when it is no nearer.
+/datum/place_plan/proc/far_from(x, y, mark)
+	for(var/r in 0 to 3)
+		for(var/dy in -r to r)
+			for(var/dx in -r to r)
+				if(max(abs(dx), abs(dy)) != r)
+					continue
+				var/there = mark_at(x + dx, y + dy)
+				if(mark ? there == mark : there)
+					return r
+	return 4
+
 // ---- where things fit ----------------------------------------------------------------
 
 /// TRUE when somebody can walk over x, y.
@@ -357,6 +369,22 @@
 			if(crown_fits(x, y) && dice.chance(out * out * 9 * wild))
 				plant_tree(T, dice.between(3, 7))
 			else if(dice.chance((1 + out * 7) * wild))
+				plant_wild(T)
+		CHECK_TICK
+
+/// A forest: bushes and grass at the edge of what is drawn, trees behind them.
+/datum/place_builder/proc/plant_woods()
+	for(var/y in -plan.reach to plan.reach)
+		for(var/x in -plan.reach to plan.reach)
+			if(plan.mark_at(x, y))
+				continue
+			var/turf/T = state.at(x, y)
+			if(!istype(T, /turf/open/floor/dirt/grass) || (locate(/obj/structure) in T))
+				continue
+			var/off = plan.far_from(x, y)
+			if(off > 1 && crown_fits(x, y) && dice.chance(off * 5))
+				plant_tree(T, dice.between(3, 7))
+			else if(dice.chance(off > 2 ? 6 : 12))
 				plant_wild(T)
 		CHECK_TICK
 

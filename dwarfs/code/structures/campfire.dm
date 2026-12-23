@@ -1,5 +1,8 @@
-/// Logs burning in a ring of stones. It gives light, takes wood, and goes out when the wood
-/// is gone or water is poured on it.
+/// Seconds a pot or a pan takes over a fire.
+#define CAMPFIRE_COOKING 15
+
+/// Logs burning in a ring of stones. It gives light, takes wood, cooks what is in a pot or a
+/// pan, and goes out when the wood is gone or water is poured on it.
 /obj/structure/campfire
 	name = "campfire"
 	desc = "Logs in a ring of stones."
@@ -16,6 +19,10 @@
 	/// Minutes it still burns for.
 	var/fuel = 0
 	var/burning = FALSE
+	/// The pot or pan over it, the seconds that has been there, and who put it there.
+	var/obj/item/reagent_containers/glass/pot
+	var/cooked = 0
+	var/datum/weakref/cook
 
 /obj/structure/campfire/lit
 	fuel = 60
@@ -51,6 +58,7 @@
 
 /obj/structure/campfire/world_save_loaded()
 	. = ..()
+	pot = locate() in src
 	set_burning(burning)
 
 /obj/structure/campfire/proc/set_burning(now)
@@ -71,11 +79,25 @@
 /// What lies in the ring, from the back to the front.
 /obj/structure/campfire/proc/lay_fire()
 	. = list()
+	var/hanging = istype(pot, /obj/item/reagent_containers/glass/cooking_pot)
+	if(hanging)
+		. += fire_layer("tripod_back")
 	if(fuel > 0)
 		. += fire_layer(burning ? "fire_logs_lit" : "fire_logs")
 	if(burning)
 		. += fire_layer("fire_flames", TRUE)
 	. += fire_layer("fire_stones")
+	if(pot)
+		var/mutable_appearance/hung = mutable_appearance(pot.icon, hanging ? "cooking_pot_world_open" : "skillet_world")
+		hung.pixel_z = hanging ? 4 : 0
+		hung.appearance_flags = RESET_COLOR
+		if(hanging && pot.reagents.total_volume)
+			var/mutable_appearance/broth = mutable_appearance('dwarfs/icons/items/kitchen.dmi', "cooking_pot_world_overlay")
+			broth.color = mix_color_from_reagents(pot.reagents.reagent_list)
+			hung.overlays += broth
+		. += hung
+	if(hanging)
+		. += fire_layer("tripod")
 
 /obj/structure/campfire/update_overlays()
 	. = ..()
@@ -88,7 +110,12 @@
 	if(fuel <= 0)
 		fuel = 0
 		set_burning(FALSE)
-	else if(DT_PROB(2, delta_time))
+		return
+	if(pot && (length(pot.contents) || pot.reagents.total_volume))
+		cooked += delta_time
+		if(cooked >= CAMPFIRE_COOKING && length(pot.contents))
+			cook_pot()
+	if(DT_PROB(2, delta_time))
 		playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 60, TRUE)
 
 /obj/structure/campfire/examine(mob/user)
@@ -101,6 +128,24 @@
 /obj/structure/campfire/attackby(obj/item/I, mob/living/user, params)
 	if(user.a_intent == INTENT_HARM)
 		return ..()
+	if(istype(I, /obj/item/reagent_containers/glass/cooking_pot) || istype(I, /obj/item/reagent_containers/glass/pan))
+		if(pot)
+			to_chat(user, span_warning("[pot] hangs over it already."))
+		else if(user.transferItemToLoc(I, src))
+			user.visible_message(span_notice("[user] hangs [I] over [src]."), span_notice("You hang [I] over [src]."))
+			hang(I, user)
+		return TRUE
+	if(pot && (istype(I, /obj/item/food) || istype(I, /obj/item/growable)))
+		pot.attackby(I, user, params)
+		cooked = 0
+		cook = WEAKREF(user)
+		return TRUE
+	var/obj/item/reagent_containers/vessel = I
+	if(pot && istype(vessel) && I.is_drainable() && I.reagents.total_volume)
+		var/poured = I.reagents.trans_to(pot, vessel.amount_per_transfer_from_this || 10, transfered_by = user)
+		to_chat(user, (poured ? span_notice("You pour some of [I] into [pot].") : span_warning("[pot] is full.")))
+		update_appearance()
+		return TRUE
 	if(I.get_fuel())
 		user.visible_message(span_notice("[user] lays [I] on [src]."), span_notice("You lay [I] on [src]."))
 		fuel += I.get_fuel() / 5 // a log burns for ten minutes
@@ -126,3 +171,43 @@
 	if(burning)
 		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
 		set_burning(FALSE)
+
+/obj/structure/campfire/attack_hand(mob/living/user, list/modifiers)
+	if(!pot)
+		return ..()
+	var/obj/item/taken = pot
+	user.put_in_hands(taken)
+	to_chat(user, span_notice("You take [taken] off [src]."))
+	return TRUE
+
+/obj/structure/campfire/Exited(atom/movable/gone, direction)
+	. = ..()
+	if(gone == pot)
+		pot = null
+		update_appearance()
+
+/// Hangs a pot or a pan that is already inside over the fire.
+/obj/structure/campfire/proc/hang(obj/item/reagent_containers/glass/thing, mob/user)
+	pot = thing
+	cooked = 0
+	cook = user && WEAKREF(user)
+	update_appearance()
+
+/// What was in the pot is done.
+/obj/structure/campfire/proc/cook_pot()
+	cooked = 0
+	var/kind = istype(pot, /obj/item/reagent_containers/glass/pan) ? /datum/cooking_recipe/pan : /datum/cooking_recipe/pot
+	var/datum/cooking_recipe/recipe = find_recipe(subtypesof(kind), pot.contents, pot.reagents.reagent_list)
+	QDEL_LAZYLIST(pot.contents)
+	pot.reagents.clear_reagents()
+	pot.update_appearance()
+	var/obj/item/food/meal = new recipe.result(drop_location())
+	meal.apply_material(pot.materials)
+	visible_message(span_notice("[meal] is done."))
+	var/mob/living/who = cook?.resolve()
+	who?.adjust_experience(/datum/skill/cooking, recipe.exp_gain)
+	if(recipe.consume_container)
+		qdel(pot)
+	update_appearance()
+
+#undef CAMPFIRE_COOKING

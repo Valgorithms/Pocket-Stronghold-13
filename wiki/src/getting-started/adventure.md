@@ -77,6 +77,16 @@ A ruin is a settlement that was sacked long ago: a hall and a few houses round a
 - A keepsake you were asked to bring back lies under the rubble by the seat at the head of the hall.
 - Look before you walk in. The dead stand still where they fell until you come close, and a fight wakes the rest. Kobolds or goblins may have moved in instead.
 
+## Camps
+
+Stop in the wilds and the party camps beside the road. It is evening when you come in, and night soon after.
+
+- Sit on a log by dragging yourself onto it. Companions sit down by the fire while your leader is in the camp, and one of them watches the road.
+- A pot hangs over the fire with water in it. Put food in by clicking the fire with it: 15 seconds after the last piece the dish is done. The vegetables beside the fire make a stew.
+- Click the fire with a log to keep it burning. One lasts ten minutes.
+- Sleep on the bedding, or alt-click it to roll it up and take the hide.
+- Somebody new who joins the party comes up the road and walks to the fire.
+
 ## Travelling
 
 When you are done in a place, the leader gathers the party and presses **Set out** in the Adventure Log. You can't set out with a foe close by, or with a party member too far away. Everyone goes back to the lobby, and the leader picks the next place on the world map.
