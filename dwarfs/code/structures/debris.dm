@@ -21,6 +21,7 @@
 /obj/structure/debris/attack_hand(mob/user)
 	if(!cleaning_tool)
 		to_chat(user, span_notice("You start cleaning up [src]..."))
+		user.work_swings(src)
 		if(!do_after(user, 3 SECONDS, src))
 			return
 		user.visible_message(span_notice("[user] cleans up \the [src]"), span_notice("You clean up [src]."))

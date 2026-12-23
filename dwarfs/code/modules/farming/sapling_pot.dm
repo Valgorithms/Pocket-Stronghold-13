@@ -156,6 +156,7 @@
 /obj/structure/sapling_pot/attack_hand(mob/user)
 	if(myplant && myplant.growthstage == target_growthstage)
 		to_chat(user, span_notice("You start removing the sapling from [src]..."))
+		user.work_swings(src)
 		if(do_after(user, 10 SECONDS, src))
 			var/mob/living/carbon/human/H = user
 			var/obj/item/sapling/S = new()

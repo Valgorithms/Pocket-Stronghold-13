@@ -301,6 +301,7 @@
 		to_chat(user, span_notice("[src] is set."))
 		return TRUE
 	user.visible_message(span_notice("[user] starts setting [src]."), span_notice("You start setting [src]."))
+	user.work_swings(src)
 	if(!do_after(user, CAGE_RESET_TIME, src) || QDELETED(src) || loaded || captive)
 		return TRUE
 	loaded = TRUE
