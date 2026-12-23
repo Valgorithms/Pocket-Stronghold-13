@@ -46,6 +46,7 @@
 #include "adventure_den.dm"
 #include "adventure_lair.dm"
 #include "adventure_mode.dm"
+#include "adventure_road.dm"
 #include "adventure_ruin.dm"
 #include "adventure_town.dm"
 #include "anchored_mobs.dm"

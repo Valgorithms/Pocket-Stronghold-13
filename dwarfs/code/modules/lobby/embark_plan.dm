@@ -389,7 +389,7 @@
 
 /obj/structure/embark_wagon/examine(mob/user)
 	. = ..()
-	. += span_notice("Break it up with an axe for [logs] logs once its crates are emptied.")
+	. += span_notice("Break it up with an axe for [logs] log\s.")
 
 /obj/structure/embark_wagon/attackby(obj/item/I, mob/living/user, params)
 	if(!user || !I || user.a_intent == INTENT_HARM || I.tool_behaviour != TOOL_AXE)

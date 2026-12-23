@@ -82,7 +82,8 @@ A ruin is a settlement that was sacked long ago: a hall and a few houses round a
 When you are done in a place, the leader gathers the party and presses **Set out** in the Adventure Log. You can't set out with a foe close by, or with a party member too far away. Everyone goes back to the lobby, and the leader picks the next place on the world map.
 
 - Wounds heal on the road, a little each day, and everyone gets hungrier.
-- Crossing savage land can mean an ambush where you stop.
+- Crossing savage land can mean an ambush where you stop: a broken wagon stands across the road, and whoever stopped it hides behind it and in the trees. They come out when you get close or look into the wagon.
+- Click the wagon with an empty hand to take what is left in it.
 - A people at war lets no strangers in.
 - Places stay as you left them. The game keeps the last 12 places your party visited.
 

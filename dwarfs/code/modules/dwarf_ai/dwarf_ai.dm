@@ -253,7 +253,7 @@
 /proc/dwarf_ai_threat(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	var/best_dist = INFINITY
 	for(var/mob/living/M in oview(range, H))
-		if(M.stat != CONSCIOUS || !same_storey(H, M))
+		if(M.stat != CONSCIOUS || M.lurking || !same_storey(H, M))
 			continue
 		// Goblins and their war bands are people too, and share the "neutral" faction
 		// every person starts with, so what counts is whose side they fight for.
