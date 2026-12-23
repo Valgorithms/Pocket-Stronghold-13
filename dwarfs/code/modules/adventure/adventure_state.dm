@@ -35,7 +35,8 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 
 /datum/fortress_state
 	/// What the party has made of this place: list("built", "met", "cleared", "foes" = kind
-	/// to number left, "residents" = list). Saved with the place.
+	/// to number left, "residents" = list, "centre" = list(x, y), "plan" = where everything is
+	/// (adventure_town_plan.dm), "clock" = the hour). Saved with the place.
 	var/list/adventure_place
 
 /datum/adventure_state
@@ -197,8 +198,16 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		return null
 	H.fortress_owner = key
 	bodies[key] = H
+	adventure_teach_tongues(H)
 	RegisterSignal(H, COMSIG_LIVING_DEATH, PROC_REF(on_member_death))
+	RegisterSignal(H, COMSIG_MOB_SAY, PROC_REF(on_member_say))
 	return H
+
+/// What a traveller has to tell is heard at a town's well.
+/datum/adventure_state/proc/on_member_say(mob/living/carbon/human/H, list/speech_args)
+	SIGNAL_HANDLER
+	if(town && length(splittext(speech_args[SPEECH_MESSAGE], " ")) >= 3)
+		town.hear(H)
 
 /datum/adventure_state/proc/load_body(list/record, keep_place)
 	if(!keep_place)
@@ -224,6 +233,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 /datum/adventure_state/proc/add_companion(mob/living/carbon/human/H)
 	H.adventurer = TRUE
 	H.adventure_role = null
+	adventure_teach_tongues(H)
 	GLOB.dwarf_list -= H
 	companions |= H
 	RegisterSignal(H, COMSIG_LIVING_DEATH, PROC_REF(on_companion_death), override = TRUE)

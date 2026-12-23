@@ -62,9 +62,13 @@
 	var/static/list/prices = list()
 	if(isnull(prices[id]))
 		var/obj/item/I = adventure_make_good(id, null)
-		prices[id] = I ? max(round(fortress_item_value(I) * ADVENTURE_COIN_VALUE), ADVENTURE_LEAST_PRICE) : 0
+		prices[id] = I ? adventure_item_price(I) : 0
 		qdel(I)
 	return prices[id]
+
+/// What a seller asks for this very thing.
+/proc/adventure_item_price(obj/item/I)
+	return max(round(fortress_item_value(I) * ADVENTURE_COIN_VALUE), ADVENTURE_LEAST_PRICE)
 
 /// What a trader gives for I: nothing for what nobody would buy.
 /proc/adventure_sell_price(obj/item/I)

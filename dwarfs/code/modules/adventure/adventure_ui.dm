@@ -38,8 +38,12 @@
 /datum/adventure_talk/New(mob/living/carbon/human/user, mob/living/carbon/human/other)
 	src.user = user
 	src.other = other
+	other.adventure_talkers++ // whoever is talked to stays where they are
+	other.face_atom(user)
 
 /datum/adventure_talk/Destroy()
+	if(!QDELETED(other))
+		other.adventure_talkers--
 	user = null
 	other = null
 	return ..()
@@ -66,9 +70,29 @@
 /datum/adventure_talk/proc/role()
 	return other.adventure_role?["role"]
 
+/// What the one talked to sells: categories of goods, or null. The trader sells whatever
+/// nobody else in the place does.
+/datum/adventure_talk/proc/sells()
+	switch(role())
+		if("grocer")
+			return list("Food and drink")
+		if("outfitter")
+			return list("Armour", "Supplies")
+		if("trader")
+			. = list("Weapons", "Armour", "Supplies", "Tools", "Food and drink", "Materials")
+			for(var/list/resident in GLOB.fortress.adventure_place["residents"])
+				if(resident["dead"])
+					continue
+				if(resident["role"] == "grocer")
+					. -= "Food and drink"
+				if(resident["role"] == "outfitter")
+					. -= list("Armour", "Supplies")
+
 /// What they say first.
 /datum/adventure_talk/proc/greeting()
 	var/datum/adventure_state/A = GLOB.adventure
+	if(role() && A.town?.part == TOWN_NIGHT && istype(other.buckled, /obj/structure/bed))
+		return "What? It's the middle of the night."
 	if(!role())
 		return other.adventure_waiting ? "I'll be right here." : "Lead on."
 	switch(role())
@@ -76,6 +100,26 @@
 			return A.renown >= 10 ? "Word of your deeds came ahead of you. Welcome to [A.place["name"]]." : "Welcome to [A.place["name"]]. We could use a strong arm."
 		if("trader")
 			return "Have a look. I buy, too."
+		if("grocer")
+			return "Hungry? There's bread, if the baker is up."
+		if("outfitter")
+			return "Going far? Not in those boots, I hope."
+		if("smith")
+			return "Mind the sparks. What's on the table is for sale."
+		if("baker")
+			return "Take a loaf, it's still warm. Leave the coins."
+		if("innkeeper")
+			return "Sit where you like. The beer is on the bar."
+		if("performer")
+			return "I know forty songs. Six of them are good."
+		if("gardener")
+			return "Watch where you step, those are coming up."
+		if("woodcutter")
+			return "If you see a straight pine out there, tell me where."
+		if("herder")
+			return "Shut the gate behind you, or we'll both be running."
+		if("carrier")
+			return "Thirsty? Everything you drink here, I carried."
 		if("guard")
 			return "Keep your weapons sheathed inside [A.place["name"]]."
 		if("wanderer")
@@ -112,10 +156,13 @@
 			if(quest["kind"] == "letter" && quest["state"] == "open" && A.quest_here(quest))
 				letters++
 		data["letters"] = letters
-	if(role() == "trader")
+	var/list/sold = sells()
+	if(sold)
 		var/list/goods = adventure_goods()
 		var/list/good_data = list()
 		for(var/id in goods)
+			if(!(goods[id][2] in sold))
+				continue
 			good_data += list(list("id" = id, "name" = goods[id][1], "category" = goods[id][2], "price" = adventure_good_price(id)))
 		data["goods"] = good_data
 		var/obj/item/held = user.get_active_held_item()
@@ -138,21 +185,22 @@
 			return role() == "leader" && A.deliver_letters()
 		if("buy")
 			var/id = params["id"]
-			if(role() != "trader" || !(id in adventure_goods()))
+			if(!(id in adventure_goods()) || !(adventure_goods()[id][2] in sells()))
 				return FALSE
 			var/price = adventure_good_price(id)
 			if(A.coin < price)
 				to_chat(user, span_warning("The party's purse holds only [A.coin] coins."))
 				return FALSE
 			A.coin -= price
-			var/obj/item/I = adventure_make_good(id, get_turf(user))
+			var/obj/item/I = shown_good(id) || adventure_make_good(id, get_turf(user))
+			I.RemoveElement(/datum/element/adventure_ware)
 			user.put_in_hands(I)
 			to_chat(user, span_notice("You buy [I] for [price] coins."))
 			return TRUE
 		if("sell")
 			var/obj/item/held = user.get_active_held_item()
 			var/price = adventure_sell_price(held)
-			if(role() != "trader" || !price || !user.temporarilyRemoveItemFromInventory(held))
+			if(!sells() || !price || !user.temporarilyRemoveItemFromInventory(held))
 				return FALSE
 			A.coin += price
 			to_chat(user, span_notice("You sell [held] for [price] coins."))
@@ -169,6 +217,20 @@
 			other.adventure_waiting = !other.adventure_waiting
 			return TRUE
 	return FALSE
+
+/// Good id as it lies on the seller's stall within reach of them, or null: they take that one
+/// down first.
+/datum/adventure_talk/proc/shown_good(id)
+	var/stall = other.adventure_role?["stall"]
+	var/list/entry = adventure_goods()[id]
+	if(!stall || !GLOB.adventure.town || length(entry) < 3)
+		return null
+	for(var/obj/item/I as anything in GLOB.adventure.town.goods_on("stall [stall]"))
+		if(I.type != entry[3] || !other.Adjacent(I) || adventure_item_price(I) != adventure_good_price(id))
+			continue
+		other.face_atom(I)
+		other.visible_message(span_notice("[other] takes [I] off the stall."))
+		return I
 
 // ---- the log -----------------------------------------------------------------------
 

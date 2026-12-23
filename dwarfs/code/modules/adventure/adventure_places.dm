@@ -5,7 +5,8 @@
 //
 // By what stands on the tile:
 // - town, hamlet, hillocks, mountain hall, forest retreat: a hall, a tavern and houses
-//   round a square with a well, and the people who live there (adventure_people.dm).
+//   along the roads from a square with a well, and the people who live there
+//   (adventure_town_plan.dm, adventure_town.dm, adventure_people.dm).
 // - dark fortress (goblins), cave (kobolds), tower (the undead), lair (a megabeast):
 //   the foes at home and what they have hoarded.
 // - ruin: what is left of a settlement, and what moved in after.
@@ -27,16 +28,33 @@
 	if(!islist(fort.adventure_place))
 		fort.adventure_place = list("foes" = list(), "residents" = list())
 	var/list/state = fort.adventure_place
+	// What was built changes how level the land looks, so the middle is kept.
+	if(islist(state["centre"]))
+		centre = locate(state["centre"][1], state["centre"][2], GLOB.surface_z)
+	else if(!state["built"])
+		state["centre"] = list(centre.x, centre.y)
 	arrival = at(0, place["kind"] == "wilds" ? -6 : -ADVENTURE_GROUND - 3)
-	if(!state["built"])
+	var/fresh = !state["built"]
+	if(fresh)
 		state["built"] = TRUE
 		var/reach = build()
-		// Dry ground from where the party comes in to the place itself.
-		clear_ground(arrival, 2)
-		for(var/dy in arrival.y - centre.y to -reach - 1)
-			for(var/dx in -2 to 2)
-				clear_tile(at(dx, dy))
+		note_arrival()
+		if(!plan_spot("arrival"))
+			// Dry ground from where the party comes in to the place itself.
+			clear_ground(arrival, 2)
+			for(var/dy in arrival.y - centre.y to -reach - 1)
+				for(var/dx in -2 to 2)
+					clear_tile(at(dx, dy))
 		state["residents"] = make_residents()
+	note_arrival()
+	if(place["kind"] == "settlement" && islist(state["plan"]))
+		town = new(src, state["plan"])
+		if(fresh)
+			town.settle(state["residents"])
+			town.stock_stalls(state["residents"])
+		else
+			town.price_goods()
+			town.fill_up()
 	for(var/list/resident in state["residents"])
 		if(!resident["dead"])
 			spawn_resident(resident)
@@ -44,6 +62,17 @@
 		add_resident(resident)
 	spawn_foes()
 	settle_quests()
+
+/// The place's own spot called name, as its plan has it: list(x, y, direction), or null.
+/datum/adventure_state/proc/plan_spot(name)
+	var/list/found = GLOB.fortress.adventure_place["plan"]?["spots"]?[name]
+	return length(found) ? found[1] : null
+
+/// The plan says where the road comes in.
+/datum/adventure_state/proc/note_arrival()
+	var/list/spot = plan_spot("arrival")
+	if(spot)
+		arrival = locate(clamp(centre.x + spot[1], 4, world.maxx - 3), clamp(centre.y + spot[2], 4, world.maxy - 3), centre.z)
 
 /// The busiest spot of a visited fortress: the thing its dwarves built or brought with the
 /// most others round it. Null when nothing of theirs is left.
@@ -108,6 +137,7 @@
 		clear_tile(T)
 
 /datum/adventure_state/proc/clear_tile(turf/T)
+	RETURN_TYPE(/turf)
 	if(istype(T, /turf/closed/indestructible))
 		return T
 	for(var/obj/O in T)
@@ -226,43 +256,6 @@
 			. = build_ruin()
 		else
 			. = build_camp()
-
-/datum/adventure_state/proc/build_settlement()
-	. = ADVENTURE_GROUND
-	clear_ground(centre, .)
-	// The square, with the well in the middle.
-	for(var/dy in -4 to 4)
-		for(var/dx in -4 to 4)
-			var/turf/T = at(dx, dy)
-			T.ChangeTurf(/turf/open/floor/bigtiles, /turf/open/floor/dirt)
-	put(/obj/structure/well, 0, 0)
-	for(var/corner in list(list(-4, -4), list(4, -4), list(-4, 4), list(4, 4)))
-		put_light(corner[1], corner[2])
-	// The hall: the leader's seat, and where quests are given.
-	build_room(-6, 8, 13, 9, SOUTH)
-	put_table(-3, 12)
-	put_table(3, 12)
-	put(/obj/structure/chair/stone/throne, 0, 14, SOUTH)
-	put_light(-5, 15)
-	put_light(5, 15)
-	// The tavern.
-	build_room(-6, -16, 13, 9, NORTH)
-	put_table(-3, -12)
-	put_table(3, -12)
-	put(/obj/structure/barrel, -5, -15)
-	put(/obj/structure/barrel, -4, -15)
-	put_light(5, -15)
-	for(var/n in 1 to 3)
-		embark_make_supply("beer", at(3, -12))
-	// Homes either side of the square.
-	for(var/side in list(-1, 1))
-		for(var/y in list(-14, -3, 8))
-			var/x = side < 0 ? -18 : 12
-			build_room(x, y, 7, 7, side < 0 ? EAST : WEST)
-			put(/obj/structure/bed, x + 1, y + 5)
-			put(/obj/structure/bed, x + 5, y + 5)
-			put(style()[4], x + 3, y + 5)
-			put_light(x + 3, y + 5)
 
 /datum/adventure_state/proc/build_dark_fortress()
 	. = 16
