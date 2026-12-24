@@ -1,0 +1,46 @@
+{
+  "schema": "ps13.rigmesh.config.example.v1",
+  "enabled": false,
+  "ipc": {
+    "host": "127.0.0.1",
+    "state_dir_env": "RIGMESH_STATE_DIR",
+    "info_file": "ipc.json",
+    "token_file": "ipc-token"
+  },
+  "build_sync": {
+    "project": "pocket-stronghold-13",
+    "artifacts_scope": "builds",
+    "allowed_targets": [
+      "dm",
+      "storeys",
+      "all"
+    ],
+    "allowed_extensions": [
+      ".dmb",
+      ".rsc",
+      ".dmm",
+      ".json"
+    ],
+    "default_max_artifact_bytes": 8388608,
+    "max_inline_payload_bytes": 12000000
+  },
+  "civ13_core_hooks": {
+    "status": "pending_upstream_civ13_core_pr",
+    "note": "Copy to an untracked local config only after the civ13-core PR adding tunnel_address, mesh_peer_id, and /datum/unloaded_store merges and PS13 advances its core submodule.",
+    "region_record_example": {
+      "id": "stronghold-1",
+      "host": "host-a",
+      "internal_address": "127.0.0.1:40100",
+      "tunnel_address": "127.0.0.1:40100",
+      "mesh_peer_id": "<peer-id>"
+    },
+    "unloaded_store": {
+      "enabled": false,
+      "transport": "rust_g_http",
+      "url": "http://127.0.0.1:40200",
+      "require_loopback": true,
+      "token_env": "PS13_UNLOADED_STORE_TOKEN",
+      "min_token_length": 32
+    }
+  }
+}
