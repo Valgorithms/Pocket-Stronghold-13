@@ -32,19 +32,20 @@
 	var/datum/agent_api/ps13/api = new
 	var/token = "ps13discordplaytoken0123456789abcdef"
 	var/bad_scope_token = "ps13observetoken0123456789abcdefghij"
-	TEST_ASSERT(api.configure("agent discordbot [token] discord_bridge\nagent reader [bad_scope_token] observe\n"), "valid agent-control config loads")
+	var/disc_token = "ps13discovertoken0123456789abcdefghi"
+	TEST_ASSERT(api.configure("agent discordbot [token] discord_bridge\nagent reader [bad_scope_token] observe\nagent tester [disc_token] observe,discord_bridge\n"), "valid agent-control config loads")
 
 	var/list/non_loopback = call_api(api, "discordbot", token, "fortress_summary", list(), "192.0.2.10:5000")
 	TEST_ASSERT_EQUAL(non_loopback["data"]["error"], "address_not_allowed", "non-loopback callers are refused")
 
-	var/list/bad_tok = call_api(api, "discordbot", "wrongwrongwrongwrongwrongwrong000000", "fortress_summary", list(), "10.0.0.7:1")
+	var/list/bad_tok = call_api(api, "discordbot", "wrongwrongwrongwrongwrongwrong000000", "fortress_summary", list(), "127.0.0.1:4000")
 	TEST_ASSERT_EQUAL(bad_tok["data"]["error"], "unauthorized", "wrong token is refused")
 
 	var/list/no_scope = call_api(api, "reader", bad_scope_token, "fortress_summary", list())
 	TEST_ASSERT_EQUAL(no_scope["data"]["error"], "forbidden", "missing discord_bridge scope is refused")
 
-	var/list/disc = call_api(api, "discordbot", token, "discover", list())
-	TEST_ASSERT(disc["data"]["ok"], "discover succeeds for discordbot")
+	var/list/disc = call_api(api, "tester", disc_token, "discover", list())
+	TEST_ASSERT(disc["data"]["ok"], "discover succeeds for tester with observe scope")
 	for(var/act in list("discord_view", "fortress_summary", "fortress_orders_list", "fortress_orders_post", "fortress_orders_cancel"))
 		TEST_ASSERT(disc["data"]["result"]["actions"][act]["allowed"], "action [act] is registered and allowed")
 
