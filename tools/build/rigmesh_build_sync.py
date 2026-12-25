@@ -23,8 +23,10 @@ import secrets
 import socket
 import stat
 import struct
+import subprocess
 import sys
-from typing import Any
+import time
+from typing import Any, Callable
 
 RM01_MAGIC = b"RM01"
 RM01_PREFIX_BYTES = 12
@@ -46,6 +48,22 @@ OP_BUILD_DELEGATE = "bsm.build.delegate"
 OP_STORAGE_SYNC = "bsm.storage.sync"
 OP_HELLO = "bsm.hello"
 OP_METRICS = "bsm.metrics"
+OP_JOB_SUBMIT = "job.submit"
+OP_JOB_STATUS = "job.status"
+OP_JOB_LOGS = "job.logs"
+OP_JOB_CANCEL = "job.cancel"
+OP_JOB_ARTIFACTS = "job.artifacts"
+OP_JOB_WORKLOADS = "job.workloads"
+
+JOBS_MANIFEST_SCHEMA = "rigmesh.jobs.manifest.v1"
+DEFAULT_JOBS_MANIFEST_PATH = "rigmesh/jobs.manifest.json"
+MAX_MANIFEST_BYTES = 262_144
+TERMINAL_JOB_STATES = frozenset({"succeeded", "failed", "canceled", "timed_out"})
+
+WORKLOAD_ID_RE = re.compile(r"[A-Za-z0-9._:-]{1,128}")
+FLAG_RE = re.compile(r"--?[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+PARAM_KEY_RE = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,63}")
+ALLOWED_PARAM_TYPES = frozenset({"string", "int", "bool"})
 
 DELEGATE_SCHEMA = "bsm.build.delegate.v1"
 SYNC_SCHEMA = "bsm.storage.sync.v1"
@@ -1151,6 +1169,365 @@ def run_status(
     }
 
 
+def _compile_pcre_pattern(pattern: str) -> re.Pattern[str]:
+    if not isinstance(pattern, str) or len(pattern) < 2 or not pattern.startswith("/"):
+        raise ValidationRefusalError("Invalid regex pattern in job manifest.")
+    end = pattern.rfind("/")
+    if end <= 0:
+        raise ValidationRefusalError("Invalid regex pattern delimiters in job manifest.")
+    body = pattern[1:end]
+    raw_flags = pattern[end + 1 :]
+    py_flags = 0
+    for ch in raw_flags:
+        if ch == "D":
+            # Python \Z / fullmatch is used below, matching PCRE D semantics.
+            continue
+        if ch == "i":
+            py_flags |= re.IGNORECASE
+        elif ch == "m":
+            py_flags |= re.MULTILINE
+        elif ch == "s":
+            py_flags |= re.DOTALL
+        elif ch == "u":
+            py_flags |= re.UNICODE
+        else:
+            raise ValidationRefusalError(f"Unsupported regex flag '{ch}' in job manifest.")
+    try:
+        return re.compile(body, py_flags)
+    except re.error as exc:
+        raise ValidationRefusalError("Invalid regex body in job manifest.") from exc
+
+
+def _validate_command_spec(entry: Any) -> dict[str, Any]:
+    if not isinstance(entry, dict):
+        raise ValidationRefusalError("Each workload entry must be a JSON object.")
+    workload_id = entry.get("workload_id")
+    if not isinstance(workload_id, str) or not WORKLOAD_ID_RE.fullmatch(workload_id):
+        raise ValidationRefusalError("Invalid workload_id in job manifest.")
+    argv = entry.get("argv")
+    if not isinstance(argv, list) or not argv:
+        raise ValidationRefusalError(f"CommandSpec '{workload_id}' argv must be a non-empty list.")
+    for arg in argv:
+        if not isinstance(arg, str) or arg == "" or "\x00" in arg:
+            raise ValidationRefusalError(f"CommandSpec '{workload_id}' argv entries must be non-empty strings without NUL.")
+
+    cwd = entry.get("cwd")
+    if cwd is not None:
+        if not isinstance(cwd, str) or cwd == "" or "\x00" in cwd:
+            raise ValidationRefusalError(f"CommandSpec '{workload_id}' cwd must be null or a non-empty path without NUL.")
+
+    max_timeout = entry.get("max_timeout_seconds", 300)
+    if not _is_strict_int(max_timeout) or max_timeout < 1 or max_timeout > 86_400:
+        raise ValidationRefusalError(f"CommandSpec '{workload_id}' max_timeout_seconds must be between 1 and 86400.")
+
+    strict_params = entry.get("strict_params", True)
+    if not isinstance(strict_params, bool):
+        raise ValidationRefusalError(f"CommandSpec '{workload_id}' strict_params must be a boolean.")
+
+    raw_params = entry.get("allowed_params", {})
+    if not isinstance(raw_params, dict):
+        raise ValidationRefusalError(f"CommandSpec '{workload_id}' allowed_params must be a JSON object.")
+    allowed_params: dict[str, dict[str, Any]] = {}
+    for key, rule in raw_params.items():
+        if not isinstance(key, str) or not PARAM_KEY_RE.fullmatch(key):
+            raise ValidationRefusalError(f"Invalid allowed_params key '{key}'.")
+        if not isinstance(rule, dict):
+            raise ValidationRefusalError(f"Rule for param '{key}' must be a JSON object.")
+        flag = rule.get("flag")
+        if not isinstance(flag, str) or not FLAG_RE.fullmatch(flag):
+            raise ValidationRefusalError(f"Invalid flag for param '{key}'.")
+        param_type = rule.get("type", "string")
+        if param_type not in ALLOWED_PARAM_TYPES:
+            raise ValidationRefusalError(f"Unsupported type for param '{key}'.")
+        if "pattern" in rule:
+            _compile_pcre_pattern(rule["pattern"])
+        if "enum" in rule and (not isinstance(rule["enum"], list) or not all(isinstance(v, str) for v in rule["enum"])):
+            raise ValidationRefusalError(f"enum for param '{key}' must be a list of strings.")
+        allowed_params[key] = dict(rule)
+
+    env_overrides = entry.get("env_overrides", {})
+    if not isinstance(env_overrides, dict):
+        raise ValidationRefusalError(f"CommandSpec '{workload_id}' env_overrides must be a JSON object.")
+    for k, v in env_overrides.items():
+        if not isinstance(k, str) or k == "" or "\x00" in k or "=" in k or not isinstance(v, str) or "\x00" in v:
+            raise ValidationRefusalError(f"Invalid env_overrides entry for workload '{workload_id}'.")
+
+    manifest_key = entry.get("artifact_manifest_key")
+    if manifest_key is not None and (not isinstance(manifest_key, str) or manifest_key == ""):
+        raise ValidationRefusalError(f"Invalid artifact_manifest_key for workload '{workload_id}'.")
+
+    return {
+        "workload_id": workload_id,
+        "argv": list(argv),
+        "cwd": cwd,
+        "allowed_params": allowed_params,
+        "strict_params": strict_params,
+        "max_timeout_seconds": max_timeout,
+        "env_overrides": dict(env_overrides),
+        "artifact_manifest_key": manifest_key,
+    }
+
+
+def load_jobs_manifest(manifest_path: str) -> dict[str, dict[str, Any]]:
+    """Load and validate a ``rigmesh.jobs.manifest.v1`` file, refusing symlinks."""
+    if not isinstance(manifest_path, str) or not manifest_path or "\x00" in manifest_path:
+        raise ValidationRefusalError("Job manifest path must not be empty or contain NUL bytes.")
+    trimmed = _strip_trailing_separators(manifest_path)
+    if not trimmed:
+        raise ValidationRefusalError("Job manifest path must not be a filesystem root.")
+    if os.path.islink(trimmed):
+        raise ValidationRefusalError("Refusing symlinked job manifest file.")
+    parent = os.path.dirname(trimmed)
+    if parent and parent != trimmed and os.path.islink(parent):
+        raise ValidationRefusalError("Refusing symlinked job manifest parent directory.")
+    raw = _read_regular_file_bounded(trimmed, MAX_MANIFEST_BYTES, "job manifest")
+    if not raw:
+        raise ValidationRefusalError("Job manifest file must not be empty.")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValidationRefusalError("Job manifest must be valid UTF-8.") from exc
+    data = _json_loads_no_duplicates(text, "job manifest")
+    if not isinstance(data, dict):
+        raise ValidationRefusalError("Job manifest root must be a JSON object.")
+    if data.get("schema") != JOBS_MANIFEST_SCHEMA:
+        raise ValidationRefusalError(f"Unsupported job manifest schema; expected {JOBS_MANIFEST_SCHEMA}.")
+    workloads = data.get("workloads")
+    if not isinstance(workloads, list):
+        raise ValidationRefusalError("Job manifest must contain a workloads array.")
+
+    specs: dict[str, dict[str, Any]] = {}
+    for entry in workloads:
+        spec = _validate_command_spec(entry)
+        wid = spec["workload_id"]
+        if wid in specs:
+            raise ValidationRefusalError(f"Duplicate workload_id in manifest: '{wid}'.")
+        specs[wid] = spec
+    return specs
+
+
+def build_workload_argv(spec: dict[str, Any], params: dict[str, Any]) -> list[str]:
+    """Validate parameters and build an allowlisted argv list matching CommandSpec::buildArgv()."""
+    if not isinstance(params, dict):
+        raise ValidationRefusalError("Job parameters must be a JSON object.")
+    workload_id = spec["workload_id"]
+    allowed = spec["allowed_params"]
+    if spec["strict_params"]:
+        for key in params:
+            if not isinstance(key, str) or key not in allowed:
+                raise ValidationRefusalError(f"Disallowed parameter '{key}' for workload '{workload_id}'.")
+
+    result = list(spec["argv"])
+    for key, rule in allowed.items():
+        if key not in params or params[key] is None:
+            if rule.get("required") is True:
+                raise ValidationRefusalError(f"Missing required parameter '{key}' for workload '{workload_id}'.")
+            continue
+        value = params[key]
+        param_type = rule.get("type", "string")
+        flag = rule["flag"]
+        if param_type == "bool":
+            if not isinstance(value, bool):
+                raise ValidationRefusalError(f"Parameter '{key}' must be a boolean.")
+            if value:
+                result.append(flag)
+            continue
+        if param_type == "int":
+            if not _is_strict_int(value):
+                raise ValidationRefusalError(f"Parameter '{key}' must be an integer.")
+            string_val = str(value)
+        else:
+            if not isinstance(value, str):
+                raise ValidationRefusalError(f"Parameter '{key}' must be a string.")
+            string_val = value
+
+        if "\x00" in string_val or "\r" in string_val or "\n" in string_val:
+            raise ValidationRefusalError(f"Parameter '{key}' contains forbidden control characters.")
+        if ".." in string_val:
+            raise ValidationRefusalError(f"Parameter '{key}' must not contain path traversal ('..').")
+        if param_type != "int" and string_val.startswith("-"):
+            raise ValidationRefusalError(f"Parameter '{key}' must not start with '-'.")
+        if "enum" in rule and string_val not in rule["enum"]:
+            raise ValidationRefusalError(f"Parameter '{key}' value is not in the allowlisted enum.")
+        if "pattern" in rule:
+            compiled = _compile_pcre_pattern(rule["pattern"])
+            if compiled.search(string_val) is None:
+                raise ValidationRefusalError(f"Parameter '{key}' failed allowlist pattern validation.")
+        result.extend([flag, string_val])
+
+    return result
+
+
+def _run_local_argv(argv: list[str], spec: dict[str, Any], timeout_seconds: int) -> dict[str, Any]:
+    env = None
+    if spec["env_overrides"]:
+        env = dict(os.environ)
+        env.update(spec["env_overrides"])
+    try:
+        completed = subprocess.run(
+            argv,
+            cwd=spec["cwd"],
+            env=env,
+            shell=False,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+        return {
+            "exit_code": completed.returncode,
+            "timed_out": False,
+            "stdout": completed.stdout[-4000:],
+            "stderr": completed.stderr[-4000:],
+        }
+    except subprocess.TimeoutExpired:
+        return {"exit_code": -1, "timed_out": True, "stdout": "", "stderr": "local execution timed out"}
+
+
+def _extract_job_object(reply: IpcFrame) -> dict[str, Any]:
+    body = _parse_reply_payload_object(reply.payload)
+    merged = {**reply.header, **body}
+    job = merged.get("job")
+    if isinstance(job, dict):
+        return job
+    return merged
+
+
+def run_job_dispatch(
+    *,
+    client: RigmeshRm01Client | None,
+    manifest_path: str,
+    workload_id: str,
+    params: dict[str, Any] | None = None,
+    target_peer: str | None = None,
+    timeout_seconds: int | None = None,
+    dry_run: bool = False,
+    local_fallback: bool = False,
+    local_runner: Callable[[list[str], dict[str, Any], int], dict[str, Any]] | None = None,
+    poll_interval: float = 0.1,
+    max_wait: float | None = None,
+) -> dict[str, Any]:
+    """Validate against ``rigmesh.jobs.manifest.v1`` and dispatch via RM01 ``job.*`` ops."""
+    specs = load_jobs_manifest(manifest_path)
+    if workload_id not in specs:
+        raise ValidationRefusalError(f"Workload '{workload_id}' is not allowlisted in job manifest.")
+    spec = specs[workload_id]
+    valid_params = {} if params is None else params
+    argv = build_workload_argv(spec, valid_params)
+    valid_peer = assert_valid_peer_id(target_peer)
+
+    effective_timeout = spec["max_timeout_seconds"] if timeout_seconds is None else timeout_seconds
+    if not _is_strict_int(effective_timeout) or effective_timeout < 1 or effective_timeout > spec["max_timeout_seconds"]:
+        raise ValidationRefusalError(
+            f"timeout_seconds must be an integer between 1 and {spec['max_timeout_seconds']}."
+        )
+
+    if dry_run:
+        return {
+            "ok": True,
+            "dry_run": True,
+            "schema": JOBS_MANIFEST_SCHEMA,
+            "workload_id": workload_id,
+            "argv": argv,
+            "target_peer": valid_peer,
+            "timeout_seconds": effective_timeout,
+            "local_fallback": local_fallback,
+        }
+
+    fallback_reason: str | None = None
+    if client is not None:
+        try:
+            submit_hdr: dict[str, Any] = {
+                "workload_id": workload_id,
+                "params": valid_params,
+                "timeout_seconds": effective_timeout,
+            }
+            if valid_peer is not None:
+                submit_hdr["target_peer"] = valid_peer
+            submit_reply = client.request(OP_JOB_SUBMIT, submit_hdr)
+            if submit_reply.header.get("ok") is False or isinstance(submit_reply.header.get("error"), str):
+                reason = sanitize_error_text(submit_reply.header.get("error") or "job_submit_refused")
+                raise ProtocolError(f"job.submit refused: {reason}")
+            submitted = _extract_job_object(submit_reply)
+            job_id = submitted.get("job_id")
+            if not isinstance(job_id, str) or not job_id:
+                raise ProtocolError("job.submit reply did not include job.job_id.")
+
+            wait_budget = float(effective_timeout) if max_wait is None else float(max_wait)
+            deadline = time.monotonic() + max(0.05, wait_budget)
+            job = submitted
+            while str(job.get("state", "")) not in TERMINAL_JOB_STATES:
+                if time.monotonic() >= deadline:
+                    raise ProtocolError(f"Timed out waiting for remote job '{job_id}'.")
+                if poll_interval > 0:
+                    time.sleep(poll_interval)
+                status_reply = client.request(OP_JOB_STATUS, {"job_id": job_id, "limit": 1})
+                if status_reply.header.get("ok") is False or isinstance(status_reply.header.get("error"), str):
+                    reason = sanitize_error_text(status_reply.header.get("error") or "job_status_refused")
+                    raise ProtocolError(f"job.status refused: {reason}")
+                job = _extract_job_object(status_reply)
+
+            logs: list[Any] = []
+            artifacts: list[Any] = []
+            try:
+                logs_reply = client.request(OP_JOB_LOGS, {"job_id": job_id, "limit": 50, "offset": 0})
+                logs_body = {**logs_reply.header, **_parse_reply_payload_object(logs_reply.payload)}
+                if isinstance(logs_body.get("lines"), list):
+                    logs = sanitize_value(logs_body["lines"])
+            except RigmeshSyncError:
+                logs = []
+            try:
+                arts_reply = client.request(OP_JOB_ARTIFACTS, {"job_id": job_id})
+                arts_body = {**arts_reply.header, **_parse_reply_payload_object(arts_reply.payload)}
+                if isinstance(arts_body.get("artifacts"), list):
+                    artifacts = sanitize_value(arts_body["artifacts"])
+            except RigmeshSyncError:
+                artifacts = []
+
+            state = str(job.get("state", "failed"))
+            return {
+                "ok": state == "succeeded",
+                "dry_run": False,
+                "schema": JOBS_MANIFEST_SCHEMA,
+                "mode": "remote",
+                "workload_id": workload_id,
+                "job_id": job_id,
+                "target_peer": valid_peer,
+                "state": state,
+                "exit_code": job.get("exit_code") if _is_strict_int(job.get("exit_code")) else None,
+                "job": sanitize_value(job),
+                "logs": logs,
+                "artifacts": artifacts,
+                "fallback_reason": None,
+            }
+        except MeshOfflineError as exc:
+            if not local_fallback:
+                raise
+            fallback_reason = sanitize_error_text(exc)
+    elif not local_fallback:
+        raise MeshOfflineError("Rigmesh IPC client is not configured.")
+
+    runner = _run_local_argv if local_runner is None else local_runner
+    local_res = runner(argv, spec, effective_timeout)
+    exit_code = local_res.get("exit_code", -1)
+    timed_out = bool(local_res.get("timed_out", False))
+    state = "timed_out" if timed_out else ("succeeded" if exit_code == 0 else "failed")
+    return {
+        "ok": state == "succeeded",
+        "dry_run": False,
+        "schema": JOBS_MANIFEST_SCHEMA,
+        "mode": "local-fallback" if fallback_reason is not None else "local",
+        "workload_id": workload_id,
+        "job_id": None,
+        "target_peer": valid_peer,
+        "state": state,
+        "exit_code": exit_code,
+        "stdout": sanitize_error_text(local_res.get("stdout", ""), max_len=1000) if local_res.get("stdout") else "",
+        "stderr": sanitize_error_text(local_res.get("stderr", ""), max_len=1000) if local_res.get("stderr") else "",
+        "fallback_reason": fallback_reason,
+    }
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Opt-in loopback RM01 client for Rigmesh build delegation and atomic artifact sync."
@@ -1206,6 +1583,15 @@ def _build_parser() -> argparse.ArgumentParser:
     p_status = sub.add_parser("status", help="Read sanitized node status via bsm.hello and bsm.metrics.")
     p_status.add_argument("--peer-id", default=None, help="Optional peer identifier.")
 
+    p_jobs = sub.add_parser("jobs", help="Validate and dispatch an allowlisted rigmesh.jobs.manifest.v1 workload.")
+    p_jobs.add_argument("--manifest", default=DEFAULT_JOBS_MANIFEST_PATH, help="Path to rigmesh.jobs.manifest.v1 JSON file.")
+    p_jobs.add_argument("--workload", required=True, help="Allowlisted workload_id from the manifest.")
+    p_jobs.add_argument("--params-json", default=None, help="Optional JSON object of allowlisted parameters.")
+    p_jobs.add_argument("--target-peer", default=None, help="Optional target peer identifier.")
+    p_jobs.add_argument("--timeout-seconds", type=int, default=None, help="Optional timeout override (bounded by manifest).")
+    p_jobs.add_argument("--local-fallback", action="store_true", help="Run locally (no shell) only if Rigmesh node is offline.")
+    p_jobs.add_argument("--poll-interval", type=float, default=0.1, help="Seconds between remote job.status polls.")
+
     return parser
 
 
@@ -1215,7 +1601,15 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         assert_valid_timeout(args.timeout)
-        client = None if args.dry_run else RigmeshRm01Client.from_state_dir(args.state_dir, timeout=args.timeout)
+        client: RigmeshRm01Client | None = None
+        if not args.dry_run:
+            try:
+                client = RigmeshRm01Client.from_state_dir(args.state_dir, timeout=args.timeout)
+            except MeshOfflineError:
+                if args.command == "jobs" and args.local_fallback:
+                    client = None
+                else:
+                    raise
 
         if args.command == "delegate":
             result = run_delegate(
@@ -1243,6 +1637,24 @@ def main(argv: list[str] | None = None) -> int:
                 peer_id=args.peer_id,
                 dry_run=args.dry_run,
             )
+        elif args.command == "jobs":
+            params = {}
+            if args.params_json is not None:
+                parsed_params = _json_loads_no_duplicates(args.params_json, "--params-json")
+                if not isinstance(parsed_params, dict):
+                    raise ValidationRefusalError("--params-json must decode to a JSON object.")
+                params = parsed_params
+            result = run_job_dispatch(
+                client=client,
+                manifest_path=args.manifest,
+                workload_id=args.workload,
+                params=params,
+                target_peer=args.target_peer,
+                timeout_seconds=args.timeout_seconds,
+                dry_run=args.dry_run,
+                local_fallback=args.local_fallback,
+                poll_interval=max(0.01, float(args.poll_interval)),
+            )
         else:
             raise ValidationRefusalError("Unknown command.")
     except RigmeshSyncError as exc:
@@ -1255,6 +1667,8 @@ def main(argv: list[str] | None = None) -> int:
         return exc.exit_code
 
     sys.stdout.write(json.dumps(result, sort_keys=True) + "\n")
+    if args.command == "jobs" and not args.dry_run and not result.get("ok", False):
+        return EXIT_PROTOCOL
     return EXIT_OK
 
 

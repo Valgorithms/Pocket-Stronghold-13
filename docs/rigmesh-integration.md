@@ -30,6 +30,11 @@ Pass `--state-dir`, `--timeout`, and `--dry-run` before the subcommand (or set `
 # Read-only sanitized node status (bsm.hello + bsm.metrics)
 python3 tools/build/rigmesh_build_sync.py --state-dir /path/to/rigmesh-state status
 
+# Validate and dispatch an allowlisted rigmesh.jobs.manifest.v1 workload (job.submit/status/logs/artifacts)
+# Add --local-fallback to run locally (no shell) only when the Rigmesh node is offline/unreachable.
+python3 tools/build/rigmesh_build_sync.py --state-dir /path/to/rigmesh-state \
+  jobs --manifest rigmesh/jobs.manifest.json --workload ps13.build.storeys --target-peer laptop
+
 # Delegate an allowlisted build target (bsm.build.delegate, artifacts_scope="builds")
 # Allowed project: pocket-stronghold-13; target matches ^[A-Za-z0-9._-]{1,64}$ (not starting with '-')
 python3 tools/build/rigmesh_build_sync.py --state-dir /path/to/rigmesh-state \

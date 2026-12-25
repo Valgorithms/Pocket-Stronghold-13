@@ -1,0 +1,64 @@
+{
+  "schema": "rigmesh.jobs.manifest.v1",
+  "workloads": [
+    {
+      "workload_id": "ps13.build.dm",
+      "argv": ["node", "tools/build/build.js", "dm"],
+      "strict_params": true,
+      "max_timeout_seconds": 900,
+      "artifact_manifest_key": "dmb"
+    },
+    {
+      "workload_id": "ps13.build.dm_ci",
+      "argv": ["node", "tools/build/build.js", "dm", "-DCIBUILDING"],
+      "strict_params": true,
+      "max_timeout_seconds": 900,
+      "artifact_manifest_key": "dmb"
+    },
+    {
+      "workload_id": "ps13.build.dm_all_maps",
+      "argv": ["node", "tools/build/build.js", "dm", "-DCIBUILDING", "-DCITESTING", "-DALL_MAPS"],
+      "strict_params": true,
+      "max_timeout_seconds": 900,
+      "artifact_manifest_key": "dmb"
+    },
+    {
+      "workload_id": "ps13.build.storeys",
+      "argv": ["node", "tools/build/build.js", "--ci", "storeys"],
+      "strict_params": true,
+      "max_timeout_seconds": 600,
+      "artifact_manifest_key": "storeys"
+    },
+    {
+      "workload_id": "ps13.build.proc_index",
+      "argv": ["node", "tools/build/build.js", "proc-index"],
+      "strict_params": true,
+      "max_timeout_seconds": 300
+    },
+    {
+      "workload_id": "ps13.build.tgui_ci",
+      "argv": ["node", "tools/build/build.js", "--ci", "tgui"],
+      "strict_params": true,
+      "max_timeout_seconds": 600
+    },
+    {
+      "workload_id": "ps13.build.lint_ci",
+      "argv": ["node", "tools/build/build.js", "--ci", "lint"],
+      "strict_params": true,
+      "max_timeout_seconds": 600
+    },
+    {
+      "workload_id": "ps13.build.tgui_test_ci",
+      "argv": ["node", "tools/build/build.js", "--ci", "tgui-test"],
+      "strict_params": true,
+      "max_timeout_seconds": 600
+    },
+    {
+      "workload_id": "ps13.build.full",
+      "argv": ["node", "tools/build/build.js", "build"],
+      "strict_params": true,
+      "max_timeout_seconds": 1200,
+      "artifact_manifest_key": "dmb"
+    }
+  ]
+}
