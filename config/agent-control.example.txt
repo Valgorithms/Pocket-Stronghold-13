@@ -1,0 +1,7 @@
+# Agent control API settings (copy to config/agent-control.txt; never commit real tokens).
+# Disabled unless config/agent-control.txt exists with at least one valid agent line.
+# Loopback (127.0.0.1) is always the only allowed address unless allow_address is added.
+#
+# agent <name> <32-128 char token [A-Za-z0-9_-]> <scope,scope,...>
+# Example for Civilizationbot async Discord play:
+# agent discordbot REPLACE_WITH_32_TO_128_CHAR_RANDOM_TOKEN_HERE discord_bridge

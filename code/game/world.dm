@@ -162,12 +162,17 @@ GLOBAL_VAR(restart_counter)
 
 	var/list/input = params2list(T)
 	var/datum/world_topic/handler
+	// Private handlers (credentials) win over any other keyword and are never logged.
 	for(var/I in topic_handlers)
 		if(I in input)
-			handler = topic_handlers[I]
-			break
+			var/datum/world_topic/candidate = topic_handlers[I]
+			if(initial(candidate.private))
+				handler = candidate
+				break
+			if(!handler)
+				handler = candidate
 
-	if((!handler || initial(handler.log)) && config && CONFIG_GET(flag/log_world_topic))
+	if((!handler || (initial(handler.log) && !initial(handler.private))) && config && CONFIG_GET(flag/log_world_topic))
 		log_topic("\"[T]\", from:[addr], master:[master], key:[key]")
 
 	if(!handler)

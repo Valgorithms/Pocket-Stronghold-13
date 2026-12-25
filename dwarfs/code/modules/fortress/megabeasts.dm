@@ -252,6 +252,7 @@
 	var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast = new path(arrival)
 	beast.set_beast(lair["beast"])
 	GLOB.fortress.add_chronicle("[beast.name] came from [lair["name"]].")
+	ps13_notify_fortress_members("megabeast", "[beast.name] arrived from [lair["name"]]!")
 	log_game("Megabeast [beast.name] arrived from [lair["name"]].")
 	return beast
 

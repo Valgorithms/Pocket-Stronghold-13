@@ -66,6 +66,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 /datum/host_countdown/ps13/say(kind, seconds, first = FALSE)
 	if(first)
 		to_chat(world, span_boldannounce("Attention - [headline(kind)] in [time_text(seconds)]. [detail(kind)]"))
+		ps13_notify_fortress_members("restart", "[headline(kind)] in [time_text(seconds)].")
 	else
 		to_chat(world, span_boldannounce("Attention - Server [noun(kind)] in [time_text(seconds)]."))
 

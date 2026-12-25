@@ -55,6 +55,7 @@
 // #include "create_and_destroy.dm"
 // Disabled due to being very inconsistent with random atoms getting false positives(?) Likely due to some kind of race conditions
 #include "discord_bridge.dm"
+#include "discord_play_agent.dm"
 #include "embark_site.dm"
 #include "embark_plan.dm"
 #include "fortress_admin.dm"

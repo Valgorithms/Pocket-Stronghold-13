@@ -164,6 +164,7 @@
 		return caravan
 	var/text = "A caravan from [civ] has arrived at the trade depot."
 	add_chronicle(text)
+	ps13_notify_fortress_members("caravan", text)
 	tell_dwarves(span_boldnotice("[text] It will trade for [DisplayTimeText(stay)]."))
 	if(!from)
 		liaison_arrives()

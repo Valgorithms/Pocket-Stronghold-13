@@ -73,6 +73,34 @@ SUBSYSTEM_DEF(bot_bridge)
 			pairs[account] = discord_id
 	return discord_link().set_links(pairs)
 
+/// TRUE when key is a Discord-only account identifier ("d:<17-20 digit snowflake>").
+/proc/is_discord_account_key(key)
+	if(!istext(key))
+		return FALSE
+	var/static/regex/pattern = regex(@"^d:[1-9][0-9]{16,19}$")
+	return pattern.Find(key) ? TRUE : FALSE
+
+/// TRUE when key is either a canonical BYOND ckey or a verified "d:<DiscordID>" account key.
+/proc/is_valid_fortress_account_key(key)
+	if(!istext(key) || !length(key))
+		return FALSE
+	return ckey(key) == key || is_discord_account_key(key)
+
+/// Resolves a "d:<DiscordID>" account key back to its linked BYOND ckey, or returns normalized key.
+/proc/discord_link_resolve_ckey(account_key)
+	if(!istext(account_key) || !length(account_key))
+		return null
+	if(is_discord_account_key(account_key))
+		var/discord_id = copytext(account_key, 3)
+		var/list/links = discord_link()?.links
+		if(islist(links))
+			for(var/account in links)
+				if("[links[account]]" == discord_id)
+					return account
+		return account_key
+	var/normalized = ckey(account_key)
+	return length(normalized) ? normalized : null
+
 /// Player verb: links this BYOND account to a Discord account using a single-use code from the bot.
 /client/verb/verify_discord()
 	set name = "Verify Discord"

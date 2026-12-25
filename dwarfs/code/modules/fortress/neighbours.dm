@@ -112,4 +112,5 @@
 		if(n == 1)
 			announce_to_ghosts(dead)
 	GLOB.fortress.add_chronicle("A siege of [count] undead came[fortress_neighbour_from(tower)].")
+	ps13_notify_fortress_members("siege", "A siege of [count] undead came[fortress_neighbour_from(tower)].")
 	log_game("Necromancer siege of [count] undead[fortress_neighbour_from(tower)].")

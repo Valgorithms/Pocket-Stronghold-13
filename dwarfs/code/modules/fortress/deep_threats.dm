@@ -224,6 +224,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 	beast.AddComponent(/datum/component/siege_march, breach, GLOB.deep_breach_storey)
 	announce_to_ghosts(beast)
 	GLOB.fortress.add_chronicle("[beast.name] woke in the deep caverns.")
+	ps13_notify_fortress_members("megabeast", "[beast.name] woke in the deep caverns!")
 
 /// An open, safe tile 20 to 40 tiles from the breach and well away from any living dwarf.
 /datum/round_event/forgotten_beast/proc/find_lair(turf/breach)
