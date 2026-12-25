@@ -425,6 +425,8 @@
 	var/center_storey = storey_of(center)
 	var/mob/viewer = ismob(center) ? center : null
 	var/see = viewer ? viewer.see_invisible : SEE_INVISIBLE_LIVING
+	if(center_storey)
+		see = max(see, STOREY_INVISIBILITY)
 	var/x1 = max(1, here.x - radius)
 	var/y1 = max(1, here.y - radius)
 	var/x2 = min(world.maxx, here.x + radius)
