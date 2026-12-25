@@ -18,13 +18,8 @@
 //
 // The other direction (game to Discord) is webhook.dm.
 
-#define BOT_BRIDGE_OOC "SQL/discord2ooc.txt"
-#define BOT_BRIDGE_ADMIN "SQL/discord2admin.txt"
-#define BOT_BRIDGE_DM "SQL/discord2dm.txt"
-#define BOT_BRIDGE_BAN "SQL/discord2ban.txt"
-#define BOT_BRIDGE_UNBAN "SQL/discord2unban.txt"
-#define BOT_BRIDGE_TICKET "SQL/discord2ticket.txt"
 #define DISCORD_BANS_FILE "data/discord_bans.json"
+#define DISCORD_APPROVED_FILE "SQL/approved.txt"
 /// Minutes from 2000 (BYOND's realtime start) to 2020, so ban times stay small enough
 /// for BYOND's numbers to hold to the minute.
 #define DISCORD_BAN_EPOCH 10519200
@@ -39,31 +34,69 @@ SUBSYSTEM_DEF(bot_bridge)
 	runlevels = RUNLEVEL_LOBBY | RUNLEVEL_SETUP | RUNLEVEL_GAME | RUNLEVEL_POSTGAME
 
 /datum/controller/subsystem/bot_bridge/fire(resumed)
-	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_OOC, 2))
-		bot_bridge_ooc(fields[1], fields[2])
-	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_ADMIN, 2))
-		bot_bridge_asay(fields[1], fields[2])
-	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_DM, 3))
-		bot_bridge_pm(fields[1], fields[2], fields[3])
-	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_BAN, 4))
-		GLOB.discord_bans.add(fields[2], fields[3], fields[4], fields[1])
-	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_UNBAN, 2))
-		GLOB.discord_bans.remove(fields[2], fields[1])
-	for(var/list/fields as anything in bot_bridge_take(BOT_BRIDGE_TICKET, 4))
-		bot_bridge_ticket_close(fields[1], fields[2], fields[3], fields[4])
+	bot_bridge_ensure_handlers()
+	discord_bridge().poll()
 
-/// Reads and clears one of the bot's files. Returns its records with the given number
-/// of fields; other lines are skipped.
-/proc/bot_bridge_take(path, field_count)
-	. = list()
-	if(!fexists(path))
+/// Registers PS13's Discord-to-world record handlers on the shared discord_bridge() singleton.
+/proc/bot_bridge_ensure_handlers()
+	var/datum/discord_bridge/bridge = discord_bridge()
+	if(length(bridge.handlers))
 		return
+	bridge.on_record("ooc", null, GLOBAL_PROC_REF(bot_bridge_ooc), 2)
+	bridge.on_record("admin", null, GLOBAL_PROC_REF(bot_bridge_asay), 2)
+	bridge.on_record("dm", null, GLOBAL_PROC_REF(bot_bridge_pm), 3)
+	bridge.on_record("ban", null, GLOBAL_PROC_REF(bot_bridge_ban), 4)
+	bridge.on_record("unban", null, GLOBAL_PROC_REF(bot_bridge_unban), 2)
+	bridge.on_record("ticket", null, GLOBAL_PROC_REF(bot_bridge_ticket_close), 4)
+
+/proc/bot_bridge_ban(admin, target, duration, reason)
+	GLOB.discord_bans.add(target, duration, reason, admin)
+
+/proc/bot_bridge_unban(admin, target)
+	GLOB.discord_bans.remove(target, admin)
+
+/// Loads SQL/approved.txt (ckey = discord_id per line) into discord_link(), when present.
+/proc/discord_link_load_approved(path = DISCORD_APPROVED_FILE)
+	if(!istext(path) || !fexists(path))
+		return 0
 	var/text = file2text(path)
-	fdel(path)
-	for(var/line in splittext(text, "\n"))
-		var/list/fields = splittext(trim(line), ":::")
-		if(length(fields) == field_count)
-			. += list(fields)
+	if(!istext(text))
+		return 0
+	var/list/pairs = list()
+	for(var/line in splittext(replacetext(text, ascii2text(13), ""), "\n"))
+		var/separator = findtext(line, "=")
+		if(!separator)
+			continue
+		var/account = ckey(copytext(line, 1, separator))
+		var/discord_id = trim(copytext(line, separator + 1))
+		if(length(account) && length(discord_id))
+			pairs[account] = discord_id
+	return discord_link().set_links(pairs)
+
+/// Player verb: links this BYOND account to a Discord account using a single-use code from the bot.
+/client/verb/verify_discord()
+	set name = "Verify Discord"
+	set category = "OOC"
+	set desc = "Link this BYOND account to your Discord account with a code from /approveme."
+	var/datum/discord_link/linker = discord_link()
+	if(!linker.enabled() && config)
+		linker.configure(CONFIG_GET(string/webhook_address), CONFIG_GET(string/webhook_key))
+	if(is_guest_account(key))
+		to_chat(src, span_warning("Guest accounts cannot be linked. Sign in to BYOND first."))
+		return
+	if(linker.linked_id(ckey))
+		to_chat(src, span_notice("This BYOND account is already linked to Discord."))
+		return
+	var/code = input(src, "In Discord, run /approveme and leave the ckey empty. The bot sends you a private code like ABCD-EFGH. Type it here.\n\nNever type a code someone else gave you: it would link your BYOND account to their Discord.", "Verify Discord") as text|null
+	if(!code || QDELETED(src))
+		return
+	var/player_ckey = ckey
+	to_chat(src, span_notice("Checking your code with the Discord bot..."))
+	var/list/answer = linker.verify(player_ckey, code)
+	if(!src || QDELETED(src))
+		return
+	log_admin("[player_ckey] used Verify Discord: [answer["ok"] ? "linked" : "refused"].")
+	to_chat(src, answer["ok"] ? span_notice(html_encode(answer["message"])) : span_warning(html_encode(answer["message"])))
 
 /// Untrusted Discord text, cut to length and escaped for chat. Empty when nothing is left.
 /proc/bot_bridge_clean(text, limit)
@@ -267,13 +300,8 @@ GLOBAL_DATUM_INIT(discord_bans, /datum/discord_bans, new)
 	var/until = ban["until"] ? " It ends in about [DisplayTimeText((ban["until"] - discord_ban_now()) MINUTES)]." : " It is permanent."
 	return list("reason" = "banned", "desc" = "\nReason: You were banned by [ban["admin"]] on [ban["set"]]: [ban["reason"]].[until] Appeal on the Civ 13/14 Discord.")
 
-#undef BOT_BRIDGE_OOC
-#undef BOT_BRIDGE_ADMIN
-#undef BOT_BRIDGE_DM
-#undef BOT_BRIDGE_BAN
-#undef BOT_BRIDGE_UNBAN
-#undef BOT_BRIDGE_TICKET
 #undef DISCORD_BANS_FILE
+#undef DISCORD_APPROVED_FILE
 #undef DISCORD_BAN_EPOCH
 #undef BOT_BRIDGE_NAME_LEN
 #undef BOT_BRIDGE_TEXT_LEN

@@ -1,18 +1,57 @@
-/// Discord into the game (bot_bridge.dm): the bot's record files are read and cleared,
-/// ban lengths are read the way the bot writes them, and a Discord ban refuses the
-/// player until it is lifted.
+/// Discord into the game (bot_bridge.dm + core discord_bridge/discord_link):
+/// record files are read and cleared through discord_bridge(), context adds region
+/// fields, Discord link helpers validate codes/endpoints/approved.txt, ban lengths are
+/// read the way the bot writes them, and a Discord ban refuses the player until lifted.
 /datum/unit_test/discord_bridge
 
 /datum/unit_test/discord_bridge/Run()
+	TEST_ASSERT(istype(core_hooks(), /datum/core_hooks/ps13), "core_hooks() uses PS13 subtype from global init")
+	TEST_ASSERT(istype(discord_bridge(), /datum/discord_bridge/ps13), "discord_bridge() uses PS13 subtype")
+	TEST_ASSERT(istype(discord_voice(), /datum/discord_voice/ps13), "discord_voice() uses PS13 subtype")
+	TEST_ASSERT(istype(host_countdown(), /datum/host_countdown/ps13), "host_countdown() uses PS13 subtype")
+
+	var/datum/discord_bridge/ps13/bridge = new
+	bridge.record_dir = "data/test_"
 	var/records = "data/test_discord2ooc.txt"
 	fdel(records)
 	text2file("Val:::hello there\nbroken line\nTwo:::second", records)
-	var/list/taken = bot_bridge_take(records, 2)
+	var/list/taken = bridge.read_records("ooc", 2)
 	TEST_ASSERT_EQUAL(length(taken), 2, "both whole records are read and the broken line is skipped")
 	TEST_ASSERT_EQUAL(taken[1][1], "Val", "the sender is the first field")
 	TEST_ASSERT_EQUAL(taken[1][2], "hello there", "the message is the second field")
 	TEST_ASSERT(!fexists(records), "the file is cleared once read")
 	TEST_ASSERT_EQUAL(bot_bridge_clean("  <b>hi</b>  ", 100), "&lt;b&gt;hi&lt;/b&gt;", "Discord text is escaped")
+
+	var/list/ctx = bridge.context(list("message" = "hi"), "oocmessage")
+	TEST_ASSERT_EQUAL(ctx["region"], fortress_role(), "bridge context tags the Fortress Mode region")
+	TEST_ASSERT(bridge.valid_method("oocmessage"), "valid method name accepted")
+	TEST_ASSERT(!bridge.valid_method("Bad Method!"), "invalid method name rejected")
+	TEST_ASSERT(bridge.configure("http://127.0.0.1:55555/webhook/fortress", "secret&key"), "bridge accepts address and key")
+	var/query = bridge.query_for("oocmessage", ctx)
+	TEST_ASSERT(findtext(query, "key=secret%26key") && findtext(query, "method=oocmessage"), "query encodes key and method")
+	qdel(bridge)
+
+	// Ensure bot_bridge_ensure_handlers() registers all six record types.
+	bot_bridge_ensure_handlers()
+	for(var/name in list("ooc", "admin", "dm", "ban", "unban", "ticket"))
+		TEST_ASSERT(name in discord_bridge().handlers, "handler registered for [name]")
+
+	// Discord link helper checks and SQL/approved.txt loading.
+	var/datum/discord_link/linker = discord_link()
+	TEST_ASSERT_EQUAL(linker.clean_code("abcd-efgh"), "ABCDEFGH", "link code is normalized")
+	TEST_ASSERT(isnull(linker.clean_code("ABCD-EFG0")), "code rejects invalid alphabet characters")
+	TEST_ASSERT_EQUAL(linker.endpoint_for("http://127.0.0.1:55555/webhook/"), "http://127.0.0.1:55555/webhook/discord_verify", "loopback verify endpoint accepted")
+	TEST_ASSERT(isnull(linker.endpoint_for("http://bot.example.com/webhook/")), "non-loopback plain http verify endpoint refused")
+	var/approved_file = "data/test_approved.txt"
+	var/list/old_links = linker.links
+	fdel(approved_file)
+	TEST_ASSERT_EQUAL(discord_link_load_approved(approved_file), 0, "missing approved.txt loads zero links")
+	text2file("Alice_One=123456789012345678\nbad line\nBob=987654321098765432\n", approved_file)
+	TEST_ASSERT_EQUAL(discord_link_load_approved(approved_file), 2, "approved.txt loads valid ckey = id pairs")
+	TEST_ASSERT_EQUAL(linker.linked_id("aliceone"), "123456789012345678", "approved link lookup normalizes ckey")
+	TEST_ASSERT_EQUAL(linker.linked_id("bob"), "987654321098765432", "second approved link lookup succeeds")
+	fdel(approved_file)
+	linker.links = old_links
 
 	TEST_ASSERT_EQUAL(discord_ban_minutes("1 hour"), 60, "an hour")
 	TEST_ASSERT_EQUAL(discord_ban_minutes("3 Days"), 4320, "days, any case")
