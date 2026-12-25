@@ -34,6 +34,14 @@ and mixed indentation in `dwarfs/` (`stats.dm`, `crown.dm`, `ores.dm`,
 `goblin.dm`) is still excluded so existing files do not churn; keep new code
 tab-indented.
 
+Windows worktree & cache gotchas:
+- Avoid dot-segment folders (such as `.worktrees`) for worktrees touching TGUI:
+  Jest (`tgui-test`) reports `No tests found` inside dotdirs.
+- Clear stale `tools/build/.cache` after `tools/build/build storeys` before
+  running `dmi.test` or `scripts/offline_ci.py run`.
+- Use `GLOBAL_VAR_INIT(...)` instead of bare `var/global/...` in `dwarfs/` to
+  pass `check_grep.sh`.
+
 For DM changes, also check:
 - `ui_act()` / `Topic()` allowlist type paths and decals, derive costs
   server-side (reject negative values), enforce king/admin/judge authorization,
@@ -48,6 +56,19 @@ For DM changes, also check:
 DreamChecker: `bash tools/ci/install_spaceman_dmm.sh dreamchecker`, then
 `~/dreamchecker` from the repository root (config `SpacemanDMM.toml`). New
 warnings in files you touched must be fixed.
+
+DM unit-test & DreamChecker pitfalls:
+- Statically type weakref vars (`var/datum/weakref/ref`).
+- Ensure `civ13-core` singleton accessor procs declare `SpacemanDMM_return_type`
+  (checked by DreamChecker; no-op at compile time).
+- `buckle_mob()` returns `null` on success; verify buckling via
+  `bed.patient() != patient` (or `TEST_ASSERT_EQUAL(bed.patient(), patient, ...)`).
+- Pass an interactive `/datum/tgui` instance (with `process_status()`) when
+  testing `ui_act()`.
+- Use `<[^>]*>` tag stripping (`ps13_notice_plain_text()`) instead of
+  `strip_html_simple` when preserving `<` comparisons in plain text.
+- Call `temporarilyRemoveItemFromInventory(item, force = TRUE)` before loading
+  held ammo into AI ranged weapons.
 
 ## 3. Unit tests
 
@@ -105,10 +126,6 @@ python3 ./tools/json_verifier.py config/rigmesh.example.json
 
   The unit test uses a simulated loopback `127.0.0.1` mock RM01 server; treat
   live Rigmesh node execution as untested until run on target machines.
-- `core` submodule hooks for `civ13-core` (`tunnel_address` / `mesh_peer_id` on
-  `remote_lookup` region records and loopback `/datum/unloaded_store`) remain
-  pending an upstream `civ13-core` merge and a separate `core` bump PR (see
-  `docs/rigmesh-integration.md`).
 
 ## 6. Offline suite and Ready gate
 
@@ -119,6 +136,14 @@ branch diff and include `.ci/offline/summary.md` (with its exact-head
 ```bash
 py -3 scripts/offline_ci.py list        # Linux: python3 scripts/offline_ci.py list
 py -3 scripts/offline_ci.py run         # Linux: python3 scripts/offline_ci.py run
+```
+
+`.ci/offline/summary.md` is bound to the exact commit `HEAD` and tree SHA;
+re-run `py -3 scripts/offline_ci.py run` and refresh the PR body or comment
+after every push. The `linters` suite also runs:
+
+```bash
+py -3 -B core/tools/storeys/check_storey_lookups.py check --dme tgstation.dme --baseline tools/ci/storey_lookups_baseline.json
 ```
 
 Trusted maintainers listed in `tools/ci/local_attesters.json` can instead run:
