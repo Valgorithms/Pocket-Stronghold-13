@@ -26,6 +26,25 @@ Never fall back to another storey when a same-storey lookup misses (for example,
 no `. ||= A` in actuator searches), and filter `dwarf_ai_path`, haul orders and
 depot lookups by `same_storey()` / matching `pile.storey`.
 
+- **Line of sight (AI / gameplay):** Use
+  `storey_line_clear(from_t, to_t, storey_of(H), list())` (alongside
+  `H.stat != CONSCIOUS` checks) instead of `view()`, which fails on unlit
+  unit-test tiles and ignores storeys.
+- **Cross-storey AI navigation:** Use `dwarf_ai_path()`
+  (`dwarfs/code/modules/dwarf_ai/dwarf_movement.dm`), which searches connected
+  storeys across `/obj/structure/storey/stairs` and
+  `/obj/structure/storey/ladder` using the `dwarf_target_storey` blackboard
+  key, bounded by `DWARF_PATH_RANGE` (40), `DWARF_PATH_BUDGET` (5000), and
+  `DWARF_PATH_MAX_STOREY_DELTA` (4).
+- **Non-surface `discord_view` snapshots:** When `center_storey != 0`, raise
+  `see = max(see, STOREY_INVISIBILITY)` in `ps13_discord_view_dump()` so
+  off-surface atoms carrying `STOREY_INVISIBILITY` are not culled.
+- **CI storey lookup ratchet:** `linters` runs
+  `core/tools/storeys/check_storey_lookups.py check --dme tgstation.dme --baseline tools/ci/storey_lookups_baseline.json`.
+  Fix newly flagged lookups with `storey_locate` / `storey_contents` /
+  `same_storey`, or annotate genuinely cross-storey lookups inline with
+  `// any storey: <reason>`.
+
 ## Making things and yields
 
 - Make things off the surface with `storey_new(type, T, storey)` or
