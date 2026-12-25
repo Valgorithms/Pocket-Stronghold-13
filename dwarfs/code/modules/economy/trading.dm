@@ -71,6 +71,8 @@
 		return
 	for(var/turf/T in range(1, D))
 		for(var/atom/movable/A as anything in T)
+			if(!same_storey(A, D))
+				continue
 			if(isitem(A))
 				var/obj/item/I = A
 				if(!I.anchored && !(locate(/obj/item) in I))
@@ -175,16 +177,23 @@
 	if(!deal_acceptable(given, taken, user))
 		refuse_trade(user, giving)
 		return FALSE
-	record_deal(giving, caravan.wanted)
 	var/obj/structure/trade_depot/D = caravan.depot_obj()
 	var/turf/drop = get_turf(D)
+	if(!D || !drop)
+		to_chat(user, span_warning("There is no trade depot."))
+		return FALSE
+	var/drop_storey = storey_of(D)
+	record_deal(giving, caravan.wanted)
 	for(var/obj/item/I as anything in giving)
 		qdel(I)
 	for(var/id in caravan.wanted)
 		var/count = min(caravan.wanted[id], caravan.stock[id] || 0)
 		for(var/n in 1 to count)
 			var/obj/item/bought = embark_make_supply(id, drop)
-			bought?.foreign_goods = caravan.civ_name
+			if(bought)
+				if(drop_storey)
+					bought.set_storey(drop_storey)
+				bought.foreign_goods = caravan.civ_name
 		caravan.stock[id] -= count
 		if(caravan.stock[id] <= 0)
 			caravan.stock -= id
@@ -316,13 +325,19 @@
 	if(caravan.home)
 		to_chat(user, span_warning("These are merchants of your own civilization. You cannot rob them."))
 		return FALSE
-	var/turf/drop = get_turf(caravan.depot_obj())
+	var/obj/structure/trade_depot/D = caravan.depot_obj()
+	var/turf/drop = get_turf(D)
+	if(!D || !drop)
+		return FALSE
+	var/drop_storey = storey_of(D)
 	var/taken = 0
 	for(var/id in caravan.wanted)
 		var/count = min(caravan.wanted[id], caravan.stock[id] || 0)
 		for(var/n in 1 to count)
 			var/obj/item/seized = embark_make_supply(id, drop)
 			if(seized)
+				if(drop_storey)
+					seized.set_storey(drop_storey)
 				seized.foreign_goods = caravan.civ_name
 				seized.stolen_goods = TRUE
 		taken += caravan_good_value(id) * count

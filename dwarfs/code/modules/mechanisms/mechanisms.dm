@@ -25,7 +25,7 @@
 /proc/mechanism_actuatable(atom/A)
 	return istype(A, /obj/structure/mineral_door) || istype(A, /obj/structure/gate) || istype(A, /obj/structure/stone_fall_trap) || istype(A, /obj/structure/drawbridge)
 
-/// The first thing on T that a cord can work, or null: one on storey before one on another storey.
+/// The first thing on T on storey that a cord can work, or null.
 /proc/mechanism_actuator_on(turf/T, storey = 0)
 	if(!T)
 		return null
@@ -34,7 +34,7 @@
 			continue
 		if(A.storey == storey)
 			return A
-		. ||= A
+	return null
 
 /// Plain words for where T lies from origin, such as "3 north, 2 west".
 /proc/mechanism_offset_words(atom/origin, turf/T)
@@ -159,12 +159,19 @@
 		return
 	var/choice = tgui_input_list(user, "Tie or cut which cord on [src]?", "Cords", choices)
 	var/turf/target = choice ? choices[choice] : null
-	if(!target || QDELETED(src) || QDELETED(S) || !user.Adjacent(src))
+	if(!target || QDELETED(src) || QDELETED(S) || !user.Adjacent(src) || !same_storey(user, src))
 		return
 	var/entry = "[target.x - here.x],[target.y - here.y]"
 	if(choice in cuts)
+		if(!(entry in links))
+			to_chat(user, span_warning("That cord on [src] is already gone."))
+			return
 		links -= entry
-		new /obj/item/stack/sheet/string(get_turf(user), 1)
+		var/turf/drop = get_turf(user)
+		if(drop)
+			var/obj/item/stack/sheet/string/coil = new(drop, 1)
+			if(storey_of(user))
+				coil.set_storey(storey_of(user))
 		user.visible_message(span_notice("[user] cuts a cord from [src]."), span_notice("You cut the cord and coil it up."))
 		return
 	if(links.len >= MECHANISM_MAX_LINKS)
@@ -172,7 +179,7 @@
 		return
 	user.visible_message(span_notice("[user] starts running a cord from [src]."), span_notice("You start running a cord from [src]."))
 	user.limb_work_as("tinker")
-	if(!do_after(user, MECHANISM_TIE_TIME, src) || QDELETED(src) || QDELETED(S))
+	if(!do_after(user, MECHANISM_TIE_TIME, src) || QDELETED(src) || QDELETED(S) || !same_storey(user, src))
 		return
 	if((entry in links) || links.len >= MECHANISM_MAX_LINKS)
 		to_chat(user, span_warning("The cords on [src] changed while you worked. No string was used."))

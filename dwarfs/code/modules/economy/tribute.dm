@@ -113,6 +113,7 @@
 		tell_dwarves(span_warning(missing))
 		return 0
 	var/turf/drop = get_turf(D)
+	var/drop_storey = storey_of(D)
 	var/list/stock = foreign_stock(trader)
 	var/worth = 0
 	var/count = 0
@@ -122,6 +123,8 @@
 			var/obj/item/good = embark_make_supply(id, drop)
 			if(!good)
 				continue
+			if(drop_storey)
+				good.set_storey(drop_storey)
 			good.foreign_goods = civ
 			worth += value
 			count++

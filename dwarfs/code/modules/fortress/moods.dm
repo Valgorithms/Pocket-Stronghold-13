@@ -164,6 +164,8 @@
 		return null
 	var/result = pick(results)
 	var/obj/item/artifact = new result(workshop.drop_location())
+	if(storey_of(workshop))
+		artifact.set_storey(storey_of(workshop))
 	// Things made of one material take the first material brought; things made
 	// of named parts keep their own.
 	if(mood.materials && !islist(mood.materials) && !islist(artifact.materials))
@@ -236,20 +238,23 @@
 	var/obj/structure/crafter/workshop = mood.workshop?.resolve()
 	if(!workshop)
 		for(var/obj/structure/crafter/C in range(1, owner))
+			if(!same_storey(owner, C))
+				continue
 			if(fort.claim_mood_workshop(owner, C))
 				to_chat(owner, span_notice("You claim [C]. Nobody else may use it until you are done."))
 				C.busy = TRUE
 				break
 		to_chat(owner, span_notice(fort.mood_status_text()))
 		return TRUE
-	if(get_dist(owner, workshop) > 1)
+	if(!within_reach(owner, workshop, 1))
 		to_chat(owner, span_notice(fort.mood_status_text()))
 		return TRUE
 	// Take what is wanted from the dwarf's hands and the floor around the workshop.
 	var/took = FALSE
 	var/list/sources = owner.held_items.Copy()
 	for(var/obj/item/I in range(1, workshop))
-		sources += I
+		if(same_storey(workshop, I))
+			sources += I
 	for(var/obj/item/I in sources)
 		if(fort.give_mood_item(I))
 			took = TRUE
@@ -266,7 +271,7 @@
 	if(!mood)
 		return TRUE
 	mood.working = FALSE
-	if(success)
+	if(success && !QDELETED(workshop) && within_reach(owner, workshop, 1))
 		workshop.busy = FALSE
 		fort.make_artifact()
 	return TRUE

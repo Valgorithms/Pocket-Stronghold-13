@@ -26,6 +26,9 @@
 		var/obj/item/ammo_casing/AC = I
 		if(AC.caliber != CALIBER_CROSSBOW)
 			return
+		if(chambered)
+			to_chat(user, span_warning("[src] is already loaded."))
+			return
 		playsound(src, 'dwarfs/sounds/tools/crossbow/reload.wav', 80, TRUE)
 		to_chat(user, span_notice("You start arming [src]..."))
 		var/time = 1.5 SECONDS * toolspeed
@@ -36,6 +39,8 @@
 			action_flags = IGNORE_USER_LOC_CHANGE
 		user.limb_work_as("load", user.is_holding(src))
 		if(do_after(user, time, src, action_flags))
+			if(QDELETED(src) || QDELETED(AC) || QDELETED(user) || chambered || !user.is_holding(AC) || (!user.is_holding(src) && !user.Adjacent(src)) || !same_storey(user, src))
+				return
 			AC.forceMove(src)
 			chambered = AC
 			update_appearance()
@@ -159,6 +164,9 @@
 		var/obj/item/ammo_casing/AC = I
 		if(AC.caliber != CALIBER_ARROW)
 			return
+		if(chambered)
+			to_chat(user, span_warning("[src] is already loaded."))
+			return
 		if(!user.is_holding(src))
 			to_chat(user, span_warning("Cannot arm [src] without holding it."))
 			return
@@ -172,6 +180,8 @@
 			action_flags = IGNORE_USER_LOC_CHANGE
 		user.limb_work_as("bow drawn", TRUE)
 		if(do_after(user, time, src, action_flags))
+			if(QDELETED(src) || QDELETED(AC) || QDELETED(user) || chambered || !user.is_holding(src) || !user.is_holding(AC))
+				return
 			AC.forceMove(src)
 			chambered = AC
 			update_appearance()

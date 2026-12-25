@@ -57,6 +57,29 @@ pieces, sight, rock, build, surface, world). Rules for new code on a storey map:
 - Change what a thing blocks of the sight with `set_opacity()`, never by writing `opacity`: off
   the surface it is kept in `storey_opaque`, so a closed door blocks its own storey and not the
   surface tile it shares. Read both (`opacity || storey_opaque`) when either may apply.
+- Never fall back to another storey when a same-storey lookup misses (no `. ||= A`). Filter
+  `range()`, `orange()`, `view()`, `oview()` and `viewers()` with `same_storey()` or
+  `within_reach()`, and set the storey on multi-tile spawns and depot/tribute/craft drops.
+- When filling a rock-storey cell during a cave-in, skip `/obj/structure/storey/stairs` and
+  `/obj/structure/storey/ladder`, exclude `storey_open_below()` from escape tiles, and clear
+  `P.floor = FALSE` before `qdel(P)` so `Destroy()` does not drop survivors across storeys.
+
+## Input, UI and state safety
+
+- Never trust client-supplied prices, type paths, list indices, decals, colors or permissions in
+  `ui_act()` or `Topic()`. Allowlist paths and decals, derive costs server-side and reject
+  negative values, enforce king/admin/judge authorization server-side, bounds-check indices,
+  guard null `client`/`usr`, throttle XP-granting `Topic()` actions, and sanitize player text
+  (`strip_html_simple` / `html_encode`) and CSS colors (hex regex).
+- Revalidate targets, adjacency, storey, walls, fluid, held items and `QDELETED()` after every
+  `do_after()`, `use_tool()`, `input()`, `tgui_alert()` or `tgui_input_list()`. Deduct favor or
+  award XP only after the action and revalidation succeed.
+- Check `S.use()` return values, iterate `contents` directly instead of
+  `for(var/x in locate(...) in contents)`, and destroy consumed items with `qdel` instead of
+  `contents.Cut()` or `LAZYCLEARLIST(contents)`.
+- In `dwarfs/code/modules/limbs/`: guard null `owner`, `attacker`, `dna?.species`, `gun`, `A` and
+  `I`, and clear both `limb_work_named` and `limb_work_named_other` on consume, early return or
+  stale tick.
 
 ## CI
 

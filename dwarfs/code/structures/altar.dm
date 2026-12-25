@@ -15,8 +15,8 @@
 									/obj/item/stack/sheet/mineral/gem/ruby=40,
 									/obj/item/stack/sheet/mineral/gem/sapphire=30)
 	var/list/spawnable_seeds = list(/obj/item/growable/seeds/carrot, /obj/item/growable/seeds/cave_wheat, /obj/item/growable/seeds/turnip,
-			 					   /obj/item/growable/seeds/pig_tail, /obj/item/growable/seeds/plump_helmet, /obj/item/growable/seeds/sweet_pod,
-			  					   /obj/item/growable/seeds/barley, /obj/item/growable/seeds/cotton)
+		/obj/item/growable/seeds/pig_tail, /obj/item/growable/seeds/plump_helmet, /obj/item/growable/seeds/sweet_pod,
+		/obj/item/growable/seeds/barley, /obj/item/growable/seeds/cotton)
 
 /obj/structure/dwarf_altar/Initialize()
 	. = ..()
@@ -31,7 +31,7 @@
 /obj/structure/dwarf_altar/proc/summon_dwarf(mob/user)
 	if(!active)
 		return FALSE
-	var/dwarf_ask = tgui_alert(usr, "Become a dwarf?", "DIG?", list("Yes", "No"))
+	var/dwarf_ask = tgui_alert(user, "Become a dwarf?", "DIG?", list("Yes", "No"))
 	if(dwarf_ask != "Yes" || !src || QDELETED(src) || QDELETED(user))
 		return FALSE
 	if(!active)
@@ -41,7 +41,7 @@
 	D.set_species(/datum/species/dwarf)
 	D.equipOutfit(/datum/outfit/dwarf)
 	D.key = user.key
-	D.mind.assigned_role = "Dwarf"
+	D.mind?.assigned_role = "Dwarf"
 	active = FALSE
 	to_chat(D, "<span class='big bold'>I am a dwarf in god knows where.</span>")
 	deactivate()
@@ -80,25 +80,40 @@
 		active = FALSE
 		to_chat(M, span_notice("You become a dwarf."))
 
-/obj/structure/dwarf_altar/proc/perform_rite(rite, mob/user)
-	if(!ispath(text2path(rite), /datum/ritual))
-		return
-	var/datum/ritual/R = new rite
+/obj/structure/dwarf_altar/proc/perform_rite(rite, mob/user, cost = null)
+	if(istext(rite))
+		rite = text2path(rite)
+	if(!ispath(rite, /datum/ritual) || !(rite in available_rituals))
+		return FALSE
 	if(busy)
-		return
+		to_chat(user, span_warning("[src] is already in use."))
+		return FALSE
+	var/datum/ritual/R = rite
+	var/required_cost = isnull(cost) ? initial(R.cost) : cost
+	if(!isnum(required_cost) || required_cost < 0)
+		return FALSE
+	if(required_cost > resources)
+		to_chat(user, span_warning("Not enough favor!"))
+		return FALSE
 	busy = TRUE
 	to_chat(user, span_notice("You start a ritual."))
 	activate()
 	user.limb_work_as("pray")
-	if(!do_after(user, 3 SECONDS, target = src))
+	if(!do_after(user, 3 SECONDS, target = src) || QDELETED(src) || QDELETED(user))
 		busy = FALSE
 		deactivate()
-		return
+		return FALSE
+	if(required_cost > resources)
+		to_chat(user, span_warning("Not enough favor!"))
+		busy = FALSE
+		deactivate()
+		return FALSE
+	resources -= required_cost
 	switch(initial(R.true_name))
 		if("seeds")
-			//spawns from 1 to 4 random seeds
+			//spawns from 2 to 4 random seeds
 			for(var/i in 1 to rand(2,4))
-				var/seed = spawnable_seeds[rand(0,7)]
+				var/seed = pick(spawnable_seeds)
 				new seed(loc)
 		if("dwarf")
 			active = TRUE
@@ -112,7 +127,7 @@
 	busy = FALSE
 	to_chat(user, span_notice("You finish the ritual."))
 	deactivate()
-	qdel(R)
+	return TRUE
 
 /obj/structure/dwarf_altar/proc/generate_rituals()
 	var/list/rituals = list()
@@ -127,10 +142,10 @@
 	return rituals
 
 /obj/structure/dwarf_altar/ui_interact(mob/user, datum/tgui/ui)
-  ui = SStgui.try_update_ui(user, src, ui)
-  if(!ui)
-    ui = new(user, src, "_DwarfAltar")
-    ui.open()
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "_DwarfAltar")
+		ui.open()
 
 /obj/structure/dwarf_altar/ui_data(mob/user)
 	var/list/data = list()
@@ -141,10 +156,19 @@
 
 /obj/structure/dwarf_altar/ui_act(action, params)
 	. = ..()
-	var/cost = params["cost"]
-	if(cost>resources)
-		to_chat(usr, span_warning("Not enough favor!"))
+	if(.)
 		return
-	resources-=cost
-	perform_rite(params["path"], usr)
+	if(action != "perform_rite")
+		return FALSE
+	var/rite_path = istext(params["path"]) ? text2path(params["path"]) : null
+	if(!ispath(rite_path, /datum/ritual) || !(rite_path in available_rituals))
+		return FALSE
+	var/datum/ritual/R = rite_path
+	var/cost = initial(R.cost)
+	if(!isnum(cost) || cost < 0)
+		return FALSE
+	if(cost > resources)
+		to_chat(usr, span_warning("Not enough favor!"))
+		return FALSE
+	. = perform_rite(rite_path, usr, cost)
 	update_icon()

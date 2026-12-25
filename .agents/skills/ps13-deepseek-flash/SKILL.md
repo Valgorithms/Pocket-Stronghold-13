@@ -47,7 +47,15 @@ will notice: it updates the wiki and roadmap in the same PR.
 - This is /tg/station code: find each proc, var, define and type path with
   `git grep -n` before using it, and copy how nearby code does the same thing.
 - Keep tab indentation; a wrong indent changes DM code's meaning.
-- Use the storey helpers, never plain turf checks, on the storey map.
+- Use the storey helpers, never plain turf checks, on the storey map; filter
+  `range()`, `orange()`, `view()`, `oview()` and `viewers()` with
+  `same_storey()` or `within_reach()`, and use `storey_locate()` /
+  `storey_walkable()` instead of bare `locate() in T` or `T.density`.
+- Never trust client `params`/`href_list` for prices, type paths, list indices,
+  decals, colors or permissions; never leak `contents` with `contents.Cut()` /
+  `LAZYCLEARLIST(contents)`; always check `S.use()` return values and
+  revalidate state after `do_after()`, `use_tool()`, `input()`, `tgui_alert()`
+  and `tgui_input_list()`.
 - Never claim a check passed that you did not run; paste the last lines of its
   output into the PR. Use `py -3`, never bare `python`, on Windows.
 

@@ -15,16 +15,31 @@
 
 /obj/item/damaz/ui_act(action, list/params)
 	. = ..()
+	if(.)
+		return
 	switch(action)
 		if("add_entry")
+			if(!usr || usr != GLOB.king)
+				return FALSE
 			var/new_entry = input(usr, "Enter new entry", "New entry") as text|null
+			if(!new_entry || QDELETED(src) || QDELETED(usr) || usr != GLOB.king)
+				return FALSE
+			new_entry = trim(strip_html_simple(new_entry, MAX_MESSAGE_LEN))
 			if(!new_entry)
-				return
-			GLOB.damaz_entries += list(list("content"=new_entry, "author"=usr.name, "fortress"=GLOB.station_name))
+				return FALSE
+			GLOB.damaz_entries += list(list("content" = new_entry, "author" = usr.name, "fortress" = GLOB.station_name))
+			return TRUE
 		if("remove_entry")
-			var/index = text2num(params["entry"])+1
-			GLOB.damaz_entries[index] = "to_remove"
-			GLOB.damaz_entries.Remove("to_remove")
+			if(!usr?.client?.holder)
+				return FALSE
+			var/raw_index = text2num(params["entry"])
+			if(isnull(raw_index) || raw_index != round(raw_index) || !LAZYLEN(GLOB.damaz_entries))
+				return FALSE
+			var/index = raw_index + 1
+			if(index < 1 || index > length(GLOB.damaz_entries))
+				return FALSE
+			GLOB.damaz_entries.Cut(index, index + 1)
+			return TRUE
 
 /obj/item/damaz/ui_data(mob/user)
 	var/list/data = list()
@@ -33,7 +48,7 @@
 		current_king = GLOB.king
 	data["king"] = (user == current_king)
 	data["entries"] = GLOB.damaz_entries
-	data["admin"] = user.client.holder
+	data["admin"] = !!user?.client?.holder
 	return data
 
 /obj/item/damaz/ui_interact(mob/user, datum/tgui/ui)

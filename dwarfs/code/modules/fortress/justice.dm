@@ -203,7 +203,7 @@
 		return
 	var/list/witnesses = list()
 	for(var/mob/living/carbon/human/H in viewers(7, get_turf(dead)))
-		if(H != killer && H != dead && H.stat == CONSCIOUS && (H in GLOB.dwarf_list))
+		if(H != killer && H != dead && H.stat == CONSCIOUS && (H in GLOB.dwarf_list) && same_storey(H, dead))
 			witnesses += H.real_name
 	var/list/suspects = list()
 	suspects[fortress_member_key(killer)] = killer.real_name

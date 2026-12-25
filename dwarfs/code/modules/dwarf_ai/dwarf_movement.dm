@@ -35,7 +35,7 @@
 /proc/dwarf_ai_path(atom/movable/mover, atom/target, min_dist = 1)
 	var/turf/start = get_turf(mover)
 	var/turf/goal = get_turf(target)
-	if(!start || !goal || start.z != goal.z)
+	if(!start || !goal || start.z != goal.z || !same_storey(mover, target))
 		return null
 	if(get_dist(start, goal) <= min_dist)
 		return list()
@@ -86,6 +86,9 @@
 		var/mob/living/L = movable_pawn
 		if(istype(L) && (L.buckled || L.incapacitated(ignore_restraints = TRUE)))
 			continue
+		if(controller.current_movement_target && !same_storey(movable_pawn, controller.current_movement_target))
+			controller.CancelActions()
+			continue
 
 		var/minimum_distance = controller.max_target_distance
 		for(var/datum/ai_behavior/behavior as anything in controller.current_behaviors)
@@ -100,7 +103,7 @@
 			if(get_turf(movable_pawn) == next_step)
 				controller.movement_path.Cut(1, 2)
 				continue
-			var/obj/structure/mineral_door/door = locate() in next_step
+			var/obj/structure/mineral_door/door = storey_locate(/obj/structure/mineral_door, next_step, movable_pawn)
 			if(door?.isSwitchingStates)
 				continue // wait for it to open
 

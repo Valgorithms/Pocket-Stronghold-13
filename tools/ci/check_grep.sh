@@ -44,7 +44,7 @@ if grep -P '\W\/turf\s*[,\){]' _maps/**/*.dmm; then
     echo "ERROR: base /turf path use detected in maps, please replace with proper paths."
     st=1
 fi;
-if grep -P '^/*var/' code/**/*.dm; then
+if grep -P '^/*var/' code/**/*.dm dwarfs/**/*.dm; then
     echo "ERROR: Unmanaged global var use detected in code, please use the helpers."
     st=1
 fi;
@@ -68,11 +68,11 @@ while read f; do
         st=1
     fi;
 done < <(find . -type f -name '*.dm')
-if grep -P '^/[\w/]\S+\(.*(var/|, ?var/.*).*\)' code/**/*.dm; then
+if grep -P '^/[\w/]\S+\(.*(var/|, ?var/.*).*\)' code/**/*.dm dwarfs/**/*.dm; then
     echo "changed files contains proc argument starting with 'var'"
     st=1
 fi;
-if grep -i 'centcomm' code/**/*.dm; then
+if grep -i 'centcomm' code/**/*.dm dwarfs/**/*.dm; then
     echo "ERROR: Misspelling(s) of CENTCOM detected in code, please remove the extra M(s)."
     st=1
 fi;
@@ -80,7 +80,7 @@ if grep -i 'centcomm' _maps/**/*.dmm; then
     echo "ERROR: Misspelling(s) of CENTCOM detected in maps, please remove the extra M(s)."
     st=1
 fi;
-if grep -ni 'nanotransen' code/**/*.dm; then
+if grep -ni 'nanotransen' code/**/*.dm dwarfs/**/*.dm; then
     echo "Misspelling(s) of nanotrasen detected in code, please remove the extra N(s)."
     st=1
 fi;
@@ -93,7 +93,7 @@ if ls _maps/*.json | grep -P "[A-Z]"; then
     st=1
 fi;
 # Check for non-515 compatable .proc/ syntax
-if grep -P --exclude='__byond_version_compat.dm' '\.proc/' code/**/*.dm; then
+if grep -P --exclude='__byond_version_compat.dm' '\.proc/' code/**/*.dm dwarfs/**/*.dm; then
     echo "ERROR: Outdated proc reference use detected in code, please use proc reference helpers."
     st=1
 fi;

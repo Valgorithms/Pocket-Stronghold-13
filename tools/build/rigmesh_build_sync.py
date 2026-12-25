@@ -263,13 +263,23 @@ def assert_valid_max_artifact_bytes(max_bytes: int) -> int:
     return max_bytes
 
 
+def _strip_trailing_separators(path: str) -> str:
+    trimmed = path.rstrip("/\\")
+    if not trimmed:
+        return ""
+    # Keep Windows drive roots like "C:\" or "C:/" intact instead of turning them into drive-relative "C:".
+    if len(trimmed) == 2 and trimmed[1] == ":" and trimmed[0].isascii() and trimmed[0].isalpha():
+        return path[:3]
+    return trimmed
+
+
 def discover_ipc(state_dir: str) -> IpcInfo:
     """Discover and strictly validate ``<state_dir>/ipc.json`` and its 64-hex token file."""
     if not isinstance(state_dir, str) or not state_dir or "\x00" in state_dir:
         raise MeshOfflineError("Rigmesh IPC state directory is not configured.")
 
-    trimmed = state_dir.rstrip("/\\")
-    if not trimmed:
+    trimmed = _strip_trailing_separators(state_dir)
+    if not trimmed or (len(trimmed) == 3 and trimmed[1] == ":" and trimmed[2] in "/\\"):
         raise ValidationRefusalError("IPC state directory must not be a filesystem root.")
     if not os.path.lexists(trimmed):
         raise MeshOfflineError("IPC state directory does not exist (mesh node appears offline).")
@@ -489,9 +499,13 @@ class RigmeshRm01Client:
             sock.close()
 
         try:
-            reply_header = json.loads(reply_header_raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            reply_header_text = reply_header_raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
             raise ProtocolError("Malformed JSON in RM01 reply header.") from exc
+        try:
+            reply_header = _json_loads_no_duplicates(reply_header_text, "RM01 reply header")
+        except ValidationRefusalError as exc:
+            raise ProtocolError(str(exc)) from exc
         if not isinstance(reply_header, dict):
             raise ProtocolError("RM01 reply header must be a JSON object.")
         if "error" in reply_header:
@@ -502,7 +516,7 @@ class RigmeshRm01Client:
 def validate_root_dir(root: str) -> tuple[str, str]:
     if not isinstance(root, str) or not root or "\x00" in root:
         raise ValidationRefusalError("Root directory must not be empty.")
-    trimmed = root.rstrip("/\\")
+    trimmed = _strip_trailing_separators(root)
     if not trimmed:
         trimmed = os.path.sep if root.startswith(os.path.sep) else root
     if os.path.islink(trimmed):

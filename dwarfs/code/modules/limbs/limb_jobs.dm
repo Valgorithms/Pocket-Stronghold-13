@@ -51,10 +51,17 @@
 	if(delay < LIMB_WORK_SHORTEST)
 		limb_work_quick(target, delay)
 		return 0
+	if(limb_work_named && limb_work_named_at != world.time)
+		limb_work_named = null
+		limb_work_named_other = FALSE
 	if(body_position == LYING_DOWN || pulledby || !limbs_can() || !limbs_seen())
+		limb_work_named = null
+		limb_work_named_other = FALSE
 		return 0
 	var/obj/effect/limb_rig/person/R = limbs()
 	if(!istype(R) || !R.ready())
+		limb_work_named = null
+		limb_work_named_other = FALSE
 		return 0
 	// People turn to what they do.
 	var/turf/there = get_turf(target)
@@ -62,7 +69,7 @@
 		setDir(get_cardinal_dir(src, there))
 	limbs_seat_first(R)
 	var/left = limb_left() && !!get_active_held_item()
-	if(limb_work_named && limb_work_named_at == world.time && limb_work_named_other)
+	if(limb_work_named && limb_work_named_other)
 		left = !limb_left()
 	return R.work(limb_work_kind(target, get_active_held_item()), target, left)
 
@@ -74,7 +81,14 @@
 /// One swing for a tool whose work is over at once, as a master miner's is, or as much of a named work as there is time for.
 /mob/living/carbon/human/proc/limb_work_quick(atom/target, time)
 	if(limb_work_named && limb_work_named_at == world.time)
-		return limb_work_for(limb_work_named, time, limb_left() != limb_work_named_other)
+		var/kind = limb_work_named
+		var/other = limb_work_named_other
+		limb_work_named = null
+		limb_work_named_other = FALSE
+		return limb_work_for(kind, time, limb_left() != other)
+	if(limb_work_named)
+		limb_work_named = null
+		limb_work_named_other = FALSE
 	var/obj/item/tool = get_active_held_item()
 	switch(tool?.limb_work_with())
 		if("mine", "chop")
@@ -98,7 +112,11 @@
 	if(limb_work_named && limb_work_named_at == world.time)
 		. = limb_work_named
 		limb_work_named = null
+		limb_work_named_other = FALSE
 		return
+	if(limb_work_named)
+		limb_work_named = null
+		limb_work_named_other = FALSE
 	. = tool?.limb_work_with()
 	if(.)
 		return
@@ -140,7 +158,7 @@
 /// A stroke landed: the thing worked on gives a little under it, besides the bits that fly.
 /obj/effect/limb_rig/person/dweller/work_landed(atom/target, paint)
 	..()
-	if(!isstructure(target) || QDELETED(target))
+	if(!owner || !isstructure(target) || QDELETED(target))
 		return
 	var/push = SIGN(target.x - owner.x)
 	// Relative, so that it ends where it stood however many strike it at once.

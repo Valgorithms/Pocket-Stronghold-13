@@ -624,6 +624,55 @@ class TestRigmeshBuildSync(unittest.TestCase):
         code, _, _ = _run_cli(["--state-dir", bad_dir, "status"])
         self.assertEqual(code, rbs.EXIT_REFUSED)
 
+    def test_strip_trailing_separators_and_drive_roots(self) -> None:
+        from unittest import mock
+
+        self.assertEqual(rbs._strip_trailing_separators("/"), "")
+        self.assertEqual(rbs._strip_trailing_separators("///"), "")
+        self.assertEqual(rbs._strip_trailing_separators("/tmp/state/"), "/tmp/state")
+        self.assertEqual(rbs._strip_trailing_separators("C:\\"), "C:\\")
+        self.assertEqual(rbs._strip_trailing_separators("C:///"), "C:/")
+        self.assertEqual(rbs._strip_trailing_separators("c:/"), "c:/")
+        self.assertEqual(rbs._strip_trailing_separators("C:\\builds\\"), "C:\\builds")
+
+        for root_dir in ["/", "C:\\", "C:/"]:
+            with self.assertRaises(rbs.ValidationRefusalError, msg=root_dir):
+                rbs.discover_ipc(root_dir)
+
+        with (
+            mock.patch.object(rbs.os.path, "islink", return_value=False) as m_islink,
+            mock.patch.object(rbs.os.path, "isdir", return_value=True) as m_isdir,
+            mock.patch.object(rbs.os.path, "realpath", return_value="C:\\") as m_real,
+        ):
+            trimmed, real_root = rbs.validate_root_dir("C:\\")
+            self.assertEqual(trimmed, "C:\\")
+            self.assertEqual(real_root, "C:\\")
+            m_islink.assert_called_once_with("C:\\")
+            m_isdir.assert_called_once_with("C:\\")
+            m_real.assert_called_once_with("C:\\")
+
+    def test_reply_duplicate_json_keys_refused(self) -> None:
+        def dup_header_frame() -> bytes:
+            raw_hdr = b'{"ok":true,"ok":false}'
+            return rbs.RM01_MAGIC + struct.pack(">II", len(raw_hdr), 0) + raw_hdr
+
+        with MockRm01Server(lambda _h, _p: dup_header_frame()) as srv:
+            _write_ipc_state(self.state_dir, srv.port)
+            code, _, err = _run_cli(["--state-dir", self.state_dir, "status"])
+            self.assertEqual(code, rbs.EXIT_PROTOCOL, err)
+            self.assertIn("Duplicate JSON key", err)
+
+        def dup_payload_frame() -> bytes:
+            raw_hdr = b'{"ok":true}'
+            raw_body = b'{"ok":true,"ok":false}'
+            return rbs.RM01_MAGIC + struct.pack(">II", len(raw_hdr), len(raw_body)) + raw_hdr + raw_body
+
+        with MockRm01Server(lambda _h, _p: dup_payload_frame()) as srv:
+            _write_ipc_state(self.state_dir, srv.port)
+            code, _, err = _run_cli(["--state-dir", self.state_dir, "status"])
+            self.assertEqual(code, rbs.EXIT_REFUSED, err)
+            self.assertIn("Duplicate JSON key", err)
+
 
 if __name__ == "__main__":
     unittest.main()
