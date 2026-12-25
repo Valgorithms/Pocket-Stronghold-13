@@ -352,9 +352,10 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 /// Tells Civ13's host that the exit that follows is a stop, not a crash. Returns
 /// whether the marker is there.
 /datum/host_lifecycle/proc/write_stop_marker(stopped_by)
-	fdel(LIFECYCLE_STOP_MARKER)
-	text2file(json_encode(list("generation" = generation(), "by" = "[stopped_by]", "realtime" = world.realtime)), LIFECYCLE_STOP_MARKER)
-	return fexists(LIFECYCLE_STOP_MARKER)
+	// text2file appends, so refuse to write if an old marker could not be removed.
+	if(fexists(LIFECYCLE_STOP_MARKER) && (!fdel(LIFECYCLE_STOP_MARKER) || fexists(LIFECYCLE_STOP_MARKER)))
+		return FALSE
+	return !!text2file(json_encode(list("generation" = generation(), "by" = "[stopped_by]", "realtime" = world.realtime)), LIFECYCLE_STOP_MARKER) && fexists(LIFECYCLE_STOP_MARKER)
 
 /// The host's status file for this world when it is fresh, or null: no host service
 /// is looking after this world right now.

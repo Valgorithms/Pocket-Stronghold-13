@@ -198,8 +198,14 @@ GLOBAL_DATUM_INIT(discord_bans, /datum/discord_bans, new)
 			bans[key] = data[key]
 
 /datum/discord_bans/proc/save()
-	fdel(path)
-	text2file(json_encode(bans), path)
+	// text2file appends; avoid corrupting existing bans JSON if removal failed.
+	if(fexists(path) && (!fdel(path) || fexists(path)))
+		log_world("ERROR: could not replace [path]; Discord bans were not written.")
+		return FALSE
+	if(!text2file(json_encode(bans), path))
+		log_world("ERROR: could not write [path]; Discord bans may be stale.")
+		return FALSE
+	return TRUE
 
 /// Sets a ban from Discord, removes the player if they are here, and tells the admins.
 /datum/discord_bans/proc/add(key, duration, reason, admin)
