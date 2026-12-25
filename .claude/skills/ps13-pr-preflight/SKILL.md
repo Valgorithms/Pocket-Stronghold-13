@@ -3,6 +3,103 @@ name: ps13-pr-preflight
 description: Pre-push checks for Pocket Stronghold 13 - compiling on the pinned BYOND (Windows and Linux cloud), the linters and DreamChecker, running the unit tests locally, building the storey maps, the PR template and changelog block. Use before the first push of any PS13 change and whenever CI goes red.
 ---
 
-The canonical copy of this skill is shared with other agents. Read
-[.agents/skills/ps13-pr-preflight/SKILL.md](../../../.agents/skills/ps13-pr-preflight/SKILL.md) now and follow it,
-including any references it links. Edit that file, not this pointer.
+# Pocket Stronghold 13 preflight
+
+## 1. Compile
+
+- First fill the shared core: `git submodule update --init` (a missing file under `core/` means this was skipped).
+- Windows: `BUILD.cmd`, or `tools/build/build.bat dm` (add `-Werror`, as the
+  Windows CI job does).
+- Linux: `tools/build/build dm`. A cloud session can install the pinned BYOND
+  first: `bash tools/ci/install_byond.sh && source "$HOME/BYOND/byond/bin/byondsetup"`
+  (it reads `dependencies.sh` and checks the zip's SHA-256).
+- The result must be 0 errors and 0 warnings. Delete build outputs before
+  committing; they are gitignored.
+
+## 2. Lint
+
+Run what touches your change (all of them for wide edits):
+
+```bash
+bash tools/ci/check_filedirs.sh tgstation.dme   # new files are in the .dme
+bash tools/ci/check_grep.sh                     # banned patterns, storey maps match authored maps
+bash tools/ci/check_misc.sh
+bash tools/ci/check_changelogs.sh
+tools/build/build --ci lint tgui-test            # only for tgui changes
+```
+
+DreamChecker: `bash tools/ci/install_spaceman_dmm.sh dreamchecker`, then
+`~/dreamchecker` from the repository root (config `SpacemanDMM.toml`). New
+warnings in files you touched must be fixed.
+
+## 3. Unit tests
+
+Every new mechanic adds a `/datum/unit_test` in `code/modules/unit_tests/`,
+included from `_unit_tests.dm` (see the README there). Locally on Linux:
+
+```bash
+rm -f tgstation.dmb tgstation.rsc   # the dm step skips when these look up to date, whatever the defines
+tools/build/build --ci dm -DCIBUILDING proc-index   # -D must follow 'dm'
+bash tools/ci/run_server.sh
+```
+
+`run_server.sh` needs rust-g and dflib (`tools/ci/install_rust_g.sh`,
+`tools/ci/install_dflib.sh`); delete a stale `ci_test/` folder first. CI also
+loads the MySQL schema from `SQL/`, so say in the PR if you ran without it.
+Report the pass count.
+
+## 4. Storey maps
+
+After any change to `_maps/map_files/Fortress/*.dmm`, the storey converter or
+storey code, run `tools/build/build storeys`. It rebuilds on its own when those
+files or the byond-devtools pin in `dependencies.sh` change. When you try another
+converter through the `BYOND_DEVTOOLS_VERSION` environment variable, first run
+`rm -f _maps/map_files/Fortress/*.storeys.dmm`, or the old output is kept. Never
+commit `*.storeys.dmm`.
+
+## 5. Opt-in Rigmesh build sync
+
+Normal local builds do not require Rigmesh. When delegating builds, syncing
+confined artifacts, or editing Rigmesh helper/config/docs, see
+[`docs/rigmesh-integration.md`](../../../docs/rigmesh-integration.md) and the
+disabled template [`config/rigmesh.example.json`](../../../config/rigmesh.example.json)
+(`"enabled": false`; never commit tokens, real addresses, hostnames, or local
+state paths).
+
+- Helper: `tools/build/rigmesh_build_sync.py` speaks RM01 strictly over literal
+  loopback `127.0.0.1` (`rigmesh.ipc.v1` `ipc.json` + 64-hex `ipc-token`; no DNS,
+  refuses symlinks and path traversal).
+- Top-level flags go **before** the subcommand: `--state-dir` (or
+  `RIGMESH_STATE_DIR`), `--timeout`, and `--dry-run`.
+- Subcommands: `status`, `delegate` (`--target`, optional `--project`,
+  `--peer-id`, `--commit`), and `sync plan|push|pull` (`--root`, repeatable
+  `--path` for `.dmb`/`.rsc`/`.dmm`/`.json`, optional
+  `--expected-manifest-sha256`, `--max-artifact-bytes`).
+- Exit codes: `0` success (or `--dry-run` passed), `2` offline/unconfigured/unreachable,
+  `3` validation or security refusal, `4` protocol error or remote refusal.
+- Offline checks when touching the helper, example config, or docs:
+
+```bash
+python3 -m unittest tools/build/test_rigmesh_build_sync.py -v
+python3 ./tools/json_verifier.py config/rigmesh.example.json
+```
+
+  The unit test uses a simulated loopback `127.0.0.1` mock RM01 server; treat
+  live Rigmesh node execution as untested until run on target machines.
+- `core` submodule hooks for `civ13-core` (`tunnel_address` / `mesh_peer_id` on
+  `remote_lookup` region records and loopback `/datum/unloaded_store`) remain
+  pending an upstream `civ13-core` merge and a separate `core` bump PR (see
+  `docs/rigmesh-integration.md`).
+
+## 6. Pull request
+
+Fill `.github/PULL_REQUEST_TEMPLATE.md`: About, Why it's good for the game,
+and the `:cl:` changelog block with only the lines that apply (delete the
+rest; drop the block for changes players will not notice). Put the commands
+you ran and their results under a Verification heading.
+
+## Red CI
+
+Read the failed job's log first. Download failures (BYOND mirror, package
+mirrors, 403s from a package host) are infrastructure: say so and re-run
+once. Real compile, lint or test failures block.

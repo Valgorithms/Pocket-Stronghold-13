@@ -57,7 +57,41 @@ converter through the `BYOND_DEVTOOLS_VERSION` environment variable, first run
 `rm -f _maps/map_files/Fortress/*.storeys.dmm`, or the old output is kept. Never
 commit `*.storeys.dmm`.
 
-## 5. Pull request
+## 5. Opt-in Rigmesh build sync
+
+Normal local builds do not require Rigmesh. When delegating builds, syncing
+confined artifacts, or editing Rigmesh helper/config/docs, see
+[`docs/rigmesh-integration.md`](../../../docs/rigmesh-integration.md) and the
+disabled template [`config/rigmesh.example.json`](../../../config/rigmesh.example.json)
+(`"enabled": false`; never commit tokens, real addresses, hostnames, or local
+state paths).
+
+- Helper: `tools/build/rigmesh_build_sync.py` speaks RM01 strictly over literal
+  loopback `127.0.0.1` (`rigmesh.ipc.v1` `ipc.json` + 64-hex `ipc-token`; no DNS,
+  refuses symlinks and path traversal).
+- Top-level flags go **before** the subcommand: `--state-dir` (or
+  `RIGMESH_STATE_DIR`), `--timeout`, and `--dry-run`.
+- Subcommands: `status`, `delegate` (`--target`, optional `--project`,
+  `--peer-id`, `--commit`), and `sync plan|push|pull` (`--root`, repeatable
+  `--path` for `.dmb`/`.rsc`/`.dmm`/`.json`, optional
+  `--expected-manifest-sha256`, `--max-artifact-bytes`).
+- Exit codes: `0` success (or `--dry-run` passed), `2` offline/unconfigured/unreachable,
+  `3` validation or security refusal, `4` protocol error or remote refusal.
+- Offline checks when touching the helper, example config, or docs:
+
+```bash
+python3 -m unittest tools/build/test_rigmesh_build_sync.py -v
+python3 ./tools/json_verifier.py config/rigmesh.example.json
+```
+
+  The unit test uses a simulated loopback `127.0.0.1` mock RM01 server; treat
+  live Rigmesh node execution as untested until run on target machines.
+- `core` submodule hooks for `civ13-core` (`tunnel_address` / `mesh_peer_id` on
+  `remote_lookup` region records and loopback `/datum/unloaded_store`) remain
+  pending an upstream `civ13-core` merge and a separate `core` bump PR (see
+  `docs/rigmesh-integration.md`).
+
+## 6. Pull request
 
 Fill `.github/PULL_REQUEST_TEMPLATE.md`: About, Why it's good for the game,
 and the `:cl:` changelog block with only the lines that apply (delete the
