@@ -130,7 +130,7 @@
 	TEST_ASSERT(same_storey(archer, far_troll), "archer and far_troll share storey")
 	TEST_ASSERT_EQUAL(get_dist(archer, far_troll), 3, "far_troll is at distance 3")
 	TEST_ASSERT_EQUAL(dwarf_ai_ammo_for(archer, bow), arrow, "ammo found for bow")
-	TEST_ASSERT(far_troll in view(8, get_turf(archer)), "far_troll is in line of sight")
+	TEST_ASSERT(storey_line_clear(get_turf(archer), get_turf(far_troll), storey_of(archer), list()), "line of sight to far_troll is clear")
 	TEST_ASSERT(dwarf_ai_can_fire_ranged(archer, far_troll, bow), "archer can fire at distance 3")
 	TEST_ASSERT(!dwarf_ai_can_fire_ranged(archer, near_troll, bow), "archer does not fire point-blank")
 	archer.next_move = 0

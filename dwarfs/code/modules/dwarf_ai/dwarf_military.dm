@@ -106,7 +106,11 @@
 		return FALSE
 	if(!G.chambered && !dwarf_ai_ammo_for(H, G))
 		return FALSE
-	if(!(target in view(DWARF_RANGED_RANGE, get_turf(H))))
+	var/turf/from_t = get_turf(H)
+	var/turf/to_t = get_turf(target)
+	if(!from_t || !to_t || from_t.z != to_t.z)
+		return FALSE
+	if(!storey_line_clear(from_t, to_t, storey_of(H), list()))
 		return FALSE
 	return TRUE
 
