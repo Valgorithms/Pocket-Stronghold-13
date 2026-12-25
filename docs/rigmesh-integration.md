@@ -69,7 +69,7 @@ python3 tools/build/rigmesh_build_sync.py --state-dir /path/to/rigmesh-state \
 
 ## 2. Opt-In `civ13-core` Hooks
 
-The pinned `core/` submodule commit (`c20e480ae617d920e9205faed5e7ffff834a6b1c`) includes `valzargaming/civ13-core` PR #79 (loopback tunnel routing and HTTP `/datum/unloaded_store`) alongside PR #78 (`host` / `internal_address`), PR #84 (file-I/O safety guards), and PR #85 (`roster_world()` hook). These hooks stay opt-in and disabled by default in standalone PS13:
+The pinned `core/` submodule commit (`039dd8b3505693a3a684d6f893693a5a252e4197`) includes `valzargaming/civ13-core` PR #79 (loopback tunnel routing and HTTP `/datum/unloaded_store`) alongside PR #78 (`host` / `internal_address`), PR #84 (file-I/O safety guards), PR #85 (`roster_world()` hook), and PR #86 (`SpacemanDMM_return_type` annotations). These hooks stay opt-in and disabled by default in standalone PS13:
 
 1. **Tunnel-aware region records (`remote_lookup`):**
    - Keep `address` as the player-facing endpoint.

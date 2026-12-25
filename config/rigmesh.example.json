@@ -26,7 +26,7 @@
   },
   "civ13_core_hooks": {
     "status": "merged_in_pinned_core_opt_in",
-    "note": "civ13-core PR #79 (tunnel_address, mesh_peer_id, and /datum/unloaded_store) is merged and included in the pinned core/ submodule commit (c20e480ae617d920e9205faed5e7ffff834a6b1c). Copy to an untracked local config only when opting in to Rigmesh multi-host routing.",
+    "note": "civ13-core PR #79 (tunnel_address, mesh_peer_id, and /datum/unloaded_store) is merged and included in the pinned core/ submodule commit (039dd8b3505693a3a684d6f893693a5a252e4197). Copy to an untracked local config only when opting in to Rigmesh multi-host routing.",
     "region_record_example": {
       "id": "stronghold-1",
       "host": "host-a",
