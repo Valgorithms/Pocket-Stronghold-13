@@ -59,6 +59,7 @@
 	LoadMOTD()
 	LoadPolicy()
 	LoadChatFilter()
+	ps13_configure_discord_services()
 
 	loaded = TRUE
 

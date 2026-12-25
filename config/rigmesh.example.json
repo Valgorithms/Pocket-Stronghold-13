@@ -25,8 +25,8 @@
     "max_inline_payload_bytes": 12000000
   },
   "civ13_core_hooks": {
-    "status": "pending_upstream_civ13_core_pr",
-    "note": "Copy to an untracked local config only after the civ13-core PR adding tunnel_address, mesh_peer_id, and /datum/unloaded_store merges and PS13 advances its core submodule.",
+    "status": "merged_in_pinned_core_opt_in",
+    "note": "civ13-core PR #79 (tunnel_address, mesh_peer_id, and /datum/unloaded_store) is merged and included in the pinned core/ submodule commit (c20e480ae617d920e9205faed5e7ffff834a6b1c). Copy to an untracked local config only when opting in to Rigmesh multi-host routing.",
     "region_record_example": {
       "id": "stronghold-1",
       "host": "host-a",

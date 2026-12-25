@@ -11,7 +11,9 @@
 // The other direction (Discord chat, staff PMs and bans into the game) is bot_bridge.dm.
 
 GLOBAL_VAR_INIT(webhook_can_fire, 0)
-GLOBAL_DATUM_INIT(webhook_dispatcher, /datum/webhook_dispatcher, new)
+
+/datum/discord_bridge/ps13/context(list/data, method)
+	return webhook_add_region(data)
 
 /proc/webhook_send_roundstatus(status, extraData)
 	var/list/query = list("status" = status)
@@ -32,7 +34,6 @@ GLOBAL_DATUM_INIT(webhook_dispatcher, /datum/webhook_dispatcher, new)
 
 /proc/webhook_send_ooc(ckey, message)
 	var/list/query = list("ckey" = ckey(ckey), "message" = message)
-	webhook_add_region(query)
 	webhook_send("oocmessage", query)
 
 /proc/webhook_send_lobby(ckey, message)
@@ -68,7 +69,6 @@ GLOBAL_DATUM_INIT(webhook_dispatcher, /datum/webhook_dispatcher, new)
 		"message" = "[message]",
 		"staff_online" = webhook_staff_online(),
 	)
-	webhook_add_region(query)
 	webhook_send("ticket", query)
 
 /proc/webhook_send_garbage(ckey, message)
@@ -82,7 +82,6 @@ GLOBAL_DATUM_INIT(webhook_dispatcher, /datum/webhook_dispatcher, new)
 /// A dwarf is ready at an altar (altar.dm): the bot invites Discord to come and take it.
 /proc/webhook_send_respawn_notice(ckey, message)
 	var/list/query = list("ckey" = ckey(ckey), "message" = message)
-	webhook_add_region(query)
 	webhook_send("respawn_notice", query)
 
 /proc/webhook_send_login(ckey, ip = "", cid = "")
@@ -114,7 +113,6 @@ GLOBAL_DATUM_INIT(webhook_dispatcher, /datum/webhook_dispatcher, new)
 		query["text"] = copytext(text, 1, 401)
 	if(date)
 		query["date"] = copytext(date, 1, 81)
-	webhook_add_region(query)
 	webhook_send("fortress_event", query)
 
 /// Online admins who can answer a ticket, so the bot only pings when nobody can.
@@ -143,60 +141,9 @@ GLOBAL_DATUM_INIT(webhook_dispatcher, /datum/webhook_dispatcher, new)
 /proc/webhook_send(method, data)
 	if(!webhook_enabled())
 		return
-	var/query = "[CONFIG_GET(string/webhook_address)]?key=[url_encode(CONFIG_GET(string/webhook_key))]&method=[method]&data=[url_encode(json_encode(data))]"
-	GLOB.webhook_dispatcher.enqueue(query)
-
-#define WEBHOOK_QUEUE_LIMIT 500
-/// Deciseconds one request may take before it is given up.
-#define WEBHOOK_REQUEST_TIMEOUT (10 SECONDS)
-
-/datum/webhook_dispatcher
-	var/list/queue = list()
-	var/running = FALSE
-	var/sent = 0
-	var/failed = 0
-	/// Oldest requests dropped because the bot fell too far behind.
-	var/dropped = 0
-
-/// Queues a request, dropping the oldest when full.
-/datum/webhook_dispatcher/proc/enqueue(query)
-	if(!istext(query) || !length(query))
-		return FALSE
-	if(length(queue) >= WEBHOOK_QUEUE_LIMIT)
-		queue.Cut(1, 2)
-		dropped++
-		if(dropped == 1 || !(dropped % 100))
-			log_world("Webhooks: the bot is not keeping up; [dropped] requests dropped so far.")
-	queue += query
-	if(!running)
-		running = TRUE
-		drain()
-	return TRUE
-
-/// Sends queued requests in order, one at a time.
-/datum/webhook_dispatcher/proc/drain()
-	set waitfor = FALSE
-	while(length(queue))
-		var/query = queue[1]
-		queue.Cut(1, 2)
-		if(deliver(query))
-			sent++
-		else
-			failed++
-	running = FALSE
-
-/// TRUE when the bot answered in time.
-/datum/webhook_dispatcher/proc/deliver(query)
-	var/datum/http_request/request = new
-	request.prepare(RUSTG_HTTP_METHOD_GET, query, "", list())
-	request.begin_async()
-	var/give_up = world.time + WEBHOOK_REQUEST_TIMEOUT
-	while(!request.is_complete())
-		if(world.time >= give_up)
-			return FALSE
-		sleep(1)
-	var/datum/http_response/response = request.into_response()
-	return !response.errored
-
-#undef WEBHOOK_QUEUE_LIMIT
-#undef WEBHOOK_REQUEST_TIMEOUT
+	var/datum/discord_bridge/bridge = discord_bridge()
+	var/address = CONFIG_GET(string/webhook_address)
+	var/key = CONFIG_GET(string/webhook_key)
+	if(bridge.address != address || bridge.key != key)
+		bridge.configure(address, key)
+	bridge.send(method, data)

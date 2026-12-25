@@ -67,15 +67,13 @@ python3 tools/build/rigmesh_build_sync.py --state-dir /path/to/rigmesh-state \
 - On `pull`, every artifact must match a requested path, decoded byte count, SHA-256 digest, and optional `--expected-manifest-sha256` (plus server-supplied `manifest` / `manifest_sha256` when present). All files are written to same-directory temp files (`O_EXCL | O_NOFOLLOW`), fsynced, re-read and SHA-256 verified on disk, and only then replaced with `os.replace()`. Any failure cleans up uncommitted temp files without modifying existing files.
 - Inline single-frame RM01 transfers default to an 8 MiB per-artifact limit and a 12 MiB total JSON/base64 envelope cap so frames stay under the 16 MiB RM01 limit. Larger production `.dmb` or `.rsc` binaries should use chunked `rigmesh-storage` transfers on the Rigmesh node side rather than a single inline RM01 frame.
 
-## 2. Opt-In `civ13-core` Hooks (Pending Upstream Merge)
+## 2. Opt-In `civ13-core` Hooks
 
-PS13 does **not** advance its `core` submodule pointer here because `valzargaming/civ13-core` does not yet have the tunnel-aware `remote_lookup` and `/datum/unloaded_store` PR merged on `origin/main` (only multi-host `host` / `internal_address` support from PR #78 is merged so far).
-
-Once that upstream `civ13-core` PR merges and PS13 explicitly updates the `core` submodule in a separate PR:
+The pinned `core/` submodule commit (`c20e480ae617d920e9205faed5e7ffff834a6b1c`) includes `valzargaming/civ13-core` PR #79 (loopback tunnel routing and HTTP `/datum/unloaded_store`) alongside PR #78 (`host` / `internal_address`), PR #84 (file-I/O safety guards), and PR #85 (`roster_world()` hook). These hooks stay opt-in and disabled by default in standalone PS13:
 
 1. **Tunnel-aware region records (`remote_lookup`):**
    - Keep `address` as the player-facing endpoint.
-   - Opt into `internal_address` (from `civ13-core` PR #78) and, once available, `tunnel_address` (for example `127.0.0.1:<tunnel-port>`) and `mesh_peer_id` on region records so inter-region lookups route over the local mutually authenticated Rigmesh TCP tunnel instead of exposing private addresses.
+   - Opt into `internal_address` (from `civ13-core` PR #78) and `tunnel_address` (for example `127.0.0.1:<tunnel-port>`) and `mesh_peer_id` (from `civ13-core` PR #79) on region records so inter-region lookups route over the local mutually authenticated Rigmesh TCP tunnel instead of exposing private addresses.
    - Keep single-host configs unchanged when those fields are omitted.
 2. **Loopback unloaded store (`/datum/unloaded_store`):**
    - Enable only against a local `rust_g` HTTP endpoint bound to literal `127.0.0.1` (for example `http://127.0.0.1:<port>`).

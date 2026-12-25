@@ -63,6 +63,15 @@
 
 GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 
+/datum/host_countdown/ps13/say(kind, seconds, first = FALSE)
+	if(first)
+		to_chat(world, span_boldannounce("Attention - [headline(kind)] in [time_text(seconds)]. [detail(kind)]"))
+	else
+		to_chat(world, span_boldannounce("Attention - Server [noun(kind)] in [time_text(seconds)]."))
+
+/datum/host_countdown/ps13/say_cancelled(kind)
+	to_chat(world, span_boldannounce("The planned server [noun(kind)] was called off. Play on."))
+
 /datum/host_lifecycle
 	/// Names this boot of the world, so a request meant for an earlier boot is refused.
 	var/session
@@ -115,6 +124,8 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	var/saving = SSworld_save.saving
 	// A Fortress Mode lobby stays in the pregame lobby for good.
 	var/ready = SSticker.current_state == (fortress_lobby() ? GAME_STATE_PREGAME : GAME_STATE_PLAYING) && !busy && !saving && !last_error
+	var/countdown_left = host_countdown().remaining()
+	var/shutdown_in = !isnull(countdown_left) ? countdown_left : (shutdown_at ? max(round((shutdown_at - world.time) / 10), 0) : null)
 	return list(
 		"ok" = ok,
 		"game" = "ps13",
@@ -136,7 +147,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 		"clients" = length(GLOB.clients),
 		"port" = world.port,
 		"shutdown_warning" = TRUE,
-		"shutdown_in" = shutdown_at ? max(round((shutdown_at - world.time) / 10), 0) : null)
+		"shutdown_in" = shutdown_in)
 
 /// Answers one lifecycle request. addr is the caller's address as BYOND gives it.
 /datum/host_lifecycle/proc/handle(list/input, addr)
@@ -150,7 +161,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	var/action = input["action"]
 	var/list/allowed
 	switch(action)
-		if("status", "players")
+		if("status", "players", "cancel_notice")
 			allowed = list("nomads_lifecycle", "token", "action")
 		if("planned_notice")
 			allowed = list("nomads_lifecycle", "token", "action", "seconds")
@@ -185,6 +196,8 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 			return json_encode(state)
 		if("planned_notice")
 			return json_encode(planned_notice(input["seconds"]))
+		if("cancel_notice")
+			return json_encode(cancel_notice())
 		if("fortresses", "fortress_slot")
 			return json_encode(fortress_action(input))
 	return json_encode(save_shutdown(input))
@@ -233,10 +246,20 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 		state["notice"] = "refused:busy"
 	else
 		shutdown_at = world.time + seconds * 10
-		to_chat(world, span_boldannounce("The server restarts in [DisplayTimeText(seconds * 10)] for maintenance. Your dwarf and the fortress are saved first."))
+		run_planned_notice(seconds)
 		state["notice"] = "started"
 		state["shutdown_in"] = seconds
 	return state
+
+/datum/host_lifecycle/proc/run_planned_notice(seconds)
+	set waitfor = FALSE
+	host_countdown().countdown("maintenance", seconds, "scheduled by host", warn_players = TRUE, cancellable = TRUE)
+
+/datum/host_lifecycle/proc/cancel_notice(by = null)
+	if(!host_countdown().cancel(by))
+		return snapshot(FALSE, "refused:nothing_to_cancel")
+	shutdown_at = null
+	return snapshot()
 
 /datum/host_lifecycle/proc/save_shutdown(list/input)
 	if(input["session"] != boot_session() || !lifecycle_hex(input["operation"], 32))
@@ -256,6 +279,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 	used_operations += operation
 	busy = TRUE // Reserved before the save can yield.
 	last_error = null
+	host_countdown().clear()
 	run_shutdown(warn)
 	return snapshot()
 
@@ -304,6 +328,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle, new)
 /datum/host_lifecycle/proc/lobby_stop_off(why, tell)
 	busy = FALSE
 	shutdown_at = null
+	host_countdown().clear()
 	stop_state = "called_off"
 	stop_result = why
 	GLOB.adventure?.stay()

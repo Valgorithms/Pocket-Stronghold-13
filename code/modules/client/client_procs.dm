@@ -416,7 +416,9 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		if (!stealth_admin)
 			deadchat_broadcast(" reconnects.", "<b>[mob][mob.get_realname_string()]</b>", follow_target = mob, turf_target = get_turf(mob), message_type = DEADCHAT_LOGIN_LOGOUT, admin_only=!announce_leave)
 	add_verbs_from_config()
-	GLOB.voice_chat.attach(src, voice_key_from_topic(tdata))
+	var/voice_key = discord_voice().key_from_topic(tdata)
+	if(voice_key)
+		discord_voice().attach(src, voice_key, discord_voice().age_from_topic(tdata))
 	var/cached_player_age = set_client_age_from_db(tdata) //we have to cache this because other shit may change it and we need it's current value now down below.
 
 	if (isnum(cached_player_age) && cached_player_age == -1) //first connection
@@ -514,7 +516,7 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		SSloadouts.update_counter(prefs.loadout, null)
 		SSloadouts.update_panel()
 
-	GLOB.voice_chat.detach(src)
+	discord_voice().detach(src)
 	GLOB.clients -= src
 	GLOB.directory -= ckey
 	log_access("Logout: [key_name(src)]")
