@@ -92,8 +92,8 @@
 		to_chat(user, span_notice("You start assembling [selected_recipe]..."))
 		var/res_grade = selected_recipe.start_crafting(user)
 
-		// minigame was aborted
-		if(!res_grade && selected_recipe.minigame)
+		// minigame was aborted or state changed while yielding
+		if(QDELETED(src) || QDELETED(user) || !selected_recipe || !ready || (!res_grade && selected_recipe.minigame))
 			busy = FALSE
 			return
 
@@ -105,11 +105,15 @@
 		if(selected_recipe.affecting_skill)
 			assembly_time *= user.get_skill_modifier(selected_recipe.affecting_skill, SKILL_SPEED_MODIFIER)
 
-		if(user && !do_after(user, assembly_time, src))
+		if(!do_after(user, assembly_time, src) || QDELETED(src) || QDELETED(user) || !selected_recipe || !ready)
 			busy = FALSE
 			stop_sound_channel_nearby(src, channel)
 			return
 		stop_sound_channel_nearby(src, channel)
+
+		if(!selected_recipe.result || selected_recipe.result_amount <= 0)
+			busy = FALSE
+			return
 
 		var/list/_materials = list()
 		var/list/_parts = list()
@@ -126,8 +130,11 @@
 			var/part_name = _materials[1]
 			_materials = _materials[part_name]
 
+		var/own_storey = storey_of(src)
 		for(var/i in 1 to selected_recipe.result_amount)
 			O = new selected_recipe.result(loc)
+			if(own_storey)
+				O.set_storey(own_storey)
 			O.pixel_x += rand(-8, 8)
 			O.pixel_z += rand(-8, 8)
 			O.apply_material(_materials)
@@ -143,31 +150,36 @@
 				O.update_stats()
 			record_created_wealth(O)
 
-		if(selected_recipe.affecting_skill)
+		if(O && selected_recipe.affecting_skill)
 			if(selected_recipe.minigame)
-				var/mob/last_user = selected_recipe.minigame.last_user.resolve()
+				var/mob/last_user = selected_recipe.minigame.last_user?.resolve()
 				if(last_user)
 					last_user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * final_grade)
 			else
 				user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * final_grade)
 
-		to_chat(user, span_notice("You assemble \a [O]."))
+		if(O)
+			to_chat(user, span_notice("You assemble \a [O]."))
 		QDEL_NULL(selected_recipe)
-		contents.Cut()
+		for(var/atom/movable/M as anything in contents.Copy())
+			qdel(M)
 		update_appearance()
 		ready = FALSE
 		busy = FALSE
 	else if(selected_recipe && contents.len)
 		var/answer = tgui_alert(user, "Cancel current assembly?", capitalize(name), list("Yes", "No"))
-		if(answer != "Yes" || !answer)
+		if(answer != "Yes" || !answer || QDELETED(src) || QDELETED(user) || busy || !selected_recipe)
 			return
 
-		for(var/I in contents)
+		for(var/I in contents.Copy())
 			var/atom/movable/M = I
 			M.forceMove(drop_location())
+			if(storey_of(src))
+				M.set_storey(storey_of(src))
 
 		to_chat(user, span_notice("You cancel the assembly of [selected_recipe]."))
 		QDEL_NULL(selected_recipe)
+		ready = FALSE
 		update_appearance()
 	else
 		var/list/recipes = list()
@@ -176,7 +188,7 @@
 			var/recipe_name = initial(recipe_type.name)
 			recipes[recipe_name] = recipe_type
 		var/answer = tgui_input_list(user, "What to assemble?", capitalize(name), recipes)
-		if(!answer)
+		if(!answer || QDELETED(src) || QDELETED(user) || busy || selected_recipe)
 			return
 		var/selected_type = recipes[answer]
 		selected_recipe = new selected_type(src)
@@ -195,16 +207,19 @@
 
 			if(istype(I, /obj/item/stack))
 				var/obj/item/stack/S = I
-				S.use(1)
+				if(!S.use(1))
+					return
 				var/added = FALSE
 
-				for(var/obj/item/stack/O in locate(I.type) in contents)
-					O.amount++
-					added = TRUE
-					break
+				for(var/obj/item/stack/O in contents)
+					if(O.type == I.type)
+						O.amount++
+						O.update_appearance()
+						added = TRUE
+						break
 
 				if(!added)
-					var/obj/O = new S.type(src)
+					var/obj/item/stack/O = new S.type(src, 1)
 					O.apply_material(I.materials)
 			else
 				I.forceMove(src)

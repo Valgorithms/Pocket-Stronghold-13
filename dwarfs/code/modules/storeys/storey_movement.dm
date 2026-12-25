@@ -69,7 +69,12 @@
 	user.limb_work_as("climb")
 	if(!do_after(user, 2 SECONDS, src))
 		return TRUE
+	if(QDELETED(src) || QDELETED(user) || !user.Adjacent(src))
+		return TRUE
 	if(user.storey != (target == storey ? from_storey : storey))
+		return TRUE
+	if(storey_wall_at(loc, target))
+		to_chat(user, span_warning("A wall blocks [src]."))
 		return TRUE
 	user.set_storey(target)
 	return TRUE

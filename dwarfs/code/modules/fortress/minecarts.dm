@@ -129,7 +129,8 @@
 		return
 	var/obj/item/I = contents[length(contents)]
 	I.forceMove(get_turf(src))
-	user.put_in_hands(I)
+	if(!user.put_in_hands(I) && storey_of(src))
+		I.set_storey(storey_of(src))
 	update_appearance()
 	return TRUE
 
@@ -186,13 +187,14 @@
 
 /// Tips the load out on the tile past the cart in direction.
 /obj/structure/minecart/proc/dump(direction)
+	var/own_storey = storey_of(src)
 	var/turf/T = get_step(src, direction)
-	if(!T || isclosedturf(T))
+	if(!T || (own_storey ? !storey_walkable(T, own_storey) : isclosedturf(T)))
 		T = get_turf(src)
-	for(var/obj/item/I in contents)
+	for(var/obj/item/I in contents.Copy())
 		I.forceMove(T)
-		if(storey_of(src))
-			set_storey(I, storey_of(src))
+		if(own_storey)
+			I.set_storey(own_storey)
 	update_appearance()
 	visible_message(span_notice("[src] tips its load out."))
 

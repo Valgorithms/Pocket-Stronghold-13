@@ -55,15 +55,16 @@
 		var/datum/job_order/order = dwarf_haul_order(H, controller)
 		if(order)
 			pile = fort.stockpile_named(order.stockpile_name)
-			var/obj/item/goods = pile && dwarf_haul_find(H, controller, pile)
+			var/same_pile_storey = pile && (!GLOB.storey_pieces_count || pile.storey == storey_of(H))
+			var/obj/item/goods = same_pile_storey ? dwarf_haul_find(H, controller, pile) : null
 			if(goods)
 				controller.blackboard[BB_DWARF_HAUL_PILE] = pile
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
 				return TRUE
-			// Nothing of its kind left in sight (or the stockpile is gone): done.
+			// Nothing of its kind left in sight: done. If the stockpile is gone or on another storey, let go of the order.
 			controller.blackboard[BB_DWARF_HAUL_ORDER] = null
 			if(order.claimant_key == fortress_member_key(H))
-				if(pile)
+				if(same_pile_storey)
 					fort.complete_order(order)
 				else
 					fort.unclaim_order(H, order)
@@ -98,7 +99,12 @@
 			return order
 	for(var/id in fort.orders)
 		var/datum/job_order/order = fort.orders[id]
-		if(order.kind == JOB_ORDER_KIND_HAUL && order.state == JOB_ORDER_OPEN && fort.claim_order(H, order))
+		if(order.kind != JOB_ORDER_KIND_HAUL || order.state != JOB_ORDER_OPEN)
+			continue
+		var/datum/stockpile/pile = fort.stockpile_named(order.stockpile_name)
+		if(GLOB.storey_pieces_count && pile && pile.storey != storey_of(H))
+			continue
+		if(fort.claim_order(H, order))
 			controller.blackboard[BB_DWARF_HAUL_ORDER] = order
 			for(var/obj/structure/job_board/board in GLOB.job_boards)
 				board.update_appearance()
@@ -114,10 +120,10 @@
 	var/turf/T = goods.loc
 	if(GLOB.fortress.stockpile_at(T, storey_of(goods)))
 		return FALSE
-	if(locate(/obj/structure/table) in T)
+	if(storey_locate(/obj/structure/table, T, goods))
 		return FALSE
 	for(var/obj/structure/trade_depot/depot as anything in GLOB.trade_depots)
-		if(depot.z == T.z && get_dist(depot, T) <= 1)
+		if(depot.z == T.z && same_storey(depot, goods) && get_dist(depot, T) <= 1)
 			return FALSE
 	return TRUE
 
@@ -182,7 +188,7 @@
 /datum/ai_behavior/dwarf_need/haul_drop/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/spot)
 	var/obj/item/carried = controller.blackboard[BB_DWARF_HAUL_ITEM]
 	var/datum/stockpile/pile = controller.blackboard[BB_DWARF_HAUL_PILE]
-	if(QDELETED(carried) || !(carried in H.held_items) || QDELETED(pile))
+	if(QDELETED(carried) || !(carried in H.held_items) || QDELETED(pile) || (GLOB.storey_pieces_count && storey_of(H) != pile.storey))
 		dwarf_haul_drop_where_standing(H, controller)
 		return FALSE
 	if(!H.transferItemToLoc(carried, spot))

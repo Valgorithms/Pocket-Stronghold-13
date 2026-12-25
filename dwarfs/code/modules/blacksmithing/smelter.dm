@@ -54,12 +54,15 @@
 		icon_state = "smelter"
 
 /obj/structure/smelter/proc/smelted_thing()
+	timerid = null
+	if(!contents.len)
+		return
 	var/obj/item/I = contents[1]
 	I.forceMove(get_turf(src))
+	if(storey_of(src))
+		I.set_storey(storey_of(src))
 	if(contents.len)
 		start_timer()
-	else
-		timerid = null
 
 /obj/structure/smelter/proc/start_timer()
 	// Sanity check. We never should have more than one timer running

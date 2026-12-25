@@ -1,3 +1,5 @@
+#define ANVIL_BLOW_COOLDOWN (0.3 SECONDS)
+
 /obj/structure/anvil
 	name = "anvil"
 	desc = "Sturdy enough to withstand all those missed hits."
@@ -7,6 +9,7 @@
 	anchored = TRUE
 	materials = /datum/material/iron
 	var/obj/item/ingot/current_ingot = null
+	var/tmp/next_blow = 0
 
 /obj/structure/anvil/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
@@ -26,40 +29,47 @@
 	. = ..()
 	if(.)
 		return .
-	if(!usr.is_holding_tool(TOOL_SMITHING_HAMMER)||!(usr in view(1, src)))
-		usr<<browse(null, "window=Anvil")
+	if(!ishuman(usr) || usr.stat != CONSCIOUS || usr.incapacitated() || !same_storey(usr, src) || !usr.is_holding_tool(TOOL_SMITHING_HAMMER) || !(usr in view(1, src)))
+		usr << browse(null, "window=Anvil")
 		return
 	var/obj/item/hammer = usr.is_holding_tool(TOOL_SMITHING_HAMMER)
 	if(!current_ingot)
 		to_chat(usr, span_warning("[src] doesn't have an ingot!"))
-		usr<<browse(null, "window=Anvil")
+		usr << browse(null, "window=Anvil")
 		update_appearance()
 		return
 	if(current_ingot.heattemp <= 0)
 		to_chat(usr, span_warning("\The [current_ingot] is to cold too keep working."))
-		usr<<browse(null, "window=Anvil")
+		usr << browse(null, "window=Anvil")
 		update_appearance()
 		return
 	if(current_ingot.hardness > hardness+1)
 		to_chat(usr, span_warning("\The [src] is too soft to work on [current_ingot]."))
-		usr<<browse(null, "window=Anvil")
+		usr << browse(null, "window=Anvil")
 		return
 	if(current_ingot.hardness > hammer.hardness+1)
 		to_chat(usr, span_warning("\The [hammer] is too soft to work on [current_ingot]."))
-		usr<<browse(null, "window=Anvil")
+		usr << browse(null, "window=Anvil")
 		return
-	if(href_list["hit"])
-		hit(usr, hammer)
-	if(href_list["miss"])
-		miss(usr, hammer)
-	if(href_list["switch_tab"])
+	if(href_list["hit"] || href_list["miss"])
+		if(!current_ingot.recipe || current_ingot.progress_current > current_ingot.progress_need)
+			usr << browse(null, "window=Anvil")
+			return
+		if(world.time < next_blow)
+			return
+		next_blow = world.time + ANVIL_BLOW_COOLDOWN
+		if(href_list["hit"])
+			hit(usr, hammer)
+		else
+			miss(usr, hammer)
+	else if(href_list["switch_tab"])
 		var/selected_tab = href_list["switch_tab"]
 		var/i = SSmaterials.smithing_recipes.Find(selected_tab)
 		if(i)
 			select_recipe(usr, i)
-	if(href_list["select_recipe"])
-		var/recipe_type = text2path(href_list["select_recipe"])
-		usr<<browse(null, "window=anvil_select")
+	else if(href_list["select_recipe"])
+		var/recipe_type = istext(href_list["select_recipe"]) ? text2path(href_list["select_recipe"]) : null
+		usr << browse(null, "window=anvil_select")
 		if(!(recipe_type in SSmaterials.smithing_recipes_type))
 			return
 		if(!current_ingot)
@@ -89,6 +99,8 @@
 		storey_new(/obj/effect/temp_visual/anvil_sparks, get_turf(src), storey_of(src))
 
 /obj/structure/anvil/proc/hit(mob/user, obj/item/hammer)
+	if(!current_ingot)
+		return
 	var/mob/living/carbon/human/H = user
 	show_blow(user, TRUE)
 	if(current_ingot.progress_current == current_ingot.progress_need)
@@ -96,31 +108,37 @@
 		current_ingot.update_stats()
 		playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, TRUE)
 		to_chat(user, span_notice("[current_ingot] is ready. Hit it again to keep smithing or cool it down."))
-		user<<browse(null, "window=Anvil")
+		user << browse(null, "window=Anvil")
 	else
 		playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, TRUE)
 		user.visible_message(span_notice("<b>[user]</b> hits \the anvil with \a hammer.") , \
 						span_notice("You hit \the anvil with \a hammer."))
 		current_ingot.progress_current++
-		var/max_stam_loss = H.get_skill_modifier(/datum/skill/smithing, SKILL_AMOUNT_MAX_MODIFIER)
-		H.adjustStaminaLoss(rand(0, max_stam_loss))
-		H.adjust_experience(/datum/skill/smithing, rand(1, 4) * current_ingot.grade)
+		if(istype(H))
+			var/max_stam_loss = H.get_skill_modifier(/datum/skill/smithing, SKILL_AMOUNT_MAX_MODIFIER)
+			H.adjustStaminaLoss(rand(0, max_stam_loss))
+			H.adjust_experience(/datum/skill/smithing, rand(1, 4) * current_ingot.grade)
 
 /obj/structure/anvil/proc/miss(mob/user, obj/item/hammer)
+	if(!current_ingot)
+		return
 	show_blow(user, FALSE)
 	current_ingot.durability--
-	if(current_ingot.durability == 0)
+	if(current_ingot.durability <= 0)
 		to_chat(user, span_warning("the ingot crumbles into countless metal pieces..."))
-		current_ingot = null
-		LAZYCLEARLIST(contents)
+		QDEL_NULL(current_ingot)
+		for(var/atom/movable/AM as anything in contents.Copy())
+			AM.forceMove(drop_location())
+			if(storey_of(src))
+				AM.set_storey(storey_of(src))
 		update_appearance()
-		user<<browse(null, "window=Anvil")
+		user << browse(null, "window=Anvil")
 	playsound(src, 'dwarfs/sounds/tools/anvil/anvil_miss.ogg', 70, TRUE)
 	user.visible_message(span_warning("<b>[user]</b> hits \the anvil with \a hammer incorrectly.") , \
 						span_warning("You hit \the anvil with \a hammer incorrectly."))
 	return
 
-/obj/structure/anvil/proc/load_slider(var/obj/item/smithing_hammer/hammer, var/mob/living/carbon/human/H)
+/obj/structure/anvil/proc/load_slider(obj/item/smithing_hammer/hammer, mob/living/carbon/human/H)
 	var/html = file2text('dwarfs/code/modules/blacksmithing/minigames/slider.html')
 	var/list/to_replace = list("HITHERE", "MISSHERE", "SPEEDHERE", "WIDTHHERE")
 	var/list/replaceble = list("byond://?src=[REF(src)];hit=1", "byond://?src=[REF(src)];miss=1", "[1+current_ingot.grade]", "[20+H.get_skill_modifier(/datum/skill/smithing, SKILL_SMITHING_MODIFIER)+hammer.grade*3]")
@@ -217,3 +235,5 @@
 	popup.set_content(dat.Join())
 	popup.open(FALSE)
 	onclose(user, "anvil_select", src)
+
+#undef ANVIL_BLOW_COOLDOWN

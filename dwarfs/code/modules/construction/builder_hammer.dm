@@ -18,8 +18,11 @@
 /obj/item/builder_hammer/build_material_icon(_file, state)
 	return apply_palettes(..(), list(materials[PART_HANDLE], materials[PART_HEAD]))
 
+/obj/item/builder_hammer/proc/buildable_blueprints()
+	return subtypesof(/obj/structure/blueprint) - /obj/structure/blueprint/large - /obj/structure/blueprint/floor
+
 /obj/item/builder_hammer/proc/generate_blueprints(user)
-	var/list/buildable = subtypesof(/obj/structure/blueprint) - /obj/structure/blueprint/large - /obj/structure/blueprint/floor
+	var/list/buildable = buildable_blueprints()
 	var/list/blueprints = list()
 	var/list/cats = list()
 	//init categories
@@ -54,10 +57,10 @@
 	return blueprints
 
 /obj/item/builder_hammer/ui_interact(mob/user, datum/tgui/ui)
-  ui = SStgui.try_update_ui(user, src, ui)
-  if(!ui)
-    ui = new(user, src, "_BuilderHammer")
-    ui.open()
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "_BuilderHammer")
+		ui.open()
 
 /obj/item/builder_hammer/ui_static_data(mob/user)
 	var/list/data = list()
@@ -67,11 +70,18 @@
 
 /obj/item/builder_hammer/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	var/path = text2path(params["path"])
+	if(.)
+		return
+	if(action != "select_blueprint")
+		return FALSE
+	var/path = istext(params["path"]) ? text2path(params["path"]) : null
+	if(!ispath(path, /obj/structure/blueprint) || !(path in buildable_blueprints()))
+		return FALSE
 	var/obj/structure/blueprint/B = path
 	to_chat(usr, span_notice("Selected [initial(B.name)] for building."))
 	selected_blueprint = B
-	ui.close()
+	ui?.close()
+	return TRUE
 
 /obj/item/builder_hammer/afterattack(atom/target, mob/user, proximity_flag, click_parameters)
 	. = ..()

@@ -158,6 +158,8 @@
 		to_chat(user, span_notice("You start removing the sapling from [src]..."))
 		user.limb_work_as("gather")
 		if(do_after(user, 10 SECONDS, src))
+			if(QDELETED(src) || QDELETED(user) || !myplant || myplant.growthstage != target_growthstage)
+				return
 			var/mob/living/carbon/human/H = user
 			var/obj/item/sapling/S = new()
 			S.health = myplant.health
@@ -169,7 +171,10 @@
 			START_PROCESSING(SSprocessing, S)
 			UnregisterSignal(myplant, list(COMSIG_PLANT_DAMAGE_TICK, COMSIG_PLANT_ON_GROW, COMSIG_PLANT_DIES))
 			QDEL_NULL(myplant)
-			H.put_in_active_hand(S)
+			if(!istype(H) || !H.put_in_active_hand(S))
+				S.forceMove(drop_location())
+				if(storey_of(src))
+					S.set_storey(storey_of(src))
 			to_chat(user, span_notice("You remove [S] from [src]."))
 			user.adjust_experience(/datum/skill/farming, rand(10, 25))
 			update_appearance()

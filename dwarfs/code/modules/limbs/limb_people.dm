@@ -49,6 +49,8 @@
 // People are drawn as one picture (KEEP_TOGETHER), which the see-through body would take its limbs along in.
 /obj/effect/limb_rig/person/dweller/take_over()
 	..()
+	if(!owner)
+		return
 	owner.appearance_flags &= ~KEEP_TOGETHER
 	storey_hung_changed(owner)
 
@@ -58,7 +60,8 @@
 		storey_hung_changed(owner)
 
 /obj/effect/limb_rig/person/dweller/give_back()
-	owner.appearance_flags |= initial(owner.appearance_flags) & KEEP_TOGETHER
+	if(owner)
+		owner.appearance_flags |= initial(owner.appearance_flags) & KEEP_TOGETHER
 	..()
 
 /obj/effect/limb_rig/person/dweller/watched()

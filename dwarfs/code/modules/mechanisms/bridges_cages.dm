@@ -49,7 +49,8 @@
 	. = ..()
 	// The bridge takes the place of the lattice it was built on.
 	for(var/obj/structure/lattice/L in loc)
-		qdel(L)
+		if(same_storey(src, L))
+			qdel(L)
 
 /obj/structure/drawbridge/update_icon_state()
 	. = ..()
@@ -74,7 +75,7 @@
 		for(var/dir in GLOB.cardinals)
 			var/turf/T = get_step(here, dir)
 			for(var/obj/structure/drawbridge/next in T)
-				if(next.raised == raised && !(next in .) && length(.) < DRAWBRIDGE_MAX_SPAN)
+				if(next.raised == raised && same_storey(src, next) && !(next in .) && length(.) < DRAWBRIDGE_MAX_SPAN)
 					. += next
 					queue += next
 
@@ -109,13 +110,14 @@
 
 /// Throws whatever stood on the bridge to an open side.
 /obj/structure/drawbridge/proc/fling_off()
+	var/own_storey = storey_of(src)
 	var/list/sides = list()
 	for(var/dir in GLOB.cardinals)
 		var/turf/T = get_step(src, dir)
-		if(T && !T.density && !(locate(/obj/structure/drawbridge) in T))
+		if(T && storey_walkable(T, own_storey) && !T.is_blocked_turf(TRUE, storey = own_storey) && !storey_locate_at(/obj/structure/drawbridge, T, own_storey))
 			sides += dir
-	for(var/atom/movable/AM in loc)
-		if(AM == src || AM.anchored || (!isliving(AM) && !isitem(AM)) || !same_storey(AM, src))
+	for(var/atom/movable/AM as anything in loc.contents.Copy())
+		if(QDELETED(AM) || AM == src || AM.anchored || (!isliving(AM) && !isitem(AM)) || !same_storey(AM, src))
 			continue
 		var/dir = length(sides) ? pick(sides) : pick(GLOB.cardinals)
 		var/turf/target = get_ranged_target_turf(src, dir, DRAWBRIDGE_FLING_RANGE)
@@ -252,7 +254,7 @@
 
 /// Shuts the cage on L.
 /obj/structure/cage_trap/proc/catch_mob(mob/living/L)
-	if(!loaded || captive || QDELETED(L) || L.loc != loc)
+	if(!loaded || captive || QDELETED(L) || L.loc != loc || !storey_shares(L, storey))
 		return FALSE
 	loaded = FALSE
 	captive = L
@@ -317,7 +319,7 @@
 		return FALSE
 	user.visible_message(span_notice("[user] starts coaxing [animal] through the bars."), span_notice("You start coaxing [animal] through the bars."))
 	user.limb_work_as("feed")
-	if(!do_after(user, CAGE_TAME_TIME, src) || captive != animal)
+	if(!do_after(user, CAGE_TAME_TIME, src) || QDELETED(src) || QDELETED(user) || QDELETED(animal) || captive != animal || !same_storey(user, src))
 		return FALSE
 	animal.tame = TRUE
 	animal.faction = user.faction.Copy()

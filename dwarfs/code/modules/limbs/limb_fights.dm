@@ -83,7 +83,7 @@
 /// Takes a blow from attacker: the head snaps and the arms fly, unless this person is in the middle of a blow of their own.
 /mob/living/carbon/human/proc/limb_struck(atom/attacker)
 	var/obj/effect/limb_rig/person/R = limb_rig
-	if(istype(R) && R.acting)
+	if(!attacker || (istype(R) && R.acting))
 		return FALSE
 	var/way = limb_facing(dir)
 	var/from = get_dir(src, attacker)

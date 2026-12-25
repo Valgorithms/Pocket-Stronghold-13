@@ -29,10 +29,10 @@
 	return FALSE
 
 /mob/living/carbon/human/limb_touch(atom/A)
-	return limb_act_at(A, A.limb_touch_act())
+	return A && limb_act_at(A, A.limb_touch_act())
 
 /mob/living/carbon/human/limb_use(atom/A, obj/item/I)
-	return limb_act_at(A, A.limb_use_act(I), limb_held("l") == I)
+	return A && I && limb_act_at(A, A.limb_use_act(I), limb_held("l") == I)
 
 /// Plays a movement towards A with the hand in use, or the left or right one.
 /mob/living/carbon/human/proc/limb_act_at(atom/A, name, left = limb_left())
@@ -48,7 +48,7 @@
 
 /atom/proc/limb_use_act(obj/item/I)
 	// A tool has its own work to do on a thing.
-	if(I.tool_behaviour)
+	if(!I || I.tool_behaviour)
 		return null
 	// Whatever holds a liquid is poured out of.
 	if(use_act && istype(I, /obj/item/reagent_containers/glass) && I.reagents?.total_volume)
@@ -153,6 +153,8 @@
 	return FALSE
 
 /mob/living/carbon/human/limb_take_aim(obj/item/gun/gun)
+	if(!gun)
+		return FALSE
 	var/obj/effect/limb_rig/person/R = gun.limb_aim && limbs_can() && limbs_seen() && !buckled ? limbs() : null
 	return istype(R) && R.take_stance(gun.limb_aim, limb_held("l") == gun, LIMB_AIM_TIME)
 
@@ -161,7 +163,7 @@
 	return FALSE
 
 /mob/living/carbon/human/limb_shoot(obj/item/gun/gun, atom/target)
-	if(!gun.limb_aim)
+	if(!gun || !gun.limb_aim)
 		return FALSE
 	if(!buckled && target && get_turf(target) != loc)
 		setDir(get_cardinal_dir(src, target))
@@ -277,8 +279,8 @@
 	ends_at = world.time + time
 
 /datum/limb_routine/show/can_go_on(obj/effect/limb_rig/R)
-	var/mob/living/carbon/human/H = R.owner
-	return H.limbs_showing(ends_at)
+	var/mob/living/carbon/human/H = R?.owner
+	return istype(H) && H.limbs_showing(ends_at)
 
 /datum/limb_routine/show/dance
 	wrist = 0.3
@@ -314,8 +316,8 @@
 	ends_at = world.time + time
 
 /datum/limb_routine/tune/show/can_go_on(obj/effect/limb_rig/R)
-	var/mob/living/carbon/human/H = R.owner
-	return ..() && H.limbs_showing(ends_at)
+	var/mob/living/carbon/human/H = R?.owner
+	return ..() && istype(H) && H.limbs_showing(ends_at)
 
 #undef LIMB_DANCE_BEAT
 #undef LIMB_DANCE_TIME

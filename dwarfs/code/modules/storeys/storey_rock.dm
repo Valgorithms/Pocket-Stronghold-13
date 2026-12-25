@@ -201,12 +201,18 @@
 			to_chat(user, span_warning("You can't dig down here."))
 			return TRUE
 		to_chat(user, span_notice("You start digging stairs down..."))
-		if(I.use_tool(T, user, time * 2, volume = 50, used_skill = /datum/skill/mining) && storey_dug(T, storey))
-			storey_dig_stairs_down(T, storey, user)
-			to_chat(user, span_notice("You finish the stairs down."))
+		if(!I.use_tool(T, user, time * 2, volume = 50, used_skill = /datum/skill/mining))
+			return TRUE
+		if(QDELETED(user) || user.storey != storey || !storey_dug(T, storey) || !STOREY_VALID(storey - 1) || storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs) || !storey_floor_at(T, storey))
+			return TRUE
+		D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+		if(D?.fluid)
+			return TRUE
+		storey_dig_stairs_down(T, storey, user)
+		to_chat(user, span_notice("You finish the stairs down."))
 		return TRUE
 	to_chat(user, span_notice(right_click ? "You start carving stairs up out of the rock..." : "You start picking the rock..."))
-	if(!I.use_tool(T, user, right_click ? time * 2 : time, volume = 50, used_skill = /datum/skill/mining) || storey_dug(T, storey))
+	if(!I.use_tool(T, user, right_click ? time * 2 : time, volume = 50, used_skill = /datum/skill/mining) || QDELETED(user) || user.storey != storey || storey_dug(T, storey))
 		return TRUE
 	if(right_click)
 		if(storey_dig_stairs_up(T, storey, user))

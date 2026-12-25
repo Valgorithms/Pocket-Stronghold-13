@@ -61,9 +61,11 @@
 		if(!can_build(user))
 			return
 		if(I.use_tool(src, user, build_time, volume=50, used_skill=/datum/skill/construction))
-			to_chat(user, span_notice("You build [initial(target_structure.name)]."))
-			user.adjust_experience(/datum/skill/construction, rand((build_exp*0.9), (build_exp*1.1)))
+			if(QDELETED(src) || QDELETED(user) || !can_build(user))
+				return
 			var/turf/spawn_turf = get_turf(src)
+			if(!spawn_turf)
+				return
 			target_structure = get_target_structure()
 			var/list/_materials = list()
 			for(var/obj/O in contents)
@@ -80,7 +82,10 @@
 				QUEUE_SMOOTH_BORDERS_NEIGHBORS(T)
 			else
 				spawn_structure(spawn_turf, _materials)
-			contents.Cut()
+			to_chat(user, span_notice("You build [initial(target_structure.name)]."))
+			user.adjust_experience(/datum/skill/construction, rand((build_exp*0.9), (build_exp*1.1)))
+			for(var/obj/item/M in contents.Copy())
+				qdel(M)
 			qdel(src)
 	else
 		add_material(user, I)
@@ -185,12 +190,15 @@
 		var/obj/item/stack/S = I
 		var/diff = get_req_amount(S) - get_amount(S)
 		var/to_use = diff <= S.amount ? diff : S.amount
-		S.use(to_use)
+		if(to_use <= 0 || !S.use(to_use))
+			return
 		var/added = FALSE
-		for(var/obj/item/stack/O in locate(I.type) in contents)
-			O.amount += to_use
-			added = TRUE
-			break
+		for(var/obj/item/stack/O in contents)
+			if(O.type == I.type)
+				O.amount += to_use
+				O.update_appearance()
+				added = TRUE
+				break
 		if(!added)
 			var/obj/O = new S.type(src, to_use)
 			O.apply_material(S.materials)
@@ -263,6 +271,8 @@
 
 /obj/structure/blueprint/proc/spawn_structure(turf/spawn_turf, list/_materials)
 	var/obj/O = new target_structure(spawn_turf)
+	if(storey)
+		O.set_storey(storey)
 	O.dir = dir
 	O.apply_material(_materials)
 	on_built(O)
@@ -284,9 +294,12 @@
 	build_exp = 175
 
 /obj/structure/blueprint/large/brewery/spawn_structure(turf/spawn_turf, list/_materials)
-	var/turf/T = locate(x+1, y, z)
+	var/turf/T = locate(spawn_turf.x + 1, spawn_turf.y, spawn_turf.z)
 	var/obj/structure/brewery/l/L = new(spawn_turf)
-	var/obj/structure/brewery/r/R = new (T)
+	var/obj/structure/brewery/r/R = new(T)
+	if(storey)
+		L.set_storey(storey)
+		R.set_storey(storey)
 	L.apply_material(_materials)
 	R.apply_material(_materials)
 	L.right = R

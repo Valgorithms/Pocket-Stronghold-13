@@ -22,11 +22,28 @@ Run what touches your change (all of them for wide edits):
 
 ```bash
 bash tools/ci/check_filedirs.sh tgstation.dme   # new files are in the .dme
-bash tools/ci/check_grep.sh                     # banned patterns, storey maps match authored maps
+bash tools/ci/check_grep.sh                     # banned patterns (incl. clean dwarfs/ checks), storey maps match authored maps
 bash tools/ci/check_misc.sh
 bash tools/ci/check_changelogs.sh
 tools/build/build --ci lint tgui-test            # only for tgui changes
 ```
+
+`check_grep.sh` covers `dwarfs/**/*.dm` for unmanaged global vars, `var/` in
+proc arguments, `centcomm`/`nanotransen` misspellings and `.proc/`. Legacy space
+and mixed indentation in `dwarfs/` (`stats.dm`, `crown.dm`, `ores.dm`,
+`goblin.dm`) is still excluded so existing files do not churn; keep new code
+tab-indented.
+
+For DM changes, also check:
+- `ui_act()` / `Topic()` allowlist type paths and decals, derive costs
+  server-side (reject negative values), enforce king/admin/judge authorization,
+  bounds-check indices, guard null `client`/`usr`, throttle XP-granting
+  `Topic()` actions, and sanitize player text (`strip_html_simple` /
+  `html_encode`) and CSS colors (hex regex).
+- Check `S.use()` return values, avoid `for(var/x in locate(...) in contents)`,
+  use `qdel` instead of `contents.Cut()` / `LAZYCLEARLIST(contents)`, and
+  revalidate state after every `do_after()`, `use_tool()`, `input()`,
+  `tgui_alert()` or `tgui_input_list()`.
 
 DreamChecker: `bash tools/ci/install_spaceman_dmm.sh dreamchecker`, then
 `~/dreamchecker` from the repository root (config `SpacemanDMM.toml`). New
@@ -68,7 +85,9 @@ state paths).
 
 - Helper: `tools/build/rigmesh_build_sync.py` speaks RM01 strictly over literal
   loopback `127.0.0.1` (`rigmesh.ipc.v1` `ipc.json` + 64-hex `ipc-token`; no DNS,
-  refuses symlinks and path traversal).
+  refuses symlinks, path traversal, and duplicate JSON keys in configs,
+  artifacts, RM01 reply headers, and reply payloads; preserves Windows drive
+  roots when stripping trailing separators).
 - Top-level flags go **before** the subcommand: `--state-dir` (or
   `RIGMESH_STATE_DIR`), `--timeout`, and `--dry-run`.
 - Subcommands: `status`, `delegate` (`--target`, optional `--project`,
