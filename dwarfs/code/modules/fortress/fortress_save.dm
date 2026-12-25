@@ -134,11 +134,12 @@
 		if(islist(value))
 			H.set_experience(skill_type, isnum(value["experience"]) ? value["experience"] : 0, TRUE)
 			var/datum/skill/S = H.get_skill(skill_type)
-			S.unused_counter = max(round(value["unused"] || 0), 0)
-			S.rust_counter = max(round(value["rust"] || 0), 0)
-			S.demotion_counter = max(round(value["demotion"] || 0), 0)
-			S.rust_layers = clamp(round(value["layers"] || 0), 0, SKILL_RUST_MAX_LAYERS)
-		else
+			if(S)
+				S.unused_counter = max(round(isnum(value["unused"]) ? value["unused"] : 0), 0)
+				S.rust_counter = max(round(isnum(value["rust"]) ? value["rust"] : 0), 0)
+				S.demotion_counter = max(round(isnum(value["demotion"]) ? value["demotion"] : 0), 0)
+				S.rust_layers = clamp(round(isnum(value["layers"]) ? value["layers"] : 0), 0, SKILL_RUST_MAX_LAYERS)
+		else if(isnum(value))
 			H.set_experience(skill_type, value, TRUE)
 	for(var/list/item in record["items"])
 		var/obj/item/I = load_atom(item, T)
@@ -154,7 +155,9 @@
 		H.hydration = record["hydration"]
 	if(isnum(record["cave_adaptation"]))
 		H.cave_adaptation = clamp(record["cave_adaptation"], 0, CAVE_ADAPTATION_MAX_MINUTES)
-	H.take_overall_damage(max(record["brute"], 0), max(record["burn"], 0))
+	var/brute = isnum(record["brute"]) ? max(record["brute"], 0) : 0
+	var/burn = isnum(record["burn"]) ? max(record["burn"], 0) : 0
+	H.take_overall_damage(brute, burn)
 	H.update_body()
 	H.update_hair()
 	H.update_body_parts()

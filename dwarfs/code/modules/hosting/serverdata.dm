@@ -73,8 +73,8 @@ SUBSYSTEM_DEF(serverdata)
 		"fortress_role=[role]")
 	if(fortress_lobby())
 		var/datum/fortress_store/store = GLOB.fortress_store
-		fields += "fortresses_running=[store.running_count()]"
-		fields += "fortresses_queued=[length(store.queue())]"
+		fields += "fortresses_running=[store ? store.running_count() : 0]"
+		fields += "fortresses_queued=[store ? length(store.queue()) : 0]"
 	return jointext(fields, ";") + ";"
 
 /// Rewrites serverdata.txt. A slot or lobby that can't write it keeps running.

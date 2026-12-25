@@ -278,9 +278,10 @@
 
 /proc/embark_write_templates(ckey, list/templates)
 	var/path = embark_template_path(ckey)
-	fdel(path)
-	if(length(templates))
-		text2file(json_encode(templates), path)
+	if(fexists(path) && (!fdel(path) || fexists(path)))
+		return "Could not replace the saved embark templates."
+	if(length(templates) && !text2file(json_encode(templates), path))
+		return "Could not save the embark templates."
 	return null
 
 // ---- arrival in the fortress ------------------------------------------------
