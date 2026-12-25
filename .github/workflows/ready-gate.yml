@@ -1,0 +1,64 @@
+name: Ready gate
+# Checks whether a trusted `scripts/local_ci.py run --all` receipt OR an
+# exact-head `<!-- offline-ci-report v1 -->` summary in the PR body or comments
+# covers the head of a non-draft PR. The checker and the attester list come from
+# the PR base, never the head. See docs/local-ci-attestation.md.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+permissions:
+  contents: read
+  statuses: read
+  pull-requests: read
+concurrency:
+  group: ready-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  ready:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the trusted gate from the PR base
+        id: trusted
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/local_ci.py
+            tools/ci/local_attesters.json
+          sparse-checkout-cone-mode: false
+      - name: Check out the exact head
+        id: head
+        if: steps.trusted.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools/ci/offline_suites.json
+          sparse-checkout-cone-mode: false
+      - name: Report local coverage for this exact head
+        timeout-minutes: 2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          TRUSTED_OK: ${{ steps.trusted.outcome == 'success' && steps.head.outcome == 'success' }}
+        run: |
+          if [ "$TRUSTED_OK" = true ] && [ -f trusted/scripts/local_ci.py ] && grep -q -- '--require' trusted/scripts/local_ci.py; then
+            python3 -I -B trusted/scripts/local_ci.py ready --head "$HEAD_SHA" --checkout head --attesters trusted/tools/ci/local_attesters.json --pr "$PR_NUMBER" --require
+          elif [ "$TRUSTED_OK" = true ] && [ -f trusted/scripts/local_ci.py ] && grep -q "add_parser('ready'" trusted/scripts/local_ci.py; then
+            python3 -I -B trusted/scripts/local_ci.py ready --head "$HEAD_SHA" --checkout head --attesters trusted/tools/ci/local_attesters.json
+          else
+            echo '::notice title=Ready gate::The PR base has no ready gate yet; run scripts/local_ci.py run --all before review.'
+          fi

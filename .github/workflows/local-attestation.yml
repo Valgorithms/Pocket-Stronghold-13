@@ -1,0 +1,105 @@
+name: Local attestation check
+# Reusable gate that checks whether a trusted local-ci/attested pass covers an
+# offline workflow suite for this exact PR head. The checker and attester list
+# always come from the PR base, never the PR head. Always fails open (skip=false).
+on:
+  workflow_call:
+    inputs:
+      suite:
+        required: true
+        type: string
+      os:
+        required: false
+        type: string
+        default: ''
+    outputs:
+      skip:
+        value: ${{ jobs.check.outputs.skip }}
+      skip_linux:
+        value: ${{ jobs.check.outputs.skip_linux }}
+      skip_windows:
+        value: ${{ jobs.check.outputs.skip_windows }}
+      skip_all:
+        value: ${{ jobs.check.outputs.skip_all }}
+      os_matrix:
+        value: ${{ jobs.check.outputs.os_matrix }}
+permissions:
+  contents: read
+  statuses: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.gate.outputs.skip }}
+      skip_linux: ${{ steps.gate.outputs.skip_linux }}
+      skip_windows: ${{ steps.gate.outputs.skip_windows }}
+      skip_all: ${{ steps.gate.outputs.skip_all }}
+      os_matrix: ${{ steps.gate.outputs.os_matrix }}
+    steps:
+      - name: Check out trusted gate from PR base
+        id: trusted
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/local_ci.py
+            tools/ci/local_attesters.json
+          sparse-checkout-cone-mode: false
+      - name: Check out exact head
+        id: head
+        if: github.event_name == 'pull_request' && steps.trusted.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools/ci/offline_suites.json
+          sparse-checkout-cone-mode: false
+      - name: Check attested suite pass
+        id: gate
+        timeout-minutes: 2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SUITE_ID: ${{ inputs.suite }}
+          OS_FILTER: ${{ inputs.os }}
+          TRUSTED_OK: ${{ steps.trusted.outcome == 'success' && steps.head.outcome == 'success' }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ] && [ "$TRUSTED_OK" = true ] && [ -f trusted/scripts/local_ci.py ] && grep -q "add_parser('verify-suite'" trusted/scripts/local_ci.py; then
+            os_arg=()
+            if [ -n "$OS_FILTER" ]; then
+              if [ "$OS_FILTER" != any ] || grep -q "'macos', 'any'" trusted/scripts/local_ci.py; then
+                os_arg=(--os "$OS_FILTER")
+              else
+                {
+                  echo 'skip=false'
+                  echo 'skip_linux=false'
+                  echo 'skip_windows=false'
+                  echo 'skip_all=false'
+                  echo 'os_matrix=["ubuntu-latest","windows-latest"]'
+                } >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            python3 -I -B trusted/scripts/local_ci.py verify-suite --suite "$SUITE_ID" "${os_arg[@]}" --head "$HEAD_SHA" --checkout head --attesters trusted/tools/ci/local_attesters.json --output "$GITHUB_OUTPUT"
+          else
+            {
+              echo 'skip=false'
+              echo 'skip_linux=false'
+              echo 'skip_windows=false'
+              echo 'skip_all=false'
+              echo 'os_matrix=["ubuntu-latest","windows-latest"]'
+            } >> "$GITHUB_OUTPUT"
+          fi

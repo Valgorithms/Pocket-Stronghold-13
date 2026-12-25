@@ -9,13 +9,126 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  statuses: read
 # A new push to a pull request cancels that pull request's older run; master pushes always finish.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  run_linters:
+  changes:
     if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    name: Select Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      tgui: ${{ steps.filter.outputs.tgui }}
+      local_ci: ${{ steps.filter.outputs.local_ci }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify changed paths
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            {
+              echo "code=true"
+              echo "tgui=true"
+              echo "local_ci=true"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          MERGE_BASE="$(git merge-base "$BASE_SHA" "$HEAD_SHA")"
+          mapfile -t FILES < <(git diff --name-only "$MERGE_BASE" "$HEAD_SHA")
+          code=false
+          tgui=false
+          local_ci=false
+          for f in "${FILES[@]}"; do
+            case "$f" in
+              site/*|wiki/*|tools/pages/*|docs/*|*.md|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE.md|.github/workflows/pages.yml|.github/workflows/ready-gate.yml)
+                ;;
+              *)
+                code=true
+                ;;
+            esac
+            case "$f" in
+              tgui/*|tools/build/*|dependencies.sh|.github/workflows/ci_suite.yml)
+                tgui=true
+                ;;
+            esac
+            case "$f" in
+              .github/workflows/*|scripts/local_ci.py|scripts/offline_ci.py|tools/ci/*|tests/local_ci/*)
+                local_ci=true
+                ;;
+            esac
+          done
+          {
+            echo "code=$code"
+            echo "tgui=$tgui"
+            echo "local_ci=$local_ci"
+          } >> "$GITHUB_OUTPUT"
+          echo "Changed files (${#FILES[@]}): code=$code tgui=$tgui local_ci=$local_ci"
+
+  local-attestation-linters:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
+    uses: ./.github/workflows/local-attestation.yml
+    with:
+      suite: linters
+      os: any
+
+  local-attestation-tgui:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.tgui == 'true'
+    uses: ./.github/workflows/local-attestation.yml
+    with:
+      suite: tgui
+      os: any
+
+  local-attestation-dm-linux:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
+    uses: ./.github/workflows/local-attestation.yml
+    with:
+      suite: dm-compile
+      os: linux
+
+  local-attestation-dm-windows:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
+    uses: ./.github/workflows/local-attestation.yml
+    with:
+      suite: dm-compile
+      os: windows
+
+  local_ci_tests:
+    needs: changes
+    if: "!cancelled() && !contains(github.event.head_commit.message, '[ci skip]') && needs.changes.result == 'success' && needs.changes.outputs.local_ci == 'true'"
+    name: Local CI Tests
+    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run local CI unit tests
+        run: python3 -B -m unittest discover -s tests/local_ci -p 'test_*.py' -v
+
+  run_linters:
+    needs: [changes, local-attestation-linters]
+    if: >-
+      !cancelled()
+      && !contains(github.event.head_commit.message, '[ci skip]')
+      && needs.changes.result == 'success'
+      && needs.changes.outputs.code == 'true'
+      && (github.event_name != 'pull_request' || needs.local-attestation-linters.outputs.skip != 'true')
     name: Run Linters
     timeout-minutes: 15
     runs-on: ubuntu-22.04
@@ -29,17 +142,6 @@ jobs:
         with:
           path: ~/SpacemanDMM
           key: ${{ runner.os }}-spacemandmm-${{ secrets.CACHE_PURGE_KEY }}
-      - name: Restore Yarn cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: tgui/.yarn/cache
-          key: ${{ runner.os }}-yarn-${{ secrets.CACHE_PURGE_KEY }}-${{ hashFiles('tgui/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-build-${{ secrets.CACHE_PURGE_KEY }}-
-            ${{ runner.os }}-build-
-            ${{ runner.os }}-
-      - name: Setup Bun
-        uses: ./.github/actions/setup_bun
       - name: Install Tools
         run: |
           pip3 install setuptools
@@ -51,15 +153,53 @@ jobs:
           bash tools/ci/check_changelogs.sh
           bash tools/ci/check_grep.sh
           bash tools/ci/check_misc.sh
-          tools/build/build --ci lint tgui-test
           tools/bootstrap/python -m dmi.test
           tools/bootstrap/python -m mapmerge2.dmm_test
+          python3 -B -m unittest tools/build/test_rigmesh_build_sync.py -v
+          python3 -B tools/json_verifier.py config/rigmesh.example.json
+          python3 -B core/tools/storeys/check_storey_lookups.py check --dme tgstation.dme --baseline tools/ci/storey_lookups_baseline.json
       - name: Run DreamChecker
         shell: bash
         run: ~/dreamchecker 2>&1 | bash tools/ci/annotate_dm.sh
 
+  run_tgui:
+    needs: [changes, local-attestation-tgui]
+    if: >-
+      !cancelled()
+      && !contains(github.event.head_commit.message, '[ci skip]')
+      && needs.changes.result == 'success'
+      && needs.changes.outputs.tgui == 'true'
+      && (github.event_name != 'pull_request' || needs.local-attestation-tgui.outputs.skip != 'true')
+    name: TGUI Lint and Tests
+    timeout-minutes: 15
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - name: Restore Yarn cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tgui/.yarn/cache
+          key: ${{ runner.os }}-yarn-${{ secrets.CACHE_PURGE_KEY }}-${{ hashFiles('tgui/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-build-${{ secrets.CACHE_PURGE_KEY }}-
+            ${{ runner.os }}-build-
+            ${{ runner.os }}-
+      - name: Setup Bun
+        uses: ./.github/actions/setup_bun
+      - name: Run TGUI Lint and Tests
+        run: tools/build/build --ci lint tgui-test
+
   compile_all_maps:
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    needs: [changes, local-attestation-dm-linux]
+    if: >-
+      !cancelled()
+      && !contains(github.event.head_commit.message, '[ci skip]')
+      && needs.changes.result == 'success'
+      && needs.changes.outputs.code == 'true'
+      && (github.event_name != 'pull_request' || needs.local-attestation-dm-linux.outputs.skip != 'true')
     name: Compile Maps
     timeout-minutes: 15
     runs-on: ubuntu-24.04
@@ -85,7 +225,12 @@ jobs:
           tools/build/build --ci dm -DCIBUILDING -DCITESTING -DALL_MAPS
 
   run_all_tests:
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    needs: changes
+    if: >-
+      !cancelled()
+      && !contains(github.event.head_commit.message, '[ci skip]')
+      && needs.changes.result == 'success'
+      && needs.changes.outputs.code == 'true'
     name: Integration Tests
     timeout-minutes: 20
     runs-on: ubuntu-24.04
@@ -143,7 +288,13 @@ jobs:
           tools/build/build --ci storeys
 
   test_windows:
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    needs: [changes, local-attestation-dm-windows]
+    if: >-
+      !cancelled()
+      && !contains(github.event.head_commit.message, '[ci skip]')
+      && needs.changes.result == 'success'
+      && needs.changes.outputs.code == 'true'
+      && (github.event_name != 'pull_request' || needs.local-attestation-dm-windows.outputs.skip != 'true')
     name: Windows Build
     timeout-minutes: 20
     runs-on: windows-latest

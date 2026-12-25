@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "note": "GitHub accounts whose local-ci/attested status lets hosted CI skip attested offline suites. Matched by numeric user id; the gate reads this file from the PR base, so a PR cannot add itself.",
+  "attesters": [
+    {"login": "valzargaming", "id": 7202504}
+  ]
+}
