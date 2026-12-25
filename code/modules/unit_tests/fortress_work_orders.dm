@@ -109,9 +109,9 @@
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_DONE, "a one-time order does not reopen a day later")
 
-	// A daily order reopens once a game day has passed, not before. Start from the
-	// beginning of a game day, so the arithmetic does not depend on what time the
-	// fortress happens to keep when the tests run.
+	// A daily order reopens once a game day has passed, not before. fortress_day()
+	// rounds, so day_start sits at the midpoint of its rounded day and the next
+	// day begins 0.5 * day_minutes later.
 	var/day_start = fort.fortress_day() * CARAVAN_YEAR_MINUTES / SKILL_RUST_DAYS_PER_YEAR
 	fort.caravan_minutes = day_start
 	order = fort.post_order(poster, "Keep the larder stocked, daily.")
@@ -122,7 +122,7 @@
 	fort.caravan_minutes = day_start + day_minutes * 0.25
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_DONE, "a daily order does not reopen in the same day")
-	fort.caravan_minutes = day_start + day_minutes * 0.9
+	fort.caravan_minutes = day_start + day_minutes * 0.4
 	fort.tick_work_orders()
 	TEST_ASSERT_EQUAL(order.state, JOB_ORDER_DONE, "it waits until the day has turned")
 	fort.caravan_minutes = (fort.fortress_day() + 1) * CARAVAN_YEAR_MINUTES / SKILL_RUST_DAYS_PER_YEAR + 0.01

@@ -176,10 +176,12 @@
 	if(beer && beer.volume > 0)
 		var/obj/container = contents[1]
 		if(container?.reagents)
-			container.reagents.add_reagent(beer.type, beer.volume)
-			reagents.remove_reagent(beer.type, beer.volume)
-			if(GLOB.fortress)
-				GLOB.fortress.add_created_wealth(beer.volume * 0.5)
+			var/transferred = min(beer.volume, max(container.reagents.maximum_volume - container.reagents.total_volume, 0))
+			if(transferred > 0)
+				container.reagents.add_reagent(beer.type, transferred)
+				reagents.remove_reagent(beer.type, transferred)
+				if(GLOB.fortress)
+					GLOB.fortress.add_created_wealth(transferred * 0.5)
 
 /obj/structure/brewery/r/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/liftable))

@@ -1,8 +1,11 @@
 /// Regression tests for the fortress audit bugfix sweep.
+/datum/unit_test/fortress_audit_fixes
+	var/saved_wealth
+
 /datum/unit_test/fortress_audit_fixes/Run()
 	var/turf/base = run_loc_floor_bottom_left
 	var/datum/fortress_state/glob_fort = GLOB.fortress
-	var/saved_wealth = glob_fort.created_wealth
+	saved_wealth = glob_fort.created_wealth
 
 	// 1. artifact_makers reloads as an associative map (key -> TRUE).
 	var/datum/fortress_state/fort = new
@@ -162,4 +165,7 @@
 	TEST_ASSERT_EQUAL(dwarf_haul_spot(dwarf, pile, spot_cache), first_spot, "dwarf_haul_spot returns cached spot")
 	qdel(pile)
 
-	glob_fort.created_wealth = saved_wealth
+/datum/unit_test/fortress_audit_fixes/Destroy()
+	if(!isnull(saved_wealth) && GLOB.fortress)
+		GLOB.fortress.created_wealth = saved_wealth
+	return ..()

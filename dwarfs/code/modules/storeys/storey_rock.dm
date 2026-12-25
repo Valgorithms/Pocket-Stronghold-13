@@ -174,7 +174,7 @@
 	user.limb_work_as("scoop")
 	if(!do_after(user, 5 SECONDS, T))
 		return TRUE
-	if(QDELETED(user) || user.storey != storey || get_dist(user, T) > 1)
+	if(QDELETED(user) || user.storey != storey || get_dist(user, T) > 1 || !user.Adjacent(T))
 		return TRUE
 	D = storey_piece_at(T, storey, /obj/structure/storey/dug)
 	if(D?.fluid != "water")

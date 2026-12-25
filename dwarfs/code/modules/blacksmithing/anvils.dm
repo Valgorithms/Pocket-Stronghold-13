@@ -104,9 +104,12 @@
 	var/mob/living/carbon/human/H = user
 	show_blow(user, TRUE)
 	if(current_ingot.progress_current == current_ingot.progress_need)
+		var/old_value = fortress_item_value(current_ingot)
 		current_ingot.progress_current++
 		current_ingot.update_stats()
-		record_created_wealth(current_ingot)
+		var/new_value = fortress_item_value(current_ingot)
+		if(new_value > old_value && GLOB.fortress)
+			GLOB.fortress.add_created_wealth(new_value - old_value)
 		playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, TRUE)
 		to_chat(user, span_notice("[current_ingot] is ready. Hit it again to keep smithing or cool it down."))
 		user << browse(null, "window=Anvil")

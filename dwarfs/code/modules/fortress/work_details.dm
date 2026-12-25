@@ -369,6 +369,9 @@
 			var/datum/work_detail/chosen = pick_detail(fort)
 			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
 				return
+			if(chosen.name == WORK_DETAIL_DEFAULT)
+				to_chat(src, span_warning("Change the default detail's labors using the per-labor entries above."))
+				return
 			var/labor = tgui_input_list(src, "[chosen.name]: toggle which labor?", "Work details", fortress_labors())
 			if(!labor || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
 				return
@@ -378,6 +381,9 @@
 		if("Set a detail's mode")
 			var/datum/work_detail/chosen = pick_detail(fort)
 			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
+				return
+			if(chosen.name == WORK_DETAIL_DEFAULT)
+				to_chat(src, span_warning("Change the default detail's modes using the per-labor entries above."))
 				return
 			var/mode = tgui_input_list(src, "[chosen.name]: who does its labors?", "Work details", list(WORK_DETAIL_EVERYONE, WORK_DETAIL_ONLY, WORK_DETAIL_NOBODY))
 			if(!mode || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)

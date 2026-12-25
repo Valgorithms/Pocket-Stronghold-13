@@ -57,9 +57,17 @@
 	if(do_after(user, 15 SECONDS, src) && !QDELETED(src) && ready)
 		to_chat(user, span_notice("You finish working at [src]."))
 		ready = FALSE
-		var/obj/item/stack/sheet/cloth/C = new /obj/item/stack/sheet/cloth(get_turf(src), 4)
+		var/obj/item/stack/sheet/cloth/C = new /obj/item/stack/sheet/cloth(get_turf(src), 4, FALSE)
 		if(storey_of(src))
 			C.set_storey(storey_of(src))
 		record_created_wealth(C)
+		for(var/obj/item/stack/other in C.loc)
+			if(other == C || !same_storey(other, C))
+				continue
+			if(C.can_merge(other))
+				C.merge_without_del(other)
+				if(C.is_zero_amount(delete_if_zero = FALSE))
+					qdel(C)
+					break
 	working = FALSE
 	update_appearance()
