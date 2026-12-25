@@ -25,6 +25,7 @@ import stat
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Any, Callable
 
@@ -1180,7 +1181,7 @@ def _compile_pcre_pattern(pattern: str) -> re.Pattern[str]:
     py_flags = 0
     for ch in raw_flags:
         if ch == "D":
-            # Python \Z / fullmatch is used below, matching PCRE D semantics.
+            # Python rejects trailing \n in build_workload_argv before matching.
             continue
         if ch == "i":
             py_flags |= re.IGNORECASE
@@ -1237,7 +1238,7 @@ def _validate_command_spec(entry: Any) -> dict[str, Any]:
         if not isinstance(flag, str) or not FLAG_RE.fullmatch(flag):
             raise ValidationRefusalError(f"Invalid flag for param '{key}'.")
         param_type = rule.get("type", "string")
-        if param_type not in ALLOWED_PARAM_TYPES:
+        if not isinstance(param_type, str) or param_type not in ALLOWED_PARAM_TYPES:
             raise ValidationRefusalError(f"Unsupported type for param '{key}'.")
         if "pattern" in rule:
             _compile_pcre_pattern(rule["pattern"])
@@ -1275,11 +1276,14 @@ def load_jobs_manifest(manifest_path: str) -> dict[str, dict[str, Any]]:
     trimmed = _strip_trailing_separators(manifest_path)
     if not trimmed:
         raise ValidationRefusalError("Job manifest path must not be a filesystem root.")
-    if os.path.islink(trimmed):
-        raise ValidationRefusalError("Refusing symlinked job manifest file.")
-    parent = os.path.dirname(trimmed)
-    if parent and parent != trimmed and os.path.islink(parent):
-        raise ValidationRefusalError("Refusing symlinked job manifest parent directory.")
+    cur = trimmed
+    while cur:
+        if os.path.islink(cur):
+            raise ValidationRefusalError("Refusing symlinked job manifest path component.")
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            break
+        cur = parent
     raw = _read_regular_file_bounded(trimmed, MAX_MANIFEST_BYTES, "job manifest")
     if not raw:
         raise ValidationRefusalError("Job manifest file must not be empty.")
@@ -1358,30 +1362,91 @@ def build_workload_argv(spec: dict[str, Any], params: dict[str, Any]) -> list[st
     return result
 
 
+def _read_file_tail(path: str, max_bytes: int = 4000) -> str:
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            start = max(0, size - max_bytes)
+            fh.seek(start)
+            return fh.read(max_bytes).decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _kill_process_tree(proc: subprocess.Popen[bytes]) -> None:
+    if proc.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+            shell=False,
+            capture_output=True,
+            check=False,
+        )
+    else:
+        import signal
+
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+        except OSError:
+            proc.terminate()
+        try:
+            proc.wait(timeout=2.0)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except OSError:
+            proc.kill()
+    try:
+        proc.wait(timeout=5.0)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=2.0)
+
+
 def _run_local_argv(argv: list[str], spec: dict[str, Any], timeout_seconds: int) -> dict[str, Any]:
     env = None
     if spec["env_overrides"]:
         env = dict(os.environ)
         env.update(spec["env_overrides"])
-    try:
-        completed = subprocess.run(
-            argv,
-            cwd=spec["cwd"],
-            env=env,
-            shell=False,
-            capture_output=True,
-            text=True,
-            timeout=timeout_seconds,
-            check=False,
-        )
+    with tempfile.TemporaryDirectory(prefix="ps13-rigmesh-job-") as tmp_dir:
+        out_path = os.path.join(tmp_dir, "stdout.log")
+        err_path = os.path.join(tmp_dir, "stderr.log")
+        try:
+            with open(out_path, "wb") as out_fh, open(err_path, "wb") as err_fh:
+                proc = subprocess.Popen(
+                    argv,
+                    cwd=spec["cwd"],
+                    env=env,
+                    shell=False,
+                    stdin=subprocess.DEVNULL,
+                    stdout=out_fh,
+                    stderr=err_fh,
+                    start_new_session=(os.name != "nt"),
+                )
+                timed_out = False
+                try:
+                    exit_code = proc.wait(timeout=timeout_seconds)
+                except subprocess.TimeoutExpired:
+                    timed_out = True
+                    _kill_process_tree(proc)
+                    exit_code = -1
+        except OSError as exc:
+            return {
+                "exit_code": -1,
+                "timed_out": False,
+                "stdout": "",
+                "stderr": sanitize_error_text(f"local execution failed: {exc}"),
+            }
         return {
-            "exit_code": completed.returncode,
-            "timed_out": False,
-            "stdout": completed.stdout[-4000:],
-            "stderr": completed.stderr[-4000:],
+            "exit_code": exit_code,
+            "timed_out": timed_out,
+            "stdout": _read_file_tail(out_path, 4000),
+            "stderr": _read_file_tail(err_path, 4000),
         }
-    except subprocess.TimeoutExpired:
-        return {"exit_code": -1, "timed_out": True, "stdout": "", "stderr": "local execution timed out"}
 
 
 def _extract_job_object(reply: IpcFrame) -> dict[str, Any]:
@@ -1421,6 +1486,9 @@ def run_job_dispatch(
         raise ValidationRefusalError(
             f"timeout_seconds must be an integer between 1 and {spec['max_timeout_seconds']}."
         )
+    if isinstance(poll_interval, bool) or not isinstance(poll_interval, (int, float)) or not math.isfinite(float(poll_interval)) or float(poll_interval) < 0.0:
+        raise ValidationRefusalError("poll_interval must be a finite non-negative number.")
+    valid_poll_interval = float(poll_interval)
 
     if dry_run:
         return {
@@ -1436,19 +1504,26 @@ def run_job_dispatch(
 
     fallback_reason: str | None = None
     if client is not None:
+        submit_hdr: dict[str, Any] = {
+            "workload_id": workload_id,
+            "params": valid_params,
+            "timeout_seconds": effective_timeout,
+        }
+        if valid_peer is not None:
+            submit_hdr["target_peer"] = valid_peer
+        submitted: dict[str, Any] | None = None
         try:
-            submit_hdr: dict[str, Any] = {
-                "workload_id": workload_id,
-                "params": valid_params,
-                "timeout_seconds": effective_timeout,
-            }
-            if valid_peer is not None:
-                submit_hdr["target_peer"] = valid_peer
             submit_reply = client.request(OP_JOB_SUBMIT, submit_hdr)
             if submit_reply.header.get("ok") is False or isinstance(submit_reply.header.get("error"), str):
                 reason = sanitize_error_text(submit_reply.header.get("error") or "job_submit_refused")
                 raise ProtocolError(f"job.submit refused: {reason}")
             submitted = _extract_job_object(submit_reply)
+        except MeshOfflineError as exc:
+            if not local_fallback:
+                raise
+            fallback_reason = sanitize_error_text(exc)
+
+        if submitted is not None:
             job_id = submitted.get("job_id")
             if not isinstance(job_id, str) or not job_id:
                 raise ProtocolError("job.submit reply did not include job.job_id.")
@@ -1457,14 +1532,22 @@ def run_job_dispatch(
             deadline = time.monotonic() + max(0.05, wait_budget)
             job = submitted
             while str(job.get("state", "")) not in TERMINAL_JOB_STATES:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ProtocolError(f"Timed out waiting for remote job '{job_id}'.")
+                if valid_poll_interval > 0:
+                    time.sleep(min(valid_poll_interval, remaining))
                 if time.monotonic() >= deadline:
                     raise ProtocolError(f"Timed out waiting for remote job '{job_id}'.")
-                if poll_interval > 0:
-                    time.sleep(poll_interval)
-                status_reply = client.request(OP_JOB_STATUS, {"job_id": job_id, "limit": 1})
+                try:
+                    status_reply = client.request(OP_JOB_STATUS, {"job_id": job_id, "limit": 1})
+                except MeshOfflineError as exc:
+                    raise ProtocolError(
+                        f"Lost connection polling accepted remote job '{job_id}': {sanitize_error_text(exc)}"
+                    ) from exc
                 if status_reply.header.get("ok") is False or isinstance(status_reply.header.get("error"), str):
                     reason = sanitize_error_text(status_reply.header.get("error") or "job_status_refused")
-                    raise ProtocolError(f"job.status refused: {reason}")
+                    raise ProtocolError(f"job.status refused for remote job '{job_id}': {reason}")
                 job = _extract_job_object(status_reply)
 
             logs: list[Any] = []
@@ -1500,10 +1583,6 @@ def run_job_dispatch(
                 "artifacts": artifacts,
                 "fallback_reason": None,
             }
-        except MeshOfflineError as exc:
-            if not local_fallback:
-                raise
-            fallback_reason = sanitize_error_text(exc)
     elif not local_fallback:
         raise MeshOfflineError("Rigmesh IPC client is not configured.")
 

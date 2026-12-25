@@ -20,7 +20,7 @@ See [config/rigmesh.example.json](../config/rigmesh.example.json) for a disabled
 | `0` | Success (or `--dry-run` validation passed) |
 | `2` | Mesh node offline, unconfigured, or unreachable (`ipc.json` absent or loopback connect failed) |
 | `3` | Validation or security refusal (symlink, traversal, non-loopback host, bad token/schema, disallowed project/target/extension, digest mismatch, oversized inline payload) |
-| `4` | Protocol error or remote refusal |
+| `4` | Protocol error, remote refusal, or `jobs` workload that ends `failed`, `canceled`, or `timed_out` (read `state` and `exit_code` in stdout JSON) |
 
 ### Usage
 

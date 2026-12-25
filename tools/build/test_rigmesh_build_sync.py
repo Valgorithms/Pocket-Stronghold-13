@@ -843,6 +843,63 @@ class TestRigmeshBuildSync(unittest.TestCase):
                 local_fallback=False,
             )
 
+        # 4. Connection loss after job.submit acceptance must NOT trigger local fallback.
+        class DropAfterSubmitClient:
+            def request(self, op: str, _extra: dict[str, Any]) -> rbs.IpcFrame:
+                if op == "job.submit":
+                    return rbs.IpcFrame({"ok": True, "job": {"job_id": "accepted-99", "state": "queued"}})
+                raise rbs.MeshOfflineError("socket dropped during poll")
+
+        ran_after_accept = False
+
+        def never_run(_argv: list[str], _spec: dict[str, Any], _t: int) -> dict[str, Any]:
+            nonlocal ran_after_accept
+            ran_after_accept = True
+            return {"exit_code": 0}
+
+        with self.assertRaisesRegex(rbs.ProtocolError, "accepted-99"):
+            rbs.run_job_dispatch(
+                client=DropAfterSubmitClient(),  # type: ignore[arg-type]
+                manifest_path=manifest_path,
+                workload_id="ps13.build.dm",
+                local_fallback=True,
+                local_runner=never_run,
+                poll_interval=0.0,
+            )
+        self.assertFalse(ran_after_accept)
+
+        # 5. Non-finite poll_interval and non-string param type produce ValidationRefusalError.
+        with self.assertRaises(rbs.ValidationRefusalError):
+            rbs.run_job_dispatch(
+                client=None,
+                manifest_path=manifest_path,
+                workload_id="ps13.build.dm",
+                local_fallback=True,
+                poll_interval=float("nan"),
+            )
+        bad_type_manifest = os.path.join(self.base, "bad_type.manifest.json")
+        with open(bad_type_manifest, "w", encoding="utf-8") as fh:
+            json.dump({
+                "schema": rbs.JOBS_MANIFEST_SCHEMA,
+                "workloads": [{
+                    "workload_id": "bad.type",
+                    "argv": ["node", "-v"],
+                    "allowed_params": {"flag": {"flag": "--flag", "type": []}},
+                }],
+            }, fh)
+        with self.assertRaises(rbs.ValidationRefusalError):
+            rbs.load_jobs_manifest(bad_type_manifest)
+
+        # 6. Missing executable in _run_local_argv returns structured failure instead of raising OSError.
+        missing_res = rbs._run_local_argv(
+            ["ps13-nonexistent-binary-xyz"],
+            {"cwd": None, "env_overrides": {}},
+            5,
+        )
+        self.assertEqual(missing_res["exit_code"], -1)
+        self.assertFalse(missing_res["timed_out"])
+        self.assertIn("local execution failed", missing_res["stderr"])
+
 
 if __name__ == "__main__":
     unittest.main()
