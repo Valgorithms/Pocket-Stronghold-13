@@ -131,6 +131,7 @@
 			for(var/obj/structure/storey/floor/F in T.storey_pieces[storey])
 				if(F.icon == grass_icon && (F.icon_state == bare || F.icon_state == "snow-0"))
 					F.icon_state = frozen ? "snow-0" : bare
+		CHECK_TICK
 
 // The pictures of ice and snow are drawn by tools/sprites/create_winter.py.
 /// The ice is a sheet this many tiles wide and high: a tile shows the part it stands on.

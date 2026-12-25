@@ -24,21 +24,43 @@
 	else
 		. = ..()
 
+/obj/structure/tanning_rack/Destroy()
+	if(timerid)
+		deltimer(timerid)
+		timerid = null
+	return ..()
+
 /obj/structure/tanning_rack/attack_hand(mob/user)
-	if(contents.len)
-		to_chat(user, span_notice("You remove [contents[1]] from [src]."))
-		var/mob/living/carbon/human/H = user
-		H.put_in_active_hand(contents[1])
-		user.adjust_experience(/datum/skill/skinning, rand(6, 12))
-		if(active_timers)
-			deltimer(timerid)
-		update_appearance()
+	if(!contents.len || !ishuman(user))
+		return
+	var/obj/item/I = contents[1]
+	var/finished = istype(I, /obj/item/stack/sheet/dryhide)
+	var/mob/living/carbon/human/H = user
+	to_chat(user, span_notice("You remove [I] from [src]."))
+	if(!H.put_in_active_hand(I))
+		I.forceMove(get_turf(src))
+		if(storey_of(src))
+			I.set_storey(storey_of(src))
+	if(finished)
+		H.adjust_experience(/datum/skill/skinning, rand(6, 12))
+	if(timerid)
+		deltimer(timerid)
+		timerid = null
+	update_appearance()
 
 /obj/structure/tanning_rack/proc/dry()
+	if(timerid)
+		deltimer(timerid)
+		timerid = null
+	if(!contents.len)
+		return
 	var/obj/item/stack/sheet/wethide/W = contents[1]
+	if(!istype(W))
+		return
 	var/obj/item/stack/sheet/dryhide/D = new(src)
 	D.leather_amount = W.leather_amount
 	qdel(W)
+	record_created_wealth(D)
 	update_appearance()
 
 /obj/structure/tanning_rack/update_icon_state()

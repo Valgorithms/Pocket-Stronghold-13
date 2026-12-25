@@ -297,13 +297,24 @@
 /// The closest water H can drink from, or a drink lying nearby.
 /proc/dwarf_ai_find_drink(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	var/best_dist = INFINITY
-	for(var/turf/open/water/W in view(DWARF_AI_SIGHT, H))
-		if(W.frozen || controller.has_failed(W))
-			continue
-		var/dist = get_dist(H, W)
-		if(dist < best_dist)
-			best_dist = dist
-			. = W
+	var/my_storey = storey_of(H)
+	if(!GLOB.storey_pieces_count || my_storey == 0)
+		for(var/turf/open/water/W in view(DWARF_AI_SIGHT, H))
+			if(W.frozen || controller.has_failed(W) || !same_storey(H, W))
+				continue
+			var/dist = get_dist(H, W)
+			if(dist < best_dist)
+				best_dist = dist
+				. = W
+	else if(STOREY_IS_ROCK(my_storey))
+		for(var/turf/T as anything in RANGE_TURFS(DWARF_AI_SIGHT, H))
+			var/obj/structure/storey/dug/D = storey_piece_at(T, my_storey, /obj/structure/storey/dug)
+			if(!D || D.fluid != "water" || controller.has_failed(D))
+				continue
+			var/dist = get_dist(H, T)
+			if(dist < best_dist)
+				best_dist = dist
+				. = D
 	var/atom/movable/drink = dwarf_ai_find(H, controller, /obj/item/reagent_containers/food/drinks)
 	if(drink && get_dist(H, drink) < best_dist)
 		return drink
@@ -314,7 +325,13 @@
 		return
 	var/direction = pick(GLOB.cardinals)
 	var/turf/T = get_step(H, direction)
-	if(!isopenturf(T) || istype(T, /turf/open/water) || istype(T, /turf/open/openspace) || T.is_blocked_turf(TRUE, storey = storey_of(H)))
+	var/my_storey = storey_of(H)
+	if(!storey_walkable(T, my_storey) || T.is_blocked_turf(TRUE, storey = my_storey))
+		return
+	if(!my_storey && (istype(T, /turf/open/water) || istype(T, /turf/open/openspace)))
+		return
+	var/obj/structure/storey/dug/D = my_storey < 0 ? storey_piece_at(T, my_storey, /obj/structure/storey/dug) : null
+	if(D?.fluid == "water" || D?.fluid == "lava")
 		return
 	H.Move(T, direction)
 
@@ -395,12 +412,22 @@
 /datum/ai_behavior/dwarf_need/drink/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/target)
 	if(istype(target, /turf/open/water))
 		var/turf/open/water/W = target
-		if(W.frozen)
+		if(W.frozen || !same_storey(H, W))
 			return FALSE
 		playsound(H, 'sound/items/drink.ogg', rand(10, 50), TRUE)
 		H.adjust_hydration(rand(50, 90), /datum/reagent/water)
 		H.limb_touch(W)
 		H.visible_message(span_notice("[H] drinks from [W]."))
+		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
+		return TRUE
+	if(istype(target, /obj/structure/storey/dug))
+		var/obj/structure/storey/dug/D = target
+		if(D.fluid != "water" || !same_storey(H, D))
+			return FALSE
+		playsound(H, 'sound/items/drink.ogg', rand(10, 50), TRUE)
+		H.adjust_hydration(rand(50, 90), /datum/reagent/water)
+		H.limb_touch(D)
+		H.visible_message(span_notice("[H] drinks from the underground water."))
 		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
 		return TRUE
 	var/obj/item/reagent_containers/drink = target

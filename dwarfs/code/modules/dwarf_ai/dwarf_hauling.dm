@@ -72,10 +72,11 @@
 	if(!can_work_labor(H, FORTRESS_LABOR_TIDY))
 		return FALSE
 
+	var/list/spot_cache = list()
 	for(var/obj/item/goods in oview(DWARF_HAUL_SIGHT, H))
 		if(!dwarf_haul_goods(H, controller, goods))
 			continue
-		pile = dwarf_haul_pile_for(H, goods)
+		pile = dwarf_haul_pile_for(H, goods, spot_cache)
 		if(pile)
 			controller.blackboard[BB_DWARF_HAUL_PILE] = pile
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
@@ -139,7 +140,7 @@
 			. = goods
 
 /// The nearest stockpile (on the same level) that takes goods and has room, or null.
-/proc/dwarf_haul_pile_for(mob/living/carbon/human/H, obj/item/goods)
+/proc/dwarf_haul_pile_for(mob/living/carbon/human/H, obj/item/goods, list/spot_cache)
 	var/best_dist = INFINITY
 	for(var/datum/stockpile/S as anything in GLOB.fortress.stockpiles)
 		if(stockpile_is_zone(S.kind) || S.z != H.z || !S.takes(goods))
@@ -147,12 +148,14 @@
 		if(GLOB.storey_pieces_count && S.storey != storey_of(H))
 			continue
 		var/dist = get_dist(H, locate(S.x1, S.y1, S.z))
-		if(dist < best_dist && dwarf_haul_spot(H, S))
+		if(dist < best_dist && dwarf_haul_spot(H, S, spot_cache))
 			best_dist = dist
 			. = S
 
 /// The stockpile tile nearest H with room for another thing, or null.
-/proc/dwarf_haul_spot(mob/living/carbon/human/H, datum/stockpile/pile)
+/proc/dwarf_haul_spot(mob/living/carbon/human/H, datum/stockpile/pile, list/spot_cache)
+	if(spot_cache && (pile in spot_cache))
+		return spot_cache[pile]
 	var/best_dist = INFINITY
 	for(var/turf/T as anything in pile.turfs())
 		if(!isopenturf(T) || T.is_blocked_turf(TRUE, storey = pile.storey))
@@ -167,6 +170,8 @@
 		if(dist < best_dist)
 			best_dist = dist
 			. = T
+	if(spot_cache)
+		spot_cache[pile] = .
 
 /// Puts down whatever H was hauling where it stands and forgets the haul.
 /proc/dwarf_haul_drop_where_standing(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)

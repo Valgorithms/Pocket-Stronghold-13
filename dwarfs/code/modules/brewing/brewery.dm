@@ -16,13 +16,16 @@
 	icon = 'dwarfs/icons/structures/64x64.dmi'
 	icon_state = "brewery"
 
-/obj/structure/brewery/spawner/Initialize()
+/obj/structure/brewery/spawner/Initialize(mapload, new_storey)
+	if(!isnull(new_storey))
+		storey = new_storey
 	. = ..()
+	var/own_storey = storey_of(src)
 	var/turf/T = locate(x+1, y, z)
-	if(!istype(T, /turf/open))
+	if(!storey_walkable(T, own_storey) || !storey_floor_at(T, own_storey))
 		return INITIALIZE_HINT_QDEL
-	var/obj/structure/brewery/l/L = new(get_turf(src))
-	var/obj/structure/brewery/r/R = new (T)
+	var/obj/structure/brewery/l/L = storey_new(/obj/structure/brewery/l, get_turf(src), own_storey)
+	var/obj/structure/brewery/r/R = storey_new(/obj/structure/brewery/r, T, own_storey)
 	L.apply_material(materials)
 	R.apply_material(materials)
 	L.right = R
@@ -134,7 +137,7 @@
 		return
 	reagents.expose_temperature(temp)
 	var/datum/reagent/young = reagents.has_reagent_subtype(/datum/reagent/consumable/ethanol/young)
-	if(young)
+	if(young && right?.reagents)
 		right.reagents.add_reagent(young.type, young.volume)
 		reagents.remove_reagent(young.type, young.volume)
 
@@ -170,9 +173,15 @@
 	if(!contents.len)
 		return
 	var/datum/reagent/beer = reagents.has_reagent_subtype(/datum/reagent/consumable/ethanol/beer)
-	if(beer)
-		contents[1].reagents.add_reagent(beer.type, beer.volume)
-		reagents.remove_reagent(beer.type, beer.volume)
+	if(beer && beer.volume > 0)
+		var/obj/container = contents[1]
+		if(container?.reagents)
+			var/transferred = min(beer.volume, max(container.reagents.maximum_volume - container.reagents.total_volume, 0))
+			if(transferred > 0)
+				container.reagents.add_reagent(beer.type, transferred)
+				reagents.remove_reagent(beer.type, transferred)
+				if(GLOB.fortress)
+					GLOB.fortress.add_created_wealth(transferred * 0.5)
 
 /obj/structure/brewery/r/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/liftable))
