@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Roadmap - Pocket Stronghold 13</title>
+    <link rel="canonical" href="https://valgorithms.github.io/Pocket-Stronghold-13/roadmap.html">
+    <meta name="description" content="What is built, being built and planned for Pocket Stronghold 13.">
+    <meta property="og:title" content="Roadmap">
+    <meta property="og:description" content="What is built, being built and planned for Pocket Stronghold 13.">
+    <meta property="og:url" content="https://valgorithms.github.io/Pocket-Stronghold-13/roadmap.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pocket Stronghold 13">
+    <meta property="og:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta property="og:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <meta property="og:image:width" content="192">
+    <meta property="og:image:height" content="192">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Roadmap">
+    <meta name="twitter:description" content="What is built, being built and planned for Pocket Stronghold 13.">
+    <meta name="twitter:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta name="twitter:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <script id="discord:component-embed" type="application/json">{"component":{"type":17,"components":[{"type":10,"content":"## Roadmap"},{"type":10,"content":"What is built, being built and planned for Pocket Stronghold 13."},{"type":12,"items":[{"media":{"url":"https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png"},"description":"Pocket Stronghold 13 pickaxe"}]},{"type":1,"components":[{"type":2,"style":5,"label":"Read more","url":"https://valgorithms.github.io/Pocket-Stronghold-13/roadmap.html"},{"type":2,"style":5,"label":"Community","url":"https://civ13.com/discord"}]}]}}</script>
+    <meta name="theme-color" content="#14110e">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <link rel="stylesheet" href="assets/site.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-title" href="index.html"><img src="assets/favicon.png" alt="" width="32" height="32">Pocket Stronghold 13</a>
+        <nav class="site-nav" aria-label="Site">
+          <a href="index.html">Home</a>
+          <a href="roadmap.html" aria-current="page">Roadmap</a>
+          <a href="wiki/index.html">Wiki</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="site-main">
+<h1>Roadmap</h1>
+<p class="lead">Where Pocket Stronghold 13 is heading. These are goals, not release promises, and plans can change as work is tested.</p>
+<div class="roadmap-key" aria-label="Roadmap status guide">
+  <span class="key-completed"><strong>Built</strong> - merged and part of the game</span>
+  <span class="key-in_progress"><strong>In progress</strong> - being built</span>
+  <span class="key-planned"><strong>Planned</strong> - a future goal</span>
+</div>
+<p class="roadmap-counts">11 built, 0 in progress, 0 planned.</p>
+<div class="roadmap-list">
+<article class="roadmap-card roadmap-completed" id="upstream-and-engine">
+  <p class="roadmap-status">Built</p>
+  <h2>Caught up with Dwarf Fortress 13 and BYOND 516</h2>
+  <p>Pocket Stronghold took in three years of Dwarf Fortress 13 work (the surface, sky and cave levels, goblin raids, metals and skills) and runs on the current BYOND 516 build with up-to-date libraries.</p>
+  
+  <details><summary>Development progress (5 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/36">Merge Dwarf Fortress 13 upstream</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/37">Build on BYOND 516.1689</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/82">Update rust_g and tgui</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/99">Move to BYOND 516.1690</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/101">Download BYOND from the community mirror</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="storeys">
+  <p class="roadmap-status">Built</p>
+  <h2>Storeys instead of z-levels</h2>
+  <p>The fortress is one level with storeys stacked on it: rock storeys under the surface and hill storeys above it. You dig down and build up, see your own storey, and hear and shoot only where it makes sense.</p>
+  <p class="roadmap-guide"><a href="wiki/fortress/storeys.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (12 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/70">Build the storey maps at build time</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/77">Storey core: walking, stairs, ladders and reach</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/80">Storey sight</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/81">Rock storeys and digging</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/83">Building on storeys</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/84">Storey saves, hearing, shots and creatures</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/85">Hills as sky storeys, digging down from the surface</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/86">Wildlife per storey</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/87">Cave-ins on rock storeys</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/88">Engravings, stockpiles and winter on storeys</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/89">The storey map is the default</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/119">Storey sight shows what z-levels showed</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="fortress-mode-lobby">
+  <p class="roadmap-status">Built</p>
+  <h2>Fortress Mode: a lobby and a fortress for every party</h2>
+  <p>Players gather in a lobby, form parties and embark on a site picked from a generated world map. Each party gets its own saved fortress that its members can return to, public or invite-only, with join requests, bans and a hand-over of the lead.</p>
+  <p class="roadmap-guide"><a href="wiki/getting-started/lobby.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (15 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/49">Fortress site settings</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/50">Save dwarves and the fortress with the world</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/51">Host lifecycle requests</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/53">Lobby, parties, fortress board and join requests</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/54">World generation and Find Site</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/55">World Map window</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/56">Embark preparation</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/57">Fortress roster after embark</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/73">Fallen fortresses and reclaiming</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/105">Limit fortresses per leader</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/107">Slots start empty</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/108">Vote to switch the server&#x27;s game</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/113">Admin controls on the roster</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/118">Safe shutdowns</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/128">The embark wagon</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="world-and-neighbours">
+  <p class="roadmap-status">Built</p>
+  <h2>A living world around the fortress</h2>
+  <p>Every fortress belongs to a home civilization that sends migrants and a liaison. Hostile neighbours on the world map send goblin raids and sieges of the dead, and named megabeasts come from their lairs.</p>
+  <p class="roadmap-guide"><a href="wiki/defence/threats.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (4 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/58">Home civilization</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/60">Neighbours send raids and sieges</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/74">Megabeasts with world map lairs</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/93">Siege variety and retreats</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="npc-economy">
+  <p class="roadmap-status">Built</p>
+  <h2>Caravans, trade and tribute</h2>
+  <p>Caravans from home and from other civilizations come to the trade depot. The broker haggles, appraises, gives gifts or seizes goods, the liaison signs trade agreements, and a strong fortress can demand tribute. Each civilization has its own prices and taboos.</p>
+  <p class="roadmap-guide"><a href="wiki/trade/caravans.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (6 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/61">Home caravan, trade depot and broker</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/62">Counteroffers, gifts, seizing and wagon weight</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/63">Liaison trade agreements</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/64">Other civilizations, taboos and war</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/65">World economy and prices</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/66">Tribute by demand</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="fortress-society">
+  <p class="roadmap-status">Built</p>
+  <h2>Titles, positions and the job board</h2>
+  <p>A fortress rises from outpost to metropolis on its population and wealth. Players hold the positions (broker, manager, sheriff, militia commander, chief medical dwarf, an elected mayor), post orders on the job board and record deeds in the chronicle.</p>
+  <p class="roadmap-guide"><a href="wiki/fortress/titles-wealth.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (9 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/43">Magma workshops, mechanisms and fortress wealth</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/45">Titles, job board, positions and chronicle</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/46">Strange moods and artifacts</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/47">Stress, breakdowns and relief</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/67">Calendar and seasons</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/78">Stockpiles and hauling orders</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/91">Taverns and temples</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/110">Repeat work orders and conditions</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/111">Work details</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="defence-and-justice">
+  <p class="roadmap-status">Built</p>
+  <h2>Defence, danger and justice</h2>
+  <p>Squads with uniforms and orders, arrow slits, drawbridges, cage traps and levers hold the gates. Cave-ins, fire, forgotten beasts and restless ghosts keep it dangerous, and the sheriff judges crimes, questions suspects and uncovers plots.</p>
+  <p class="roadmap-guide"><a href="wiki/defence/squads.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (8 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/44">Forgotten beasts, cave-ins and arrow slits</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/68">Justice: sheriff, reports and restraints</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/69">Squads, uniforms and orders</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/71">Ghosts of the unburied</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/72">Engravings</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/75">Drawbridges and cage traps</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/94">Spreading fires</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/131">Interrogation, leads and plots</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="dwarf-life">
+  <p class="roadmap-status">Built</p>
+  <h2>Dwarves with personality, needs and friends</h2>
+  <p>Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. Hospitals mend the hurt, food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun.</p>
+  <p class="roadmap-guide"><a href="wiki/dwarf/needs-focus.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (8 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/76">Hospital and bandages</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/79">Food decay</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/90">Pastures, companions and eggs</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/92">Friends, marriage and grief</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/95">Minecarts</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/124">Skill rust, quality, personality, syndromes and cave adaptation</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/129">Needs and focus</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/130">Bonds and grudges from conversation</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="dwarf-ai">
+  <p class="roadmap-status">Built</p>
+  <h2>Dwarves that work while nobody plays them</h2>
+  <p>Unclaimed dwarves, and players&#x27; dwarves while they are away, look after their needs, haul, dig, fell, farm, work the workshops, follow squad orders and spend their evenings in the tavern. The AI is scripted, never a language model.</p>
+  <p class="roadmap-guide"><a href="wiki/fortress/work-details.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (7 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/96">Needs</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/97">Hauling and tidying</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/98">Digging and felling</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/100">Farming</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/102">Workshops, mandates and moods</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/103">Soldiers follow squad orders</a> <span class="evidence-state evidence-merged">Merged</span></li><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/104">Social life and tavern visitors</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="custom-worlds">
+  <p class="roadmap-status">Built</p>
+  <h2>Custom worlds</h2>
+  <p>World generation as free as Dwarf Fortress&#x27;s: a World Designer with presets, any world size from 17 to 257 tiles, a written history, and the option to paste Dwarf Fortress world settings.</p>
+  <p class="roadmap-guide"><a href="wiki/getting-started/worlds.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (1 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/148">World Designer and world history</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+<article class="roadmap-card roadmap-completed" id="adventure-mode">
+  <p class="roadmap-status">Built</p>
+  <h2>Adventure Mode</h2>
+  <p>A second way to play the same generated world, after Dwarf Fortress&#x27;s Adventurer mode: create an adventurer or a party, travel the world map, visit towns, lairs and other parties&#x27; fortresses, take on quests from the people you meet, and retire into the world when you are done.</p>
+  <p class="roadmap-guide"><a href="wiki/getting-started/adventure.html">Read the wiki guide</a></p>
+  <details><summary>Development progress (1 pull requests)</summary><ul class="roadmap-evidence"><li><a href="https://github.com/Valgorithms/Pocket-Stronghold-13/pull/149">Adventurers, parties, travel, quests and trade</a> <span class="evidence-state evidence-merged">Merged</span></li></ul></details>
+</article>
+</div>
+<p class="roadmap-note">This page tracks larger goals, not every fix. Each goal links the pull requests that built it.</p>
+    </main>
+    <footer class="site-footer">
+      <p><a href="https://github.com/Valgorithms/Pocket-Stronghold-13">Source on GitHub</a> - <a href="https://civ13.com/discord">Discord</a> - Pocket Stronghold 13 is built on Dwarf Fortress 13 and /tg/station.</p>
+    </footer>
+  </body>
+</html>

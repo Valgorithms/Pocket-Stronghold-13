@@ -1,0 +1,294 @@
+<!DOCTYPE HTML>
+<html lang="en" class="coal sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Adventure Mode - Pocket Stronghold 13 Wiki</title>
+
+
+        <!-- Custom HTML head -->
+        <link rel="canonical" href="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/getting-started/adventure.html">
+    <meta name="description" content="Walk the same world as an adventurer, alone or with a party: take on quests, fight what lives in caves and towers, trade, and settle down when you have had enough.">
+    <meta property="og:title" content="Adventure Mode - Pocket Stronghold 13 Wiki">
+    <meta property="og:description" content="Walk the same world as an adventurer, alone or with a party: take on quests, fight what lives in caves and towers, trade, and settle down when you have had enough.">
+    <meta property="og:url" content="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/getting-started/adventure.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pocket Stronghold 13">
+    <meta property="og:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta property="og:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <meta property="og:image:width" content="192">
+    <meta property="og:image:height" content="192">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Adventure Mode - Pocket Stronghold 13 Wiki">
+    <meta name="twitter:description" content="Walk the same world as an adventurer, alone or with a party: take on quests, fight what lives in caves and towers, trade, and settle down when you have had enough.">
+    <meta name="twitter:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta name="twitter:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <script id="discord:component-embed" type="application/json">{"component":{"type":17,"components":[{"type":10,"content":"## Adventure Mode - Pocket Stronghold 13 Wiki"},{"type":10,"content":"Walk the same world as an adventurer, alone or with a party: take on quests, fight what lives in caves and towers, trade, and settle down when you have had enough."},{"type":12,"items":[{"media":{"url":"https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png"},"description":"Pocket Stronghold 13 pickaxe"}]},{"type":1,"components":[{"type":2,"style":5,"label":"Read this guide","url":"https://valgorithms.github.io/Pocket-Stronghold-13/wiki/getting-started/adventure.html"},{"type":2,"style":5,"label":"Community","url":"https://civ13.com/discord"}]}]}}</script>
+        <meta name="theme-color" content="#14110e">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/ps13.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('coal')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Pocket Stronghold 13 Wiki</h1>
+
+                    <div class="right-buttons">
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/tree/master/wiki" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/edit/master/wiki/src/getting-started/adventure.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="adventure-mode"><a class="header" href="#adventure-mode">Adventure Mode</a></h1>
+<p>Walk the same world as an adventurer, alone or with a party: take on quests, fight what lives in caves and towers, trade, and settle down when you have had enough.</p>
+<h2 id="your-adventurer"><a class="header" href="#your-adventurer">Your adventurer</a></h2>
+<p>Press <strong>Ready</strong> in the lobby (or use <strong>Fortress Menu</strong>), pick <strong>Adventure Mode</strong>, then <strong>Make your adventurer</strong>. You choose a name, a people (dwarf or human), a background, a trade and skills. Your trade sets the clothes and gear you start with.</p>
+<div class="table-wrapper"><table><thead><tr><th>Background</th><th>Skill points</th></tr></thead><tbody>
+<tr><td>Peasant</td><td>60</td></tr>
+<tr><td>Hero</td><td>140</td></tr>
+<tr><td>Demigod</td><td>240</td></tr>
+</tbody></table>
+</div>
+<p>The adventurer you save is the one you bring to every adventure you join. From the first visit on, the adventure keeps their wounds, skills and pack.</p>
+<h2 id="setting-out"><a class="header" href="#setting-out">Setting out</a></h2>
+<p>Pick <strong>Begin an adventure</strong> and choose a settlement at peace on the world map. If you lead a lobby party, everyone in it comes along. A party has up to seven players, and you can lead one adventure on top of your fortresses.</p>
+<p>Others find your adventure on the Fortress board and ask to join. You approve or reject them as you would for a fortress.</p>
+<h2 id="in-a-settlement"><a class="header" href="#in-a-settlement">In a settlement</a></h2>
+<p>Click someone with an empty hand, or use <strong>Talk To</strong> in the IC tab.</p>
+<div class="table-wrapper"><table><thead><tr><th>Who</th><th>What they do</th></tr></thead><tbody>
+<tr><td>Mayor, expedition leader or druid</td><td>Offers quests and pays for the ones you finished</td></tr>
+<tr><td>Trader</td><td>Sells gear, food and drink, and buys what you hold in your hand</td></tr>
+<tr><td>Wanderer</td><td>Joins the party for some coins. A party can have two companions, and renown lowers the price</td></tr>
+<tr><td>Anyone</td><td>Tells you what they heard about places nearby</td></tr>
+</tbody></table>
+</div>
+<p>The party shares one purse. <strong>Adventure Log</strong> in the IC tab shows the purse, renown, party, quests and the foes left where you are. The <strong>Story</strong> chat tab keeps what happened to you.</p>
+<h2 id="quests"><a class="header" href="#quests">Quests</a></h2>
+<ul>
+<li><strong>Slay</strong> a named beast in its lair. A bigger party meets a stronger beast, but a lone adventurer still needs good arms and armour.</li>
+<li><strong>Clear</strong> a cave, tower or goblin fortress of its foes.</li>
+<li><strong>Bring back</strong> a keepsake last seen in some ruins.</li>
+<li><strong>Carry a letter</strong> to the leader of another settlement.</li>
+</ul>
+<p>Go back to whoever gave you the quest for the coins. Each quest you finish also earns renown.</p>
+<h2 id="travelling"><a class="header" href="#travelling">Travelling</a></h2>
+<p>When you are done in a place, the leader gathers the party and presses <strong>Set out</strong> in the Adventure Log. You can't set out with a foe close by, or with a party member too far away. Everyone goes back to the lobby, and the leader picks the next place on the world map.</p>
+<ul>
+<li>Wounds heal on the road, a little each day, and everyone gets hungrier.</li>
+<li>Crossing savage land can mean an ambush where you stop.</li>
+<li>A people at war lets no strangers in.</li>
+<li>Places stay as you left them. The game keeps the last 12 places your party visited.</li>
+</ul>
+<p>You can also visit public fortresses that other players founded. You walk through a copy of the fortress as it was last saved, so nothing you do there changes the real one.</p>
+<h2 id="death-and-settling-down"><a class="header" href="#death-and-settling-down">Death and settling down</a></h2>
+<p>A dead adventurer is gone, and their body and belongings stay where they fell. When the party sets out again, you join with the adventurer you have made since.</p>
+<p>In a settlement at peace you can press <strong>Settle down</strong> in the Adventure Log. Your adventurer stays there as one of its people, and other parties can meet them. The world's legends remember what your party did.</p>
+<p>The adventure ends when nobody is left in the party.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../getting-started/embark.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../fortress/titles-wealth.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../getting-started/embark.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../fortress/titles-wealth.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

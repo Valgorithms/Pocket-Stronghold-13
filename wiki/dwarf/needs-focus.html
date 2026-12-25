@@ -1,0 +1,272 @@
+<!DOCTYPE HTML>
+<html lang="en" class="coal sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Personality, Needs and Focus - Pocket Stronghold 13 Wiki</title>
+
+
+        <!-- Custom HTML head -->
+        <link rel="canonical" href="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/dwarf/needs-focus.html">
+    <meta name="description" content="How each dwarf&#x27;s personality sets its needs, and how met and unmet needs change its focus and work.">
+    <meta property="og:title" content="Personality, Needs and Focus - Pocket Stronghold 13 Wiki">
+    <meta property="og:description" content="How each dwarf&#x27;s personality sets its needs, and how met and unmet needs change its focus and work.">
+    <meta property="og:url" content="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/dwarf/needs-focus.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pocket Stronghold 13">
+    <meta property="og:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta property="og:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <meta property="og:image:width" content="192">
+    <meta property="og:image:height" content="192">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Personality, Needs and Focus - Pocket Stronghold 13 Wiki">
+    <meta name="twitter:description" content="How each dwarf&#x27;s personality sets its needs, and how met and unmet needs change its focus and work.">
+    <meta name="twitter:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta name="twitter:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <script id="discord:component-embed" type="application/json">{"component":{"type":17,"components":[{"type":10,"content":"## Personality, Needs and Focus - Pocket Stronghold 13 Wiki"},{"type":10,"content":"How each dwarf's personality sets its needs, and how met and unmet needs change its focus and work."},{"type":12,"items":[{"media":{"url":"https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png"},"description":"Pocket Stronghold 13 pickaxe"}]},{"type":1,"components":[{"type":2,"style":5,"label":"Read this guide","url":"https://valgorithms.github.io/Pocket-Stronghold-13/wiki/dwarf/needs-focus.html"},{"type":2,"style":5,"label":"Community","url":"https://civ13.com/discord"}]}]}}</script>
+        <meta name="theme-color" content="#14110e">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/ps13.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('coal')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Pocket Stronghold 13 Wiki</h1>
+
+                    <div class="right-buttons">
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/tree/master/wiki" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/edit/master/wiki/src/dwarf/needs-focus.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="personality-needs-and-focus"><a class="header" href="#personality-needs-and-focus">Personality, Needs and Focus</a></h1>
+<p>How each dwarf's personality sets its needs, and how met and unmet needs change its focus and work.</p>
+<h2 id="personality"><a class="header" href="#personality">Personality</a></h2>
+<p>Every dwarf has 50 personality <strong>facets</strong> (such as greed, gregariousness or curiosity) and 33 <strong>values</strong> (beliefs). A dwarf keeps the same personality for life, across saves. Facets lean by race: dwarves are a little greedier than average, goblins short on altruism. Examining a dwarf shows its most notable traits.</p>
+<p>Personality sets how much each need matters, and clashing personalities make <a href="relationships.html">grudges</a>.</p>
+<h2 id="needs"><a class="header" href="#needs">Needs</a></h2>
+<p>A dwarf has nine needs. Each has a weight of 1, 2, 5 or 10, set by a facet: the higher the weight, the faster the need goes unmet. A weight-1 need lasts about two fortress years, a weight-10 need about three months.</p>
+<div class="table-wrapper"><table><thead><tr><th>Need</th><th>Set by</th><th>Met by</th></tr></thead><tbody>
+<tr><td>Pray</td><td>always weighty</td><td>praying (best in a <a href="../fortress/stockpiles.html">temple</a>)</td></tr>
+<tr><td>Social</td><td>gregariousness</td><td>company in a furnished tavern</td></tr>
+<tr><td>Drink</td><td>immoderation</td><td>drinking alcohol</td></tr>
+<tr><td>Eat well</td><td>immoderation</td><td>eating a good dish</td></tr>
+<tr><td>Craft</td><td>art inclination</td><td>crafting</td></tr>
+<tr><td>Create</td><td>art inclination</td><td>crafting</td></tr>
+<tr><td>Learn</td><td>curiosity</td><td>gaining a skill rank</td></tr>
+<tr><td>Martial</td><td>violence</td><td>gaining a fighting skill rank</td></tr>
+<tr><td>Take it easy</td><td>activity level</td><td>time off in a tavern or temple</td></tr>
+</tbody></table>
+</div>
+<p>Meeting a need that had fallen low also gives a small good thought.</p>
+<h2 id="focus"><a class="header" href="#focus">Focus</a></h2>
+<p><strong>Focus</strong> compares a dwarf's met needs with its unmet ones. A dwarf with nothing unmet is Untroubled (100%). Met needs push focus up to Very focused (140%); unmet ones pull it down to Badly distracted. Focus raises or lowers effective skill by up to half, so a focused dwarf works better and makes better goods.</p>
+<p>Your focus and each need's state show in the Status tab.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../dwarf/skills-quality.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../dwarf/stress-moods.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../dwarf/skills-quality.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../dwarf/stress-moods.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>
