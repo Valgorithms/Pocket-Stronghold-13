@@ -249,6 +249,10 @@
 	var/turf/base = run_loc_floor_bottom_left
 	var/mob/living/carbon/human/mayor = embark_make_dwarf(list("name" = "Urist Leader", "profession" = "Miner"), base)
 	var/mob/living/carbon/human/guest = embark_make_dwarf(list("name" = "Urist Worker", "profession" = "Miner"), get_step(base, EAST))
+	fortress_wake_dwarf(mayor)
+	fortress_wake_dwarf(guest)
+	mayor.set_stat(CONSCIOUS)
+	guest.set_stat(CONSCIOUS)
 	made += mayor
 	made += guest
 	fort.set_position(FORTRESS_POSITION_MAYOR, mayor, TRUE)
@@ -286,27 +290,36 @@
 
 	// 3. TGUI ui_act() auth and input sanitization tests.
 	var/old_usr = usr
-	// Unauthorized user rejected on Work Details panel.
+	var/datum/tgui/wd_guest_ui = new(guest, GLOB.work_details_panel, "_WorkDetails")
+	wd_guest_ui.process_status()
+	var/datum/tgui/ov_guest_ui = new(guest, GLOB.fortress_overview_panel, "_FortressOverview")
+	ov_guest_ui.process_status()
+	var/datum/tgui/wd_mayor_ui = new(mayor, GLOB.work_details_panel, "_WorkDetails")
+	wd_mayor_ui.process_status()
+	var/datum/tgui/ov_mayor_ui = new(mayor, GLOB.fortress_overview_panel, "_FortressOverview")
+	ov_mayor_ui.process_status()
+
+	// Unauthorized user rejected on Work Details & Fortress Overview panels.
 	usr = guest
-	TEST_ASSERT(!GLOB.work_details_panel.ui_act("create", list("name" = "Hackers", "labor" = FORTRESS_LABOR_MINE, "mode" = WORK_DETAIL_ONLY)), "unauthorized user rejected from creating work detail")
-	TEST_ASSERT(!GLOB.fortress_overview_panel.ui_act("create_burrow", list("name" = "Hack", "x1" = base.x, "y1" = base.y, "x2" = base.x + 1, "y2" = base.y + 1, "z" = base.z, "storey" = 0)), "unauthorized user rejected from creating burrow")
+	TEST_ASSERT(!GLOB.work_details_panel.ui_act("create", list("name" = "Hackers", "labor" = FORTRESS_LABOR_MINE, "mode" = WORK_DETAIL_ONLY), wd_guest_ui, GLOB.work_details_panel.ui_state(guest)), "unauthorized user rejected from creating work detail")
+	TEST_ASSERT(!GLOB.fortress_overview_panel.ui_act("create_burrow", list("name" = "Hack", "x1" = base.x, "y1" = base.y, "x2" = base.x + 1, "y2" = base.y + 1, "z" = base.z, "storey" = 0), ov_guest_ui, GLOB.fortress_overview_panel.ui_state(guest)), "unauthorized user rejected from creating burrow")
 
 	// Authorized mayor succeeds and invalid/HTML inputs are sanitized or rejected.
 	usr = mayor
-	TEST_ASSERT(!GLOB.work_details_panel.ui_act("create", list("name" = "   ", "labor" = FORTRESS_LABOR_MINE, "mode" = WORK_DETAIL_ONLY)), "blank work detail name rejected")
-	TEST_ASSERT(GLOB.work_details_panel.ui_act("create", list("name" = "<script>Miners</script>", "labor" = FORTRESS_LABOR_MINE, "mode" = WORK_DETAIL_ONLY)), "authorized manager creates detail")
+	TEST_ASSERT(!GLOB.work_details_panel.ui_act("create", list("name" = "   ", "labor" = FORTRESS_LABOR_MINE, "mode" = WORK_DETAIL_ONLY), wd_mayor_ui, GLOB.work_details_panel.ui_state(mayor)), "blank work detail name rejected")
+	TEST_ASSERT(GLOB.work_details_panel.ui_act("create", list("name" = "<script>Miners</script>", "labor" = FORTRESS_LABOR_MINE, "mode" = WORK_DETAIL_ONLY), wd_mayor_ui, GLOB.work_details_panel.ui_state(mayor)), "authorized manager creates detail")
 	TEST_ASSERT_EQUAL(length(fort.work_details), 1, "one named detail created")
 	var/created_name
 	for(var/dname in fort.work_details)
 		created_name = dname
 	TEST_ASSERT(!findtext(created_name, "<script>"), "detail name HTML stripped")
-	TEST_ASSERT(!GLOB.work_details_panel.ui_act("toggle_labor", list("name" = created_name, "labor" = "invalid_labor")), "unknown labor rejected")
-	TEST_ASSERT(GLOB.work_details_panel.ui_act("set_mode", list("name" = created_name, "mode" = WORK_DETAIL_NOBODY)), "authorized mode update succeeds")
-	TEST_ASSERT(!GLOB.work_details_panel.ui_act("set_override", list("key" = fortress_member_key(guest), "labor" = FORTRESS_LABOR_MINE, "value" = "bogus")), "invalid override value rejected")
-	TEST_ASSERT(GLOB.work_details_panel.ui_act("set_override", list("key" = fortress_member_key(guest), "labor" = FORTRESS_LABOR_MINE, "value" = "deny")), "valid override succeeds")
-	TEST_ASSERT(GLOB.work_details_panel.ui_act("remove", list("name" = created_name)), "authorized remove succeeds")
+	TEST_ASSERT(!GLOB.work_details_panel.ui_act("toggle_labor", list("name" = created_name, "labor" = "invalid_labor"), wd_mayor_ui, GLOB.work_details_panel.ui_state(mayor)), "unknown labor rejected")
+	TEST_ASSERT(GLOB.work_details_panel.ui_act("set_mode", list("name" = created_name, "mode" = WORK_DETAIL_NOBODY), wd_mayor_ui, GLOB.work_details_panel.ui_state(mayor)), "authorized mode update succeeds")
+	TEST_ASSERT(!GLOB.work_details_panel.ui_act("set_override", list("key" = fortress_member_key(guest), "labor" = FORTRESS_LABOR_MINE, "value" = "bogus"), wd_mayor_ui, GLOB.work_details_panel.ui_state(mayor)), "invalid override value rejected")
+	TEST_ASSERT(GLOB.work_details_panel.ui_act("set_override", list("key" = fortress_member_key(guest), "labor" = FORTRESS_LABOR_MINE, "value" = "deny"), wd_mayor_ui, GLOB.work_details_panel.ui_state(mayor)), "valid override succeeds")
+	TEST_ASSERT(GLOB.work_details_panel.ui_act("remove", list("name" = created_name), wd_mayor_ui, GLOB.work_details_panel.ui_state(mayor)), "authorized remove succeeds")
 
-	TEST_ASSERT(GLOB.fortress_overview_panel.ui_act("create_burrow", list("name" = "<b>Keep</b>", "x1" = base.x, "y1" = base.y, "x2" = base.x + 2, "y2" = base.y + 2, "z" = base.z, "storey" = 0, "color" = "red")), "authorized burrow creation succeeds")
+	TEST_ASSERT(GLOB.fortress_overview_panel.ui_act("create_burrow", list("name" = "<b>Keep</b>", "x1" = base.x, "y1" = base.y, "x2" = base.x + 2, "y2" = base.y + 2, "z" = base.z, "storey" = 0, "color" = "red"), ov_mayor_ui, GLOB.fortress_overview_panel.ui_state(mayor)), "authorized burrow creation succeeds")
 	TEST_ASSERT_EQUAL(length(fort.burrows), 1, "burrow added via overview panel")
 	var/bid
 	for(var/id in fort.burrows)
@@ -314,14 +327,18 @@
 	var/datum/burrow/created_burrow = fort.burrows[bid]
 	TEST_ASSERT(!findtext(created_burrow.name, "<b>"), "overview burrow name sanitized")
 	TEST_ASSERT_EQUAL(created_burrow.color, "#5ea3e8", "overview invalid color sanitized")
-	TEST_ASSERT(GLOB.fortress_overview_panel.ui_act("set_alert", list("active" = TRUE, "id" = bid)), "authorized alert activation succeeds")
+	TEST_ASSERT(GLOB.fortress_overview_panel.ui_act("set_alert", list("active" = TRUE, "id" = bid), ov_mayor_ui, GLOB.fortress_overview_panel.ui_state(mayor)), "authorized alert activation succeeds")
 	TEST_ASSERT(fort.civilian_alert_active, "civilian alert now active")
-	TEST_ASSERT(GLOB.fortress_overview_panel.ui_act("deactivate_alert", list()), "authorized alert deactivation succeeds")
+	TEST_ASSERT(GLOB.fortress_overview_panel.ui_act("deactivate_alert", list(), ov_mayor_ui, GLOB.fortress_overview_panel.ui_state(mayor)), "authorized alert deactivation succeeds")
 	TEST_ASSERT(!fort.civilian_alert_active, "civilian alert lifted")
 	usr = guest
-	TEST_ASSERT(!GLOB.fortress_overview_panel.ui_act("delete_burrow", list("id" = bid)), "unauthorized delete_burrow rejected")
+	TEST_ASSERT(!GLOB.fortress_overview_panel.ui_act("delete_burrow", list("id" = bid), ov_guest_ui, GLOB.fortress_overview_panel.ui_state(guest)), "unauthorized delete_burrow rejected")
 	usr = mayor
-	TEST_ASSERT(GLOB.fortress_overview_panel.ui_act("delete_burrow", list("id" = bid)), "authorized delete_burrow succeeds")
+	TEST_ASSERT(GLOB.fortress_overview_panel.ui_act("delete_burrow", list("id" = bid), ov_mayor_ui, GLOB.fortress_overview_panel.ui_state(mayor)), "authorized delete_burrow succeeds")
+	qdel(wd_guest_ui)
+	qdel(ov_guest_ui)
+	qdel(wd_mayor_ui)
+	qdel(ov_mayor_ui)
 	usr = old_usr
 
 /datum/unit_test/fortress_intrigue_stress_and_tgui/Destroy()

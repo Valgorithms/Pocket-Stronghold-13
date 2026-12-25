@@ -303,7 +303,8 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 /proc/dwarf_ai_rescue_or_tend(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	if(!H || H.stat != CONSCIOUS || H.health < H.maxHealth * 0.6)
 		return FALSE
-	var/mob/living/carbon/human/carried = controller.blackboard["dwarf_rescue_patient"]?.resolve()
+	var/datum/weakref/patient_ref = controller.blackboard["dwarf_rescue_patient"]
+	var/mob/living/carbon/human/carried = patient_ref?.resolve()
 	if(carried)
 		if(QDELETED(carried) || carried.stat == DEAD || istype(carried.buckled, /obj/structure/bed/hospital))
 			controller.blackboard["dwarf_rescue_patient"] = null
@@ -355,17 +356,20 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/rescue_drop/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
-	var/mob/living/carbon/human/patient = controller.blackboard["dwarf_rescue_patient"]?.resolve()
+	var/datum/weakref/patient_ref = controller.blackboard["dwarf_rescue_patient"]
+	var/mob/living/carbon/human/patient = patient_ref?.resolve()
 	return !QDELETED(bed) && !length(bed.buckled_mobs) && !QDELETED(patient) && patient.stat != DEAD
 
 /datum/ai_behavior/dwarf_need/rescue_drop/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
-	var/mob/living/carbon/human/patient = controller.blackboard["dwarf_rescue_patient"]?.resolve()
+	var/datum/weakref/patient_ref = controller.blackboard["dwarf_rescue_patient"]
+	var/mob/living/carbon/human/patient = patient_ref?.resolve()
 	controller.blackboard["dwarf_rescue_patient"] = null
 	if(QDELETED(patient) || patient.stat == DEAD || length(bed.buckled_mobs))
 		return FALSE
 	patient.forceMove(get_turf(bed))
 	patient.set_storey(storey_of(bed))
-	if(!bed.buckle_mob(patient, force = TRUE))
+	bed.buckle_mob(patient, force = TRUE)
+	if(bed.patient() != patient)
 		return FALSE
 	bed.set_tended(H)
 	dwarf_ai_bandage_patient(H, patient)
