@@ -126,6 +126,11 @@
 	var/mob/living/simple_animal/hostile/troll/near_troll = allocate(/mob/living/simple_animal/hostile/troll, locate(base.x + 1, base.y, base.z))
 	near_troll.AIStatus = AI_OFF
 	TEST_ASSERT_EQUAL(dwarf_ai_ranged_weapon(archer), bow, "bow detected as ranged weapon")
+	TEST_ASSERT_EQUAL(far_troll.stat, CONSCIOUS, "far_troll is conscious")
+	TEST_ASSERT(same_storey(archer, far_troll), "archer and far_troll share storey")
+	TEST_ASSERT_EQUAL(get_dist(archer, far_troll), 3, "far_troll is at distance 3")
+	TEST_ASSERT_EQUAL(dwarf_ai_ammo_for(archer, bow), arrow, "ammo found for bow")
+	TEST_ASSERT(far_troll in view(8, get_turf(archer)), "far_troll is in line of sight")
 	TEST_ASSERT(dwarf_ai_can_fire_ranged(archer, far_troll, bow), "archer can fire at distance 3")
 	TEST_ASSERT(!dwarf_ai_can_fire_ranged(archer, near_troll, bow), "archer does not fire point-blank")
 	archer.next_move = 0

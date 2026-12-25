@@ -97,7 +97,7 @@
 
 /// TRUE when H can fire ranged weapon G at target right now.
 /proc/dwarf_ai_can_fire_ranged(mob/living/carbon/human/H, mob/living/target, obj/item/gun/G)
-	if(!H || !target || QDELETED(target) || target.stat != CONSCIOUS || !istype(G))
+	if(!H || H.stat != CONSCIOUS || !target || QDELETED(target) || target.stat != CONSCIOUS || !istype(G))
 		return FALSE
 	if(!same_storey(H, target))
 		return FALSE
@@ -106,7 +106,7 @@
 		return FALSE
 	if(!G.chambered && !dwarf_ai_ammo_for(H, G))
 		return FALSE
-	if(!(target in view(DWARF_RANGED_RANGE, H)))
+	if(!(target in view(DWARF_RANGED_RANGE, get_turf(H))))
 		return FALSE
 	return TRUE
 
