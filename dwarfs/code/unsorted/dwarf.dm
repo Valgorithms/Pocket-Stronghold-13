@@ -25,18 +25,37 @@
 /datum/species/dwarf/on_species_gain(mob/living/carbon/human/C, datum/species/old_species, pref_load)
 	GLOB.dwarf_list += C
 	RegisterSignal(C, COMSIG_PARENT_EXAMINE, PROC_REF(on_dwarf_examine))
+	RegisterSignal(C, COMSIG_LIVING_DEATH, PROC_REF(on_dwarf_death))
+	RegisterSignal(C, COMSIG_MOB_APPLY_DAMAGE, PROC_REF(on_dwarf_damaged))
 	. = ..()
 
 /datum/species/dwarf/on_species_loss(mob/living/carbon/human/C, datum/species/new_species, pref_load)
 	GLOB.dwarf_list -= C
 	C.cave_adaptation = 0
-	UnregisterSignal(C, COMSIG_PARENT_EXAMINE)
+	UnregisterSignal(C, list(COMSIG_PARENT_EXAMINE, COMSIG_LIVING_DEATH, COMSIG_MOB_APPLY_DAMAGE))
 	. = ..()
 
 /datum/species/dwarf/on_species_destroy(mob/living/carbon/human/C)
 	GLOB.dwarf_list -= C
-	UnregisterSignal(C, COMSIG_PARENT_EXAMINE)
+	UnregisterSignal(C, list(COMSIG_PARENT_EXAMINE, COMSIG_LIVING_DEATH, COMSIG_MOB_APPLY_DAMAGE))
 	. = ..()
+
+/// Notifies an offline dwarf owner via Discord when their dwarf dies while they are away.
+/datum/species/dwarf/proc/on_dwarf_death(mob/living/carbon/human/source, gibbed)
+	SIGNAL_HANDLER
+	if(!source || source.client || !source.fortress_owner)
+		return
+	ps13_send_player_notice(source.fortress_owner, "died", "[source.real_name] died while you were away.")
+
+/// Notifies an offline dwarf owner via Discord when their dwarf takes significant damage while away.
+/datum/species/dwarf/proc/on_dwarf_damaged(mob/living/carbon/human/source, damage, damagetype)
+	SIGNAL_HANDLER
+	if(!source || source.client || !source.fortress_owner || !isnum(damage) || damage < 10)
+		return
+	if(TIMER_COOLDOWN_CHECK(source, COOLDOWN_DISCORD_HURT_NOTICE))
+		return
+	TIMER_COOLDOWN_START(source, COOLDOWN_DISCORD_HURT_NOTICE, 2 MINUTES)
+	ps13_send_player_notice(source.fortress_owner, "hurt", "[source.real_name] was hurt while you were away.")
 
 /// Appends dwarf-specific fortress status (notable personality traits and cave adaptation) on examine.
 /datum/species/dwarf/proc/on_dwarf_examine(mob/living/carbon/human/source, mob/user, list/examine_list)

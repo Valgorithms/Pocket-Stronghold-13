@@ -260,7 +260,7 @@
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
-		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made, "frequency" = order.frequency, "last_period" = order.last_period, "conditions" = work_condition_records(order)))
+		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made, "frequency" = order.frequency, "last_period" = order.last_period, "conditions" = work_condition_records(order), "condition_note" = order.condition_note))
 	record["orders"] = order_records
 	var/list/position_records = list()
 	for(var/id in positions)
@@ -316,6 +316,8 @@
 		order.text = entry["text"]
 		order.state = entry["state"]
 		order.poster_key = entry["poster_key"]
+		if(istext(entry["condition_note"]))
+			order.condition_note = entry["condition_note"]
 		order.poster_name = entry["poster_name"]
 		order.claimant_key = entry["claimant_key"]
 		order.claimant_name = entry["claimant_name"]

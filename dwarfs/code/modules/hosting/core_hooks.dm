@@ -12,6 +12,7 @@ GLOBAL_VAR_INIT(ps13_core_hooks_set, ps13_core_hooks_choose())
 	discord_bridge_type = /datum/discord_bridge/ps13
 	discord_voice_type = /datum/discord_voice/ps13
 	host_countdown_type = /datum/host_countdown/ps13
+	agent_api_type = /datum/agent_api/ps13
 	return TRUE
 
 /// Configures the core Discord services from the loaded server config and approved-links list.
@@ -24,6 +25,7 @@ GLOBAL_VAR_INIT(ps13_core_hooks_set, ps13_core_hooks_choose())
 	discord_voice().configure(address, key, token_url)
 	bot_bridge_ensure_handlers()
 	discord_link_load_approved()
+	ps13_configure_agent_api()
 
 /datum/core_hooks/ps13
 	/// Timed-out async rust_g requests still draining, bounded so a dead bot cannot leak unbounded handles.

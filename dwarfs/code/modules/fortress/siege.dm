@@ -37,6 +37,7 @@
 
 /// An attack on the fortress begins. Siege is TRUE for a siege rather than a raid.
 /datum/fortress_state/proc/start_siege(civ, race, list/mobs, is_siege = FALSE)
+	var/was_active = !isnull(siege)
 	if(!siege)
 		siege = new
 		siege.civ = civ
@@ -46,6 +47,9 @@
 	for(var/mob/living/L as anything in mobs)
 		siege.attackers += WEAKREF(L)
 	siege.start_count += length(mobs)
+	if(!was_active)
+		var/what = siege.siege ? "siege" : "raid"
+		ps13_notify_fortress_members("siege", "A [race] [what][civ ? " from [civ]" : ""] has arrived!")
 	return siege
 
 /// Every half minute: retreats and ends the current attack.

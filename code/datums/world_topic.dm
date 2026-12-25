@@ -22,6 +22,8 @@
 /datum/world_topic
 	var/keyword
 	var/log = TRUE
+	/// Carries credentials and has its own limits: matched before public keywords and never logged.
+	var/private = FALSE
 	var/key_valid
 	var/require_comms_key = FALSE
 	/// The caller's address, as world/Topic got it.
@@ -268,29 +270,10 @@
 		to_chat(X, span_blue("<B>PM: DISCORD([s_admin]) -&gt; [key_name(recipient, X, 0)]</B> [keywordparsedmsg]"))
 	webhook_send_ahelp("[input["admin"]] -> [ckey(input["ckey"])]", input["response"])
 
-/datum/world_topic/special_cmd
-	keyword = "special_cmd"
-	require_comms_key = TRUE
+/datum/world_topic/agent_control
+	keyword = "agent_control"
+	log = FALSE
+	private = TRUE
 
-/datum/world_topic/special_cmd/Run(list/input)
-	if(!input["proc"])
-		return "WHERE IS PROC"
-
-	var/list/proclist = splittext(input["proc"], "/")
-	if (!length(proclist))
-		return "WHAT THE FUCK"
-
-	var/procname = proclist[proclist.len]
-	var/proctype = ("verb" in proclist) ? "verb" : "proc"
-
-	var/procpath = "/[proctype]/[procname]"
-	if(!text2path(procpath))
-		return "Error: callproc(): [procpath] does not exist."
-	var/list/lst = json_decode(input["args"])
-	if(!lst)
-		return "NO ARGS ARRRRGH"
-
-	log_admin("InCon -> [procname]() -> [lst.len ? "[list2params(lst)]":"0 args"].")
-	message_admins("InCon -> [procname]() -> [lst.len ? "[list2params(lst)]":"0 args"].")
-
-	return call("/proc/[procname]")(arglist(lst))
+/datum/world_topic/agent_control/Run(list/input)
+	return agent_api().handle(input, addr)

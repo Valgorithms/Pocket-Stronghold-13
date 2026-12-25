@@ -55,6 +55,7 @@
 
 // mob cooldowns
 #define COOLDOWN_YAWN_PROPAGATION "yawn_propagation_cooldown"
+#define COOLDOWN_DISCORD_HURT_NOTICE "discord_hurt_notice"
 
 //TIMER COOLDOWN MACROS
 

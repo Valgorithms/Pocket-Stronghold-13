@@ -95,7 +95,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		return "bad id"
 	if(!istext(data["name"]) || !length(data["name"]))
 		return "bad name"
-	if(!istext(data["owner"]) || ckey(data["owner"]) != data["owner"])
+	if(!is_valid_fortress_account_key(data["owner"]))
 		return "bad owner"
 	if(!(data["state"] in list(FORTRESS_STATE_QUEUED, FORTRESS_STATE_LOADING, FORTRESS_STATE_RUNNING, FORTRESS_STATE_PARKED)))
 		return "bad state"
@@ -103,7 +103,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		if(!islist(data[key]))
 			return "[key] must be a list"
 		for(var/entry in data[key])
-			if(!istext(entry) || ckey(entry) != entry)
+			if(!is_valid_fortress_account_key(entry))
 				return "[key] entries must be ckeys"
 	if(!islist(data["requests"]) || !islist(data["site"]))
 		return "requests and site must be objects"
@@ -118,7 +118,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	whitelist = uniqueList(data["whitelist"])
 	requests = list()
 	for(var/key in data["requests"])
-		if(istext(key) && ckey(key) == key)
+		if(is_valid_fortress_account_key(key))
 			requests[key] = istext(data["requests"][key]) ? data["requests"][key] : ""
 	open_to_all = data["public"] ? TRUE : FALSE
 	site = data["site"]

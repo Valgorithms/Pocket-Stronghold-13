@@ -35,6 +35,8 @@ GLOBAL_LIST_EMPTY(job_boards)
 	var/last_period
 	/// What must hold for the order to run: all of them, or none set.
 	var/list/datum/work_condition/conditions = list()
+	/// Optional free-text condition note submitted via Discord Play.
+	var/condition_note
 
 /// A stable key for a fortress member: their ckey, the ckey of the player
 /// who owns the dwarf while they are away, or for a dwarf nobody has claimed an id
@@ -144,6 +146,8 @@ GLOBAL_LIST_EMPTY(job_boards)
 	if(order.frequency != WORK_FREQUENCY_ONE_TIME)
 		order.last_period = work_period_id(order.frequency)
 	add_chronicle("[order.claimant_name] finished the order \"[order.text]\".")
+	if(order.poster_key)
+		ps13_send_player_notice(order.poster_key, "order_filled", "[order.claimant_name || "Someone"] finished your order \"[order.text]\".")
 	on_order_done(order)
 	for(var/obj/structure/job_board/board in GLOB.job_boards)
 		board.update_appearance()
