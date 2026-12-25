@@ -20,7 +20,7 @@ See [config/rigmesh.example.json](../config/rigmesh.example.json) for a disabled
 | `0` | Success (or `--dry-run` validation passed) |
 | `2` | Mesh node offline, unconfigured, or unreachable (`ipc.json` absent or loopback connect failed) |
 | `3` | Validation or security refusal (symlink, traversal, non-loopback host, bad token/schema, disallowed project/target/extension, digest mismatch, oversized inline payload) |
-| `4` | Protocol error or remote refusal |
+| `4` | Protocol error, remote refusal, or `jobs` workload that ends `failed`, `canceled`, or `timed_out` (read `state` and `exit_code` in stdout JSON) |
 
 ### Usage
 
@@ -29,6 +29,11 @@ Pass `--state-dir`, `--timeout`, and `--dry-run` before the subcommand (or set `
 ```bash
 # Read-only sanitized node status (bsm.hello + bsm.metrics)
 python3 tools/build/rigmesh_build_sync.py --state-dir /path/to/rigmesh-state status
+
+# Validate and dispatch an allowlisted rigmesh.jobs.manifest.v1 workload (job.submit/status/logs/artifacts)
+# Add --local-fallback to run locally (no shell) only when the Rigmesh node is offline/unreachable.
+python3 tools/build/rigmesh_build_sync.py --state-dir /path/to/rigmesh-state \
+  jobs --manifest rigmesh/jobs.manifest.json --workload ps13.build.storeys --target-peer laptop
 
 # Delegate an allowlisted build target (bsm.build.delegate, artifacts_scope="builds")
 # Allowed project: pocket-stronghold-13; target matches ^[A-Za-z0-9._-]{1,64}$ (not starting with '-')

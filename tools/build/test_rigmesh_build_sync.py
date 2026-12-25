@@ -673,6 +673,233 @@ class TestRigmeshBuildSync(unittest.TestCase):
             self.assertEqual(code, rbs.EXIT_REFUSED, err)
             self.assertIn("Duplicate JSON key", err)
 
+    def test_checked_in_jobs_manifest_and_allowlist(self) -> None:
+        manifest_path = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "rigmesh", "jobs.manifest.json"))
+        specs = rbs.load_jobs_manifest(manifest_path)
+        self.assertIn("ps13.build.dm", specs)
+        self.assertIn("ps13.build.dm_ci", specs)
+        self.assertIn("ps13.build.dm_all_maps", specs)
+        self.assertIn("ps13.build.storeys", specs)
+        self.assertIn("ps13.build.full", specs)
+        self.assertEqual(specs["ps13.build.dm_ci"]["argv"], ["node", "tools/build/build.js", "dm", "-DCIBUILDING"])
+        self.assertEqual(specs["ps13.build.storeys"]["argv"], ["node", "tools/build/build.js", "--ci", "storeys"])
+
+        # Dry-run resolves allowlisted argv without connecting.
+        code, out, err = _run_cli(["--dry-run", "jobs", "--manifest", manifest_path, "--workload", "ps13.build.storeys", "--target-peer", "laptop"])
+        self.assertEqual(code, rbs.EXIT_OK, err)
+        parsed = json.loads(out)
+        self.assertTrue(parsed["dry_run"])
+        self.assertEqual(parsed["argv"], ["node", "tools/build/build.js", "--ci", "storeys"])
+
+        # Disallowed workload and bad params refused (exit 3).
+        code, _, _ = _run_cli(["--dry-run", "jobs", "--manifest", manifest_path, "--workload", "shell.exec"])
+        self.assertEqual(code, rbs.EXIT_REFUSED)
+        code, _, _ = _run_cli(["--dry-run", "jobs", "--manifest", manifest_path, "--workload", "ps13.build.dm", "--params-json", '{"extra":"nope"}'])
+        self.assertEqual(code, rbs.EXIT_REFUSED)
+
+        # Injection / traversal / duplicate-key / symlink refusals on custom manifest.
+        custom = os.path.join(self.base, "custom.manifest.json")
+        with open(custom, "w", encoding="utf-8") as fh:
+            json.dump({
+                "schema": rbs.JOBS_MANIFEST_SCHEMA,
+                "workloads": [{
+                    "workload_id": "demo.check",
+                    "argv": ["node", "tools/build/build.js", "dm"],
+                    "strict_params": True,
+                    "allowed_params": {
+                        "map": {"flag": "--map", "required": True, "pattern": "/^[a-z0-9_\\/]+\\.dmm$/D"},
+                        "mode": {"flag": "--mode", "enum": ["fast", "full"]},
+                    },
+                }],
+            }, fh)
+        custom_specs = rbs.load_jobs_manifest(custom)
+        self.assertEqual(
+            rbs.build_workload_argv(custom_specs["demo.check"], {"map": "_maps/a.dmm", "mode": "fast"}),
+            ["node", "tools/build/build.js", "dm", "--map", "_maps/a.dmm", "--mode", "fast"],
+        )
+        for bad_params in [{"map": "../x.dmm"}, {"map": "--flag.dmm"}, {"map": "a.dmm\n--bad"}, {"map": "a.dmm", "mode": "other"}]:
+            with self.assertRaises(rbs.ValidationRefusalError):
+                rbs.build_workload_argv(custom_specs["demo.check"], bad_params)
+
+        link = os.path.join(self.base, "link.manifest.json")
+        try:
+            os.symlink(custom, link)
+        except (OSError, NotImplementedError):
+            pass
+        else:
+            with self.assertRaises(rbs.ValidationRefusalError):
+                rbs.load_jobs_manifest(link)
+
+    def test_jobs_remote_dispatch_failure_preservation_and_local_fallback(self) -> None:
+        manifest_path = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "rigmesh", "jobs.manifest.json"))
+
+        # 1. Remote success with logs and artifacts over real loopback RM01 server.
+        calls: list[str] = []
+
+        def ok_handler(header: dict[str, Any], _payload: bytes) -> tuple[dict[str, Any], bytes]:
+            op = header["op"]
+            calls.append(op)
+            self.assertEqual(header["token"], TEST_TOKEN)
+            if op == "job.submit":
+                return ({"ok": True, "job": {"job_id": "ps13-j1", "state": "queued"}}, b"")
+            if op == "job.status":
+                return ({"ok": True, "job": {"job_id": "ps13-j1", "state": "succeeded", "exit_code": 0}}, b"")
+            if op == "job.logs":
+                return ({"ok": True, "lines": [{"level": "info", "message": "storeys ok"}]}, b"")
+            if op == "job.artifacts":
+                return ({"ok": True, "artifacts": [{"name": "Fortress.storeys.dmm", "bytes": 42}]}, b"")
+            return ({"ok": False, "error": "unexpected op"}, b"")
+
+        with MockRm01Server(ok_handler) as srv:
+            _write_ipc_state(self.state_dir, srv.port)
+            code, out, err = _run_cli([
+                "--state-dir", self.state_dir,
+                "jobs",
+                "--manifest", manifest_path,
+                "--workload", "ps13.build.storeys",
+                "--target-peer", "laptop",
+                "--poll-interval", "0.01",
+            ])
+            self.assertEqual(code, rbs.EXIT_OK, err)
+            parsed = json.loads(out)
+            self.assertEqual(parsed["mode"], "remote")
+            self.assertEqual(parsed["state"], "succeeded")
+            self.assertEqual(parsed["artifacts"][0]["name"], "Fortress.storeys.dmm")
+            self.assertEqual(calls, ["job.submit", "job.status", "job.logs", "job.artifacts"])
+
+        # 2. Remote terminal failure must NOT fall back to local runner.
+        def fail_handler(header: dict[str, Any], _payload: bytes) -> tuple[dict[str, Any], bytes]:
+            op = header["op"]
+            if op == "job.submit":
+                return ({"ok": True, "job": {"job_id": "ps13-j2", "state": "queued"}}, b"")
+            if op == "job.status":
+                return ({"ok": True, "job": {"job_id": "ps13-j2", "state": "failed", "exit_code": 2}}, b"")
+            return ({"ok": True}, b"")
+
+        with MockRm01Server(fail_handler) as srv:
+            _write_ipc_state(self.state_dir, srv.port)
+            code, out, err = _run_cli([
+                "--state-dir", self.state_dir,
+                "jobs",
+                "--manifest", manifest_path,
+                "--workload", "ps13.build.dm",
+                "--local-fallback",
+                "--poll-interval", "0.01",
+            ])
+            self.assertEqual(code, rbs.EXIT_PROTOCOL, err)
+            cli_fail = json.loads(out)
+            self.assertEqual(cli_fail["mode"], "remote")
+            self.assertEqual(cli_fail["state"], "failed")
+            self.assertFalse(cli_fail["ok"])
+
+        with MockRm01Server(fail_handler) as srv:
+            _write_ipc_state(self.state_dir, srv.port)
+            client = rbs.RigmeshRm01Client.from_state_dir(self.state_dir, timeout=2.0)
+            ran_local = False
+
+            def boom_runner(_argv: list[str], _spec: dict[str, Any], _t: int) -> dict[str, Any]:
+                nonlocal ran_local
+                ran_local = True
+                return {"exit_code": 0}
+
+            res = rbs.run_job_dispatch(
+                client=client,
+                manifest_path=manifest_path,
+                workload_id="ps13.build.dm",
+                local_fallback=True,
+                local_runner=boom_runner,
+                poll_interval=0.01,
+            )
+            self.assertFalse(ran_local)
+            self.assertEqual(res["mode"], "remote")
+            self.assertEqual(res["state"], "failed")
+            self.assertFalse(res["ok"])
+
+        # 3. Offline node triggers clean local-fallback when enabled, exit 2 otherwise.
+        offline_client = rbs.RigmeshRm01Client("127.0.0.1", _unused_loopback_port(), TEST_TOKEN, timeout=0.5)
+        captured_argv: list[str] = []
+
+        def fake_local(argv: list[str], _spec: dict[str, Any], _t: int) -> dict[str, Any]:
+            captured_argv.extend(argv)
+            return {"exit_code": 0, "timed_out": False, "stdout": "ok", "stderr": ""}
+
+        fallback_res = rbs.run_job_dispatch(
+            client=offline_client,
+            manifest_path=manifest_path,
+            workload_id="ps13.build.dm_ci",
+            local_fallback=True,
+            local_runner=fake_local,
+        )
+        self.assertEqual(fallback_res["mode"], "local-fallback")
+        self.assertTrue(fallback_res["ok"])
+        self.assertEqual(captured_argv, ["node", "tools/build/build.js", "dm", "-DCIBUILDING"])
+        self.assertIsNotNone(fallback_res["fallback_reason"])
+
+        with self.assertRaises(rbs.MeshOfflineError):
+            rbs.run_job_dispatch(
+                client=None,
+                manifest_path=manifest_path,
+                workload_id="ps13.build.dm",
+                local_fallback=False,
+            )
+
+        # 4. Connection loss after job.submit acceptance must NOT trigger local fallback.
+        class DropAfterSubmitClient:
+            def request(self, op: str, _extra: dict[str, Any]) -> rbs.IpcFrame:
+                if op == "job.submit":
+                    return rbs.IpcFrame({"ok": True, "job": {"job_id": "accepted-99", "state": "queued"}})
+                raise rbs.MeshOfflineError("socket dropped during poll")
+
+        ran_after_accept = False
+
+        def never_run(_argv: list[str], _spec: dict[str, Any], _t: int) -> dict[str, Any]:
+            nonlocal ran_after_accept
+            ran_after_accept = True
+            return {"exit_code": 0}
+
+        with self.assertRaisesRegex(rbs.ProtocolError, "accepted-99"):
+            rbs.run_job_dispatch(
+                client=DropAfterSubmitClient(),  # type: ignore[arg-type]
+                manifest_path=manifest_path,
+                workload_id="ps13.build.dm",
+                local_fallback=True,
+                local_runner=never_run,
+                poll_interval=0.0,
+            )
+        self.assertFalse(ran_after_accept)
+
+        # 5. Non-finite poll_interval and non-string param type produce ValidationRefusalError.
+        with self.assertRaises(rbs.ValidationRefusalError):
+            rbs.run_job_dispatch(
+                client=None,
+                manifest_path=manifest_path,
+                workload_id="ps13.build.dm",
+                local_fallback=True,
+                poll_interval=float("nan"),
+            )
+        bad_type_manifest = os.path.join(self.base, "bad_type.manifest.json")
+        with open(bad_type_manifest, "w", encoding="utf-8") as fh:
+            json.dump({
+                "schema": rbs.JOBS_MANIFEST_SCHEMA,
+                "workloads": [{
+                    "workload_id": "bad.type",
+                    "argv": ["node", "-v"],
+                    "allowed_params": {"flag": {"flag": "--flag", "type": []}},
+                }],
+            }, fh)
+        with self.assertRaises(rbs.ValidationRefusalError):
+            rbs.load_jobs_manifest(bad_type_manifest)
+
+        # 6. Missing executable in _run_local_argv returns structured failure instead of raising OSError.
+        missing_res = rbs._run_local_argv(
+            ["ps13-nonexistent-binary-xyz"],
+            {"cwd": None, "env_overrides": {}},
+            5,
+        )
+        self.assertEqual(missing_res["exit_code"], -1)
+        self.assertFalse(missing_res["timed_out"])
+        self.assertIn("local execution failed", missing_res["stderr"])
+
 
 if __name__ == "__main__":
     unittest.main()
