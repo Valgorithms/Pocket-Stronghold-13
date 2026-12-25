@@ -316,7 +316,155 @@
 				work_overrides["[key]"] = kept
 	default_work_detail()
 
-// ---- the verb -----------------------------------------------------------------------
+// ---- the window & verb --------------------------------------------------------------
+
+GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
+
+/datum/work_details_panel
+
+/datum/work_details_panel/ui_state(mob/user)
+	return GLOB.conscious_state
+
+/datum/work_details_panel/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "_WorkDetails", "Work Details")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/datum/work_details_panel/ui_data(mob/user)
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/datum/work_detail/default_detail = fort.default_work_detail()
+	var/list/data = list()
+	data["can_manage"] = !!fort.can_manage_stockpiles(user)
+	data["max_details"] = WORK_DETAIL_MAX
+	data["default_name"] = WORK_DETAIL_DEFAULT
+	var/list/labor_list = list()
+	for(var/labor in fortress_labors())
+		labor_list += list(list("id" = labor, "label" = capitalize(labor_text(labor))))
+	data["labors"] = labor_list
+	var/list/mode_list = list()
+	for(var/mode in list(WORK_DETAIL_EVERYONE, WORK_DETAIL_ONLY, WORK_DETAIL_NOBODY))
+		mode_list += list(list("id" = mode, "label" = work_detail_mode_text(mode)))
+	data["modes"] = mode_list
+	data["default_modes"] = default_detail.labor_modes.Copy()
+	var/list/detail_list = list()
+	for(var/name in fort.work_details)
+		var/datum/work_detail/detail = fort.work_details[name]
+		if(detail.name == WORK_DETAIL_DEFAULT)
+			continue
+		detail_list += list(list(
+			"name" = detail.name,
+			"mode" = detail.mode,
+			"labors" = detail.labors.Copy(),
+			"members" = detail.members.Copy(),
+		))
+	data["details"] = detail_list
+	var/list/dwarves = list()
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.stat == DEAD)
+			continue
+		var/key = fortress_member_key(H)
+		var/list/raw_overrides = fort.work_overrides[key]
+		var/list/overrides = list()
+		var/list/effective = list()
+		for(var/labor in fortress_labors())
+			if(islist(raw_overrides) && !isnull(raw_overrides[labor]))
+				overrides[labor] = raw_overrides[labor] ? "allow" : "deny"
+			else
+				overrides[labor] = "default"
+			effective[labor] = !!can_work_labor(H, labor)
+		dwarves += list(list(
+			"key" = key,
+			"name" = H.real_name,
+			"played" = !!H.client,
+			"overrides" = overrides,
+			"effective" = effective,
+		))
+	data["dwarves"] = dwarves
+	return data
+
+/datum/work_details_panel/ui_act(action, params)
+	. = ..()
+	if(.)
+		return
+	var/mob/living/user = usr
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!user || !fort?.can_manage_stockpiles(user))
+		return FALSE
+	switch(action)
+		if("create")
+			var/raw_name = params["name"]
+			if(!istext(raw_name))
+				return FALSE
+			var/clean_name = trim(strip_html_simple(raw_name, 32))
+			if(!length(clean_name))
+				return FALSE
+			var/mode = params["mode"]
+			if(!(mode in list(WORK_DETAIL_ONLY, WORK_DETAIL_EVERYONE, WORK_DETAIL_NOBODY)))
+				mode = WORK_DETAIL_ONLY
+			var/list/chosen_labors = list()
+			var/raw_labor = params["labor"]
+			if(raw_labor in fortress_labors())
+				chosen_labors += raw_labor
+			return !!fort.add_work_detail(clean_name, chosen_labors, mode)
+		if("remove")
+			var/name = params["name"]
+			if(!istext(name))
+				return FALSE
+			var/datum/work_detail/detail = fort.work_detail_named(name)
+			if(!detail || detail.name == WORK_DETAIL_DEFAULT)
+				return FALSE
+			return fort.remove_work_detail(detail)
+		if("toggle_labor")
+			var/name = params["name"]
+			var/labor = params["labor"]
+			if(!istext(name) || !(labor in fortress_labors()))
+				return FALSE
+			var/datum/work_detail/detail = fort.work_detail_named(name)
+			if(!detail || detail.name == WORK_DETAIL_DEFAULT)
+				return FALSE
+			return fort.toggle_work_detail_labor(detail, labor)
+		if("set_mode")
+			var/name = params["name"]
+			var/mode = params["mode"]
+			var/labor = params["labor"]
+			if(!istext(name) || !(mode in list(WORK_DETAIL_ONLY, WORK_DETAIL_EVERYONE, WORK_DETAIL_NOBODY)))
+				return FALSE
+			var/datum/work_detail/detail = (name == WORK_DETAIL_DEFAULT) ? fort.default_work_detail() : fort.work_detail_named(name)
+			if(!detail)
+				return FALSE
+			if(detail.name == WORK_DETAIL_DEFAULT)
+				if(!(labor in fortress_labors()))
+					return FALSE
+				return fort.set_work_detail_mode(detail, mode, labor)
+			return fort.set_work_detail_mode(detail, mode)
+		if("assign_dwarf")
+			var/name = params["name"]
+			var/key = params["key"]
+			if(!istext(name) || !istext(key))
+				return FALSE
+			var/datum/work_detail/detail = fort.work_detail_named(name)
+			if(!detail || detail.name == WORK_DETAIL_DEFAULT)
+				return FALSE
+			for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+				if(H.stat != DEAD && fortress_member_key(H) == key)
+					return fort.toggle_work_detail_member(detail, H)
+			return FALSE
+		if("set_override")
+			var/key = params["key"]
+			var/labor = params["labor"]
+			var/value = params["value"]
+			if(!istext(key) || !(labor in fortress_labors()))
+				return FALSE
+			if(!(value in list("allow", "deny", "default")))
+				return FALSE
+			var/allowed = value == "allow" ? TRUE : (value == "deny" ? FALSE : null)
+			for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+				if(H.stat != DEAD && fortress_member_key(H) == key)
+					return fort.set_work_override(H, labor, allowed)
+			return FALSE
+	return FALSE
 
 /// Who may organise the fortress's work: the leader, the manager, or anyone while
 /// the fortress has no living leader (the stockpile rule).
@@ -324,110 +472,4 @@
 	set name = "Work Details"
 	set category = "IC"
 	set desc = "Say which dwarves may dig, farm, haul, work the workshops and go out."
-	var/datum/fortress_state/fort = GLOB.fortress
-	if(!fort.can_manage_stockpiles(src))
-		to_chat(src, span_warning("Only the fortress's leader or manager sets the work details."))
-		return
-	var/datum/work_detail/detail = fort.default_work_detail()
-	var/list/choices = list()
-	for(var/labor in fortress_labors())
-		choices["[capitalize(labor_text(labor))]: [work_detail_mode_text(detail.labor_mode(labor))]"] = labor
-	var/choice = tgui_input_list(src, "Who does what in the fortress?", "Work details", choices + list("Make a named detail", "Remove a named detail", "Toggle a labor in a detail", "Set a detail's mode", "Tick a dwarf into a detail", "Set one dwarf's own work"))
-	if(!choice || QDELETED(src) || !fort.can_manage_stockpiles(src))
-		return
-	if(choice in choices)
-		var/labor = choices[choice]
-		var/mode = tgui_input_list(src, "[capitalize(labor_text(labor))]: who does it?", "Work details", list(WORK_DETAIL_EVERYONE, WORK_DETAIL_ONLY, WORK_DETAIL_NOBODY))
-		if(!mode || QDELETED(src) || !fort.can_manage_stockpiles(src))
-			return
-		fort.set_work_detail_mode(detail, mode, labor)
-		to_chat(src, span_notice("[capitalize(labor_text(labor))]: [work_detail_mode_text(detail.labor_mode(labor))]."))
-		return
-	switch(choice)
-		if("Make a named detail")
-			var/name = tgui_input_text(src, "Name the detail.", "New work detail", "Mining", 32)
-			if(!name || QDELETED(src) || !fort.can_manage_stockpiles(src))
-				return
-			var/labor = tgui_input_list(src, "What does this detail do?", "New work detail", fortress_labors())
-			if(!labor || QDELETED(src) || !fort.can_manage_stockpiles(src))
-				return
-			var/datum/work_detail/made = fort.add_work_detail(name, list(labor))
-			if(!made)
-				to_chat(src, span_warning("That name is taken, or the fortress has as many details as it can keep."))
-				return
-			to_chat(src, span_notice("You make the [made.name] work detail: [labor_text(labor)], [work_detail_mode_text(made.mode)]."))
-		if("Remove a named detail")
-			var/datum/work_detail/chosen = pick_detail(fort)
-			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
-				return
-			var/removed_name = chosen.name
-			if(!fort.remove_work_detail(chosen))
-				to_chat(src, span_warning("The default detail cannot be removed."))
-				return
-			to_chat(src, span_notice("You remove the [removed_name] work detail."))
-		if("Toggle a labor in a detail")
-			var/datum/work_detail/chosen = pick_detail(fort)
-			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
-				return
-			if(chosen.name == WORK_DETAIL_DEFAULT)
-				to_chat(src, span_warning("Change the default detail's labors using the per-labor entries above."))
-				return
-			var/labor = tgui_input_list(src, "[chosen.name]: toggle which labor?", "Work details", fortress_labors())
-			if(!labor || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
-				return
-			if(!fort.toggle_work_detail_labor(chosen, labor))
-				return
-			to_chat(src, span_notice("[chosen.name] [labor in chosen.labors ? "now covers" : "no longer covers"] [labor_text(labor)]."))
-		if("Set a detail's mode")
-			var/datum/work_detail/chosen = pick_detail(fort)
-			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
-				return
-			if(chosen.name == WORK_DETAIL_DEFAULT)
-				to_chat(src, span_warning("Change the default detail's modes using the per-labor entries above."))
-				return
-			var/mode = tgui_input_list(src, "[chosen.name]: who does its labors?", "Work details", list(WORK_DETAIL_EVERYONE, WORK_DETAIL_ONLY, WORK_DETAIL_NOBODY))
-			if(!mode || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
-				return
-			if(!fort.set_work_detail_mode(chosen, mode))
-				return
-			to_chat(src, span_notice("[chosen.name]: [work_detail_mode_text(chosen.mode)]."))
-		if("Tick a dwarf into a detail")
-			var/datum/work_detail/chosen = pick_detail(fort)
-			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
-				return
-			var/list/dwarves = dwarves_by_name()
-			var/mob/living/carbon/human/who = dwarves[tgui_input_list(src, "[chosen.name]: tick a dwarf in or out", "Work details", dwarves)]
-			if(!who || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen || QDELETED(who))
-				return
-			fort.toggle_work_detail_member(chosen, who)
-			to_chat(src, span_notice("[who.real_name] is [fortress_member_key(who) in chosen.members ? "now" : "no longer"] in the [chosen.name] detail."))
-		if("Set one dwarf's own work")
-			var/list/dwarves = dwarves_by_name()
-			var/mob/living/carbon/human/who = dwarves[tgui_input_list(src, "Whose work?", "Work details", dwarves)]
-			if(!who || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(who))
-				return
-			var/labor = tgui_input_list(src, "Which kind of work?", "Work details", fortress_labors())
-			if(!labor || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(who))
-				return
-			var/answer = tgui_input_list(src, "[who.real_name]: [labor_text(labor)]?", "Work details", list("Let them", "Do not let them", "Follow the details"))
-			if(!answer || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(who))
-				return
-			fort.set_work_override(who, labor, answer == "Let them" ? TRUE : (answer == "Do not let them" ? FALSE : null))
-			to_chat(src, span_notice("[who.real_name]: [labor_text(labor)] - [answer]."))
-
-/// Picks one of the fortress's details.
-/mob/living/carbon/human/proc/pick_detail(datum/fortress_state/fort)
-	var/list/choices = list()
-	for(var/name in fort.work_details)
-		var/datum/work_detail/detail = fort.work_details[name]
-		choices["[detail.name] - [work_detail_mode_text(detail.mode)]"] = detail
-	return choices[tgui_input_list(src, "Which detail?", "Work details", choices)]
-
-/// The fortress's living dwarves, name to mob.
-/mob/living/carbon/human/proc/dwarves_by_name()
-	var/list/choices = list()
-	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD)
-			continue
-		choices["[H.real_name][H.client ? " (played)" : ""]"] = H
-	return choices
+	GLOB.work_details_panel.ui_interact(src)

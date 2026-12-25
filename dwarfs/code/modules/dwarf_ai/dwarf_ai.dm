@@ -120,11 +120,13 @@
 
 /datum/ai_controller/dwarf/UnpossessPawn(destroy)
 	UnregisterSignal(pawn, COMSIG_MOB_MOVESPEED_UPDATED)
+	blackboard["dwarf_rescue_patient"] = null
 	dwarf_haul_release(pawn, src)
 	return ..()
 
 /// A player is in the body: the AI lets go of its work.
 /datum/ai_controller/dwarf/on_sentience_gained()
+	blackboard["dwarf_rescue_patient"] = null
 	dwarf_haul_release(pawn, src)
 	return ..()
 
@@ -190,10 +192,29 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 	controller.blackboard[BB_DWARF_NEXT_THINK] = world.time + 2 SECONDS
 
+	if(GLOB.fortress?.in_breakdown(H))
+		var/kind = GLOB.fortress.get_breakdown_kind(H)
+		if(kind == STRESS_BREAKDOWN_TANTRUM || kind == STRESS_BREAKDOWN_BERSERK)
+			return SUBTREE_RETURN_FINISH_PLANNING
+		if(prob(15))
+			dwarf_ai_wander(H)
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_basic_needs(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(duty && dwarf_ai_duty(H, controller, duty))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	// Civilian alert / burrow restriction pulls non-squad civilians into their safe burrow.
+	var/datum/burrow/shelter = !duty ? GLOB.fortress?.active_burrow_for(H) : null
+	if(shelter && !shelter.contains(get_turf(H), storey_of(H)))
+		var/turf/safe_spot = dwarf_ai_burrow_spot(H, shelter)
+		if(safe_spot && !controller.has_failed(safe_spot))
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/retreat_burrow, safe_spot)
+			return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(dwarf_ai_rescue_or_tend(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	// What a dwarf may be given is settled by the fortress's work details
@@ -233,7 +254,9 @@
 /// Rest, drink and food, whatever else H does. TRUE when it went to see to one.
 /proc/dwarf_ai_basic_needs(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	if(H.health < H.maxHealth * DWARF_AI_HURT)
-		var/obj/structure/bed/hospital/bed = dwarf_ai_find(H, controller, /obj/structure/bed/hospital)
+		var/obj/structure/bed/hospital/bed = dwarf_ai_find_hospital_bed(H, controller, TRUE)
+		if(!bed)
+			bed = dwarf_ai_find(H, controller, /obj/structure/bed/hospital)
 		if(bed)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/rest, bed)
 			return TRUE
@@ -327,6 +350,8 @@
 	var/turf/T = get_step(H, direction)
 	var/my_storey = storey_of(H)
 	if(!storey_walkable(T, my_storey) || T.is_blocked_turf(TRUE, storey = my_storey))
+		return
+	if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, T, my_storey))
 		return
 	if(!my_storey && (istype(T, /turf/open/water) || istype(T, /turf/open/openspace)))
 		return

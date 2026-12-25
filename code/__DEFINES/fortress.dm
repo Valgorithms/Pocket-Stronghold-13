@@ -130,3 +130,14 @@
 
 /// How many "flame1".. states icons/effects/fire.dmi has: the same flame, each at its own pace.
 #define FIRE_FLAME_STATES 5
+
+// Burrows & civilian alerts (dwarfs/code/modules/fortress/burrows.dm), after DF's burrows.
+#define BURROW_MAX_COUNT 20
+#define BURROW_MAX_SIDE 30
+#define BURROW_MAX_NAME 32
+#define BURROW_MAX_DESC 120
+
+// Stress breakdown states (dwarfs/code/modules/fortress/stress.dm).
+#define STRESS_BREAKDOWN_MELANCHOLY "melancholy"
+#define STRESS_BREAKDOWN_TANTRUM "tantrum"
+#define STRESS_BREAKDOWN_BERSERK "berserk"

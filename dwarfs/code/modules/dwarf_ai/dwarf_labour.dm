@@ -213,6 +213,8 @@
 		var/turf/T = spot[1]
 		if(T.z != H.z || controller.has_failed(T))
 			continue
+		if(!fort.burrow_allows_tile(H, T, storey))
+			continue
 		var/dist = get_dist(H, T)
 		if(dist >= best_dist || dist > 40)
 			continue

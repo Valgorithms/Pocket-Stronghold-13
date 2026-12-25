@@ -15,6 +15,9 @@
 #define HOSPITAL_TEND_DELAY (5 SECONDS)
 #define HOSPITAL_BASE_HEAL 0.2
 #define BANDAGE_DELAY (3 SECONDS)
+#define DWARF_RESCUE_SIGHT 15
+
+GLOBAL_LIST_EMPTY(hospital_beds)
 
 /// A doctor's Medicine level, counting the chief medical dwarf's two extra levels.
 /proc/medicine_level(mob/living/doctor)
@@ -101,7 +104,12 @@
 	var/tend_level = SKILL_LEVEL_NONE
 	var/tended_by
 
+/obj/structure/bed/hospital/Initialize(mapload)
+	. = ..()
+	GLOB.hospital_beds += src
+
 /obj/structure/bed/hospital/Destroy()
+	GLOB.hospital_beds -= src
 	STOP_PROCESSING(SSobj, src)
 	return ..()
 
@@ -200,7 +208,172 @@
 	cat = BLUEPRINT_CAT_DECORATION
 	build_exp = 90
 
+// ---- AI hospital rescue & tending -----------------------------------------------
+
+/// Finds a free hospital bed for H (same storey preferred, connected storey fallback).
+/proc/dwarf_ai_find_hospital_bed(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, allow_connected = TRUE)
+	if(!H)
+		return null
+	var/best_same
+	var/best_same_dist = INFINITY
+	var/best_conn
+	var/best_conn_dist = INFINITY
+	for(var/obj/structure/bed/hospital/bed as anything in GLOB.hospital_beds)
+		if(QDELETED(bed) || !isturf(bed.loc) || bed.z != H.z || length(bed.buckled_mobs))
+			continue
+		if(controller?.has_failed(bed))
+			continue
+		var/dist = get_dist(H, bed)
+		if(dist > DWARF_RESCUE_SIGHT)
+			continue
+		if(same_storey(H, bed))
+			if(dist < best_same_dist)
+				best_same_dist = dist
+				best_same = bed
+		else if(allow_connected && abs(storey_of(H) - storey_of(bed)) <= 2)
+			if(dist < best_conn_dist)
+				best_conn_dist = dist
+				best_conn = bed
+	return best_same || best_conn
+
+/// Finds an injured dwarf in a hospital bed needing tending, on same or nearby storey.
+/proc/dwarf_ai_find_untended_bed(mob/living/carbon/human/doctor, datum/ai_controller/dwarf/controller)
+	for(var/obj/structure/bed/hospital/bed as anything in GLOB.hospital_beds)
+		if(QDELETED(bed) || !isturf(bed.loc) || bed.z != doctor.z || world.time < bed.tended_until)
+			continue
+		if(controller?.has_failed(bed) || get_dist(doctor, bed) > DWARF_RESCUE_SIGHT)
+			continue
+		if(!same_storey(doctor, bed) && abs(storey_of(doctor) - storey_of(bed)) > 2)
+			continue
+		var/mob/living/carbon/human/patient = bed.patient()
+		if(!patient || patient == doctor || patient.stat == DEAD)
+			continue
+		if(patient.health < patient.maxHealth * 0.9 || length(medical_diagnosis(patient)))
+			return bed
+	return null
+
+/// Finds a downed or critically injured dwarf outside a hospital bed to rescue.
+/proc/dwarf_ai_find_downed_patient(mob/living/carbon/human/doctor, datum/ai_controller/dwarf/controller)
+	var/best
+	var/best_dist = INFINITY
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(QDELETED(H) || H == doctor || H.stat == DEAD || !isturf(H.loc) || H.z != doctor.z)
+			continue
+		if(istype(H.buckled, /obj/structure/bed/hospital) || controller?.has_failed(H))
+			continue
+		if(!same_storey(doctor, H) && abs(storey_of(doctor) - storey_of(H)) > 2)
+			continue
+		if(H.stat != UNCONSCIOUS && H.health >= H.maxHealth * 0.4)
+			continue
+		var/dist = get_dist(doctor, H)
+		if(dist <= DWARF_RESCUE_SIGHT && dist < best_dist)
+			best_dist = dist
+			best = H
+	return best
+
+/// Uses a bandage carried by doctor on patient's worst wounded/bleeding limb if available.
+/proc/dwarf_ai_bandage_patient(mob/living/carbon/human/doctor, mob/living/carbon/human/patient)
+	if(QDELETED(doctor) || QDELETED(patient) || patient.stat == DEAD)
+		return FALSE
+	var/obj/item/stack/bandage/bandages
+	for(var/obj/item/stack/bandage/B in doctor.held_items)
+		bandages = B
+		break
+	if(!bandages)
+		for(var/obj/item/stack/bandage/B in doctor.GetAllContents())
+			bandages = B
+			break
+	if(!bandages || bandages.amount < 1)
+		return FALSE
+	var/obj/item/bodypart/worst
+	var/worst_score = 0
+	for(var/obj/item/bodypart/BP as anything in patient.bodyparts)
+		var/score = BP.brute_dam + BP.get_bleed_rate() * 10
+		if(score >= 1 && score > worst_score)
+			worst_score = score
+			worst = BP
+	if(!worst || !bandages.use(1))
+		return FALSE
+	bandage_limb(worst, medicine_level(doctor))
+	doctor.adjust_experience(/datum/skill/medicine, rand(3, 6))
+	doctor.visible_message(span_notice("[doctor] binds [patient]'s [worst.name]."))
+	return TRUE
+
+/// Chooses hospital rescue or tending work for an idle dwarf/doctor.
+/proc/dwarf_ai_rescue_or_tend(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	if(!H || H.stat != CONSCIOUS || H.health < H.maxHealth * 0.6)
+		return FALSE
+	var/mob/living/carbon/human/carried = controller.blackboard["dwarf_rescue_patient"]?.resolve()
+	if(carried)
+		if(QDELETED(carried) || carried.stat == DEAD || istype(carried.buckled, /obj/structure/bed/hospital))
+			controller.blackboard["dwarf_rescue_patient"] = null
+		else
+			var/obj/structure/bed/hospital/bed = dwarf_ai_find_hospital_bed(H, controller, TRUE)
+			if(bed)
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/rescue_drop, bed)
+				return TRUE
+			controller.blackboard["dwarf_rescue_patient"] = null
+			return FALSE
+	var/obj/structure/bed/hospital/untended = dwarf_ai_find_untended_bed(H, controller)
+	if(untended)
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/tend_patient, untended)
+		return TRUE
+	var/mob/living/carbon/human/downed = dwarf_ai_find_downed_patient(H, controller)
+	if(downed && dwarf_ai_find_hospital_bed(H, controller, TRUE))
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/rescue_pick, downed)
+		return TRUE
+	return FALSE
+
+/datum/ai_behavior/dwarf_need/tend_patient/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
+	var/mob/living/carbon/human/patient = bed?.patient()
+	return !QDELETED(bed) && patient && patient.stat != DEAD && world.time >= bed.tended_until
+
+/datum/ai_behavior/dwarf_need/tend_patient/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
+	var/mob/living/carbon/human/patient = bed.patient()
+	if(!patient || patient.stat == DEAD || !same_storey(H, bed))
+		return FALSE
+	bed.set_tended(H)
+	dwarf_ai_bandage_patient(H, patient)
+	H.adjust_experience(/datum/skill/medicine, rand(4, 8))
+	H.limb_work_as("treat")
+	return TRUE
+
+/datum/ai_behavior/dwarf_need/rescue_pick/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/patient)
+	return !QDELETED(patient) && patient.stat != DEAD && !istype(patient.buckled, /obj/structure/bed/hospital)
+
+/datum/ai_behavior/dwarf_need/rescue_pick/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/patient)
+	if(QDELETED(patient) || patient.stat == DEAD || !same_storey(H, patient))
+		return FALSE
+	if(patient.buckled)
+		patient.buckled.unbuckle_mob(patient)
+	controller.blackboard["dwarf_rescue_patient"] = WEAKREF(patient)
+	var/obj/structure/bed/hospital/bed = dwarf_ai_find_hospital_bed(H, controller, TRUE)
+	if(!bed)
+		controller.blackboard["dwarf_rescue_patient"] = null
+		return FALSE
+	patient.visible_message(span_notice("[H] lifts [patient] to carry [patient.p_them()] to a hospital bed."))
+	return TRUE
+
+/datum/ai_behavior/dwarf_need/rescue_drop/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
+	var/mob/living/carbon/human/patient = controller.blackboard["dwarf_rescue_patient"]?.resolve()
+	return !QDELETED(bed) && !length(bed.buckled_mobs) && !QDELETED(patient) && patient.stat != DEAD
+
+/datum/ai_behavior/dwarf_need/rescue_drop/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
+	var/mob/living/carbon/human/patient = controller.blackboard["dwarf_rescue_patient"]?.resolve()
+	controller.blackboard["dwarf_rescue_patient"] = null
+	if(QDELETED(patient) || patient.stat == DEAD || length(bed.buckled_mobs))
+		return FALSE
+	patient.forceMove(get_turf(bed))
+	patient.set_storey(storey_of(bed))
+	if(!bed.buckle_mob(patient, force = TRUE))
+		return FALSE
+	bed.set_tended(H)
+	dwarf_ai_bandage_patient(H, patient)
+	H.limb_work_as("treat")
+	return TRUE
+
 #undef HOSPITAL_TEND_TIME
 #undef HOSPITAL_TEND_DELAY
 #undef HOSPITAL_BASE_HEAL
 #undef BANDAGE_DELAY
+#undef DWARF_RESCUE_SIGHT

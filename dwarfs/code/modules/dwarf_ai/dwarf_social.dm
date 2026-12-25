@@ -17,11 +17,13 @@
 
 /// A free tile inside location S that H can walk to on its own storey, or null.
 /proc/dwarf_ai_spot_in(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/stockpile/S)
-	if(S.z != H.z || (GLOB.storey_pieces_count && S.storey != storey_of(H)))
+	if(S.z != H.z)
 		return null
 	var/list/spots = list()
 	for(var/turf/T as anything in S.turfs())
 		if(get_dist(H, T) > 40 || controller.has_failed(T))
+			continue
+		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, T, S.storey))
 			continue
 		if(!storey_floor_at(T, S.storey) || T.is_blocked_turf(TRUE, H, storey = S.storey))
 			continue
@@ -48,6 +50,7 @@
 				spot = dwarf_ai_spot_in(H, controller, S)
 				if(spot)
 					controller.blackboard[BB_DWARF_SOCIAL_KIND] = FORTRESS_TEMPLE
+					controller.blackboard["dwarf_target_storey"] = S.storey
 					controller.queue_behavior(/datum/ai_behavior/dwarf_need/visit, spot)
 					return TRUE
 	for(var/datum/stockpile/S as anything in fort.stockpiles)
@@ -55,6 +58,7 @@
 			spot = dwarf_ai_spot_in(H, controller, S)
 			if(spot)
 				controller.blackboard[BB_DWARF_SOCIAL_KIND] = FORTRESS_TAVERN
+				controller.blackboard["dwarf_target_storey"] = S.storey
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/visit, spot)
 				return TRUE
 	// Nowhere to go: an idle dwarf chats with a neighbour on the same tile or next to it.
