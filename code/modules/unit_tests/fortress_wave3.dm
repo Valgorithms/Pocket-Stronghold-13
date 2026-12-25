@@ -112,12 +112,14 @@
 
 	// Squad ranged combat: bow + arrow engages hostile at distance 3, not at distance 1.
 	var/mob/living/carbon/human/archer = embark_make_dwarf(list("name" = "Urist Archer", "profession" = "Miner"), base)
+	fortress_wake_dwarf(archer)
+	archer.set_stat(CONSCIOUS)
 	made += archer
 	archer.drop_all_held_items()
 	var/obj/item/gun/bow/bow = allocate(/obj/item/gun/bow, archer)
-	archer.put_in_active_hand(bow)
+	TEST_ASSERT(archer.put_in_active_hand(bow), "archer holds bow in active hand")
 	var/obj/item/ammo_casing/caseless/bow_arrow/arrow = allocate(/obj/item/ammo_casing/caseless/bow_arrow, archer)
-	archer.put_in_inactive_hand(arrow)
+	TEST_ASSERT(archer.put_in_inactive_hand(arrow), "archer holds arrow in inactive hand")
 
 	var/mob/living/simple_animal/hostile/troll/far_troll = allocate(/mob/living/simple_animal/hostile/troll, locate(base.x + 3, base.y, base.z))
 	far_troll.AIStatus = AI_OFF

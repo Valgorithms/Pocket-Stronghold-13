@@ -120,6 +120,8 @@
 		var/obj/item/ammo_casing/AC = dwarf_ai_ammo_for(H, G)
 		if(!AC)
 			return FALSE
+		if(AC in H.held_items)
+			H.temporarilyRemoveItemFromInventory(AC, force = TRUE)
 		AC.forceMove(G)
 		G.chambered = AC
 		G.update_appearance()
