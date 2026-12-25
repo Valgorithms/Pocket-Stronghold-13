@@ -55,15 +55,16 @@
 		var/datum/job_order/order = dwarf_haul_order(H, controller)
 		if(order)
 			pile = fort.stockpile_named(order.stockpile_name)
-			var/obj/item/goods = (pile && (!GLOB.storey_pieces_count || pile.storey == storey_of(H))) ? dwarf_haul_find(H, controller, pile) : null
+			var/same_pile_storey = pile && (!GLOB.storey_pieces_count || pile.storey == storey_of(H))
+			var/obj/item/goods = same_pile_storey ? dwarf_haul_find(H, controller, pile) : null
 			if(goods)
 				controller.blackboard[BB_DWARF_HAUL_PILE] = pile
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
 				return TRUE
-			// Nothing of its kind left in sight (or the stockpile is gone): done.
+			// Nothing of its kind left in sight: done. If the stockpile is gone or on another storey, let go of the order.
 			controller.blackboard[BB_DWARF_HAUL_ORDER] = null
 			if(order.claimant_key == fortress_member_key(H))
-				if(pile)
+				if(same_pile_storey)
 					fort.complete_order(order)
 				else
 					fort.unclaim_order(H, order)
@@ -98,7 +99,12 @@
 			return order
 	for(var/id in fort.orders)
 		var/datum/job_order/order = fort.orders[id]
-		if(order.kind == JOB_ORDER_KIND_HAUL && order.state == JOB_ORDER_OPEN && fort.claim_order(H, order))
+		if(order.kind != JOB_ORDER_KIND_HAUL || order.state != JOB_ORDER_OPEN)
+			continue
+		var/datum/stockpile/pile = fort.stockpile_named(order.stockpile_name)
+		if(GLOB.storey_pieces_count && pile && pile.storey != storey_of(H))
+			continue
+		if(fort.claim_order(H, order))
 			controller.blackboard[BB_DWARF_HAUL_ORDER] = order
 			for(var/obj/structure/job_board/board in GLOB.job_boards)
 				board.update_appearance()

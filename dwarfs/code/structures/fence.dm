@@ -24,6 +24,8 @@
 
 /obj/structure/fence/proc/on_exit(datum/source, atom/movable/leaving, direction)
 	SIGNAL_HANDLER
+	if(!same_storey(src, leaving))
+		return
 
 	if((smoothing_junction & SOUTH) && (direction & WEST))
 		return COMPONENT_ATOM_BLOCK_EXIT
@@ -113,6 +115,8 @@
 
 /obj/structure/gate/proc/on_exit(datum/source, atom/movable/leaving, direction)
 	SIGNAL_HANDLER
+	if(!same_storey(src, leaving))
+		return
 
 	if(open)
 		if((dir & (EAST|WEST)) && (direction & (NORTH|SOUTH)))
@@ -148,7 +152,8 @@
 /// Returns TRUE if successfull. FALSE otherwise
 /obj/structure/gate/proc/toggle_open()
 	// block closing for west/east facing gates
-	if(open && (dir & (WEST|EAST)) && is_blocked_turf(get_turf(src), FALSE))
+	var/turf/T = get_turf(src)
+	if(open && (dir & (WEST|EAST)) && T?.is_blocked_turf(FALSE, storey = storey))
 		return FALSE
 	open = !open
 	icon_state = "[src::icon_state][open ? "_open" : ""]"

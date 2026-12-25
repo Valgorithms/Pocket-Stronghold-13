@@ -217,6 +217,9 @@
 	if(H)
 		for(var/datum/action/strange_mood/A in H.actions)
 			qdel(A)
+	var/obj/structure/crafter/workshop = mood?.workshop?.resolve()
+	if(workshop && !QDELETED(workshop))
+		workshop.busy = FALSE
 	QDEL_NULL(mood)
 
 /datum/mood_event/strange_mood_failed
@@ -238,7 +241,7 @@
 	var/obj/structure/crafter/workshop = mood.workshop?.resolve()
 	if(!workshop)
 		for(var/obj/structure/crafter/C in range(1, owner))
-			if(!same_storey(owner, C))
+			if(!same_storey(owner, C) || C.busy)
 				continue
 			if(fort.claim_mood_workshop(owner, C))
 				to_chat(owner, span_notice("You claim [C]. Nobody else may use it until you are done."))

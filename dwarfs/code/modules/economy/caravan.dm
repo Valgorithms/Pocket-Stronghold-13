@@ -199,21 +199,24 @@
 	var/obj/structure/trade_depot/D = caravan?.depot_obj()
 	if(!D)
 		return
+	var/depot_storey = storey_of(D)
 	var/turf/spot
 	for(var/dir in list(EAST, WEST))
 		var/turf/beside = get_step(D, dir)
 		var/turf/T = beside && get_step(beside, dir)
-		if(T && !isclosedturf(beside) && !beside.is_blocked_turf() && !isclosedturf(T) && !T.is_blocked_turf())
+		if(T && storey_walkable(beside, depot_storey) && !beside.is_blocked_turf(storey = depot_storey) && storey_walkable(T, depot_storey) && !T.is_blocked_turf(storey = depot_storey))
 			spot = T
 			break
 	for(var/dir in GLOB.alldirs)
 		if(spot)
 			break
 		var/turf/T = get_step(D, dir)
-		if(T && !isclosedturf(T) && !T.is_blocked_turf())
+		if(T && storey_walkable(T, depot_storey) && !T.is_blocked_turf(storey = depot_storey))
 			spot = T
 			break
 	var/obj/structure/caravan_wagon/W = new(spot || get_turf(D))
+	if(depot_storey)
+		W.set_storey(depot_storey)
 	W.name = "caravan wagon of [caravan.civ_name]"
 	caravan.wagon = WEAKREF(W)
 

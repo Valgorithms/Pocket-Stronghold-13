@@ -193,13 +193,19 @@
 			return R
 
 /obj/structure/alloy_smelter/proc/smelt(mob/user, datum/alloy_recipe/R)
-	user.adjust_experience(/datum/skill/smithing, R.exp_gain)
+	timerid = null
+	if(user && !QDELETED(user))
+		user.adjust_experience(/datum/skill/smithing, R.exp_gain)
+	var/own_storey = storey_of(src)
 	for(var/i in 1 to R.result_amount)
 		var/obj/O = new R.result(get_turf(src))
+		if(own_storey)
+			O.set_storey(own_storey)
 		O.apply_material(R.result_material)
 	flux = FALSE
 	working = FALSE
-	contents.Cut()
+	for(var/atom/movable/AM in contents.Copy())
+		qdel(AM)
 	particles.spawning = 0
 	set_light_on(working)
 	update_light()
