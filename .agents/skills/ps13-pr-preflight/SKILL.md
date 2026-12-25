@@ -110,7 +110,26 @@ python3 ./tools/json_verifier.py config/rigmesh.example.json
   pending an upstream `civ13-core` merge and a separate `core` bump PR (see
   `docs/rigmesh-integration.md`).
 
-## 6. Pull request
+## 6. Offline suite and Ready gate
+
+Before marking a PR ready for review, run the offline suites selected by your
+branch diff and include `.ci/offline/summary.md` (with its exact-head
+`<!-- offline-ci-report v1 -->` block) in the PR body or a comment:
+
+```bash
+py -3 scripts/offline_ci.py list        # Linux: python3 scripts/offline_ci.py list
+py -3 scripts/offline_ci.py run         # Linux: python3 scripts/offline_ci.py run
+```
+
+Trusted maintainers listed in `tools/ci/local_attesters.json` can instead run:
+
+```bash
+py -3 scripts/local_ci.py run --all --push   # Linux: python3 scripts/local_ci.py run --all --push
+```
+
+See [`docs/local-ci-attestation.md`](../../../docs/local-ci-attestation.md).
+
+## 7. Pull request
 
 Fill `.github/PULL_REQUEST_TEMPLATE.md`: About, Why it's good for the game,
 and the `:cl:` changelog block with only the lines that apply (delete the

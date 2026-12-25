@@ -23,11 +23,20 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  statuses: read
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages-publish' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  local-attestation:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/local-attestation.yml
+    with:
+      suite: pages
+      os: any
   build:
+    needs: local-attestation
+    if: "!cancelled() && (github.event_name != 'pull_request' || needs.local-attestation.outputs.skip != 'true')"
     name: Build and check
     runs-on: ubuntu-24.04
     timeout-minutes: 10

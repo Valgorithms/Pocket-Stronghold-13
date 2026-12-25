@@ -85,17 +85,30 @@ pieces, sight, rock, build, surface, world). Rules for new code on a storey map:
 
 `.github/workflows/ci_suite.yml` runs on every pull request (any base branch),
 on pushes to `master` and `dev`, and by hand from the Actions tab. A new push to
-a pull request cancels that pull request's older run. Its jobs:
+a pull request cancels that pull request's older run. Its jobs are path-filtered
+by `changes` on pull requests (so docs/site/pages-only PRs skip heavy
+BYOND/MySQL/Windows/TGUI jobs) and gated by `.github/workflows/local-attestation.yml`
+when a trusted maintainer attests a complete local pass; pushes to `master`/`dev`
+always run full hosted CI:
 
 | Job | What it checks |
 | --- | --- |
-| Run Linters | file paths in the .dme, changelogs, map greps, tgui lint and tests, DMI and map-merge tests, DreamChecker (`SpacemanDMM.toml`) |
+| Select Changes | Classifies changed paths (`code`, `tgui`, `local_ci`) on PRs |
+| Local CI Tests | `tests/local_ci/` unit tests and workflow coverage check |
+| Run Linters | file paths in the .dme, changelogs, map greps, DMI and map-merge tests, rigmesh sync test, JSON verifier, storey lookup baseline check, DreamChecker (`SpacemanDMM.toml`) |
+| TGUI Lint and Tests | `tools/build/build --ci lint tgui-test` (only when `tgui/**`, `tools/build/**`, `dependencies.sh`, or `ci_suite.yml` changes) |
 | Compile Maps | `-DALL_MAPS` compile on the pinned BYOND |
 | Integration Tests | compiles with `-DCIBUILDING`, boots `_maps/df_small.json` with a MySQL schema and runs every `/datum/unit_test`, then builds the storey maps (`tools/build/build storeys`) |
 | Windows Build | `tools/build/build -Werror` on Windows |
 
 `.github/workflows/pages.yml` (Website and Wiki) builds and checks `site/` and `wiki/`
-on pull requests that touch them and publishes `master` to the `gh-pages` branch.
+on pull requests that touch them (gated by `local-attestation.yml`) and publishes
+`master` to the `gh-pages` branch.
+
+`.github/workflows/ready-gate.yml` (Ready gate) checks non-draft PRs for either a
+trusted `local-ci/attested` receipt from `scripts/local_ci.py run --all` or an
+exact-head `<!-- offline-ci-report v1 -->` summary from `scripts/offline_ci.py run`
+in the PR body or comments. See [`docs/local-ci-attestation.md`](docs/local-ci-attestation.md).
 
 Third-party actions are pinned to full commit SHAs with the version in a
 comment. Bump the SHA and the comment together.
@@ -110,6 +123,9 @@ and `python3 tools/pages/check.py --built`.
 
 ## Before pushing
 
+- Run the offline suite: `py -3 scripts/offline_ci.py run` (Linux: `python3 scripts/offline_ci.py run`)
+  and paste `.ci/offline/summary.md` into the PR body, or run
+  `py -3 scripts/local_ci.py run --all --push` if you are in `tools/ci/local_attesters.json`.
 - Compile: `tools/build/build dm` (or `BUILD.cmd` on Windows). Zero errors and
   zero warnings; the Windows job builds with `-Werror`.
 - A new mechanic gets a `/datum/unit_test` in `code/modules/unit_tests/`,

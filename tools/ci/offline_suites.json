@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "note": "Offline suites that scripts/offline_ci.py and scripts/local_ci.py run before a PR leaves draft. Each suite names the pull_request workflow jobs it reproduces. Every pull_request job in .github/workflows must appear in exactly one suite or in hosted_only with a reason (tests/local_ci/test_offline_ci.py). A suite is selected when its paths (or, without paths, its workflow's pull_request paths filter) match a changed file. Placeholders: {python} {bash} {node} {npm} {bun} {dm} {dreamchecker} {base} {tmp}.",
+  "suites": [
+    {
+      "id": "linters",
+      "workflow": "ci_suite.yml",
+      "jobs": ["run_linters"],
+      "description": "File dirs, changelogs, map/code greps, JSON verifier, rigmesh sync unit test, DMI/mapmerge tests, storey lookup check, and optional DreamChecker.",
+      "paths": [
+        "**",
+        "!site/**",
+        "!wiki/**",
+        "!tools/pages/**",
+        "!docs/**",
+        "!*.md",
+        "!.github/ISSUE_TEMPLATE/**",
+        "!.github/PULL_REQUEST_TEMPLATE.md",
+        "!.github/workflows/pages.yml",
+        "!.github/workflows/ready-gate.yml"
+      ],
+      "needs": ["python"],
+      "commands": [
+        {"run": ["{bash}", "tools/ci/check_filedirs.sh", "tgstation.dme"], "needs": ["bash"]},
+        {"run": ["{bash}", "tools/ci/check_changelogs.sh"], "needs": ["bash", "python3-yaml"]},
+        {"run": ["{bash}", "tools/ci/check_grep.sh"], "needs": ["bash", "jq"]},
+        {"run": ["{bash}", "tools/ci/check_misc.sh"], "needs": ["bash", "php"]},
+        {"run": ["{python}", "-B", "-m", "dmi.test"], "env": {"PYTHONPATH": "tools"}},
+        {"run": ["{python}", "-B", "-m", "mapmerge2.dmm_test"], "needs": ["python-bidict"], "env": {"PYTHONPATH": "tools"}},
+        {"run": ["{python}", "-B", "-m", "unittest", "tools/build/test_rigmesh_build_sync.py", "-v"]},
+        {"run": ["{python}", "-B", "tools/json_verifier.py", "config/rigmesh.example.json"]},
+        {"run": ["{python}", "-B", "core/tools/storeys/check_storey_lookups.py", "check", "--dme", "tgstation.dme", "--baseline", "tools/ci/storey_lookups_baseline.json"]},
+        {"run": ["{dreamchecker}"], "needs": ["dreamchecker"]}
+      ]
+    },
+    {
+      "id": "tgui",
+      "workflow": "ci_suite.yml",
+      "jobs": ["run_tgui"],
+      "description": "TGUI lint and tests via tools/build/build --ci lint tgui-test.",
+      "paths": [
+        "tgui/**",
+        "tools/build/**",
+        "dependencies.sh",
+        ".github/workflows/ci_suite.yml"
+      ],
+      "needs": ["bash", "bun"],
+      "commands": [
+        {"run": ["{bash}", "tools/build/build", "--ci", "lint", "tgui-test"]}
+      ]
+    },
+    {
+      "id": "dm-compile",
+      "workflow": "ci_suite.yml",
+      "jobs": ["compile_all_maps", "test_windows"],
+      "description": "Pinned BYOND compile (-DALL_MAPS on Linux, -Werror on Windows).",
+      "paths": [
+        "code/**",
+        "dwarfs/**",
+        "core",
+        ".gitmodules",
+        "tgstation.dme",
+        "_maps/**",
+        "tgui/**",
+        "tools/build/**",
+        "tools/ci/**",
+        "dependencies.sh",
+        ".github/workflows/ci_suite.yml"
+      ],
+      "needs": ["dm"],
+      "os": ["linux", "windows"],
+      "commands": [
+        {"run": ["{dm}", "-DCIBUILDING", "-DCITESTING", "-DALL_MAPS", "tgstation.dme"], "expect": "- 0 errors?, 0 warnings?"}
+      ]
+    },
+    {
+      "id": "storeys",
+      "workflow": null,
+      "jobs": [],
+      "description": "Convert and lint authored fortress storey maps via tools/build/build --ci storeys.",
+      "paths": [
+        "_maps/**",
+        "dwarfs/code/modules/storeys/**",
+        "core",
+        "dependencies.sh",
+        "tools/build/**"
+      ],
+      "needs": ["bash", "node", "dm"],
+      "commands": [
+        {"run": ["{bash}", "tools/build/build", "--ci", "storeys"]}
+      ]
+    },
+    {
+      "id": "pages",
+      "workflow": "pages.yml",
+      "jobs": ["build"],
+      "description": "Check website and wiki sources, build _pages/, and check the built output.",
+      "needs": ["python"],
+      "commands": [
+        {"run": ["{python}", "-B", "tools/pages/check.py"]},
+        {"run": ["{python}", "-B", "tools/pages/build.py"]},
+        {"run": ["{python}", "-B", "tools/pages/check.py", "--built"]}
+      ]
+    },
+    {
+      "id": "local-ci",
+      "workflow": "ci_suite.yml",
+      "jobs": ["local_ci_tests"],
+      "description": "Offline unit tests for scripts/offline_ci.py, scripts/local_ci.py, and workflow coverage.",
+      "paths": [
+        ".github/workflows/**",
+        "scripts/local_ci.py",
+        "scripts/offline_ci.py",
+        "tools/ci/**",
+        "tests/local_ci/**"
+      ],
+      "needs": ["python"],
+      "commands": [
+        {"run": ["{python}", "-B", "-m", "unittest", "discover", "-s", "tests/local_ci", "-p", "test_*.py"]}
+      ]
+    }
+  ],
+  "hosted_only": {
+    "ci_suite.yml": {
+      "changes": "Hosted change selection.",
+      "local-attestation-linters": "Reads GitHub commit statuses and base-commit attesters to skip already-attested offline runs.",
+      "local-attestation-tgui": "Reads GitHub commit statuses and base-commit attesters to skip already-attested offline runs.",
+      "local-attestation-dm-linux": "Reads GitHub commit statuses and base-commit attesters to skip already-attested offline runs.",
+      "local-attestation-dm-windows": "Reads GitHub commit statuses and base-commit attesters to skip already-attested offline runs.",
+      "run_all_tests": "Hosted MySQL + DreamDaemon integration tests and storey map build."
+    },
+    "pages.yml": {
+      "local-attestation": "Reads GitHub commit statuses and base-commit attesters to skip already-attested offline runs.",
+      "publish": "Publishes master website and wiki build to gh-pages."
+    },
+    "ready-gate.yml": {
+      "ready": "Hosted report of the trusted local run or exact-head offline report for the PR head."
+    }
+  }
+}
