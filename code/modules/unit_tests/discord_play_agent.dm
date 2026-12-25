@@ -79,96 +79,26 @@
 	var/datum/fortress_state/test_fort = new
 	GLOB.fortress = test_fort
 
-	var/list/outsider_list = call_api(api, "discordbot", token, "fortress_orders_list", list("ckey" = "outsider"))
-	TEST_ASSERT_EQUAL(outsider_list["data"]["error"], "refused", "non-member cannot list private fortress orders")
-
-	var/list/bad_ckey = call_api(api, "discordbot", token, "fortress_orders_list", list("ckey" = "BAD KEY!"))
-	TEST_ASSERT_EQUAL(bad_ckey["data"]["error"], "invalid_args", "malformed ckey is rejected")
-
-	var/list/posted = call_api(api, "discordbot", token, "fortress_orders_post", list(
-		"ckey" = "ownerkey",
-		"title" = "<b>Smelt iron</b>",
-		"kind" = "smelt",
-		"repeat" = TRUE,
-		"condition" = "iron bars < 20",
-	))
-	TEST_ASSERT(posted["data"]["ok"], "owner can post a work order via Discord")
-	var/order_id = posted["data"]["result"]["id"]
-	var/list/order_row = posted["data"]["result"]["order"]
-	for(var/key in list("id", "title", "kind", "status", "repeat", "condition", "author", "assigned"))
-		TEST_ASSERT(key in order_row, "order row includes key [key]")
-	TEST_ASSERT_EQUAL(order_row["title"], "Smelt iron", "order title strips HTML tags")
-	TEST_ASSERT_EQUAL(order_row["kind"], "smelt", "order kind is preserved")
-	TEST_ASSERT_EQUAL(order_row["status"], "open", "new order status is open")
-	TEST_ASSERT(order_row["repeat"], "repeat flag is preserved")
-	TEST_ASSERT_EQUAL(order_row["condition"], "iron bars < 20", "condition note round-trips")
-
-	var/list/listed = call_api(api, "discordbot", token, "fortress_orders_list", list("ckey" = "memberkey"))
-	TEST_ASSERT(listed["data"]["ok"] && length(listed["data"]["result"]["orders"]) == 1, "member can list posted order")
-
-	// Unauthorized cancel by non-owner member (not author, not leader/manager).
-	var/list/unauth_cancel = call_api(api, "discordbot", token, "fortress_orders_cancel", list("ckey" = "memberkey", "id" = order_id))
-	TEST_ASSERT_EQUAL(unauth_cancel["data"]["error"], "refused", "non-author member cannot cancel owner's order")
-
-	// Authorized cancel by owner.
-	var/list/cancelled = call_api(api, "discordbot", token, "fortress_orders_cancel", list("ckey" = "ownerkey", "id" = order_id))
-	TEST_ASSERT(cancelled["data"]["ok"] && cancelled["data"]["result"]["cancelled"], "owner can cancel order")
-	TEST_ASSERT_EQUAL(cancelled["data"]["result"]["id"], order_id, "cancelled response echoes order id")
-
-	var/list/missing_cancel = call_api(api, "discordbot", token, "fortress_orders_cancel", list("ckey" = "ownerkey", "id" = order_id))
-	TEST_ASSERT_EQUAL(missing_cancel["data"]["error"], "not_found", "cancelling already-removed order returns not_found")
-
-	// 5. discord_view chunking, radius clamping, and storey filtering.
-	var/turf/T = run_loc_floor_bottom_left
-	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, T)
-	dwarf.fortress_owner = "ownerkey"
-	dwarf.real_name = "Urist Viewtest"
-	dwarf.name = "Urist Viewtest"
-	GLOB.dwarf_list += dwarf
-	var/obj/item/ingot/surface_item = allocate(/obj/item/ingot, T)
-	var/obj/item/ingot/deep_item = allocate(/obj/item/ingot, T)
-	deep_item.set_storey(-1)
-
-	var/list/dump = ps13_discord_view_dump(dwarf, 99)
-	TEST_ASSERT_EQUAL(dump["profile"], "ps13", "view dump tags ps13 profile")
-	TEST_ASSERT_EQUAL(dump["hud"], 0, "view dump excludes player HUD")
-	TEST_ASSERT_EQUAL(dump["storey"], 0, "view dump records center storey")
-	// Radius clamped to 7 -> width <= 15
-	var/list/reg = dump["region"]
-	TEST_ASSERT((reg[3] - reg[1]) <= 14 && (reg[4] - reg[2]) <= 14, "radius is clamped to <= 7 (max 15x15)")
-	var/dump_text = json_encode(dump)
-	TEST_ASSERT(findtext(dump_text, "[surface_item.type]"), "same-storey item is present in dump")
-	var/surface_cell_count = 0
-	for(var/list/cell in dump["cells"])
-		if(cell[1] == T.x && cell[2] == T.y)
-			surface_cell_count = length(cell[5])
-	var/list/deep_dump = ps13_discord_view_dump(deep_item, 1)
-	var/deep_cell_count = 0
-	for(var/list/cell in deep_dump["cells"])
-		if(cell[1] == T.x && cell[2] == T.y)
-			deep_cell_count = length(cell[5])
-	TEST_ASSERT(surface_cell_count >= 2, "surface view includes dwarf and surface item")
-	TEST_ASSERT(deep_cell_count == 1, "rock-storey view hides surface dwarf and surface item")
-
-	var/list/view1 = call_api(api, "discordbot", token, "discord_view", list("ckey" = "ownerkey", "center" = "dwarf", "radius" = 2))
-	TEST_ASSERT(view1["data"]["ok"], "discord_view part 1 succeeds")
-	var/list/v1 = view1["data"]["result"]
-	TEST_ASSERT_EQUAL(v1["part"], 1, "discord_view returns part 1")
-	TEST_ASSERT(isnum(v1["view"]) && isnum(v1["parts"]) && v1["parts"] >= 1 && istext(v1["text"]) && length(v1["text"]), "discord_view part 1 matches ViewPictures schema")
-	TEST_ASSERT_EQUAL(v1["name"], "Urist Viewtest", "discord_view part 1 includes subject name")
-	var/list/stale = call_api(api, "discordbot", token, "discord_view", list("ckey" = "ownerkey", "part" = 2, "view" = 99999))
-	TEST_ASSERT_EQUAL(stale["data"]["error"], "view_gone", "wrong view id fails with view_gone")
-
-	var/list/outsider_view = call_api(api, "discordbot", token, "discord_view", list("ckey" = "outsider", "center" = "dwarf"))
-	TEST_ASSERT_EQUAL(outsider_view["data"]["error"], "refused", "non-member cannot request discord_view")
-
-	GLOB.dwarf_list -= dwarf
+	var/mob/living/carbon/human/dwarf = null
+	var/fail_msg = null
+	try
+		fail_msg = check_fortress_actions(api, token, test_site, test_fort)
+	catch(var/exception/E)
+		fail_msg = "Exception: [E]"
+	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
+		if(H.real_name == "Urist Viewtest")
+			dwarf = H
+			break
+	if(dwarf)
+		GLOB.dwarf_list -= dwarf
 	GLOB.embark_site = old_site
 	GLOB.fortress = old_fort
 	CONFIG_SET(string/fortress_role, old_role)
 	qdel(test_site)
 	qdel(test_fort)
 	qdel(api)
+	if(fail_msg)
+		return Fail(fail_msg)
 
 	// 6. player_notice payload formatting & invalid kind rejection.
 	for(var/kind in list("died", "hurt", "siege", "megabeast", "caravan", "order_filled", "restart"))
@@ -214,3 +144,106 @@
 	TEST_ASSERT(isnull(rec_err), "fortress_record.from_list accepts d:<DiscordID> owner/members/whitelist/requests ([rec_err])")
 	TEST_ASSERT(rec.is_member("d:123456789012345678") && rec.is_member("uristtest"), "fortress_record preserves both d:<DiscordID> and ckey membership")
 	qdel(rec)
+
+/datum/unit_test/discord_play_agent/proc/check_fortress_actions(datum/agent_api/ps13/api, token, datum/embark_site/test_site, datum/fortress_state/test_fort)
+	var/list/outsider_list = call_api(api, "discordbot", token, "fortress_orders_list", list("ckey" = "outsider"))
+	if(outsider_list["data"]["error"] != "refused")
+		return "non-member cannot list private fortress orders"
+
+	var/list/bad_ckey = call_api(api, "discordbot", token, "fortress_orders_list", list("ckey" = "BAD KEY!"))
+	if(bad_ckey["data"]["error"] != "invalid_args")
+		return "malformed ckey is rejected"
+
+	var/list/posted = call_api(api, "discordbot", token, "fortress_orders_post", list(
+		"ckey" = "ownerkey",
+		"title" = "<b>Smelt iron</b>",
+		"kind" = "smelt",
+		"repeat" = TRUE,
+		"condition" = "iron bars < 20",
+	))
+	if(!posted["data"]["ok"])
+		return "owner can post a work order via Discord"
+	var/order_id = posted["data"]["result"]["id"]
+	var/list/order_row = posted["data"]["result"]["order"]
+	for(var/key in list("id", "title", "kind", "status", "repeat", "condition", "author", "assigned"))
+		if(!(key in order_row))
+			return "order row includes key [key]"
+	if(order_row["title"] != "Smelt iron")
+		return "order title strips HTML tags (got '[order_row["title"]]')"
+	if(order_row["kind"] != "smelt")
+		return "order kind is preserved"
+	if(order_row["status"] != "open")
+		return "new order status is open"
+	if(!order_row["repeat"])
+		return "repeat flag is preserved"
+	if(order_row["condition"] != "iron bars < 20")
+		return "condition note round-trips (got '[order_row["condition"]]')"
+
+	var/list/listed = call_api(api, "discordbot", token, "fortress_orders_list", list("ckey" = "memberkey"))
+	if(!listed["data"]["ok"] || length(listed["data"]["result"]["orders"]) != 1)
+		return "member can list posted order"
+
+	var/list/unauth_cancel = call_api(api, "discordbot", token, "fortress_orders_cancel", list("ckey" = "memberkey", "id" = order_id))
+	if(unauth_cancel["data"]["error"] != "refused")
+		return "non-author member cannot cancel owner's order"
+
+	var/list/cancelled = call_api(api, "discordbot", token, "fortress_orders_cancel", list("ckey" = "ownerkey", "id" = order_id))
+	if(!cancelled["data"]["ok"] || !cancelled["data"]["result"]["cancelled"])
+		return "owner can cancel order"
+	if(cancelled["data"]["result"]["id"] != order_id)
+		return "cancelled response echoes order id"
+
+	var/list/missing_cancel = call_api(api, "discordbot", token, "fortress_orders_cancel", list("ckey" = "ownerkey", "id" = order_id))
+	if(missing_cancel["data"]["error"] != "not_found")
+		return "cancelling already-removed order returns not_found"
+
+	// 5. discord_view chunking, radius clamping, and storey filtering.
+	var/turf/T = run_loc_floor_bottom_left
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, T)
+	dwarf.fortress_owner = "ownerkey"
+	dwarf.real_name = "Urist Viewtest"
+	dwarf.name = "Urist Viewtest"
+	GLOB.dwarf_list += dwarf
+	var/obj/item/ingot/surface_item = allocate(/obj/item/ingot, T)
+	var/obj/item/ingot/deep_item = allocate(/obj/item/ingot, T)
+	deep_item.set_storey(-1)
+
+	var/list/dump = ps13_discord_view_dump(dwarf, 99)
+	if(dump["profile"] != "ps13" || dump["hud"] != 0 || dump["storey"] != 0)
+		return "view dump tags ps13 profile, hud=0, and center storey=0"
+	var/list/reg = dump["region"]
+	if((reg[3] - reg[1]) > 14 || (reg[4] - reg[2]) > 14)
+		return "radius is clamped to <= 7 (max 15x15)"
+	var/dump_text = json_encode(dump)
+	if(!findtext(dump_text, "[surface_item.type]"))
+		return "same-storey item is present in dump"
+	var/surface_cell_count = 0
+	for(var/list/cell in dump["cells"])
+		if(cell[1] == T.x && cell[2] == T.y)
+			surface_cell_count = length(cell[5])
+	var/list/deep_dump = ps13_discord_view_dump(deep_item, 1)
+	var/deep_cell_count = 0
+	for(var/list/cell in deep_dump["cells"])
+		if(cell[1] == T.x && cell[2] == T.y)
+			deep_cell_count = length(cell[5])
+	if(surface_cell_count < 2)
+		return "surface view includes dwarf and surface item (got [surface_cell_count])"
+	if(deep_cell_count != 1)
+		return "rock-storey view hides surface dwarf and surface item (got [deep_cell_count])"
+
+	var/list/view1 = call_api(api, "discordbot", token, "discord_view", list("ckey" = "ownerkey", "center" = "dwarf", "radius" = 2))
+	if(!view1["data"]["ok"])
+		return "discord_view part 1 succeeds"
+	var/list/v1 = view1["data"]["result"]
+	if(v1["part"] != 1 || !isnum(v1["view"]) || !isnum(v1["parts"]) || v1["parts"] < 1 || !istext(v1["text"]) || !length(v1["text"]))
+		return "discord_view part 1 matches ViewPictures schema"
+	if(v1["name"] != "Urist Viewtest")
+		return "discord_view part 1 includes subject name"
+	var/list/stale = call_api(api, "discordbot", token, "discord_view", list("ckey" = "ownerkey", "part" = 2, "view" = 99999))
+	if(stale["data"]["error"] != "view_gone")
+		return "wrong view id fails with view_gone"
+
+	var/list/outsider_view = call_api(api, "discordbot", token, "discord_view", list("ckey" = "outsider", "center" = "dwarf"))
+	if(outsider_view["data"]["error"] != "refused")
+		return "non-member cannot request discord_view"
+	return null

@@ -631,7 +631,7 @@
 	var/raw_title = req["title"]
 	if(!istext(raw_title))
 		agent_fail("invalid_args", "title is required")
-	var/title = trim(strip_html_simple(raw_title, PS13_ORDER_TITLE_MAX))
+	var/title = ps13_notice_plain_text(raw_title, PS13_ORDER_TITLE_MAX)
 	if(!length(title))
 		agent_fail("invalid_args", "title must be between 1 and [PS13_ORDER_TITLE_MAX] characters")
 	var/raw_kind = isnull(req["kind"]) ? "other" : req["kind"]
@@ -648,7 +648,7 @@
 	if(!isnull(req["condition"]))
 		if(!istext(req["condition"]))
 			agent_fail("invalid_args", "condition must be text")
-		condition = trim(strip_html_simple(req["condition"], PS13_ORDER_CONDITION_MAX))
+		condition = ps13_notice_plain_text(req["condition"], PS13_ORDER_CONDITION_MAX)
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(!fort)
 		agent_fail("unavailable", "No fortress is active.")
