@@ -119,6 +119,8 @@
 	if(!same_storey(H, goods) || controller.has_failed(goods))
 		return FALSE
 	var/turf/T = goods.loc
+	if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, T, storey_of(goods)))
+		return FALSE
 	if(GLOB.fortress.stockpile_at(T, storey_of(goods)))
 		return FALSE
 	if(storey_locate(/obj/structure/table, T, goods))

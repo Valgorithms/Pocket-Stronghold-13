@@ -18,6 +18,8 @@
 #define DWARF_CHASE_RANGE 14
 /// Below this share of health a soldier leaves the fight.
 #define DWARF_SOLDIER_HURT 0.6
+/// Maximum range at which a ranged squad soldier fires before closing to melee.
+#define DWARF_RANGED_RANGE 8
 
 /// H's squad when it has an order and H is fit to follow it, else null.
 /proc/dwarf_ai_on_duty(mob/living/carbon/human/H)
@@ -66,6 +68,79 @@
 			best_dist = dist
 			. = I
 
+/// The ranged weapon H carries (held first, then worn), or null.
+/proc/dwarf_ai_ranged_weapon(mob/living/carbon/human/H)
+	for(var/obj/item/gun/G in H.held_items)
+		if(istype(G, /obj/item/gun/bow) || istype(G, /obj/item/gun/crossbow))
+			return G
+	for(var/obj/item/gun/G in H.get_equipped_items(TRUE))
+		if(istype(G, /obj/item/gun/bow) || istype(G, /obj/item/gun/crossbow))
+			return G
+	return null
+
+/// Finds an ammo casing matching gun's caliber in H's hands or inventory (incl. quivers).
+/proc/dwarf_ai_ammo_for(mob/living/carbon/human/H, obj/item/gun/G)
+	var/wanted_caliber
+	if(istype(G, /obj/item/gun/bow))
+		wanted_caliber = CALIBER_ARROW
+	else if(istype(G, /obj/item/gun/crossbow))
+		wanted_caliber = CALIBER_CROSSBOW
+	if(!wanted_caliber)
+		return null
+	for(var/obj/item/ammo_casing/AC in H.held_items)
+		if(AC.caliber == wanted_caliber)
+			return AC
+	for(var/obj/item/ammo_casing/AC in H.GetAllContents())
+		if(AC.caliber == wanted_caliber)
+			return AC
+	return null
+
+/// TRUE when H can fire ranged weapon G at target right now.
+/proc/dwarf_ai_can_fire_ranged(mob/living/carbon/human/H, mob/living/target, obj/item/gun/G)
+	if(!H || H.stat != CONSCIOUS || !target || QDELETED(target) || target.stat != CONSCIOUS || !istype(G))
+		return FALSE
+	if(!same_storey(H, target))
+		return FALSE
+	var/dist = get_dist(H, target)
+	if(dist < 2 || dist > DWARF_RANGED_RANGE)
+		return FALSE
+	if(!G.chambered && !dwarf_ai_ammo_for(H, G))
+		return FALSE
+	var/turf/from_t = get_turf(H)
+	var/turf/to_t = get_turf(target)
+	if(!from_t || !to_t || from_t.z != to_t.z)
+		return FALSE
+	if(!storey_line_clear(from_t, to_t, storey_of(H), list()))
+		return FALSE
+	return TRUE
+
+/// Loads if needed, wields, and fires ranged weapon G at target.
+/proc/dwarf_ai_fire_ranged(mob/living/carbon/human/H, mob/living/target, obj/item/gun/G)
+	if(H.next_move > world.time || !dwarf_ai_can_fire_ranged(H, target, G))
+		return FALSE
+	if(!dwarf_ai_wield(H, G))
+		return FALSE
+	if(!G.chambered)
+		var/obj/item/ammo_casing/AC = dwarf_ai_ammo_for(H, G)
+		if(!AC)
+			return FALSE
+		if(AC in H.held_items)
+			H.temporarilyRemoveItemFromInventory(AC, force = TRUE)
+		AC.forceMove(G)
+		G.chambered = AC
+		G.update_appearance()
+	var/datum/component/two_handed/two_handed = G.GetComponent(/datum/component/two_handed)
+	if(two_handed && !HAS_TRAIT(G, TRAIT_WIELDED))
+		if(!H.get_inactive_held_item())
+			G.attack_self(H)
+	if(QDELETED(G) || QDELETED(target) || !same_storey(H, target) || !G.chambered || !G.can_shoot())
+		return FALSE
+	H.face_atom(target)
+	H.a_intent = INTENT_HARM
+	H.changeNext_move(CLICK_CD_RANGE)
+	INVOKE_ASYNC(G, TYPE_PROC_REF(/obj/item/gun, fire_gun), target, H, FALSE)
+	return TRUE
+
 /// Chooses squad duty for H: gear first, then the order's spot. Returns TRUE when H
 /// is busy with it, including standing at its post.
 /proc/dwarf_ai_duty(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/squad/S)
@@ -74,13 +149,13 @@
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/take_gear, gear)
 		return TRUE
 	var/turf/spot = S.order_turf()
-	// The walk only crosses one storey of one level; a spot elsewhere is out of reach.
-	if(!spot || spot.z != H.z || (GLOB.storey_pieces_count && S.order_storey != storey_of(H)))
+	if(!spot || spot.z != H.z)
 		return FALSE
-	if(get_dist(H, spot) <= DWARF_STATION_RANGE)
+	if(storey_of(H) == S.order_storey && get_dist(H, spot) <= DWARF_STATION_RANGE)
 		return TRUE
 	if(controller.has_failed(spot))
 		return FALSE
+	controller.blackboard["dwarf_target_storey"] = S.order_storey
 	controller.queue_behavior(/datum/ai_behavior/dwarf_march, spot)
 	return TRUE
 
@@ -192,6 +267,10 @@
 		return
 	if(get_dist(H, target) <= 1)
 		dwarf_ai_strike(H, target)
+		return
+	var/obj/item/gun/ranged = dwarf_ai_ranged_weapon(H)
+	if(ranged && dwarf_ai_can_fire_ranged(H, target, ranged))
+		dwarf_ai_fire_ranged(H, target, ranged)
 
 /datum/ai_behavior/dwarf_fight/finish_action(datum/ai_controller/dwarf/controller, succeeded)
 	var/mob/living/carbon/human/H = controller.pawn
@@ -208,3 +287,4 @@
 #undef DWARF_GEAR_SIGHT
 #undef DWARF_CHASE_RANGE
 #undef DWARF_SOLDIER_HURT
+#undef DWARF_RANGED_RANGE

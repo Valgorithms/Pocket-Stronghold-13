@@ -16,6 +16,16 @@
 #define VISITOR_MAX 2
 /// How long a performance can be watched.
 #define VISITOR_SHOW_TIME (12 SECONDS)
+/// Minimum living dwarves before a visitor may spin a villainous plot.
+#define VISITOR_INTRIGUE_MIN_POP 6
+/// Minimum created wealth before a visitor may spin a villainous plot.
+#define VISITOR_INTRIGUE_MIN_WEALTH 1000
+/// Play minutes (caravan_minutes) between automatic intrigue triggers.
+#define VISITOR_INTRIGUE_COOLDOWN 30
+/// Percent chance per eligible performance for a visitor to trigger a plot.
+#define VISITOR_INTRIGUE_CHANCE 20
+/// Cap on simultaneous active plots started by visitors.
+#define VISITOR_INTRIGUE_MAX_PLOTS 5
 
 /mob/living/carbon/human
 	/// For a tavern visitor: list("civ", "race", "kind", "leaves_at").
@@ -24,6 +34,8 @@
 /datum/fortress_state
 	/// Play minutes (caravan_minutes) when the next visitor may come.
 	var/next_visitor = VISITOR_INTERVAL
+	/// Play minutes (caravan_minutes) when the next visitor plot may start.
+	var/next_intrigue = 0
 	/// Visitors in the fortress now.
 	var/list/visitors = list()
 
@@ -123,7 +135,50 @@
 	visitor_show(H, kind)
 	for(var/mob/living/carbon/human/D as anything in audience)
 		SEND_SIGNAL(D, COMSIG_ADD_MOOD_EVENT, "tavern_performance", /datum/mood_event/tavern_performance, null, null, kind, tavern.name)
+	maybe_trigger_visitor_intrigue(H, tavern)
 	return TRUE
+
+/// Occasionally turns a visiting performer into a scheming villain who tries to
+/// corrupt a local dwarf under an alias, feeding the justice & interrogation system.
+/datum/fortress_state/proc/maybe_trigger_visitor_intrigue(mob/living/carbon/human/visitor, datum/stockpile/tavern = null, force = FALSE)
+	if(!visitor || QDELETED(visitor) || visitor.stat == DEAD)
+		return null
+	if(length(justice_plots) >= VISITOR_INTRIGUE_MAX_PLOTS)
+		return null
+	if(!force)
+		if(population() < VISITOR_INTRIGUE_MIN_POP || created_wealth < VISITOR_INTRIGUE_MIN_WEALTH)
+			return null
+		if(caravan_minutes < next_intrigue || !prob(VISITOR_INTRIGUE_CHANCE))
+			return null
+	var/list/candidates = list()
+	if(tavern)
+		for(var/mob/living/carbon/human/D as anything in tavern.dwarves_inside())
+			if(D != visitor && D.stat != DEAD && (D in GLOB.dwarf_list))
+				candidates += D
+	if(!length(candidates))
+		for(var/mob/living/carbon/human/D as anything in GLOB.dwarf_list)
+			if(D != visitor && D.stat != DEAD)
+				candidates += D
+	if(!length(candidates))
+		return null
+	var/mob/living/carbon/human/target = pick(candidates)
+	var/kind = visitor.visitor_info?["kind"] || "stranger"
+	var/static/list/plot_goals = list(
+		"steal the fortress's vault ledger",
+		"sabotage the trade depot negotiations",
+		"smuggle weapons out of the armory",
+		"stir dissent against the noble court",
+	)
+	var/static/list/alias_prefixes = list("The Masked", "The Whispering", "The Hooded", "The Shadow")
+	var/alias = "[pick(alias_prefixes)] [capitalize(kind)]"
+	var/plot_name = "[alias]'s Plot"
+	var/datum/justice_plot/P = found_plot(plot_name, pick(plot_goals))
+	if(!P)
+		return null
+	plot_add_member(P, visitor, alias)
+	corrupt_resident(P, visitor, target)
+	next_intrigue = caravan_minutes + VISITOR_INTRIGUE_COOLDOWN
+	return P
 
 /// What an audience sees of a performance: a bard's notes, a dancer's turns, or a speaker's words.
 /datum/fortress_state/proc/visitor_show(mob/living/carbon/human/H, kind)
@@ -171,10 +226,13 @@
 
 /datum/fortress_state/proc/visitors_save_record(list/record)
 	record["next_visitor"] = next_visitor
+	record["next_intrigue"] = next_intrigue
 
 /datum/fortress_state/proc/visitors_load_record(list/record)
 	if(isnum(record["next_visitor"]))
 		next_visitor = record["next_visitor"]
+	if(isnum(record["next_intrigue"]))
+		next_intrigue = max(record["next_intrigue"], 0)
 
 /datum/mood_event/tavern_performance
 	mood_change = 3
@@ -187,3 +245,8 @@
 #undef VISITOR_STAY
 #undef VISITOR_MAX
 #undef VISITOR_SHOW_TIME
+#undef VISITOR_INTRIGUE_MIN_POP
+#undef VISITOR_INTRIGUE_MIN_WEALTH
+#undef VISITOR_INTRIGUE_COOLDOWN
+#undef VISITOR_INTRIGUE_CHANCE
+#undef VISITOR_INTRIGUE_MAX_PLOTS

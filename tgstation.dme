@@ -1336,6 +1336,7 @@
 #include "dwarfs\code\modules\farming\seeds.dm"
 #include "dwarfs\code\modules\farming\stacks.dm"
 #include "dwarfs\code\modules\farming\tree.dm"
+#include "dwarfs\code\modules\fortress\burrows.dm"
 #include "dwarfs\code\modules\fortress\calendar.dm"
 #include "dwarfs\code\modules\fortress\cave_adaptation.dm"
 #include "dwarfs\code\modules\fortress\deep_threats.dm"

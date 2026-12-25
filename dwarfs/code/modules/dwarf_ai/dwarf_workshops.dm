@@ -100,6 +100,8 @@
 	for(var/obj/structure/crafter/workshop in range(DWARF_CRAFT_SIGHT, H))
 		if(!same_storey(H, workshop) || controller.has_failed(workshop) || !dwarf_craft_workshop_free(workshop, recipe))
 			continue
+		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(workshop), storey_of(workshop)))
+			continue
 		var/dist = get_dist(H, workshop)
 		if(dist < best_dist)
 			best_dist = dist

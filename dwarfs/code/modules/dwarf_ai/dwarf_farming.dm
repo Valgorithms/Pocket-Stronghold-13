@@ -47,6 +47,8 @@
 	for(var/atom/plot as anything in plots)
 		if(!same_storey(H, plot) || controller.has_failed(plot))
 			continue
+		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(plot), storey_of(plot)))
+			continue
 		var/obj/structure/plant/crop = dwarf_farm_crop(plot)
 		if(crop)
 			if(crop.dead)

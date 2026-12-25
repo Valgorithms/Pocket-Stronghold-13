@@ -193,3 +193,171 @@ SUBSYSTEM_DEF(fortress)
 			fort.finish_election()
 	else if(fort.needs_election())
 		fort.start_election()
+
+// ---- Fortress Overview TGUI ----------------------------------------------------------
+
+GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
+
+/datum/fortress_overview_panel
+
+/datum/fortress_overview_panel/ui_state(mob/user)
+	return GLOB.conscious_state
+
+/datum/fortress_overview_panel/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "_FortressOverview", "Fortress Overview")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/datum/fortress_overview_panel/ui_data(mob/user)
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/data = list()
+	data["can_manage"] = !!fort.can_manage_stockpiles(user)
+	data["title"] = capitalize(fort.title_name())
+	data["title_rank"] = fort.title
+	data["population"] = fort.population()
+	data["peak_population"] = fort.peak_population
+	data["created_wealth"] = round(fort.created_wealth)
+	data["exported_wealth"] = round(fort.exported_wealth)
+	data["trade_enabled"] = !!fort.trade_enabled
+	data["artifacts"] = fort.artifacts.Copy()
+	var/list/needs = fort.title_needs()
+	var/scale = fort.title_scale()
+	if(fort.title < length(needs))
+		var/list/next_need = needs[fort.title + 1]
+		data["next_title"] = list(
+			"name" = capitalize(fort.title_name(fort.title + 1)),
+			"population" = round(next_need[1] * scale),
+			"created_wealth" = round(next_need[2] * scale),
+			"exported_wealth" = round(next_need[3] * scale),
+		)
+	else
+		data["next_title"] = null
+
+	var/list/pos_list = list()
+	var/list/pos_titles = fort.position_titles()
+	for(var/id in pos_titles)
+		var/mob/living/holder = fort.position_holder(id)
+		var/needed_rank = pos_titles[id]
+		pos_list += list(list(
+			"id" = capitalize(id),
+			"holder" = holder ? holder.real_name : null,
+			"title_needed" = capitalize(fort.title_name(needed_rank)),
+			"unlocked" = fort.title >= needed_rank,
+		))
+	data["positions"] = pos_list
+	data["election_active"] = !!fort.election
+
+	var/list/mandate_list = list()
+	for(var/datum/fortress_mandate/mandate as anything in fort.mandates)
+		mandate_list += list(list(
+			"item_name" = mandate.item_name,
+			"made" = mandate.made,
+			"needed" = mandate.needed,
+			"issuer" = mandate.issuer_name,
+			"time_left" = DisplayTimeText(max(mandate.deadline - world.time, 0), 1),
+		))
+	data["mandates"] = mandate_list
+
+	data["civilian_alert_active"] = !!fort.civilian_alert_active
+	data["active_alert_burrow"] = fort.active_alert_burrow
+	data["max_burrows"] = BURROW_MAX_COUNT
+	data["max_side"] = BURROW_MAX_SIDE
+	var/turf/here = get_turf(user)
+	data["current_pos"] = list(
+		"x" = here ? here.x : 1,
+		"y" = here ? here.y : 1,
+		"z" = here ? here.z : 1,
+		"storey" = storey_of(user),
+	)
+	var/list/dwarf_list = list()
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.stat != DEAD)
+			dwarf_list += list(list("key" = fortress_member_key(H), "name" = H.real_name, "squad" = !!fort.squad_of(H)))
+	data["dwarves"] = dwarf_list
+	var/list/burrow_list = list()
+	for(var/id in fort.burrows)
+		var/datum/burrow/B = fort.burrows[id]
+		var/list/member_list = list()
+		for(var/key in B.members)
+			member_list += list(list("key" = key, "name" = B.members[key]))
+		burrow_list += list(list(
+			"id" = B.id,
+			"name" = B.name,
+			"description" = B.description,
+			"color" = B.color,
+			"x1" = B.x1,
+			"y1" = B.y1,
+			"x2" = B.x2,
+			"y2" = B.y2,
+			"z" = B.z,
+			"storey" = B.storey,
+			"storey_name" = storey_name(B.storey),
+			"all_civilians" = !!B.all_civilians,
+			"active" = !!B.active,
+			"members" = member_list,
+		))
+	data["burrows"] = burrow_list
+
+	var/list/recent = list()
+	var/start_idx = max(1, length(fort.chronicle) - 39)
+	for(var/i in start_idx to length(fort.chronicle))
+		recent += list(fort.chronicle[i])
+	data["chronicle"] = recent
+	return data
+
+/datum/fortress_overview_panel/ui_act(action, params)
+	. = ..()
+	if(.)
+		return
+	var/mob/living/user = usr
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!user || !fort?.can_manage_stockpiles(user))
+		return FALSE
+	switch(action)
+		if("create_burrow")
+			var/turf/here = get_turf(user)
+			var/x1 = isnum(params["x1"]) ? params["x1"] : (here ? here.x : 1)
+			var/y1 = isnum(params["y1"]) ? params["y1"] : (here ? here.y : 1)
+			var/x2 = isnum(params["x2"]) ? params["x2"] : (x1 + 4)
+			var/y2 = isnum(params["y2"]) ? params["y2"] : (y1 + 4)
+			var/z = isnum(params["z"]) ? params["z"] : (here ? here.z : 1)
+			var/storey = isnum(params["storey"]) ? params["storey"] : storey_of(user)
+			var/raw_name = istext(params["name"]) ? params["name"] : ""
+			var/raw_desc = istext(params["description"]) ? params["description"] : ""
+			var/raw_color = istext(params["color"]) ? params["color"] : "#5ea3e8"
+			var/all_civ = !!params["all_civilians"]
+			return !!fort.create_burrow(user, raw_name, x1, y1, x2, y2, z, storey, raw_desc, raw_color, all_civ)
+		if("delete_burrow")
+			var/id = params["id"]
+			if(!istext(id))
+				return FALSE
+			return fort.delete_burrow(user, id)
+		if("toggle_burrow_civilians")
+			var/id = params["id"]
+			if(!istext(id))
+				return FALSE
+			return fort.set_burrow_all_civilians(user, id, !!params["enabled"])
+		if("assign_burrow")
+			var/id = params["id"]
+			var/key = params["key"]
+			if(!istext(id) || !istext(key))
+				return FALSE
+			for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+				if(H.stat != DEAD && fortress_member_key(H) == key)
+					return fort.assign_burrow(user, id, H, !!params["assigned"])
+			return FALSE
+		if("set_alert")
+			var/active = !!params["active"]
+			var/id = istext(params["id"]) ? params["id"] : null
+			return fort.set_civilian_alert(user, active, id)
+		if("deactivate_alert")
+			return fort.set_civilian_alert(user, FALSE, null)
+	return FALSE
+
+/mob/living/carbon/human/verb/fortress_overview()
+	set name = "Fortress Overview"
+	set category = "IC"
+	set desc = "View fortress titles, wealth, nobles, mandates, burrows, civilian alerts, and recent chronicle."
+	GLOB.fortress_overview_panel.ui_interact(src)
