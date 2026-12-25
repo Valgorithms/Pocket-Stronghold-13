@@ -283,14 +283,14 @@
 		if("Talk to someone")
 			var/list/choices = list()
 			for(var/mob/living/carbon/human/H in range(CHAT_RANGE, src))
-				if(H != src && relationship_dwarf(H))
+				if(H != src && relationship_dwarf(H) && same_storey(src, H))
 					choices[H.real_name] = H
 			if(!length(choices))
 				to_chat(src, span_warning("There is nobody beside you to talk to."))
 				return
 			var/name = tgui_input_list(src, "To whom?", "Talk", choices)
 			var/mob/living/carbon/human/other = choices[name]
-			if(!other)
+			if(QDELETED(src) || QDELETED(other) || stat != CONSCIOUS || other.stat != CONSCIOUS || z != other.z || get_dist(src, other) > CHAT_RANGE || !same_storey(src, other))
 				return
 			to_chat(src, span_notice("You talk with [other]."))
 			visible_message(span_notice("[src] talks with [other]."), ignored_mobs = src)
@@ -298,18 +298,21 @@
 		if("Propose marriage")
 			var/list/choices = list()
 			for(var/mob/living/carbon/human/H in range(RELATIONSHIP_RANGE, src))
-				if(H != src && H.client && fort.can_marry(src, H) == TRUE)
+				if(H != src && H.client && same_storey(src, H) && fort.can_marry(src, H) == TRUE)
 					choices[H.real_name] = H
 			if(!length(choices))
 				to_chat(src, span_warning("No kindred spirit who could marry you is near."))
 				return
 			var/name = tgui_input_list(src, "To whom?", "Propose marriage", choices)
 			var/mob/living/carbon/human/other = choices[name]
-			if(!other)
+			if(QDELETED(src) || QDELETED(other) || stat != CONSCIOUS || other.stat != CONSCIOUS || z != other.z || get_dist(src, other) > RELATIONSHIP_RANGE || !same_storey(src, other))
 				return
 			to_chat(src, span_notice("You ask [other] to marry you."))
 			if(tgui_alert(other, "[real_name] asks you to marry [p_them()].", "Proposal", list("Yes", "No")) != "Yes")
-				to_chat(src, span_warning("[other] says no."))
+				if(!QDELETED(src) && !QDELETED(other))
+					to_chat(src, span_warning("[other] says no."))
+				return
+			if(QDELETED(src) || QDELETED(other) || stat != CONSCIOUS || other.stat != CONSCIOUS || z != other.z || get_dist(src, other) > RELATIONSHIP_RANGE || !same_storey(src, other))
 				return
 			var/result = fort.can_marry(src, other)
 			if(istext(result))

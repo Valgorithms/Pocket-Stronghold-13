@@ -309,7 +309,7 @@
 	for(var/text in record["artifacts"])
 		artifacts += "[text]"
 	for(var/key in record["artifact_makers"])
-		artifact_makers += "[key]"
+		artifact_makers["[key]"] = TRUE
 	for(var/list/entry in record["orders"])
 		var/datum/job_order/order = new
 		order.id = "[entry["id"]]"

@@ -377,9 +377,16 @@
 /datum/fortress_state/proc/on_mandate_met(datum/fortress_mandate/mandate)
 	give_fortress_relief("mandate_met", /datum/mood_event/mandate_met)
 
-/// Called when a mandate is broken. Later systems hook in here.
+/// Called when a mandate is broken: reports a noble disobedience case and upsets the mayor.
 /datum/fortress_state/proc/on_mandate_broken(datum/fortress_mandate/mandate)
-	return
+	if(!mandate)
+		return
+	var/mob/living/mayor = position_holder(FORTRESS_POSITION_MAYOR)
+	var/issuer = mandate.issuer_name || mayor?.real_name || "the noble"
+	var/details = "Mandate broken: [mandate.made] of [mandate.needed] [mandate.item_name] from [issuer] made in time."
+	open_case("disobeying a noble", issuer, null, list(issuer), details)
+	if(mayor)
+		SEND_SIGNAL(mayor, COMSIG_ADD_MOOD_EVENT, "mandate_broken", /datum/mood_event/mandate_broken)
 
 /datum/action/fortress_mandate
 	name = "Issue a mandate"

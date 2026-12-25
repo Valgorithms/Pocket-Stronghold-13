@@ -30,12 +30,12 @@
 
 /obj/structure/loom/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/stack/sheet/string))
+		if(ready)
+			to_chat(user, span_warning("[src] is already set up!"))
+			return
 		var/obj/item/stack/S = I
 		if(!S.use(5))
 			to_chat(user, span_warning("Not enough strings!"))
-			return
-		if(ready)
-			to_chat(user, span_warning("[src] is already set up!"))
 			return
 		ready = TRUE
 		to_chat(user, span_notice("You set up [src]."))
@@ -54,9 +54,12 @@
 	update_appearance()
 	to_chat(user, span_notice("You start working at [src]..."))
 	user.limb_work_as("weave")
-	if(do_after(user, 15 SECONDS, src))
+	if(do_after(user, 15 SECONDS, src) && !QDELETED(src) && ready)
 		to_chat(user, span_notice("You finish working at [src]."))
 		ready = FALSE
-		new /obj/item/stack/sheet/cloth(get_turf(src), 4)
+		var/obj/item/stack/sheet/cloth/C = new /obj/item/stack/sheet/cloth(get_turf(src), 4)
+		if(storey_of(src))
+			C.set_storey(storey_of(src))
+		record_created_wealth(C)
 	working = FALSE
 	update_appearance()

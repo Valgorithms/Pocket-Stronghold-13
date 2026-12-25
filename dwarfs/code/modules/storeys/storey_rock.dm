@@ -152,14 +152,64 @@
 	var/turf/landing = get_step(T, dir)
 	if(!landing)
 		return null
+	if(!STOREY_IS_ROCK(above) && !storey_walkable(landing, above))
+		if(user)
+			to_chat(user, span_warning("You can't dig stairs up here; the landing above is blocked."))
+		return null
 	storey_dig_rock(T, storey, user)
 	if(STOREY_IS_ROCK(above))
 		storey_dig_rock(landing, above, user)
-	else if(!storey_walkable(landing, above))
-		return null
 	var/obj/structure/storey/stairs/S = new(T, above, storey)
 	S.setDir(dir)
 	return S
+
+/// Drinks from a cave water cell on a rock storey.
+/proc/storey_drink_water(turf/T, storey, mob/user)
+	if(!ishuman(user) || !STOREY_IS_ROCK(storey))
+		return FALSE
+	var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+	if(D?.fluid != "water")
+		return FALSE
+	to_chat(user, span_notice("You start drinking from the water..."))
+	user.limb_work_as("scoop")
+	if(!do_after(user, 5 SECONDS, T))
+		return TRUE
+	if(QDELETED(user) || user.storey != storey || get_dist(user, T) > 1)
+		return TRUE
+	D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+	if(D?.fluid != "water")
+		return TRUE
+	playsound(user, 'sound/items/drink.ogg', rand(10, 50), TRUE)
+	user.adjust_hydration(rand(50, 90), /datum/reagent/water)
+	to_chat(user, span_notice("You drink from the water."))
+	return TRUE
+
+/// Fills a refillable container from a cave water cell on a rock storey.
+/proc/storey_fill_water(turf/T, storey, obj/item/I, mob/user)
+	if(!STOREY_IS_ROCK(storey) || !I?.is_refillable())
+		return FALSE
+	var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+	if(D?.fluid != "water")
+		return FALSE
+	var/obj/item/reagent_containers/CC = I
+	if(!CC.reagents)
+		return FALSE
+	if(CC.reagents.total_volume >= CC.volume)
+		to_chat(user, span_warning("[CC] is full!"))
+		return TRUE
+	to_chat(user, span_notice("You fill [CC] with water."))
+	CC.reagents.add_reagent(/datum/reagent/water, CC.volume - CC.reagents.total_volume)
+	return TRUE
+
+/obj/structure/storey/dug/attack_hand(mob/user)
+	if(fluid == "water" && isturf(loc))
+		return storey_drink_water(loc, storey, user)
+	return ..()
+
+/obj/structure/storey/dug/attackby(obj/item/I, mob/user, params)
+	if(fluid == "water" && isturf(loc) && I?.is_refillable())
+		return storey_fill_water(loc, storey, I, user)
+	return ..()
 
 /// A pick used by someone off the surface on tile T: digs that storey's rock instead of touching the surface turf.
 /// Returns TRUE when the attack was handled.
@@ -177,6 +227,11 @@
 	if(storey > 0 && I?.tool_behaviour == TOOL_PICKAXE)
 		storey_cut_hill_rock(T, storey, I, user)
 		return TRUE
+	if(STOREY_IS_ROCK(storey))
+		if(isnull(I) && storey_drink_water(T, storey, user))
+			return TRUE
+		if(I?.is_refillable() && storey_fill_water(T, storey, I, user))
+			return TRUE
 	if(!STOREY_IS_ROCK(storey) || I?.tool_behaviour != TOOL_PICKAXE)
 		return TRUE
 	if(!ISADVANCEDTOOLUSER(user))

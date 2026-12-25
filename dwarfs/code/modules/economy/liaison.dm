@@ -42,16 +42,21 @@
 	var/last_caravan_profit = 0
 
 /// Kinds of goods for the liaison's wants: name to item paths.
+/// More specific subtypes are listed before broader sheet/ore fallbacks.
 /proc/trade_categories()
 	var/static/list/categories = list(
 		"metal bars" = list(/obj/item/ingot),
 		"weapons" = list(/obj/item/sword, /obj/item/dagger, /obj/item/spear, /obj/item/warhammer, /obj/item/battleaxe, /obj/item/halberd, /obj/item/flail, /obj/item/club, /obj/item/zwei),
+		"ranged weapons and ammo" = list(/obj/item/gun/bow, /obj/item/gun/crossbow, /obj/item/ammo_casing, /obj/item/storage/quiver),
 		"shields" = list(/obj/item/shield),
 		"clothing and armour" = list(/obj/item/clothing),
+		"medical" = list(/obj/item/stack/bandage),
 		"food" = list(/obj/item/food, /obj/item/growable, /obj/item/cheese),
 		"drink" = list(/obj/item/reagent_containers),
 		"tools" = list(/obj/item/pickaxe, /obj/item/axe, /obj/item/shovel, /obj/item/chisel, /obj/item/hoe, /obj/item/smithing_hammer, /obj/item/builder_hammer, /obj/item/tongs, /obj/item/trowel),
-		"stone and wood" = list(/obj/item/stack/sheet, /obj/item/log))
+		"gems" = list(/obj/item/stack/ore/gem, /obj/item/stack/sheet/mineral/gem),
+		"cloth and leather" = list(/obj/item/stack/sheet/cloth, /obj/item/stack/sheet/string, /obj/item/stack/sheet/leather, /obj/item/stack/sheet/dryhide, /obj/item/stack/sheet/wethide),
+		"stone and wood" = list(/obj/item/stack/sheet, /obj/item/stack/ore, /obj/item/log))
 	return categories
 
 /// The kind of goods I is, or null.

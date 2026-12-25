@@ -128,9 +128,9 @@
 	/// before the drop cannot publish its reading into the new tick.
 	var/tmp/work_counts_generation = 0
 
-/// Game days since the fortress embarked, from 0. One day is CARAVAN_YEAR_MINUTES / 12.
+/// Game days since the fortress embarked, from 0. One year has SKILL_RUST_DAYS_PER_YEAR (336) days (28 per month).
 /datum/fortress_state/proc/fortress_day()
-	return round(caravan_minutes / (CARAVAN_YEAR_MINUTES / 12))
+	return round(caravan_minutes * SKILL_RUST_DAYS_PER_YEAR / CARAVAN_YEAR_MINUTES)
 
 /// The game month of the year, from 1.
 /datum/fortress_state/proc/fortress_month()

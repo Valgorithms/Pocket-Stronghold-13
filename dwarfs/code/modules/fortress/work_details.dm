@@ -332,13 +332,13 @@
 	var/list/choices = list()
 	for(var/labor in fortress_labors())
 		choices["[capitalize(labor_text(labor))]: [work_detail_mode_text(detail.labor_mode(labor))]"] = labor
-	var/choice = tgui_input_list(src, "Who does what in the fortress?", "Work details", choices + list("Make a named detail", "Tick a dwarf into a detail", "Set one dwarf's own work"))
-	if(!choice)
+	var/choice = tgui_input_list(src, "Who does what in the fortress?", "Work details", choices + list("Make a named detail", "Remove a named detail", "Toggle a labor in a detail", "Set a detail's mode", "Tick a dwarf into a detail", "Set one dwarf's own work"))
+	if(!choice || QDELETED(src) || !fort.can_manage_stockpiles(src))
 		return
 	if(choice in choices)
 		var/labor = choices[choice]
 		var/mode = tgui_input_list(src, "[capitalize(labor_text(labor))]: who does it?", "Work details", list(WORK_DETAIL_EVERYONE, WORK_DETAIL_ONLY, WORK_DETAIL_NOBODY))
-		if(!mode)
+		if(!mode || QDELETED(src) || !fort.can_manage_stockpiles(src))
 			return
 		fort.set_work_detail_mode(detail, mode, labor)
 		to_chat(src, span_notice("[capitalize(labor_text(labor))]: [work_detail_mode_text(detail.labor_mode(labor))]."))
@@ -346,36 +346,65 @@
 	switch(choice)
 		if("Make a named detail")
 			var/name = tgui_input_text(src, "Name the detail.", "New work detail", "Mining", 32)
-			if(!name)
+			if(!name || QDELETED(src) || !fort.can_manage_stockpiles(src))
 				return
 			var/labor = tgui_input_list(src, "What does this detail do?", "New work detail", fortress_labors())
-			if(!labor)
+			if(!labor || QDELETED(src) || !fort.can_manage_stockpiles(src))
 				return
 			var/datum/work_detail/made = fort.add_work_detail(name, list(labor))
 			if(!made)
 				to_chat(src, span_warning("That name is taken, or the fortress has as many details as it can keep."))
 				return
 			to_chat(src, span_notice("You make the [made.name] work detail: [labor_text(labor)], [work_detail_mode_text(made.mode)]."))
+		if("Remove a named detail")
+			var/datum/work_detail/chosen = pick_detail(fort)
+			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
+				return
+			var/removed_name = chosen.name
+			if(!fort.remove_work_detail(chosen))
+				to_chat(src, span_warning("The default detail cannot be removed."))
+				return
+			to_chat(src, span_notice("You remove the [removed_name] work detail."))
+		if("Toggle a labor in a detail")
+			var/datum/work_detail/chosen = pick_detail(fort)
+			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
+				return
+			var/labor = tgui_input_list(src, "[chosen.name]: toggle which labor?", "Work details", fortress_labors())
+			if(!labor || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
+				return
+			if(!fort.toggle_work_detail_labor(chosen, labor))
+				return
+			to_chat(src, span_notice("[chosen.name] [labor in chosen.labors ? "now covers" : "no longer covers"] [labor_text(labor)]."))
+		if("Set a detail's mode")
+			var/datum/work_detail/chosen = pick_detail(fort)
+			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
+				return
+			var/mode = tgui_input_list(src, "[chosen.name]: who does its labors?", "Work details", list(WORK_DETAIL_EVERYONE, WORK_DETAIL_ONLY, WORK_DETAIL_NOBODY))
+			if(!mode || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
+				return
+			if(!fort.set_work_detail_mode(chosen, mode))
+				return
+			to_chat(src, span_notice("[chosen.name]: [work_detail_mode_text(chosen.mode)]."))
 		if("Tick a dwarf into a detail")
 			var/datum/work_detail/chosen = pick_detail(fort)
-			if(!chosen)
+			if(!chosen || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen)
 				return
 			var/list/dwarves = dwarves_by_name()
 			var/mob/living/carbon/human/who = dwarves[tgui_input_list(src, "[chosen.name]: tick a dwarf in or out", "Work details", dwarves)]
-			if(!who)
+			if(!who || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(chosen) || fort.work_detail_named(chosen.name) != chosen || QDELETED(who))
 				return
 			fort.toggle_work_detail_member(chosen, who)
 			to_chat(src, span_notice("[who.real_name] is [fortress_member_key(who) in chosen.members ? "now" : "no longer"] in the [chosen.name] detail."))
 		if("Set one dwarf's own work")
 			var/list/dwarves = dwarves_by_name()
 			var/mob/living/carbon/human/who = dwarves[tgui_input_list(src, "Whose work?", "Work details", dwarves)]
-			if(!who)
+			if(!who || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(who))
 				return
 			var/labor = tgui_input_list(src, "Which kind of work?", "Work details", fortress_labors())
-			if(!labor)
+			if(!labor || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(who))
 				return
 			var/answer = tgui_input_list(src, "[who.real_name]: [labor_text(labor)]?", "Work details", list("Let them", "Do not let them", "Follow the details"))
-			if(!answer)
+			if(!answer || QDELETED(src) || !fort.can_manage_stockpiles(src) || QDELETED(who))
 				return
 			fort.set_work_override(who, labor, answer == "Let them" ? TRUE : (answer == "Do not let them" ? FALSE : null))
 			to_chat(src, span_notice("[who.real_name]: [labor_text(labor)] - [answer]."))

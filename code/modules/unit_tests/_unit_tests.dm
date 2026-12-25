@@ -58,6 +58,7 @@
 #include "embark_site.dm"
 #include "embark_plan.dm"
 #include "fortress_admin.dm"
+#include "fortress_audit_fixes.dm"
 #include "fortress_calendar.dm"
 #include "fortress_cave_adaptation.dm"
 #include "fortress_dwarf_ai.dm"

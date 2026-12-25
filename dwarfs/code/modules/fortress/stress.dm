@@ -132,6 +132,11 @@
 	mood_change = 3
 	timeout = 10 MINUTES
 
+/datum/mood_event/mandate_broken
+	description = span_warning("My mandate was ignored.\n")
+	mood_change = -3
+	timeout = 10 MINUTES
+
 /datum/mood_event/made_artifact
 	description = span_nicegreen("I made an artifact! It will be remembered.\n")
 	mood_change = 10

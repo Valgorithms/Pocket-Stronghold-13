@@ -202,6 +202,8 @@
 		if(own_storey)
 			O.set_storey(own_storey)
 		O.apply_material(R.result_material)
+		if(O)
+			record_created_wealth(O)
 	flux = FALSE
 	working = FALSE
 	for(var/atom/movable/AM in contents.Copy())

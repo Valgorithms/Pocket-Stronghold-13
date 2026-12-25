@@ -72,7 +72,7 @@
 			break
 		// Its own wandering would end the walk after a step or two.
 		A.stop_automated_movement = TRUE
-		if(H.z == A.z && get_dist(A, H) > 2)
+		if(H.z == A.z && same_storey(A, H) && get_dist(A, H) > 2)
 			walk_to(A, H, 2, 3)
 		return
 	// The dwarf is gone: it stays about where it is.
@@ -94,7 +94,7 @@
 		return
 	var/turf/T = get_turf(A)
 	if(!S.contains(T, storey_of(A)))
-		if(T?.z == S.z)
+		if(T?.z == S.z && storey_of(A) == S.storey)
 			A.stop_automated_movement = TRUE
 			walk_to(A, locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z), 0, 4)
 		return
@@ -132,11 +132,16 @@
 				to_chat(src, span_warning("The fortress has no pasture. Mark one out in Stockpiles."))
 				return
 			var/name = tgui_input_list(src, "Which pasture?", "Animals", pastures)
-			if(!name)
+			if(!name || QDELETED(src) || stat != CONSCIOUS)
 				return
-			var/count = fort.pasture_animals_near(src, pastures[name])
+			var/datum/stockpile/target = fort.pasture_named(name)
+			if(!target)
+				return
+			var/count = fort.pasture_animals_near(src, target)
 			to_chat(src, count ? span_notice("You drive [count] animal\s to the [name] pasture.") : span_warning("No animals near you will go."))
 		if("Let the animals near me roam")
+			if(QDELETED(src) || stat != CONSCIOUS)
+				return
 			var/count = fort.pasture_animals_near(src, null)
 			to_chat(src, span_notice("[count] animal\s may roam."))
 		if("Have a tame animal follow me")
@@ -149,7 +154,7 @@
 				return
 			var/pick = tgui_input_list(src, "Which animal?", "Animals", choices)
 			var/mob/living/simple_animal/A = choices[pick]
-			if(!A || get_dist(A, src) > ANIMAL_NEAR_RANGE)
+			if(QDELETED(src) || stat != CONSCIOUS || QDELETED(A) || !A.tame || !husbandry_keeps(A) || z != A.z || get_dist(A, src) > ANIMAL_NEAR_RANGE || !same_storey(A, src))
 				return
 			A.follow_key = fortress_member_key(src)
 			A.pasture_name = null

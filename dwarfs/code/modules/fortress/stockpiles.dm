@@ -46,8 +46,8 @@
 	return kind == STOCKPILE_ANYTHING || trade_category(I) == kind
 
 /datum/stockpile/proc/tint()
-	var/static/list/colors = list("metal bars" = "#c0c0c0", "weapons" = "#c04040", "shields" = "#c08040", "clothing and armour" = "#a060c0",
-		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", "drink" = "#4080c0", "tools" = "#e0c040", "stone and wood" = "#a07850")
+	var/static/list/colors = list("metal bars" = "#c0c0c0", "weapons" = "#c04040", "ranged weapons and ammo" = "#a04040", "shields" = "#c08040", "clothing and armour" = "#a060c0", "medical" = "#f06060",
+		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", "drink" = "#4080c0", "tools" = "#e0c040", "gems" = "#40d0e0", "cloth and leather" = "#c09070", "stone and wood" = "#a07850")
 	return colors[kind] || "#ffffff"
 
 /// Draws the stockpile's floor tint.
@@ -271,25 +271,29 @@
 	if(fort.can_manage_stockpiles(src))
 		choices += list("Mark out a stockpile here", "Remove the stockpile here", "Post hauling orders")
 	var/choice = tgui_input_list(src, "Stockpiles", "Stockpiles", choices)
+	if(QDELETED(src))
+		return
 	switch(choice)
 		if("See the stocks")
 			var/datum/browser/popup = new(src, "fortress_stocks", "Stocks", 500, 500)
 			popup.set_content(fort.stocks_report())
 			popup.open()
 		if("Mark out a stockpile here")
+			if(!fort.can_manage_stockpiles(src))
+				return
 			var/turf/T = get_turf(src)
 			if(!T || fort.stockpile_at(T, storey_of(src)))
 				to_chat(src, span_warning("Stand where the stockpile's south-west corner should be, outside any other stockpile."))
 				return
 			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories() + list(FORTRESS_PASTURE, FORTRESS_TAVERN, FORTRESS_TEMPLE))
-			if(!kind)
+			if(!kind || QDELETED(src) || !fort.can_manage_stockpiles(src))
 				return
 			var/width = tgui_input_number(src, "How wide (east from here)?", "New stockpile", 3, STOCKPILE_MAX_SIDE, 1)
 			var/height = tgui_input_number(src, "How deep (north from here)?", "New stockpile", 3, STOCKPILE_MAX_SIDE, 1)
-			if(!width || !height)
+			if(!width || !height || QDELETED(src) || !fort.can_manage_stockpiles(src))
 				return
 			var/name = tgui_input_text(src, "Name it.", "New stockpile", capitalize(kind), 32)
-			if(!fort.can_manage_stockpiles(src))
+			if(QDELETED(src) || !fort.can_manage_stockpiles(src))
 				return
 			var/result = fort.add_stockpile(name, kind, T.x, T.y, T.z, width, height, storey_of(src))
 			if(istext(result))
@@ -298,6 +302,8 @@
 			var/datum/stockpile/S = result
 			to_chat(src, span_notice("You mark out the [S.name] stockpile."))
 		if("Remove the stockpile here")
+			if(!fort.can_manage_stockpiles(src))
+				return
 			var/datum/stockpile/S = fort.stockpile_at(get_turf(src), storey_of(src))
 			if(!S)
 				to_chat(src, span_warning("You are not standing in a stockpile."))
@@ -305,6 +311,8 @@
 			to_chat(src, span_notice("The [S.name] stockpile is no more."))
 			fort.remove_stockpile(S)
 		if("Post hauling orders")
+			if(!fort.can_manage_stockpiles(src))
+				return
 			to_chat(src, span_notice("You look over what lies about the fortress..."))
 			var/posted = fort.post_hauling_orders(src)
 			to_chat(src, posted ? span_notice("You post [posted] hauling order\s on the job board.") : span_notice("Nothing needs hauling, or the job board is full."))

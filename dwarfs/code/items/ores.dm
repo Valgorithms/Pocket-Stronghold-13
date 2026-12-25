@@ -31,13 +31,15 @@
 	if(I.tool_behaviour == TOOL_CHISEL)
 		if(I.use_tool(src, user, 1 SECONDS, volume=50, used_skill=/datum/skill/masonry))
 			if(prob(user.get_skill_modifier(/datum/skill/masonry, SKILL_PROBS_MODIFIER)))
-				to_chat(user, span_warning("You process \the [src]."))
+				to_chat(user, span_warning("You fail to process \the [src]."))
 				return
-			var/obj/O = new /obj/item/stack/sheet/stone(user.loc)
-			O.apply_material(materials)
+			var/mat = materials
+			if(!use(1))
+				return
+			var/obj/O = storey_new(/obj/item/stack/sheet/stone, get_turf(user), storey_of(user))
+			O.apply_material(mat)
 			user.adjust_experience(/datum/skill/masonry, rand(1,4))
 			to_chat(user, span_notice("You process \the [src]."))
-			use(1)
 	else
 	 . = ..()
 
