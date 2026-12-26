@@ -169,6 +169,7 @@
 	TEST_ASSERT(person.limb_rig?.mode != LIMBS_ROUTINE, "And stops when the time is up")
 	TEST_ASSERT(person.limb_work_for("pray", 10 SECONDS), "A dwarf prays")
 	TEST_ASSERT_EQUAL(person.limb_rig.mode, LIMBS_WORKING, "On moving limbs")
+	TEST_ASSERT(!person.limb_work_for("load", 5 SECONDS), "And does nothing else in the middle of it")
 	TEST_ASSERT(person.Move(get_step(person, WEST), WEST), "And can walk on")
 	TEST_ASSERT_EQUAL(person.limb_rig?.mode, LIMBS_GAIT, "With legs that walk at once")
 	TEST_ASSERT(person.limbs_perform("dance jig", 10 SECONDS), "A dwarf dances again")
