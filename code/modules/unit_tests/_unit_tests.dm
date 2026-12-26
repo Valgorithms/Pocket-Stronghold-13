@@ -133,6 +133,7 @@
 #include "world_save_fires.dm"
 #include "world_save_icons.dm"
 #include "world_save_openings.dm"
+#include "worn_clothes.dm"
 #include "strippable.dm"
 #include "subsystem_init.dm"
 #include "surgeries.dm"

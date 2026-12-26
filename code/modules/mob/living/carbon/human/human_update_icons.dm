@@ -122,8 +122,9 @@ There are several things that need to be remembered:
 
 		var/mutable_appearance/uniform_overlay
 
-		var/used_icon = get_used_icon(/datum/species::uniform_icon, w_uniform.worn_icon, dna.species.uniform_icon, target_overlay)
-		target_overlay = get_used_icon_state(/datum/species::uniform_icon, w_uniform.worn_icon, dna.species.uniform_icon, target_overlay)
+		var/list/I = get_used_icon(/datum/species::uniform_icon, w_uniform.worn_icon, dna.species.uniform_icon, target_overlay)
+		var/used_icon = I[1]
+		target_overlay = I[2]
 
 		if(dna?.species.sexes)
 			if(body_type == FEMALE && U.fitted != NO_FEMALE_UNIFORM)
