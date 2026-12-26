@@ -7,6 +7,7 @@ GLOBAL_VAR_INIT(ps13_core_hooks_set, ps13_core_hooks_choose())
 /proc/ps13_core_hooks_choose()
 	core_hook_type = /datum/core_hooks/ps13
 	discord_bridge_type = /datum/discord_bridge/ps13
+	discord_ban_store_type = /datum/discord_ban_store/ps13
 	discord_voice_type = /datum/discord_voice/ps13
 	host_countdown_type = /datum/host_countdown/ps13
 	host_lifecycle_type = /datum/host_lifecycle/ps13

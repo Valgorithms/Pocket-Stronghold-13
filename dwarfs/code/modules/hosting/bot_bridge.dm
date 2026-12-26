@@ -20,9 +20,6 @@
 
 #define DISCORD_BANS_FILE "data/discord_bans.json"
 #define DISCORD_APPROVED_FILE "SQL/approved.txt"
-/// Minutes from 2000 (BYOND's realtime start) to 2020, so ban times stay small enough
-/// for BYOND's numbers to hold to the minute.
-#define DISCORD_BAN_EPOCH 10519200
 /// The longest sender name and message taken from Discord.
 #define BOT_BRIDGE_NAME_LEN 45
 #define BOT_BRIDGE_TEXT_LEN 1024
@@ -45,40 +42,12 @@ SUBSYSTEM_DEF(bot_bridge)
 	bridge.on_record("ooc", null, GLOBAL_PROC_REF(bot_bridge_ooc), 2)
 	bridge.on_record("admin", null, GLOBAL_PROC_REF(bot_bridge_asay), 2)
 	bridge.on_record("dm", null, GLOBAL_PROC_REF(bot_bridge_pm), 3)
-	bridge.on_record("ban", null, GLOBAL_PROC_REF(bot_bridge_ban), 4)
-	bridge.on_record("unban", null, GLOBAL_PROC_REF(bot_bridge_unban), 2)
+	GLOB.discord_bans.register_ban_records(bridge)
 	bridge.on_record("ticket", null, GLOBAL_PROC_REF(bot_bridge_ticket_close), 4)
-
-/proc/bot_bridge_ban(admin, target, duration, reason)
-	GLOB.discord_bans.add(target, duration, reason, admin)
-
-/proc/bot_bridge_unban(admin, target)
-	GLOB.discord_bans.remove(target, admin)
 
 /// Loads SQL/approved.txt (ckey = discord_id per line) into discord_link(), when present.
 /proc/discord_link_load_approved(path = DISCORD_APPROVED_FILE)
-	if(!istext(path) || !fexists(path))
-		return 0
-	var/text = file2text(path)
-	if(!istext(text))
-		return 0
-	var/list/pairs = list()
-	for(var/line in splittext(replacetext(text, ascii2text(13), ""), "\n"))
-		var/separator = findtext(line, "=")
-		if(!separator)
-			continue
-		var/account = ckey(copytext(line, 1, separator))
-		var/discord_id = trim(copytext(line, separator + 1))
-		if(length(account) && length(discord_id))
-			pairs[account] = discord_id
-	return discord_link().set_links(pairs)
-
-/// TRUE when key is a Discord-only account identifier ("d:<17-20 digit snowflake>").
-/proc/is_discord_account_key(key)
-	if(!istext(key))
-		return FALSE
-	var/static/regex/pattern = regex(@"^d:[1-9][0-9]{16,19}$")
-	return pattern.Find(key) ? TRUE : FALSE
+	return discord_link().load_approved_file(path, FALSE, FALSE)
 
 /// TRUE when key is either a canonical BYOND ckey or a verified "d:<DiscordID>" account key.
 /proc/is_valid_fortress_account_key(key)
@@ -88,18 +57,7 @@ SUBSYSTEM_DEF(bot_bridge)
 
 /// Resolves a "d:<DiscordID>" account key back to its linked BYOND ckey, or returns normalized key.
 /proc/discord_link_resolve_ckey(account_key)
-	if(!istext(account_key) || !length(account_key))
-		return null
-	if(is_discord_account_key(account_key))
-		var/discord_id = copytext(account_key, 3)
-		var/list/links = discord_link()?.links
-		if(islist(links))
-			for(var/account in links)
-				if("[links[account]]" == discord_id)
-					return account
-		return account_key
-	var/normalized = ckey(account_key)
-	return length(normalized) ? normalized : null
+	return discord_link().resolve_account_ckey(account_key)
 
 /// Player verb: links this BYOND account to a Discord account using a single-use code from the bot.
 /client/verb/verify_discord()
@@ -195,141 +153,41 @@ SUBSYSTEM_DEF(bot_bridge)
 	log_admin_private(msg)
 	return TRUE
 
-GLOBAL_DATUM_INIT(discord_bans, /datum/discord_bans, new)
+GLOBAL_DATUM_INIT(discord_bans, /datum/discord_ban_store/ps13, ps13_init_discord_bans())
 
-/// Bans set from Discord, by ckey.
-/datum/discord_bans
-	/// Where the bans are kept.
-	var/path = DISCORD_BANS_FILE
-	var/loaded = FALSE
-	/// ckey = list("admin", "reason", "duration", "set", "until"); until is minutes since
-	/// 2020 (DISCORD_BAN_EPOCH), 0 for a permanent ban.
-	var/list/bans = list()
+/proc/ps13_init_discord_bans()
+	discord_ban_store_type = /datum/discord_ban_store/ps13
+	return discord_bans()
 
-/proc/discord_ban_now()
-	return round(world.realtime / 600) - DISCORD_BAN_EPOCH
+/// PS13 wrapper over core/modules/discord/discord_bans.dm preserving DisplayTimeText,
+/// admin logging/alerts, and live client kick behavior.
+/datum/discord_ban_store/ps13
+	path = DISCORD_BANS_FILE
+	appeal_text = "Appeal on the Civ 13/14 Discord."
 
-/// A ban length in minutes, 0 for permanent, or null when the text can't be read.
-/// Takes "<number> <unit>" (minutes, hours, days, weeks, months, years) or "perm...".
-/proc/discord_ban_minutes(duration)
-	duration = lowertext(trim("[duration]"))
-	if(findtext(duration, "perm") == 1)
-		return 0
-	var/list/parts = splittext(duration, " ")
-	if(length(parts) != 2)
-		return null
-	var/amount = text2num(parts[1])
-	if(!isnum(amount) || amount <= 0)
-		return null
-	var/unit = parts[2]
-	if(copytext(unit, -1) == "s")
-		unit = copytext(unit, 1, -1)
-	var/minutes
-	switch(unit)
-		if("minute", "min")
-			minutes = amount
-		if("hour", "hr")
-			minutes = amount * 60
-		if("day")
-			minutes = amount * 1440
-		if("week")
-			minutes = amount * 10080
-		if("month")
-			minutes = amount * 43200
-		if("year")
-			if(amount >= 100)
-				return 0 // "999 years" is how the bot spells permanent
-			minutes = amount * 525600
-		else
-			return null
-	return max(round(minutes), 1)
+/datum/discord_ban_store/ps13/log_error(message)
+	log_world(message)
 
-/datum/discord_bans/proc/load()
-	if(loaded)
-		return
-	loaded = TRUE
-	if(!fexists(path))
-		return
-	var/list/data = safe_json_decode(file2text(path))
-	if(!islist(data))
-		log_world("ERROR: [path] is not valid JSON; Discord bans were not loaded.")
-		return
-	for(var/key in data)
-		if(istext(key) && ckey(key) == key && islist(data[key]))
-			bans[key] = data[key]
+/datum/discord_ban_store/ps13/format_remaining(minutes)
+	return DisplayTimeText(minutes MINUTES)
 
-/datum/discord_bans/proc/save()
-	// text2file appends; avoid corrupting existing bans JSON if removal failed.
-	if(fexists(path) && (!fdel(path) || fexists(path)))
-		log_world("ERROR: could not replace [path]; Discord bans were not written.")
-		return FALSE
-	if(!text2file(json_encode(bans), path))
-		log_world("ERROR: could not write [path]; Discord bans may be stale.")
-		return FALSE
-	return TRUE
+/datum/discord_ban_store/ps13/on_invalid_duration(key, duration, admin)
+	message_admins("[admin] banned [key] from Discord for \"[html_encode(duration)]\", which is not a length this server reads. The ban was not set.")
 
-/// Sets a ban from Discord, removes the player if they are here, and tells the admins.
-/datum/discord_bans/proc/add(key, duration, reason, admin)
-	load()
-	key = ckey(key)
-	admin = bot_bridge_clean(admin, BOT_BRIDGE_NAME_LEN) || "Discord"
-	reason = bot_bridge_clean(reason, BOT_BRIDGE_TEXT_LEN) || "No reason given"
-	if(!key)
-		return FALSE
-	var/minutes = discord_ban_minutes(duration)
-	if(isnull(minutes))
-		message_admins("[admin] banned [key] from Discord for \"[html_encode(duration)]\", which is not a length this server reads. The ban was not set.")
-		return FALSE
-	bans[key] = list(
-		"admin" = admin,
-		"reason" = reason,
-		"duration" = minutes ? html_encode(duration) : "permanent",
-		"set" = time2text(world.realtime, "YYYY-MM-DD hh:mm"),
-		"until" = minutes ? discord_ban_now() + minutes : 0)
-	save()
-	var/length_text = minutes ? "for [html_encode(duration)]" : "permanently"
+/datum/discord_ban_store/ps13/on_ban(key, duration, reason, admin, list/entry)
+	var/length_text = entry["until"] ? "for [html_encode(duration)]" : "permanently"
 	log_admin_private("DISCORD BAN: [admin] banned [key] [length_text]: [reason]")
 	message_admins("[admin] banned [key] [length_text] from Discord: [reason]")
 	var/client/C = GLOB.directory[key]
 	if(C)
 		to_chat(C, span_boldannounce("You have been banned [length_text] by [admin]: [reason]"))
 		qdel(C)
-	return TRUE
 
-/datum/discord_bans/proc/remove(key, admin)
-	load()
-	key = ckey(key)
-	if(!key || !bans[key])
-		return FALSE
-	bans -= key
-	save()
-	admin = bot_bridge_clean(admin, BOT_BRIDGE_NAME_LEN) || "Discord"
+/datum/discord_ban_store/ps13/on_unban(key, admin)
 	log_admin_private("DISCORD UNBAN: [admin] lifted the ban on [key]")
 	message_admins("[admin] lifted the Discord ban on [key].")
-	return TRUE
-
-/// The ban on key, or null. A ban that ran out is dropped.
-/datum/discord_bans/proc/active(key)
-	load()
-	var/list/ban = bans[key]
-	if(!islist(ban))
-		return null
-	if(isnum(ban["until"]) && ban["until"] > 0 && ban["until"] <= discord_ban_now())
-		bans -= key
-		save()
-		return null
-	return ban
-
-/// What world/IsBanned returns for a Discord ban on key, or null.
-/datum/discord_bans/proc/refusal(key)
-	var/list/ban = active(key)
-	if(!ban)
-		return null
-	var/until = ban["until"] ? " It ends in about [DisplayTimeText((ban["until"] - discord_ban_now()) MINUTES)]." : " It is permanent."
-	return list("reason" = "banned", "desc" = "\nReason: You were banned by [ban["admin"]] on [ban["set"]]: [ban["reason"]].[until] Appeal on the Civ 13/14 Discord.")
 
 #undef DISCORD_BANS_FILE
 #undef DISCORD_APPROVED_FILE
-#undef DISCORD_BAN_EPOCH
 #undef BOT_BRIDGE_NAME_LEN
 #undef BOT_BRIDGE_TEXT_LEN
