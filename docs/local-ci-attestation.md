@@ -62,9 +62,10 @@ and hosted CI runs every job.
   checks out `scripts/local_ci.py` and `tools/ci/local_attesters.json` from the
   PR base commit and runs `verify-suite`. Always fails open (`skip=false`) if
   anything is missing, partial, untrusted, or mismatches `head`/`tree`.
-- `.github/workflows/ready-gate.yml`: runs on non-draft PRs and requires either
+- `.github/workflows/ready-gate.yml`: runs on non-draft PRs and checks for either
   a trusted `local-ci/attested` receipt (`run --all`) or an exact-head
-  `<!-- offline-ci-report v1 -->` block in the PR body or comments. On a base
-  branch that does not yet have `scripts/local_ci.py`, it emits a notice and
-  passes.
+  `<!-- offline-ci-report v1 -->` block in the PR body or comments. When missing,
+  it emits a `::warning::` annotation and step summary instead of failing CI red
+  (`--require` remains available for opt-in strict CLI checks). On a base branch
+  that does not yet have `scripts/local_ci.py`, it emits a notice and passes.
 - Pushes to `master` and `dev` always run full hosted CI unconditionally.
