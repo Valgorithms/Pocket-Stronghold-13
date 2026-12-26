@@ -228,6 +228,11 @@
 /obj/structure/chair/log/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
 
+/// From behind it hides the legs of somebody on it, and nothing more: it has no back.
+/obj/structure/chair/log/handle_layer()
+	. = ..()
+	pixel_y = base_pixel_y - (dir == NORTH && !tilt ? 9 : 0)
+
 /obj/structure/chair/log/GetArmrest()
 	return mutable_appearance()
 
