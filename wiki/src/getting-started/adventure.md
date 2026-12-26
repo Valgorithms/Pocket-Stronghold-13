@@ -83,6 +83,24 @@ A ruin is a settlement that was sacked long ago: a hall and a few houses round a
 - A keepsake you were asked to bring back lies under the rubble by the seat at the head of the hall.
 - Look before you walk in. The dead stand still where they fell until you come close, and a fight wakes the rest. Kobolds or goblins may have moved in instead.
 
+## Towers
+
+A necromancer lives in a tower of stone among graves. Behind the hall lie the altar room, a study and a room where the dead are cut up.
+
+- The dead stand at the open graves, in the burial mounds and in the hall. Two more lie in closed sarcophagi and climb out when a fight starts.
+- The necromancer goes from room to room at work. Once they see you they call all the dead, and raise more of them while the fight lasts.
+- Go for the necromancer. When they die their staff breaks, and the dead they raised fall apart.
+- There are cups of silver and gold in the closed sarcophagi and two chests by the altar.
+
+## Goblin fortresses
+
+A wall with a gate between two towers goes round a yard with a fire, a forge, a troll's pen, the hall and a prison.
+
+- Goblins guard the gate, walk rounds, eat at the fire and work at the forge. The chief sits on the throne in the hall, where the chests are.
+- A goblin comes for whoever it sees within about eight steps. Stand in the gate, where only a few can get at you.
+- One or two people sit chained in the prison. Click a prisoner or their chain with an empty hand to break it open, which takes five seconds and earns renown.
+- Talk to whoever you freed to take them along as a companion for nothing. Without room in the party, they find their own way home when you leave.
+
 ## Camps
 
 Stop in the wilds and the party camps beside the road. It is evening when you come in, and night soon after.

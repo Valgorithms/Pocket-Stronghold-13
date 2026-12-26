@@ -430,6 +430,8 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	if(!islist(adventure_place))
 		return
 	GLOB.adventure?.note_foes()
+	if(GLOB.adventure?.leaving)
+		GLOB.adventure.send_captives_home()
 	record["adventure_place"] = adventure_place
 
 /datum/fortress_state/proc/adventure_load_record(list/record)

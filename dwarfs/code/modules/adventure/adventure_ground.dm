@@ -5,7 +5,7 @@
 // makes turfs and things of it. What the people and creatures of the place need to know
 // afterwards is noted in the plan as spots, and the plan is saved with the place:
 // - "reach": half the width of the paper. "entry": the direction the party comes from.
-// - "spots": name = list of list(x, y, direction to face).
+// - "spots": name = list of list(x, y, direction to face, and what somebody does there).
 // - "roof": the squares that lie under rock, y = list(first x, last x, ...).
 //
 // Caves, lairs and camps are drawn with blob() and tunnel(), counted deep into the place
@@ -48,11 +48,12 @@
 	if(!mark_at(x, y))
 		set_mark(x, y, mark)
 
-/// Remembers that name happens at x, y.
-/datum/place_plan/proc/note(name, x, y, direction = SOUTH)
+/// Remembers that name happens at x, y. act: what whoever waits there does meanwhile
+/// (adventure_foes.dm).
+/datum/place_plan/proc/note(name, x, y, direction = SOUTH, act)
 	if(!spots[name])
 		spots[name] = list()
-	spots[name] += list(list(x, y, direction))
+	spots[name] += list(act ? list(x, y, direction, act) : list(x, y, direction))
 
 /// The plan as it is saved.
 /datum/place_plan/proc/kept()
@@ -280,13 +281,13 @@
 			if(out <= r && out >= least)
 				. += list(list(there_x, there_y))
 
-/// The sides of x, y that rock stands on.
+/// The sides of x, y that rock or a wall stands on.
 /datum/place_plan/proc/rock_beside(x, y)
 	. = list()
 	for(var/direction in GLOB.cardinals)
 		var/dx = direction == EAST ? 1 : (direction == WEST ? -1 : 0)
 		var/dy = direction == NORTH ? 1 : (direction == SOUTH ? -1 : 0)
-		if(mark_at(x + dx, y + dy) == SITE_ROCK)
+		if(mark_at(x + dx, y + dy) in list(SITE_ROCK, SITE_WALL))
 			. += direction
 
 /// Takes one of squares for something: list(x, y), or null. solid: it stands in the way.
@@ -417,9 +418,9 @@
 
 // ---- the roof ------------------------------------------------------------------------
 
-/// Under the rock of a cave, where no daylight comes.
+/// Under the rock of a cave or the roof of a stronghold, where no daylight comes.
 /area/fortress/den
-	name = "cave"
+	name = "dark"
 	base_lighting_alpha = 0
 
 /// Daylight that falls in where a cave opens. Not saved: arrive() lets it in again.

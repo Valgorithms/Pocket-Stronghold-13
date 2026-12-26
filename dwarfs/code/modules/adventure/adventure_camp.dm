@@ -149,6 +149,8 @@
 /datum/adventure_state
 	/// The hour at a camp, or null anywhere else.
 	var/datum/place_day/camp/camp_day
+	/// The hour where nobody of the party's own kind lives.
+	var/datum/place_day/hours
 
 /// A party camps when the day is over.
 /datum/place_day/camp

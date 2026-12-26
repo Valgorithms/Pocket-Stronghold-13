@@ -162,7 +162,7 @@ export const _AdventureTalk = () => {
               tooltip={`The party has ${data.coin} coins`}
               onClick={() => act('hire')}
             >
-              Come with us ({data.hire} coins)
+              Come with us{data.hire > 0 && ` (${data.hire} coins)`}
             </Button>
           )}
         </Section>

@@ -64,7 +64,7 @@
 	for(var/datum/weakref/ref as anything in engaged.Copy())
 		var/datum/adventure_duel/duel = engaged[ref]
 		var/mob/living/fighter = ref.resolve()
-		var/mob/living/whom = duel.whom.resolve()
+		var/mob/living/whom = duel.whom?.resolve()
 		if(!fighter || !whom || fighter.stat == DEAD || whom.stat == DEAD || world.time > duel.renewed + FIGHT_MEMORY)
 			engaged -= ref
 			continue
@@ -202,6 +202,8 @@
 
 /// Sends somebody run by an AI controller to their own side of whom they fight.
 /datum/adventure_state/proc/close_in(datum/ai_controller/controller, mob/living/whom)
+	if(QDELETED(whom)) // the blow just struck finished them
+		return
 	var/datum/adventure_duel/duel = take_side(controller.pawn, whom)
 	controller.current_movement_target = duel.side || whom
 	if(length(duel.way) && controller.ai_movement.moving_controllers[controller] != duel.side)
@@ -335,7 +337,7 @@
 	. = list()
 	var/mob/living/goblin = pawn
 	var/list/enemies = blackboard[BB_GOBLIN_ENEMIES]
-	for(var/mob/living/other in view(hidden || 15, goblin))
+	for(var/mob/living/other in view(hidden || sight, goblin))
 		if(other != goblin && !other.stat && (enemies[other] || !(ally_faction in other.faction)) && same_storey(goblin, other))
 			. += other
 
@@ -350,6 +352,8 @@
 /datum/ai_controller/goblin/home/proc/fight()
 	if(!choose_foe())
 		return FALSE
+	var/mob/living/goblin = pawn
+	goblin.buckled?.unbuckle_mob(goblin)
 	jump_out()
 	if(prob(50))
 		queue_behavior(/datum/ai_behavior/battle_screech/goblin)
