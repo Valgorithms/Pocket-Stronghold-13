@@ -139,11 +139,31 @@
 	chair.unbuckle_mob(person)
 	TEST_ASSERT(!rig.pose["r_short"], "Which straighten when they get up in the middle of it")
 	qdel(person.limb_rig)
+	chair.buckle_mob(person)
+	TEST_ASSERT(person.limb_work_for("load", 5 SECONDS), "Work nothing waits for shows in a chair too")
+	rig = person.limb_rig
+	TEST_ASSERT(rig.mode == LIMBS_WORKING && rig.pose["r_short"], "Without getting up for it")
+	chair.unbuckle_mob(person)
+	qdel(person.limb_rig)
+	// A miner who gets up between two strokes puts the legs into the next ones.
+	chair.buckle_mob(person)
+	TEST_ASSERT(person.limb_work_for("mine", 10 SECONDS), "Somebody swings a pickaxe in the chair")
+	rig = person.limb_rig
+	stoplag(5)
+	TEST_ASSERT(rig.mode == LIMBS_WORKING && !rig.pose["r_knee"], "With still legs")
+	chair.unbuckle_mob(person)
+	var/stepped = FALSE
+	var/deadline = world.time + 5 SECONDS
+	while(!stepped && world.time < deadline && rig.mode == LIMBS_WORKING)
+		stoplag(1)
+		stepped = !!rig.pose["r_knee"]
+	TEST_ASSERT(stepped, "And with legs that join in after getting up")
+	qdel(person.limb_rig)
 
 	// Performances end by themselves, and a prayer with the next step.
 	TEST_ASSERT(person.limbs_perform("dance jig", 1 SECONDS), "A dwarf dances")
 	TEST_ASSERT_EQUAL(person.limb_rig.mode, LIMBS_ROUTINE, "On moving legs")
-	var/deadline = world.time + 15 SECONDS
+	deadline = world.time + 15 SECONDS
 	while(person.limb_rig?.mode == LIMBS_ROUTINE && world.time < deadline)
 		stoplag(1)
 	TEST_ASSERT(person.limb_rig?.mode != LIMBS_ROUTINE, "And stops when the time is up")

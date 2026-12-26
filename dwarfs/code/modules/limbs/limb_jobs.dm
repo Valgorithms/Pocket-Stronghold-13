@@ -99,9 +99,10 @@
 
 /// Shows work that nothing waits for, a prayer say, for so long or until the next step.
 /mob/living/carbon/human/proc/limb_work_for(kind, time, left = FALSE)
-	if(buckled || body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
+	if(body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
 		return FALSE
 	var/obj/effect/limb_rig/person/R = limbs()
+	limbs_seat_first(R)
 	limb_work_loose = istype(R) && R.work(kind, null, left)
 	if(limb_work_loose)
 		addtimer(CALLBACK(R, TYPE_PROC_REF(/obj/effect/limb_rig/person, work_ended), limb_work_loose), time)
