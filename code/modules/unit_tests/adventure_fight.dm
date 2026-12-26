@@ -95,6 +95,12 @@
 	UNTIL(get_dist(hunter, third) <= 1 || world.time > give_up)
 	TEST_ASSERT(get_dist(hunter, third) <= 1, "a foe walks up to whom it fights")
 
+	// The dead are gone as soon as they fall, also in the middle of a blow.
+	A.engage(third, hunter)
+	qdel(hunter)
+	TEST_ASSERT(!A.duels()[third], "nobody fights a foe that is gone")
+	A.close_in(controller, hunter)
+
 /datum/unit_test/adventure_fight/Destroy()
 	adventure_level_done()
 	return ..()

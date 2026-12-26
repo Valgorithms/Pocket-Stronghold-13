@@ -56,8 +56,10 @@
 		else if(site["type"] == "tower")
 			var/year = roll_number(2, max(years - 1, 2))
 			site["founded"] = year
-			var/necromancer = hero_name(roll_pick(list("human", "dwarf")))
+			var/race = roll_pick(list("human", "dwarf"))
+			var/necromancer = hero_name(race)
 			site["lord"] = necromancer
+			site["lord_race"] = race
 			tell_history(told, year, "[necromancer] learned the secrets of life and death and raised the tower of [site["name"]].", site["tile"])
 		else if(site["type"] == "lair")
 			lairs += n

@@ -50,6 +50,7 @@
 #include "adventure_mode.dm"
 #include "adventure_road.dm"
 #include "adventure_ruin.dm"
+#include "adventure_strongholds.dm"
 #include "adventure_town.dm"
 #include "adventure_visit.dm"
 #include "anchored_mobs.dm"

@@ -82,7 +82,6 @@
     "dwarfs/code/mobs/spiders/spider.dm|/mob/living/simple_animal/hostile/giant_spider/handle_automated_movement|var/obj/structure/spider/stickyweb/W = locate() in get_turf(src)": 1,
     "dwarfs/code/mobs/spiders/spiderstructs.dm|/obj/structure/spider/stickyweb/on_exited|if(web_unsensed && !locate(/obj/structure/spider/stickyweb) in get_step(src,direction))": 1,
     "dwarfs/code/mobs/troll.dm|/mob/living/simple_animal/hostile/troll/Life|for(var/mob/living/L in T.contents)": 1,
-    "dwarfs/code/modules/adventure/adventure_places.dm|/datum/adventure_state/build_dark_fortress|for(var/obj/structure/mineral_door/door in gate)": 1,
     "dwarfs/code/modules/adventure/adventure_places.dm|/datum/adventure_state/clear_tile|for(var/obj/O in T)": 1,
     "dwarfs/code/modules/construction/builder_hammer.dm|/obj/item/builder_hammer/afterattack|if(isopenspace(O) && !(locate(/obj/structure/lattice) in O))": 1,
     "dwarfs/code/modules/dwarf_ai/dwarf_hauling.dm|//dwarf_haul_spot|for(var/obj/item/I in T)": 1,

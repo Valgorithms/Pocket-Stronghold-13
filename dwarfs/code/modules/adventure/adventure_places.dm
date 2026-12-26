@@ -7,8 +7,9 @@
 // - town, hamlet, hillocks, mountain hall, forest retreat: a hall, a tavern and houses
 //   along the roads from a square with a well, and the people who live there
 //   (adventure_town_plan.dm, adventure_town.dm, adventure_people.dm).
-// - dark fortress (goblins), cave (kobolds), tower (the undead), lair (a megabeast):
-//   the foes at home and what they have hoarded.
+// - dark fortress (goblins, adventure_goblin_hold.dm), cave (kobolds, adventure_den.dm),
+//   tower (the undead and who raised them, adventure_tower.dm), lair (a megabeast,
+//   adventure_lair.dm): the foes at home and what they have hoarded.
 // - ruin: what is left of a settlement, and what moved in after.
 // - wilds: a camp beside the road (adventure_camp.dm), or an ambush on it (adventure_road.dm).
 // - fortress: a copy of a player's fortress as it was last saved. Nothing is built.
@@ -17,6 +18,8 @@
 #define ADVENTURE_GROUND 19
 /// How near somebody comes to those in ambush before they jump out.
 #define AMBUSH_SIGHT 3
+/// How far goblins in their own fortress notice people: not across the whole yard.
+#define STRONGHOLD_SIGHT 8
 
 /// Finds the middle of the map's ground, builds what is not built, and brings in the
 /// people and foes who are left.
@@ -66,6 +69,8 @@
 			town.fill_up()
 	else if(plan_spot("campfire"))
 		camp_day = new(src)
+	else
+		hours = new(src)
 	for(var/list/resident in state["residents"])
 		if(!resident["dead"])
 			spawn_resident(resident)
@@ -182,40 +187,6 @@
 		return list(/turf/closed/wall/stone, /turf/open/floor/tiles, list(PART_STONE = /datum/material/stone, PART_INGOT = /datum/material/iron), /obj/structure/table/stone, /obj/structure/chair/stone)
 	return list(/turf/closed/wall/wooden, /turf/open/floor/wooden, list(PART_PLANKS = /datum/material/wood/pine/treated, PART_INGOT = /datum/material/iron), /obj/structure/table/wood, /obj/structure/chair/wood)
 
-/// A walled room with its lower left corner at x, y and a door in the middle of the
-/// side door_dir. decay is the share of walls and floor time has taken.
-/datum/adventure_state/proc/build_room(x, y, w, h, door_dir, decay = 0)
-	var/list/look = style()
-	var/door_x = x + round((w - 1) / 2)
-	var/door_y = y + round((h - 1) / 2)
-	switch(door_dir)
-		if(NORTH)
-			door_y = y + h - 1
-		if(SOUTH)
-			door_y = y
-		if(EAST)
-			door_x = x + w - 1
-		if(WEST)
-			door_x = x
-	for(var/dy in y to y + h - 1)
-		for(var/dx in x to x + w - 1)
-			var/turf/T = clear_tile(at(dx, dy))
-			var/is_wall = dx == x || dy == y || dx == x + w - 1 || dy == y + h - 1
-			var/is_door = dx == door_x && dy == door_y
-			if(prob(decay))
-				if(is_wall && prob(50))
-					var/obj/structure/debris/brick/rubble = new(T)
-					rubble.apply_material(/datum/material/stone)
-				continue
-			// The floor runs under the walls, so a broken wall leaves floor, and dug up floor leaves dirt.
-			T = T.ChangeTurf(look[2], /turf/open/floor/dirt)
-			if(is_wall && !is_door)
-				T.PlaceOnTop(look[1])
-				continue
-			if(is_door && !decay)
-				var/obj/structure/mineral_door/material/door = new(T)
-				door.apply_material(look[3])
-
 /// A thing at dx, dy.
 /datum/adventure_state/proc/put(path, dx, dy, direction)
 	var/turf/T = at(dx, dy)
@@ -223,18 +194,6 @@
 	if(direction)
 		A.setDir(direction)
 	return A
-
-/// A table with a chair either side, and food on it.
-/datum/adventure_state/proc/put_table(dx, dy)
-	var/list/look = style()
-	put(look[4], dx, dy)
-	put(look[5], dx - 1, dy, EAST)
-	put(look[5], dx + 1, dy, WEST)
-	for(var/n in 1 to 2)
-		put(pick(/obj/item/food/sausage, /obj/item/growable/carrot, /obj/item/growable/turnip), dx, dy)
-
-/datum/adventure_state/proc/put_light(dx, dy)
-	return put(/obj/item/flashlight/fueled/torch/lit, dx, dy)
 
 /// A crate of loot worth about worth coins, better the more there is.
 /datum/adventure_state/proc/put_treasure(dx, dy, worth)
@@ -277,38 +236,6 @@
 		else
 			. = place["ambush"] ? build_road() : build_camp()
 
-/datum/adventure_state/proc/build_dark_fortress()
-	. = 16
-	clear_ground(centre, .)
-	build_room(-14, -14, 29, 29, SOUTH)
-	// The gate stands open; the yard is bare ground.
-	var/turf/gate = at(0, -14)
-	for(var/obj/structure/mineral_door/door in gate)
-		qdel(door)
-	for(var/dy in -13 to 13)
-		for(var/dx in -13 to 13)
-			var/turf/T = at(dx, dy)
-			T.ChangeTurf(/turf/open/floor/dirt)
-	build_room(-5, 4, 11, 8, SOUTH)
-	put(/obj/structure/chair/stone/throne, 0, 10, SOUTH)
-	put_treasure(-4, 10, 220)
-	put_treasure(4, 10, 160)
-	build_room(-12, -6, 7, 7, EAST)
-	build_room(6, -6, 7, 7, WEST)
-	for(var/spot in list(list(-2, -12), list(2, -12), list(-4, 5), list(4, 5), list(-11, -5), list(11, -5)))
-		put_light(spot[1], spot[2])
-
-/datum/adventure_state/proc/build_tower()
-	. = 12
-	clear_ground(centre, .)
-	build_room(-8, -8, 17, 17, SOUTH)
-	build_room(-4, 0, 9, 7, SOUTH)
-	put(/obj/structure/table/stone, 0, 4)
-	put_treasure(-3, 5, 260)
-	put_treasure(3, 5, 180)
-	for(var/spot in list(list(-7, -7), list(7, -7), list(-7, 7), list(7, 7), list(0, 5)))
-		put_light(spot[1], spot[2])
-
 // ---- foes ----------------------------------------------------------------------
 
 /mob/living
@@ -321,11 +248,11 @@
 		return list()
 	switch(place["kind"])
 		if("dark fortress")
-			return list("goblin" = 7, "goblin leader" = 1, "troll" = 1)
+			return list("goblin" = 8, "goblin leader" = 1, "troll" = 1)
 		if("cave")
 			return list("kobold" = 7)
 		if("tower")
-			return list("skeleton" = 5, "zombie" = 4)
+			return list("skeleton" = 4, "zombie" = 3, "necromancer" = 1)
 		if("lair")
 			return place["slain"] ? list() : list("beast" = 1)
 		if("ruin")
@@ -350,7 +277,8 @@
 				var/turf/T = pick(spots)
 				give_post(spawn_foe(kind, T), open_side(T))
 				continue
-			give_post(spawn_foe(kind, at(own[n][1], own[n][2])), own[n][3])
+			var/list/spot = own[n]
+			give_post(spawn_foe(kind, at(spot[1], spot[2])), spot[3], length(spot) > 3 ? spot[4] : null)
 	if(left["kobold"] && state["plan"]?["spots"]?["den fire"])
 		den = new(src, state["plan"])
 		for(var/mob/living/simple_animal/hostile/retaliate/kobold/lair/kobold in foes)
@@ -372,20 +300,33 @@
 			sides += direction
 	return safepick(sides) || SOUTH
 
-/// foe waits where it is and looks that way until somebody comes (adventure_foes.dm).
-/datum/adventure_state/proc/give_post(mob/living/foe, direction)
+/// foe waits where it is and looks that way until somebody comes (adventure_foes.dm). act: what
+/// it does meanwhile.
+/datum/adventure_state/proc/give_post(mob/living/foe, direction, act)
 	foe.setDir(direction)
 	var/mob/living/simple_animal/hostile/undead/dead = foe
 	if(istype(dead))
+		var/obj/structure/closet/crate/sarcophagus/tomb/tomb = storey_locate_at(/obj/structure/closet/crate/sarcophagus/tomb, dead.loc)
+		if(tomb && !tomb.opened)
+			dead.lie_in(tomb, direction)
+			return
 		dead.stand_at(dead.loc, direction)
 		if(place["ambush"])
 			dead.lurk(TRUE)
 			dead.post_sight = AMBUSH_SIGHT
 	else if(istype(foe.ai_controller, /datum/ai_controller/goblin))
+		var/necromancer = foe.adventure_foe == "necromancer"
+		var/controller_type = necromancer ? /datum/ai_controller/goblin/home/necromancer : /datum/ai_controller/goblin/home
 		QDEL_NULL(foe.ai_controller)
-		var/datum/ai_controller/goblin/home/controller = new(foe)
+		var/datum/ai_controller/goblin/home/controller = new controller_type(foe)
 		foe.ai_controller = controller
 		controller.stand_at(foe.loc, direction, place["ambush"] ? AMBUSH_SIGHT : 0)
+		if(place["kind"] == "dark fortress")
+			controller.sight = STRONGHOLD_SIGHT
+		if(act)
+			controller.keep_busy(act)
+		if(necromancer)
+			RegisterSignal(foe, COMSIG_LIVING_DEATH, PROC_REF(on_necromancer_death), override = TRUE)
 	else if(istype(foe, /mob/living/simple_animal/hostile/troll))
 		var/mob/living/simple_animal/hostile/troll/troll = foe
 		troll.wander = FALSE
@@ -412,6 +353,9 @@
 			// At home already: it guards the place instead of marching to a fortress.
 			goblin.ai_controller.blackboard[BB_GOBLIN_DESTINATION_REACHED] = TRUE
 			foe = goblin
+		if("necromancer")
+			foe = make_necromancer(T)
+			foe.ai_controller = new /datum/ai_controller/goblin(foe) // give_post() has a better one
 		if("kobold")
 			foe = new /mob/living/simple_animal/hostile/retaliate/kobold/lair(T)
 		if("skeleton")
@@ -522,3 +466,4 @@
 
 #undef ADVENTURE_GROUND
 #undef AMBUSH_SIGHT
+#undef STRONGHOLD_SIGHT

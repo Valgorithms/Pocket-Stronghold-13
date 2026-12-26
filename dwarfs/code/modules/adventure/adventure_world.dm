@@ -113,6 +113,8 @@
 		if("tower")
 			here["kind"] = "tower"
 			here["race"] = "necromancer"
+			here["lord"] = site["lord"]
+			here["lord_race"] = site["lord_race"]
 		if("lair")
 			here["kind"] = "lair"
 			here["beast"] = site["beast"]

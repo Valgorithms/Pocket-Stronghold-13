@@ -791,8 +791,8 @@ GLOBAL_LIST_EMPTY(restraints)
 /obj/structure/restraint
 	name = "restraint"
 	desc = "Chains fixed to the floor. Convicts serve their sentence chained here."
-	icon = 'icons/obj/items_and_weapons.dmi'
-	icon_state = "handcuff"
+	icon = 'dwarfs/icons/structures/strongholds.dmi'
+	icon_state = "chain"
 	anchored = TRUE
 	density = FALSE
 	can_buckle = TRUE
@@ -802,6 +802,20 @@ GLOBAL_LIST_EMPTY(restraints)
 
 /obj/structure/restraint/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
+
+/obj/structure/restraint/post_buckle_mob(mob/living/M)
+	. = ..()
+	update_appearance()
+
+/obj/structure/restraint/post_unbuckle_mob(mob/living/M)
+	. = ..()
+	update_appearance()
+
+// Whoever is on it has the shackles over their ankles.
+/obj/structure/restraint/update_icon_state()
+	. = ..()
+	icon_state = has_buckled_mobs() ? "chain_held" : "chain"
+	layer = has_buckled_mobs() ? ABOVE_MOB_LAYER : initial(layer)
 
 /obj/structure/restraint/Initialize(mapload)
 	. = ..()
@@ -823,6 +837,9 @@ GLOBAL_LIST_EMPTY(restraints)
 	if(fort.sentence_left(buckled_mob) && !fort.is_judge(user) && !fort.is_leader(user))
 		to_chat(user, span_warning("[buckled_mob] has time left to serve. Only the sheriff can free [buckled_mob.p_them()]."))
 		return null
+	var/mob/living/carbon/human/captive = buckled_mob
+	if(GLOB.adventure && istype(captive) && captive.is_adventure_captive())
+		return GLOB.adventure.free_captive(captive, user, src)
 	return ..()
 
 /obj/structure/blueprint/restraint

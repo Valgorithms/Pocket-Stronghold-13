@@ -55,6 +55,8 @@
 /// Names the people of a new settlement.
 /datum/adventure_state/proc/make_residents()
 	. = list()
+	if(place["kind"] == "dark fortress")
+		return make_captives()
 	if(place["kind"] != "settlement")
 		return
 	var/race = place["race"] == "dwarf" ? "dwarf" : "human" // elves have no body of their own yet
@@ -74,8 +76,12 @@
 			T = at(3, 2)
 		if("guard")
 			T = at(pick(-4, 4), pick(-5, 5))
+		if("captive")
+			T = captive_spot(resident)
+			if(T)
+				return T
 		if("wanderer", "retired adventurer")
-			T = at(rand(-2, 2), -10)
+			T = captive_spot(resident) || at(rand(-2, 2), -10)
 		else
 			T = at(pick(-15, 15), pick(-11, 0, 11))
 	if(!T || T.is_blocked_turf(storey = 0))
@@ -100,6 +106,8 @@
 			return /datum/outfit/dwarf/herder
 		if("performer")
 			return /datum/outfit/dwarf/bard
+		if("captive")
+			return /datum/outfit/captive
 	return /datum/outfit/dwarf
 
 /// Both hands free for the hammer and the tongs, which hangs on the belt in between.
@@ -172,7 +180,14 @@
 	GLOB.dwarf_list -= H
 	H.adventure_role = resident
 	RegisterSignal(H, COMSIG_LIVING_DEATH, PROC_REF(on_resident_death))
-	adventure_ai_take(H, role == "guard" ? /datum/ai_controller/dwarf/townsfolk/guard : /datum/ai_controller/dwarf/townsfolk)
+	switch(role)
+		if("guard")
+			adventure_ai_take(H, /datum/ai_controller/dwarf/townsfolk/guard)
+		if("captive")
+			chain_up(H)
+			adventure_ai_take(H, /datum/ai_controller/dwarf/townsfolk/captive)
+		else
+			adventure_ai_take(H, /datum/ai_controller/dwarf/townsfolk)
 	return H
 
 /// People who travel, and people who trade with them, get by in each other's language.
@@ -202,7 +217,7 @@
 		return "They have no wish to travel."
 	if(length(companions) >= ADVENTURE_COMPANIONS)
 		return "Your party has company enough."
-	var/price = hire_price()
+	var/price = hire_price(H)
 	if(coin < price)
 		return "They ask [price] coins, and the purse holds [coin]."
 	coin -= price
@@ -216,8 +231,11 @@
 	story("[H.real_name] joined the party in [place["name"]].")
 	return null
 
-/// People come along for less with a party they have heard of.
-/datum/adventure_state/proc/hire_price()
+/// People come along for less with a party they have heard of, and for nothing with one that
+/// freed them.
+/datum/adventure_state/proc/hire_price(mob/living/carbon/human/H)
+	if(H?.adventure_role?["freed"])
+		return 0
 	return max(60 - renown * 2, 10)
 
 // ---- the AI ----------------------------------------------------------------------

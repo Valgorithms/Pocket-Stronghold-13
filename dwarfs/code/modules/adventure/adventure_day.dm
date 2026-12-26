@@ -1,6 +1,7 @@
 // The hour of a place (Adventure Mode). A day takes about twenty minutes, and the light on
-// the surface follows it. Settlements have one (/datum/town_life), and so does a camp. The
-// hour is kept with the place, so a save comes back at the same time of day.
+// the surface follows it, in every place but a visited fortress. A settlement's people live by
+// it (/datum/town_life), and a camp begins in the evening. The hour is kept with the place, so a
+// save comes back at the same time of day.
 
 /// Seconds between two looks at the clock.
 #define DAY_BEAT 5

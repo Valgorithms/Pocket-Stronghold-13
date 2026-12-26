@@ -25,3 +25,5 @@
 #define SITE_HELD 15
 /// Grass in a wood that is kept free of trees.
 #define SITE_CLEARING 16
+/// A built wall.
+#define SITE_WALL 17

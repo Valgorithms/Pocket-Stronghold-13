@@ -3,7 +3,8 @@
 // A foe with a post stands on it and looks the way it was told until somebody comes near
 // enough. Then it fights, wakes the others round it, and goes back to its post when it has
 // lost everybody. The dead of a ruin stand where they fell, goblins sit by their fire or
-// lie in wait beside a road.
+// lie in wait beside a road. Goblins at home don't just stand there: a spot says what is
+// done at it, or names the places somebody goes to in turn (keep_post()).
 
 /// How far a fight that breaks out wakes the others.
 #define POST_NOISE 9
@@ -78,9 +79,7 @@
 		return
 	waiting = FALSE
 	lurk(FALSE)
-	for(var/mob/living/simple_animal/hostile/undead/other in range(POST_NOISE, src))
-		if(other.waiting && other.stat != DEAD)
-			other.come_to(get_turf(target))
+	GLOB.adventure?.stir_dead(get_turf(src), POST_NOISE)
 
 /// It heard a fight at T and goes there.
 /mob/living/simple_animal/hostile/undead/proc/come_to(turf/T)
@@ -109,6 +108,15 @@
 	var/post_dir
 	/// Hidden, it lets people come this near before it jumps out. 0: it isn't.
 	var/hidden = 0
+	/// How far it looks out for people otherwise.
+	var/sight = 15
+	/// What it does at its post: a movement or a kind of work of the limbs (limb_jobs.dm).
+	var/act
+	var/next_act = 0
+	/// The spots it goes to in turn, which of them it is at, and when it moves on.
+	var/list/round
+	var/station = 1
+	var/next_station = 0
 
 /datum/ai_controller/goblin/home/proc/stand_at(turf/T, direction, _hidden = 0)
 	post = T
@@ -117,6 +125,52 @@
 	var/mob/living/goblin = pawn
 	goblin.lurk(!!hidden)
 	blackboard[BB_GOBLIN_DESTINATION_REACHED] = TRUE
+
+/// Says what it does while it waits: an act, or "round" and what spots it goes round.
+/datum/ai_controller/goblin/home/proc/keep_busy(what)
+	if(findtext(what, "round ") != 1)
+		act = what
+		return
+	round = GLOB.fortress.adventure_place["plan"]?["spots"]?[what]
+	if(length(round))
+		take_station(1)
+
+/datum/ai_controller/goblin/home/proc/take_station(number)
+	var/list/spot = round[number]
+	station = number
+	post = GLOB.adventure.at(spot[1], spot[2])
+	post_dir = spot[3]
+	act = length(spot) > 3 ? spot[4] : null
+	// Whoever only looks round walks on sooner.
+	next_station = world.time + (act ? rand(30, 50) : rand(12, 18)) SECONDS
+
+/// Nobody is about: it does what it does here, sitting down if there is a seat, or walks back.
+/datum/ai_controller/goblin/home/proc/keep_post()
+	var/mob/living/carbon/human/goblin = pawn
+	if(!post)
+		return
+	if(goblin.loc != post)
+		goblin.buckled?.unbuckle_mob(goblin)
+		queue_behavior(/datum/ai_behavior/goblin_take_post, post)
+		return
+	if(!goblin.buckled)
+		var/obj/structure/chair/seat = storey_locate_at(/obj/structure/chair, post)
+		seat?.buckle_mob(goblin, TRUE)
+	if(goblin.dir != post_dir)
+		goblin.setDir(post_dir)
+	if(length(round) > 1 && world.time > next_station)
+		take_station(station % length(round) + 1)
+		return
+	if(!act || world.time < next_act || !istype(goblin))
+		return
+	next_act = world.time + rand(6, 11) SECONDS
+	var/static/list/work = list("hammer", "butcher", "pray", "stir", "write", "treat")
+	if(act in work)
+		goblin.limb_work_for(act, rand(4, 6) SECONDS)
+	else
+		goblin.limb_act(act == "by the fire" ? pick("eat", "eat", "talk", "laugh", "warm hands", "scratch", "drink") : act)
+	if(act == "hammer")
+		playsound(goblin, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 25, TRUE)
 
 /// One of the band has seen somebody, or was hit: all of them come out at once.
 /datum/ai_controller/goblin/home/proc/jump_out()
@@ -145,10 +199,7 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 	if(!controller.post)
 		return
-	if(goblin.loc == controller.post)
-		goblin.setDir(controller.post_dir)
-	else
-		controller.queue_behavior(/datum/ai_behavior/goblin_take_post, controller.post)
+	controller.keep_post()
 	return SUBTREE_RETURN_FINISH_PLANNING
 
 /datum/ai_behavior/goblin_take_post

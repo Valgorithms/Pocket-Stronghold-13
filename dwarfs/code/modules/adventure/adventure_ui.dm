@@ -10,6 +10,10 @@
 		return FALSE
 	if(!adventure_role && !(src in GLOB.adventure.companions))
 		return FALSE
+	var/obj/structure/restraint/chain = buckled
+	if(is_adventure_captive() && istype(chain))
+		INVOKE_ASYNC(GLOB.adventure, TYPE_PROC_REF(/datum/adventure_state, free_captive), src, user, chain)
+		return TRUE
 	var/datum/adventure_talk/talk = new(user, src)
 	talk.ui_interact(user)
 	return TRUE
@@ -123,6 +127,8 @@
 		if("guard")
 			return "Keep your weapons sheathed inside [A.place["name"]]."
 		if("wanderer")
+			if(other.adventure_role["freed"])
+				return "You got me out of there. Say the word and I'll come with you."
 			return "I have seen enough of this place. Going anywhere?"
 		if("retired adventurer")
 			return "I walked the roads once, like you."
@@ -140,7 +146,7 @@
 		"goods" = list(),
 		"companion" = !role(),
 		"waiting" = other.adventure_waiting ? TRUE : FALSE,
-		"hire" = role() == "wanderer" ? A.hire_price() : null)
+		"hire" = role() == "wanderer" ? A.hire_price(other) : null)
 	if(role() == "leader")
 		var/list/quest_data = list()
 		for(var/list/quest in A.quests)

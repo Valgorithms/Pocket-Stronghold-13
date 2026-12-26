@@ -180,6 +180,7 @@
 					controlled += undead
 					undead.masterstaff = src
 					undead.faction += "necromancer"
+					GLOB.adventure?.dead_raised(user, undead)
 				else
 					continue
 				cooldown = world.time + 2 MINUTES
