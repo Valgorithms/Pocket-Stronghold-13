@@ -379,7 +379,7 @@
 			if(plan.mark_at(x, y))
 				continue
 			var/turf/T = state.at(x, y)
-			if(!istype(T, /turf/open/floor/dirt/grass) || (locate(/obj/structure) in T))
+			if(!istype(T, /turf/open/floor/dirt/grass) || storey_locate_at(/obj/structure, T))
 				continue
 			var/off = plan.far_from(x, y)
 			if(off > 1 && crown_fits(x, y) && dice.chance(off * 5))

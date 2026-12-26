@@ -175,14 +175,14 @@
 		return TRUE
 	for(var/list/spot as anything in plan["fire seat"])
 		var/turf/T = at(spot[1], spot[2])
-		var/obj/structure/chair/log/seat = locate() in T
+		var/obj/structure/chair/log/seat = storey_locate_at(/obj/structure/chair/log, T)
 		if(!seat || seat.has_buckled_mobs() || seat.tilt || controller.has_failed(T))
 			continue
 		if(H.loc == T)
 			seat.buckle_mob(H)
 			H.setDir(seat.dir)
 			return TRUE
-		var/mob/living/other = locate() in T
+		var/mob/living/other = storey_locate_at(/mob/living, T)
 		if(other && other != H)
 			continue
 		controller.queue_behavior(/datum/ai_behavior/adventure_take_place, T)
@@ -202,7 +202,7 @@
 /datum/ai_behavior/adventure_take_place/perform(delta_time, datum/ai_controller/dwarf/controller, turf/target)
 	. = ..()
 	var/mob/living/carbon/human/H = controller.pawn
-	var/mob/living/other = locate() in target
+	var/mob/living/other = storey_locate_at(/mob/living, target)
 	if(H.loc == target || (other && other != H) || dwarf_ai_threat(H, 10))
 		finish_action(controller, TRUE)
 

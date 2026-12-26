@@ -195,7 +195,7 @@
 /datum/adventure_state/proc/free_ground(turf/T, mob/living/fighter)
 	if(istype(T, /turf/open/water) || islava(T))
 		return FALSE
-	for(var/mob/living/other in T)
+	for(var/mob/living/other in storey_contents(T, fighter))
 		if(other != fighter && other.density && same_storey(other, fighter))
 			return FALSE
 	return TRUE

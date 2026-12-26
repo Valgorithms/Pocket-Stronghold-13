@@ -173,7 +173,7 @@
 			lay_rubble(T, large)
 		for(var/direction in list(turn(runs, 90), turn(runs, -90)))
 			var/turf/beside = get_step(T, direction)
-			if(dice.chance(45) && isopenturf(beside) && !beside.is_blocked_turf(storey = 0) && !(locate(/obj/structure) in beside))
+			if(dice.chance(45) && isopenturf(beside) && !beside.is_blocked_turf(storey = 0) && !storey_locate_at(/obj/structure, beside))
 				var/obj/structure/debris/heap = lay_rubble(beside)
 				if(beside in turfs_of(lot, TRUE))
 					heaps += heap
@@ -185,7 +185,7 @@
 			if(!(inside in ground) || istype(inside, /turf/open/floor/dirt/grass) || (inside.x - T.x) ** 2 + (inside.y - T.y) ** 2 > r * r)
 				continue
 			inside.ChangeTurf(/turf/open/floor/dirt/grass)
-			if(!(locate(/obj/structure) in inside) && dice.chance(25))
+			if(!storey_locate_at(/obj/structure, inside) && dice.chance(25))
 				plant_wild(inside)
 
 /datum/adventure_town/ruin/proc/lay_rubble(turf/T, large = FALSE)
@@ -206,7 +206,7 @@
 		var/crushed = FALSE
 		for(var/turf/gone as anything in fallen)
 			crushed ||= get_dist(gone, T) <= 2
-		for(var/obj/thing in T)
+		for(var/obj/thing in storey_contents(T, T))
 			if(istype(thing, /obj/item))
 				if(!istype(thing, /obj/item/reagent_containers/glass/cup) && !istype(thing, /obj/item/reagent_containers/glass/cooking_pot) || !dice.chance(35))
 					qdel(thing)
@@ -277,13 +277,13 @@
 			if(!(plan.mark_at(dx, dy) in list(TOWN_ROAD, TOWN_SQUARE, TOWN_PATH)) || sqrt((dx - middle[1]) ** 2 + (dy - middle[2]) ** 2) > r)
 				continue
 			T.ChangeTurf(/turf/open/floor/dirt/grass)
-			if(dice.chance(12) && !(locate(/obj/structure) in T))
+			if(dice.chance(12) && !storey_locate_at(/obj/structure, T))
 				plant_wild(T)
 	for(var/list/gap in gaps)
 		// A young tree has taken root in one hole or another.
 		var/turf/T = dice.choose(gap[2])
 		if(dice.chance(25) && !T.is_blocked_turf(storey = 0) && length(gap[2]) > 2)
-			for(var/obj/structure/debris/heap in T)
+			for(var/obj/structure/debris/heap in storey_contents(T, T))
 				qdel(heap)
 			plant_tree(T, 2)
 
@@ -327,7 +327,7 @@
 	var/turf/seat = state.at(throne[1], throne[2])
 	var/obj/structure/debris/heap
 	for(var/turf/T as anything in free_near(seat))
-		for(var/obj/structure/S in T)
+		for(var/obj/structure/S in storey_contents(T, T))
 			qdel(S)
 		heap = lay_rubble(T)
 		break
@@ -359,7 +359,7 @@
 /datum/adventure_state/proc/bury_keepsake(obj/item/thing)
 	var/list/spot = plan_spot("keepsake")
 	var/turf/T = spot ? at(spot[1], spot[2]) : at(0, 9)
-	var/obj/structure/debris/heap = locate() in T
+	var/obj/structure/debris/heap = storey_locate_at(/obj/structure/debris, T)
 	if(!heap)
 		var/stone = style()[1] == /turf/closed/wall/stone
 		heap = stone ? new /obj/structure/debris/brick(T) : new /obj/structure/debris/wood(T)
@@ -426,7 +426,7 @@
 			hearth = T
 	if(!hearth)
 		return
-	for(var/obj/structure/S in hearth)
+	for(var/obj/structure/S in storey_contents(hearth, hearth))
 		qdel(S)
 	new /obj/structure/campfire/lit(hearth)
 	note_at("fire", hearth)
@@ -451,7 +451,7 @@
 		for(var/direction in GLOB.cardinals)
 			if(isclosedturf(get_step(T, direction)))
 				wall_side = direction
-		if(!wall_side || !isopenturf(T) || T.is_blocked_turf(storey = 0) || (locate(/obj/structure) in T))
+		if(!wall_side || !isopenturf(T) || T.is_blocked_turf(storey = 0) || storey_locate_at(/obj/structure, T))
 			continue
 		taken += T
 		note_at("den bed", T, turn(wall_side, 180))
