@@ -543,7 +543,8 @@
       "wiki": "getting-started/adventure.html",
       "evidence": [
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 149, "label": "Adventurers, parties, travel, quests and trade", "state": "merged"},
-        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 187, "label": "Living towns, lairs with a sleeping beast, and kobold caves", "state": "merged"}
+        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 187, "label": "Living towns, lairs with a sleeping beast, and kobold caves", "state": "merged"},
+        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 188, "label": "Ruins, camps, road ambushes, and fights where everybody takes a foe of their own", "state": "merged"}
       ]
     }
   ]
