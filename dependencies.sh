@@ -28,7 +28,7 @@ export NODE_VERSION=22
 export NODE_VERSION_PRECISE=22.11.0
 
 # byond-devtools commit (storey map converter, tools/build/lib/storeys.js)
-export BYOND_DEVTOOLS_VERSION=199215ec20a03bbab47d15ef0d750f2c57c3173d
+export BYOND_DEVTOOLS_VERSION=cd057cd99889a2bda088159ff4ae89348dabf860
 
 # SpacemanDMM git tag
 export SPACEMAN_DMM_VERSION=suite-1.11

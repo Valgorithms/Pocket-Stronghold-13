@@ -24,7 +24,7 @@
 #define WORLD_SAVE_PENDING "data/world_save/pending/"
 
 GLOBAL_VAR_INIT(world_save_tracking, FALSE)
-GLOBAL_LIST_EMPTY(world_save_dirty)
+GLOBAL_LIST_INIT(world_save_dirty, alist())
 GLOBAL_VAR(world_seed)
 
 /atom/movable
@@ -88,13 +88,14 @@ SUBSYSTEM_DEF(world_save)
 
 	/// Vars never saved: positions, appearance internals, references and
 	/// flags that would break the restored atom.
-	var/static/list/skipped_vars = list(
-		"type", "parent_type", "vars", "verbs", "loc", "locs", "x", "y", "z",
-		"contents", "overlays", "underlays", "vis_contents", "vis_locs",
-		"appearance", "transform", "filters", "tag", "gc_destroyed",
-		"datum_flags", "flags_1", "opacity", "light_on", "smoothing_junction",
-		"materials", "reagents", "key", "ckey", "client", "move_stacks",
-		"render_target", "render_source", "world_save_tracked", "storey_base_invisibility", "storey_pending")
+	var/static/list/skipped_vars = alist(
+		"type" = TRUE, "parent_type" = TRUE, "vars" = TRUE, "verbs" = TRUE,
+		"loc" = TRUE, "locs" = TRUE, "x" = TRUE, "y" = TRUE, "z" = TRUE,
+		"contents" = TRUE, "overlays" = TRUE, "underlays" = TRUE, "vis_contents" = TRUE, "vis_locs" = TRUE,
+		"appearance" = TRUE, "transform" = TRUE, "filters" = TRUE, "tag" = TRUE, "gc_destroyed" = TRUE,
+		"datum_flags" = TRUE, "flags_1" = TRUE, "opacity" = TRUE, "light_on" = TRUE, "smoothing_junction" = TRUE,
+		"materials" = TRUE, "reagents" = TRUE, "key" = TRUE, "ckey" = TRUE, "client" = TRUE, "move_stacks" = TRUE,
+		"render_target" = TRUE, "render_source" = TRUE, "world_save_tracked" = TRUE, "storey_base_invisibility" = TRUE, "storey_pending" = TRUE)
 
 /datum/controller/subsystem/world_save/Initialize(start_timeofday)
 	// A Fortress Mode fortress takes its home civilization and, when new, its
@@ -136,7 +137,7 @@ SUBSYSTEM_DEF(world_save)
 /datum/controller/subsystem/world_save/proc/save_vars(atom/A)
 	var/list/saved = list()
 	for(var/name in A.vars)
-		if(name in skipped_vars)
+		if(skipped_vars[name])
 			continue
 		if(!issaved(A.vars[name]) || time_stamp_var(name))
 			continue
@@ -325,7 +326,7 @@ SUBSYSTEM_DEF(world_save)
 		A.apply_material(load_value(record["m"]))
 	var/list/saved_vars = record["v"]
 	for(var/name in saved_vars)
-		if(!(name in A.vars) || (name in skipped_vars))
+		if(!(name in A.vars) || skipped_vars[name])
 			continue
 		if(name == "icon" && saved_vars[name] == "icon:") // a nameless one, from saves before this was left out
 			continue
@@ -406,7 +407,7 @@ SUBSYSTEM_DEF(world_save)
 			T.apply_material(materials)
 		var/list/saved_vars = turf_record["v"]
 		for(var/name in saved_vars)
-			if((name in T.vars) && !(name in skipped_vars) && !(name == "icon" && saved_vars[name] == "icon:"))
+			if((name in T.vars) && !skipped_vars[name] && !(name == "icon" && saved_vars[name] == "icon:"))
 				T.vars[name] = load_value(saved_vars[name])
 		T.world_save_loaded()
 		T.update_appearance()

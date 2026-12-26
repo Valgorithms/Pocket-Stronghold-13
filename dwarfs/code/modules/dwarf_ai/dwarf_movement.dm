@@ -39,12 +39,16 @@
 		return controller.blackboard["dwarf_target_storey"]
 	return storey_of(target)
 
-/// Path key for a (turf, storey) state in BFS.
+/// Path key for a (turf, storey) state in A*.
 #define DWARF_STATE_KEY(T, S) "[T.x],[T.y],[T.z],[S]"
+
+/// Admissible cross-storey heuristic: each step moves 1 tile cardinally (and optionally 1 storey on stairs) or 1 storey on a ladder.
+#define DWARF_PATH_HEURISTIC(T, S, GX, GY, GS, MD) max(max(0, abs(T.x - GX) - MD) + max(0, abs(T.y - GY) - MD), abs(S - GS))
 
 /// The steps mover takes to come within min_dist of target (on target_storey if given),
 /// or null when it can't. Each step is a turf (normal or stairs move) or list(turf, storey)
 /// for climbing a ladder. An empty list means it is there already.
+/// Uses an inline binary min-heap A* with O(1) alist() tables and lazy deletion.
 /proc/dwarf_ai_path(atom/movable/mover, atom/target, min_dist = 1, target_storey = null)
 	var/turf/start = get_turf(mover)
 	var/turf/goal = get_turf(target)
@@ -56,18 +60,77 @@
 		return null
 	if(start_storey == goal_storey && get_dist(start, goal) <= min_dist)
 		return list()
-	var/list/came_from = list()
-	var/list/step_action = list()
+	var/goal_x = goal.x
+	var/goal_y = goal.y
+	var/list/came_from = alist()
+	var/list/step_action = alist()
+	var/list/g_score = alist()
 	var/start_key = DWARF_STATE_KEY(start, start_storey)
 	came_from[start_key] = start_key
-	var/list/queue_turf = list(start)
-	var/list/queue_storey = list(start_storey)
-	var/index = 1
-	while(index <= length(queue_turf) && index <= DWARF_PATH_BUDGET)
-		var/turf/cur = queue_turf[index]
-		var/cur_storey = queue_storey[index]
-		index++
-		var/cur_key = DWARF_STATE_KEY(cur, cur_storey)
+	g_score[start_key] = 0
+	var/list/heap_f = list(DWARF_PATH_HEURISTIC(start, start_storey, goal_x, goal_y, goal_storey, min_dist))
+	var/list/heap_g = list(0)
+	var/list/heap_turf = list(start)
+	var/list/heap_storey = list(start_storey)
+	var/list/heap_key = list(start_key)
+	var/heap_len = 1
+	var/expanded = 0
+	while(heap_len > 0)
+		var/cur_g = heap_g[1]
+		var/turf/cur = heap_turf[1]
+		var/cur_storey = heap_storey[1]
+		var/cur_key = heap_key[1]
+		var/last_f = heap_f[heap_len]
+		var/last_g = heap_g[heap_len]
+		var/turf/last_turf = heap_turf[heap_len]
+		var/last_storey = heap_storey[heap_len]
+		var/last_key = heap_key[heap_len]
+		heap_len--
+		if(heap_len > 0)
+			var/i = 1
+			while(TRUE)
+				var/left = i * 2
+				if(left > heap_len)
+					break
+				var/right = left + 1
+				var/best = left
+				var/best_f = heap_f[left]
+				var/best_g = heap_g[left]
+				if(right <= heap_len)
+					var/rf = heap_f[right]
+					if(rf < best_f || (rf == best_f && heap_g[right] > best_g))
+						best = right
+						best_f = rf
+						best_g = heap_g[right]
+				if(last_f < best_f || (last_f == best_f && last_g >= best_g))
+					break
+				heap_f[i] = best_f
+				heap_g[i] = best_g
+				heap_turf[i] = heap_turf[best]
+				heap_storey[i] = heap_storey[best]
+				heap_key[i] = heap_key[best]
+				i = best
+			heap_f[i] = last_f
+			heap_g[i] = last_g
+			heap_turf[i] = last_turf
+			heap_storey[i] = last_storey
+			heap_key[i] = last_key
+		if(cur_g > g_score[cur_key])
+			continue
+		if(cur_storey == goal_storey && get_dist(cur, goal) <= min_dist)
+			var/list/path = list()
+			var/back_key = cur_key
+			while(back_key != start_key)
+				path += list(step_action[back_key])
+				back_key = came_from[back_key]
+			var/path_len = length(path)
+			for(var/k in 1 to round(path_len / 2))
+				path.Swap(k, path_len - k + 1)
+			return path
+		expanded++
+		if(expanded > DWARF_PATH_BUDGET)
+			return null
+		var/next_g = cur_g + 1
 		for(var/direction in GLOB.cardinals)
 			var/turf/next = get_step(cur, direction)
 			if(!next || get_dist(next, start) > DWARF_PATH_RANGE)
@@ -76,21 +139,39 @@
 			if(abs(next_storey - start_storey) > DWARF_PATH_MAX_STOREY_DELTA)
 				continue
 			var/next_key = DWARF_STATE_KEY(next, next_storey)
-			if(came_from[next_key])
+			var/prev_g = g_score[next_key]
+			if(!isnull(prev_g) && next_g >= prev_g)
 				continue
-			came_from[next_key] = cur_key
 			if(!dwarf_ai_can_step(mover, cur, next, cur_storey))
 				continue
+			g_score[next_key] = next_g
+			came_from[next_key] = cur_key
 			step_action[next_key] = next
-			if(next_storey == goal_storey && get_dist(next, goal) <= min_dist)
-				var/list/path = list(next)
-				var/back_key = cur_key
-				while(back_key != start_key)
-					path.Insert(1, step_action[back_key])
-					back_key = came_from[back_key]
-				return path
-			queue_turf += next
-			queue_storey += next_storey
+			var/next_f = next_g + DWARF_PATH_HEURISTIC(next, next_storey, goal_x, goal_y, goal_storey, min_dist)
+			heap_len++
+			if(heap_len > length(heap_f))
+				heap_f += next_f
+				heap_g += next_g
+				heap_turf += next
+				heap_storey += next_storey
+				heap_key += next_key
+			var/ci = heap_len
+			while(ci > 1)
+				var/pi = ci >> 1
+				var/pf = heap_f[pi]
+				if(next_f > pf || (next_f == pf && next_g <= heap_g[pi]))
+					break
+				heap_f[ci] = pf
+				heap_g[ci] = heap_g[pi]
+				heap_turf[ci] = heap_turf[pi]
+				heap_storey[ci] = heap_storey[pi]
+				heap_key[ci] = heap_key[pi]
+				ci = pi
+			heap_f[ci] = next_f
+			heap_g[ci] = next_g
+			heap_turf[ci] = next
+			heap_storey[ci] = next_storey
+			heap_key[ci] = next_key
 		if(GLOB.storey_pieces_count)
 			for(var/obj/structure/storey/ladder/L in storey_pieces_on(cur, cur_storey))
 				var/other_storey = (L.from_storey == cur_storey) ? L.storey : ((L.storey == cur_storey) ? L.from_storey : null)
@@ -99,22 +180,40 @@
 				if(storey_wall_at(cur, other_storey))
 					continue
 				var/other_key = DWARF_STATE_KEY(cur, other_storey)
-				if(came_from[other_key])
+				var/prev_lg = g_score[other_key]
+				if(!isnull(prev_lg) && next_g >= prev_lg)
 					continue
+				g_score[other_key] = next_g
 				came_from[other_key] = cur_key
-				var/list/ladder_step = list(cur, other_storey)
-				step_action[other_key] = ladder_step
-				if(other_storey == goal_storey && get_dist(cur, goal) <= min_dist)
-					var/list/path = list(ladder_step)
-					var/back_key = cur_key
-					while(back_key != start_key)
-						path.Insert(1, step_action[back_key])
-						back_key = came_from[back_key]
-					return path
-				queue_turf += cur
-				queue_storey += other_storey
+				step_action[other_key] = list(cur, other_storey)
+				var/other_f = next_g + DWARF_PATH_HEURISTIC(cur, other_storey, goal_x, goal_y, goal_storey, min_dist)
+				heap_len++
+				if(heap_len > length(heap_f))
+					heap_f += other_f
+					heap_g += next_g
+					heap_turf += cur
+					heap_storey += other_storey
+					heap_key += other_key
+				var/lci = heap_len
+				while(lci > 1)
+					var/lpi = lci >> 1
+					var/lpf = heap_f[lpi]
+					if(other_f > lpf || (other_f == lpf && next_g <= heap_g[lpi]))
+						break
+					heap_f[lci] = lpf
+					heap_g[lci] = heap_g[lpi]
+					heap_turf[lci] = heap_turf[lpi]
+					heap_storey[lci] = heap_storey[lpi]
+					heap_key[lci] = heap_key[lpi]
+					lci = lpi
+				heap_f[lci] = other_f
+				heap_g[lci] = next_g
+				heap_turf[lci] = cur
+				heap_storey[lci] = other_storey
+				heap_key[lci] = other_key
 	return null
 
+#undef DWARF_PATH_HEURISTIC
 #undef DWARF_STATE_KEY
 
 /datum/ai_movement/dwarf

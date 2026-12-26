@@ -374,6 +374,8 @@
 			return new /obj/structure/embark_wagon(near)
 	return null
 
+GLOBAL_LIST_EMPTY(embark_wagons)
+
 /obj/structure/embark_wagon
 	name = "wagon"
 	desc = "The wagon the first dwarves rode in. Its crates lie around it, and it can be broken up for logs."
@@ -387,6 +389,14 @@
 	materials = /datum/material/wood/treated
 	/// Logs a dwarf gets for breaking it up.
 	var/logs = 6
+
+/obj/structure/embark_wagon/Initialize(mapload)
+	. = ..()
+	GLOB.embark_wagons += src
+
+/obj/structure/embark_wagon/Destroy()
+	GLOB.embark_wagons -= src
+	return ..()
 
 /obj/structure/embark_wagon/examine(mob/user)
 	. = ..()
