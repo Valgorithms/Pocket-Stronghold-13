@@ -176,6 +176,7 @@
 //-------------------- Rendering ---------------------
 #define RENDER_PLANE_GAME 990
 #define RENDER_PLANE_ABOVE_GAME 991
+#define FREE_VIEW_TILT_PLANE 992
 #define RENDER_PLANE_NON_GAME 995
 #define RENDER_PLANE_MASTER 999
 

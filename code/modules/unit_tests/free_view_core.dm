@@ -1,0 +1,100 @@
+/// Shared-core 2.5D free_view adapter contract for Pocket Stronghold 13:
+/// verifies core_hooks plane/icon/client bindings, TG rendering-plate plane master,
+/// map_turn, creature_depth, storey-aware tile_parts, lighting, solid furniture
+/// classification, climb flights, SSfree_view tick, and clean qdel teardown.
+/datum/unit_test/free_view_core
+
+/datum/unit_test/free_view_core/Run()
+	var/datum/core_hooks/H = core_hooks()
+	TEST_ASSERT(istype(H, /datum/core_hooks/ps13), "core_hooks() uses PS13 subtype")
+	TEST_ASSERT_EQUAL(H.free_view_tiles_icon(), 'core/core/icons/free_view_tiles.dmi', "free_view_tiles_icon points at core submodule icon")
+	TEST_ASSERT_EQUAL(H.free_view_game_plane(), GAME_PLANE, "free_view_game_plane matches TG GAME_PLANE")
+	TEST_ASSERT_EQUAL(H.free_view_hud_plane(), HUD_PLANE, "free_view_hud_plane matches TG HUD_PLANE")
+	TEST_ASSERT_EQUAL(H.free_view_tilt_plane(), FREE_VIEW_TILT_PLANE, "free_view_tilt_plane matches FREE_VIEW_TILT_PLANE")
+	TEST_ASSERT(isnull(H.free_view_chat_plane()), "free_view_chat_plane stays null on non-turned RENDER_PLANE_NON_GAME")
+	TEST_ASSERT_EQUAL(H.free_view_clients(), GLOB.clients, "free_view_clients returns GLOB.clients")
+
+	var/atom/movable/screen/plane_master/free_view_tilt/PM = new
+	TEST_ASSERT_EQUAL(PM.plane, FREE_VIEW_TILT_PLANE, "tilt plane master uses FREE_VIEW_TILT_PLANE")
+	TEST_ASSERT_EQUAL(PM.render_relay_plane, RENDER_PLANE_MASTER, "tilt plane master relays independently to RENDER_PLANE_MASTER")
+
+	var/datum/map_turn/free_view/ps13/MT = new(null)
+	TEST_ASSERT_EQUAL(MT.map_control_id(), "mapwindow.map", "map_control_id targets TG mapwindow.map")
+	TEST_ASSERT(!MT.skip_plane_master(PM), "TG rendering-plate adapter does not skip relay plane masters")
+	qdel(PM)
+	var/list/planes = MT.turned_planes()
+	TEST_ASSERT(RENDER_PLANE_GAME in planes, "turned_planes includes RENDER_PLANE_GAME")
+	TEST_ASSERT(FREE_VIEW_TILT_PLANE in planes, "turned_planes includes FREE_VIEW_TILT_PLANE")
+	TEST_ASSERT_EQUAL(map_turn_fold(270), -90, "map_turn_fold folds 270 to -90")
+	TEST_ASSERT_EQUAL(map_turn_quarter(46), 90, "map_turn_quarter snaps 46 to 90")
+	qdel(MT)
+
+	var/datum/free_view/ps13/V = H.free_view_new_view(null)
+	TEST_ASSERT(istype(V), "free_view_new_view constructs /datum/free_view/ps13")
+	TEST_ASSERT_EQUAL(V.tilt_plane, FREE_VIEW_TILT_PLANE, "free_view caches FREE_VIEW_TILT_PLANE")
+	TEST_ASSERT_EQUAL(V.fv_tiles_ic, 'core/core/icons/free_view_tiles.dmi', "free_view caches core tiles icon")
+
+	var/turf/T = run_loc_floor_bottom_left
+	TEST_ASSERT(isturf(T), "test turf available")
+	var/list/parts = V.fv_tile_parts(T)
+	TEST_ASSERT_EQUAL(length(parts), 6, "fv_tile_parts returns 6-element tuple")
+	TEST_ASSERT(istext(V.fv_tile_light(T)), "fv_tile_light returns hex color text")
+
+	// Multi-storey wall detection and upper-storey fv_wall_beside (opacity == FALSE, storey_opaque == TRUE)
+	var/obj/structure/storey/wall/SW = allocate(/obj/structure/storey/wall, T, 1)
+	TEST_ASSERT_EQUAL(V.fv_storey_of(SW), 1, "fv_storey_of delegates to storey_of()")
+	var/list/storey_parts = V.fv_tile_parts(T)
+	TEST_ASSERT_EQUAL(storey_parts[1]["1"], SW, "fv_tile_parts detects upper-storey /obj/structure/storey/wall")
+	TEST_ASSERT_EQUAL(storey_parts[4], 1, "fv_tile_parts reports top storey 1")
+	var/turf/T_east = get_step(T, EAST)
+	TEST_ASSERT(isturf(T_east), "adjacent east turf available")
+	TEST_ASSERT_EQUAL(V.fv_wall_beside(T_east, 1), SW, "fv_wall_beside detects upper-storey wall despite opacity == FALSE")
+
+	// Closed vs open door in fv_is_opening and fv_tile_parts
+	var/obj/structure/mineral_door/md = allocate(/obj/structure/mineral_door, T_east)
+	md.density = TRUE
+	TEST_ASSERT(V.fv_is_opening(md), "closed mineral_door is an opening")
+	var/list/door_closed_parts = V.fv_tile_parts(T_east)
+	TEST_ASSERT_EQUAL(door_closed_parts[2]["0"], md, "closed mineral_door populates openings[0]")
+	md.density = FALSE
+	TEST_ASSERT(!V.fv_is_opening(md), "open mineral_door is not a closed opening")
+	var/list/door_open_parts = V.fv_tile_parts(T_east)
+	TEST_ASSERT(isnull(door_open_parts[2]["0"]), "open mineral_door is excluded from openings[0] so ajar lintels render")
+
+	// Solid furniture classification and 3D piece building
+	var/obj/structure/table/tbl = allocate(/obj/structure/table, T)
+	var/obj/structure/chair/stone/chr = allocate(/obj/structure/chair/stone, T)
+	var/obj/structure/closet/cls = allocate(/obj/structure/closet, T)
+	var/obj/structure/stairs/str = allocate(/obj/structure/stairs, T)
+	var/obj/structure/ladder/lad = allocate(/obj/structure/ladder, T)
+	TEST_ASSERT_EQUAL(V.fv_solid_shape(tbl), TILT_SHAPE_TABLE, "table classifies as TILT_SHAPE_TABLE")
+	TEST_ASSERT_EQUAL(V.fv_solid_shape(chr), TILT_SHAPE_CHAIR, "chair classifies as TILT_SHAPE_CHAIR")
+	TEST_ASSERT_EQUAL(V.fv_solid_shape(cls), TILT_SHAPE_BOX, "closet classifies as TILT_SHAPE_BOX")
+	TEST_ASSERT_EQUAL(V.fv_solid_shape(str), TILT_SHAPE_CLIMB, "stairs classify as TILT_SHAPE_CLIMB")
+	TEST_ASSERT_EQUAL(V.fv_solid_shape(lad), TILT_SHAPE_CLIMB, "ladder classifies as TILT_SHAPE_CLIMB")
+	var/list/tbl_pieces = V.solid_pieces(tbl, TILT_SHAPE_TABLE, SOUTH)
+	TEST_ASSERT(length(tbl_pieces) > 0, "solid_pieces builds 3D table geometry")
+	var/list/lad_climb = V.fv_tilt_climb(lad)
+	TEST_ASSERT(islist(lad_climb) && lad_climb[CLIMB_KIND] == CLIMB_LADDER, "fv_tilt_climb returns CLIMB_LADDER for ladder")
+
+	// Creature depth layer math, non-aliasing creature pruning, and subsystem tick sanity
+	var/mob/living/carbon/human/M = allocate(/mob/living/carbon/human, T)
+	var/mob/living/carbon/human/M2 = allocate(/mob/living/carbon/human, T_east)
+	var/image/img1 = image(null, M)
+	var/image/img2 = image(null, M2)
+	V.creatures[M] = img1
+	V.creatures[M2] = img2
+	var/list/want = list()
+	want[M] = img1
+	V.prune_creatures(want)
+	TEST_ASSERT(V.creatures != want, "prune_creatures does not alias creatures to want/creature_depth_shown")
+	TEST_ASSERT_EQUAL(V.creatures[M], img1, "prune_creatures keeps tracked mob in want")
+	TEST_ASSERT(isnull(V.creatures[M2]), "prune_creatures drops mob absent from want")
+	TEST_ASSERT(V.fv_atom_stands(M), "human mobs stand upright in 2.5D")
+	var/depth_n = creature_depth_layer(M, NORTH)
+	TEST_ASSERT(isnum(depth_n), "creature_depth_layer computes numeric depth layer")
+	TEST_ASSERT(istype(SSfree_view), "SSfree_view subsystem exists")
+	SSfree_view.fire()
+
+	qdel(V)
+	TEST_ASSERT(QDELETED(V), "free_view tears down cleanly via qdel")

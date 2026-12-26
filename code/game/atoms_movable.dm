@@ -554,6 +554,9 @@
 	if(glide_size_override)
 		set_glide_size(glide_size_override)
 
+	if(free_view_straights)
+		free_view_note_moved(src)
+
 	if(loc != newloc)
 		if (!(direct & (direct - 1))) //Cardinal move
 			. = ..()
