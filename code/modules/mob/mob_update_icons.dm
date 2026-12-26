@@ -67,10 +67,6 @@
 /mob/proc/update_inv_ears()
 	return
 
-// helpers to decide what icon & icon_state to used based on species
-
+/// The icon and the icon_state, in a list, that a piece of clothing is drawn with on this mob: a species can have its own.
 /mob/proc/get_used_icon(default_icon, prioritized_icon, spec_icon, icon_state)
-	return prioritized_icon || default_icon
-
-/mob/proc/get_used_icon_state(default_icon, prioritized_icon, spec_icon, icon_state)
-	return icon_state
+	return list(prioritized_icon || default_icon, icon_state)

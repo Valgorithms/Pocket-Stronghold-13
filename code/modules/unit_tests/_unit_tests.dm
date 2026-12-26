@@ -43,7 +43,10 @@
 /// A trait source when adding traits through unit tests
 #define TRAIT_SOURCE_UNIT_TESTS "unit_tests"
 
+#include "adventure_den.dm"
+#include "adventure_lair.dm"
 #include "adventure_mode.dm"
+#include "adventure_town.dm"
 #include "anchored_mobs.dm"
 #include "approved_music.dm"
 #include "bespoke_id.dm"
@@ -56,6 +59,7 @@
 // Disabled due to being very inconsistent with random atoms getting false positives(?) Likely due to some kind of race conditions
 #include "discord_bridge.dm"
 #include "discord_play_agent.dm"
+#include "dwarf_ai_gates.dm"
 #include "embark_site.dm"
 #include "embark_plan.dm"
 #include "fortress_admin.dm"
@@ -126,8 +130,10 @@
 #include "stomach.dm"
 #include "storeys.dm"
 #include "structure_looks.dm"
+#include "world_save_fires.dm"
 #include "world_save_icons.dm"
 #include "world_save_openings.dm"
+#include "worn_clothes.dm"
 #include "strippable.dm"
 #include "subsystem_init.dm"
 #include "surgeries.dm"

@@ -293,6 +293,9 @@
 	var/obj/item/in_way = H.get_active_held_item()
 	if(in_way && !H.dropItemToGround(in_way))
 		return FALSE
+	// Off the belt or the back first, or it would be in both places.
+	if(tool.loc == H && !H.temporarilyRemoveItemFromInventory(tool, TRUE))
+		return FALSE
 	return H.put_in_active_hand(tool)
 
 /// Digs T on storey with pick, the way a player's click would. Lets the planner go on after.

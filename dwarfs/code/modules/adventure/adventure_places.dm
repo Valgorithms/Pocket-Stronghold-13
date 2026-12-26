@@ -5,7 +5,8 @@
 //
 // By what stands on the tile:
 // - town, hamlet, hillocks, mountain hall, forest retreat: a hall, a tavern and houses
-//   round a square with a well, and the people who live there (adventure_people.dm).
+//   along the roads from a square with a well, and the people who live there
+//   (adventure_town_plan.dm, adventure_town.dm, adventure_people.dm).
 // - dark fortress (goblins), cave (kobolds), tower (the undead), lair (a megabeast):
 //   the foes at home and what they have hoarded.
 // - ruin: what is left of a settlement, and what moved in after.
@@ -14,6 +15,8 @@
 
 /// Half the width of the ground levelled for a settlement.
 #define ADVENTURE_GROUND 19
+/// How near somebody comes to goblins in ambush before they jump out.
+#define AMBUSH_SIGHT 5
 
 /// Finds the middle of the map's ground, builds what is not built, and brings in the
 /// people and foes who are left.
@@ -27,16 +30,38 @@
 	if(!islist(fort.adventure_place))
 		fort.adventure_place = list("foes" = list(), "residents" = list())
 	var/list/state = fort.adventure_place
+	// What was built changes how level the land looks, so the middle is kept.
+	if(islist(state["centre"]))
+		centre = locate(state["centre"][1], state["centre"][2], GLOB.surface_z)
+	else if(!state["built"])
+		state["centre"] = list(centre.x, centre.y)
 	arrival = at(0, place["kind"] == "wilds" ? -6 : -ADVENTURE_GROUND - 3)
-	if(!state["built"])
+	var/fresh = !state["built"]
+	if(fresh)
 		state["built"] = TRUE
+		if(place["kind"] != "settlement")
+			// The map has two cats for the dwarves who settle on it, and nobody settles here.
+			for(var/mob/living/simple_animal/pet/cat/cat in GLOB.mob_list)
+				qdel(cat)
 		var/reach = build()
-		// Dry ground from where the party comes in to the place itself.
-		clear_ground(arrival, 2)
-		for(var/dy in arrival.y - centre.y to -reach - 1)
-			for(var/dx in -2 to 2)
-				clear_tile(at(dx, dy))
+		note_arrival()
+		if(!plan_spot("arrival"))
+			// Dry ground from where the party comes in to the place itself.
+			clear_ground(arrival, 2)
+			for(var/dy in arrival.y - centre.y to -reach - 1)
+				for(var/dx in -2 to 2)
+					clear_tile(at(dx, dy))
 		state["residents"] = make_residents()
+	note_arrival()
+	close_roof()
+	if(place["kind"] == "settlement" && islist(state["plan"]))
+		town = new(src, state["plan"])
+		if(fresh)
+			town.settle(state["residents"])
+			town.stock_stalls(state["residents"])
+		else
+			town.price_goods()
+			town.fill_up()
 	for(var/list/resident in state["residents"])
 		if(!resident["dead"])
 			spawn_resident(resident)
@@ -44,6 +69,17 @@
 		add_resident(resident)
 	spawn_foes()
 	settle_quests()
+
+/// The place's own spot called name, as its plan has it: list(x, y, direction), or null.
+/datum/adventure_state/proc/plan_spot(name)
+	var/list/found = GLOB.fortress.adventure_place["plan"]?["spots"]?[name]
+	return length(found) ? found[1] : null
+
+/// The plan says where the road comes in.
+/datum/adventure_state/proc/note_arrival()
+	var/list/spot = plan_spot("arrival")
+	if(spot)
+		arrival = locate(clamp(centre.x + spot[1], 4, world.maxx - 3), clamp(centre.y + spot[2], 4, world.maxy - 3), centre.z)
 
 /// The busiest spot of a visited fortress: the thing its dwarves built or brought with the
 /// most others round it. Null when nothing of theirs is left.
@@ -100,6 +136,10 @@
 				best = locate(x, y, z)
 	return best
 
+/// How far the land goes from the middle of the place at least.
+/datum/adventure_state/proc/room_round()
+	return min(centre.x, centre.y, world.maxx - centre.x, world.maxy - centre.y)
+
 // ---- building ------------------------------------------------------------------
 
 /// Makes level ground of range r round middle, with nothing on it.
@@ -108,6 +148,7 @@
 		clear_tile(T)
 
 /datum/adventure_state/proc/clear_tile(turf/T)
+	RETURN_TYPE(/turf)
 	if(istype(T, /turf/closed/indestructible))
 		return T
 	for(var/obj/O in T)
@@ -227,43 +268,6 @@
 		else
 			. = build_camp()
 
-/datum/adventure_state/proc/build_settlement()
-	. = ADVENTURE_GROUND
-	clear_ground(centre, .)
-	// The square, with the well in the middle.
-	for(var/dy in -4 to 4)
-		for(var/dx in -4 to 4)
-			var/turf/T = at(dx, dy)
-			T.ChangeTurf(/turf/open/floor/bigtiles, /turf/open/floor/dirt)
-	put(/obj/structure/well, 0, 0)
-	for(var/corner in list(list(-4, -4), list(4, -4), list(-4, 4), list(4, 4)))
-		put_light(corner[1], corner[2])
-	// The hall: the leader's seat, and where quests are given.
-	build_room(-6, 8, 13, 9, SOUTH)
-	put_table(-3, 12)
-	put_table(3, 12)
-	put(/obj/structure/chair/stone/throne, 0, 14, SOUTH)
-	put_light(-5, 15)
-	put_light(5, 15)
-	// The tavern.
-	build_room(-6, -16, 13, 9, NORTH)
-	put_table(-3, -12)
-	put_table(3, -12)
-	put(/obj/structure/barrel, -5, -15)
-	put(/obj/structure/barrel, -4, -15)
-	put_light(5, -15)
-	for(var/n in 1 to 3)
-		embark_make_supply("beer", at(3, -12))
-	// Homes either side of the square.
-	for(var/side in list(-1, 1))
-		for(var/y in list(-14, -3, 8))
-			var/x = side < 0 ? -18 : 12
-			build_room(x, y, 7, 7, side < 0 ? EAST : WEST)
-			put(/obj/structure/bed, x + 1, y + 5)
-			put(/obj/structure/bed, x + 5, y + 5)
-			put(style()[4], x + 3, y + 5)
-			put_light(x + 3, y + 5)
-
 /datum/adventure_state/proc/build_dark_fortress()
 	. = 16
 	clear_ground(centre, .)
@@ -285,21 +289,6 @@
 	for(var/spot in list(list(-2, -12), list(2, -12), list(-4, 5), list(4, 5), list(-11, -5), list(11, -5)))
 		put_light(spot[1], spot[2])
 
-/datum/adventure_state/proc/build_cave()
-	. = 12
-	clear_ground(centre, .)
-	for(var/turf/T in range(11, centre))
-		var/d = sqrt((T.x - centre.x) ** 2 + (T.y - centre.y) ** 2)
-		if(d > 10.5)
-			continue
-		if(d > 7 + rand(0, 1) && !(abs(T.x - centre.x) <= 1 && T.y < centre.y))
-			T.ChangeTurf(/turf/closed/mineral/stone)
-		else
-			T.ChangeTurf(/turf/open/floor/rock)
-	put_treasure(-2, 5, 90)
-	put_treasure(2, 5, 60)
-	put_light(0, 4)
-
 /datum/adventure_state/proc/build_tower()
 	. = 12
 	clear_ground(centre, .)
@@ -310,23 +299,6 @@
 	put_treasure(3, 5, 180)
 	for(var/spot in list(list(-7, -7), list(7, -7), list(-7, 7), list(7, 7), list(0, 5)))
 		put_light(spot[1], spot[2])
-
-/datum/adventure_state/proc/build_lair()
-	. = 12
-	clear_ground(centre, .)
-	for(var/turf/T in range(11, centre))
-		var/d = sqrt((T.x - centre.x) ** 2 + (T.y - centre.y) ** 2)
-		if(d > 10.5)
-			continue
-		if(d > 9 && prob(75) && T.y > centre.y - 8)
-			T.ChangeTurf(/turf/closed/mineral/stone)
-		else
-			T.ChangeTurf(/turf/open/floor/rock)
-			if(prob(6))
-				new /obj/effect/decal/remains/human(T)
-	put_treasure(-3, 6, 420)
-	put_treasure(0, 7, 320)
-	put_treasure(3, 6, 260)
 
 /datum/adventure_state/proc/build_ruin()
 	. = 16
@@ -377,8 +349,18 @@
 	var/list/left = state["foes"]
 	var/list/spots = foe_spots()
 	for(var/kind in left)
+		var/list/own = state["plan"]?["spots"]?["foe [kind]"]
 		for(var/n in 1 to left[kind])
-			spawn_foe(kind, pick(spots))
+			if(n > length(own))
+				spawn_foe(kind, pick(spots))
+				continue
+			give_post(spawn_foe(kind, at(own[n][1], own[n][2])), own[n][3])
+	if(left["kobold"] && state["plan"]?["spots"]?["den fire"])
+		den = new(src, state["plan"])
+		for(var/mob/living/simple_animal/hostile/retaliate/kobold/lair/kobold in foes)
+			den.move_in(kobold)
+	for(var/list/record in state["fallen"])
+		lay_fallen(record)
 	// Goblins of one band answer each other's calls.
 	for(var/mob/living/foe as anything in foes)
 		var/datum/ai_controller/goblin/controller = foe.ai_controller
@@ -386,14 +368,24 @@
 			for(var/mob/living/other as anything in foes - foe)
 				controller.add_teammate(other)
 
+/// foe waits where it is and looks that way until somebody comes (adventure_foes.dm).
+/datum/adventure_state/proc/give_post(mob/living/foe, direction)
+	foe.setDir(direction)
+	var/mob/living/simple_animal/hostile/undead/dead = foe
+	if(istype(dead))
+		dead.stand_at(dead.loc, direction)
+	else if(istype(foe.ai_controller, /datum/ai_controller/goblin))
+		QDEL_NULL(foe.ai_controller)
+		var/datum/ai_controller/goblin/home/controller = new(foe)
+		foe.ai_controller = controller
+		controller.stand_at(foe.loc, direction, place["ambush"] ? AMBUSH_SIGHT : 0)
+
 /// Open ground inside the place, away from where the party comes in.
 /datum/adventure_state/proc/foe_spots()
 	. = list()
 	var/reach = place["kind"] == "wilds" ? 12 : 9
 	for(var/turf/T in range(reach, centre))
 		if(!isopenturf(T) || istype(T, /turf/open/water) || T.is_blocked_turf(storey = 0) || get_dist(T, arrival) < 9)
-			continue
-		if(place["kind"] == "lair" && T.y < centre.y)
 			continue
 		. += T
 	if(!length(.))
@@ -423,6 +415,8 @@
 			var/path = megabeast_path(place["beast_kind"])
 			var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast = new path(T)
 			beast.set_beast(place["beast"])
+			if(plan_spot("foe beast"))
+				beast.settle_in(T)
 			foe = beast
 	if(!foe)
 		return null
@@ -441,17 +435,35 @@
 		beast.melee_damage_lower = round(initial(beast.melee_damage_lower) * share)
 		beast.melee_damage_upper = round(initial(beast.melee_damage_upper) * share)
 
-/// Writes how many foes are left into the place, for its save.
+/// Writes how many foes are left into the place, for its save, and where the others lie.
 /datum/adventure_state/proc/note_foes()
 	var/list/left = list()
 	for(var/mob/living/foe as anything in foes.Copy())
 		if(QDELETED(foe) || foe.stat == DEAD)
 			foes -= foe
+			if(!QDELETED(foe))
+				fallen += foe
 			continue
 		left[foe.adventure_foe]++
-	if(islist(GLOB.fortress.adventure_place))
-		GLOB.fortress.adventure_place["foes"] = left
+	var/list/state = GLOB.fortress.adventure_place
+	if(islist(state))
+		state["foes"] = left
+		var/list/lying = list()
+		for(var/mob/living/simple_animal/body in fallen)
+			if(!QDELETED(body) && body.stat == DEAD && isturf(body.loc) && body.z == centre.z)
+				lying += list(list(body.adventure_foe, body.x - centre.x, body.y - centre.y, body.icon_dead))
+		state["fallen"] = lying
 	return left
+
+/// A foe that was killed here before still lies where it fell.
+/datum/adventure_state/proc/lay_fallen(list/record)
+	var/mob/living/simple_animal/body = spawn_foe(record[1], at(record[2], record[3]))
+	if(!body)
+		return
+	foes -= body
+	fallen += body
+	body.icon_dead = record[4]
+	body.death()
 
 /// TRUE when the place had foes and none are left.
 /datum/adventure_state/proc/is_cleared()
@@ -471,16 +483,5 @@
 			finish_quest(quest)
 	return TRUE
 
-/// Kobolds in their own cave go for anyone who walks in.
-/mob/living/simple_animal/hostile/retaliate/kobold/lair
-	faction = list("kobold")
-	melee_damage_lower = 3
-	melee_damage_upper = 8
-
-/mob/living/simple_animal/hostile/retaliate/kobold/lair/ListTargets()
-	for(var/mob/living/carbon/human/H in view(vision_range, src))
-		if(H.stat != DEAD && same_storey(src, H) && !faction_check_mob(H))
-			enemies |= WEAKREF(H)
-	return ..()
-
 #undef ADVENTURE_GROUND
+#undef AMBUSH_SIGHT

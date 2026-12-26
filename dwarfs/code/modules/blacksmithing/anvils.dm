@@ -18,6 +18,11 @@
 	. = ..()
 	name = "[get_material_name(materials)] anvil"
 
+/// A save keeps what lies on it, not that it is being worked.
+/obj/structure/anvil/world_save_loaded()
+	. = ..()
+	current_ingot = locate() in src
+
 /obj/structure/anvil/update_overlays()
 	. = ..()
 	if(current_ingot)

@@ -31,6 +31,17 @@ Click someone with an empty hand, or use **Talk To** in the IC tab.
 | Wanderer | Joins the party for some coins. A party can have two companions, and renown lowers the price |
 | Anyone | Tells you what they heard about places nearby |
 
+A road leads in past the guardhouse to the market round the well. Every settlement has its own streets, with a hall, a tavern, a smithy, a bakery, houses, a garden, a pen and a woodyard along them.
+
+The people work by day, go to the tavern in the evening and sleep in their own beds at night. A day takes about 20 minutes.
+
+- **Goods** on the stalls, on the smith's table and on the baker's are for sale. Examine one for its price, and pick it up to buy it.
+- **Bread and tools** are made while you watch: the smith forges new ones to sell and the baker bakes. A stall can run out until they do.
+- **News**: say something at the well, and people nearby leave their work to listen.
+- **The wanderer** sits in the tavern, their weapon on the table.
+- **Guards** walk from the gate to the hall and fight whoever threatens the place. Everybody else runs.
+- **Tools** people lay down are theirs, and you can't take them while they see you.
+
 The party shares one purse. **Adventure Log** in the IC tab shows the purse, renown, party, quests and the foes left where you are. The **Story** chat tab keeps what happened to you.
 
 ## Quests
@@ -41,6 +52,22 @@ The party shares one purse. **Adventure Log** in the IC tab shows the purse, ren
 - **Carry a letter** to the leader of another settlement.
 
 Go back to whoever gave you the quest for the coins. Each quest you finish also earns renown.
+
+## Lairs
+
+A lair is a great cave of bare rock with its beast asleep on a hoard at the far end. No two are alike.
+
+- The beast lifts its head when it notices you: from across the cave if you carry a light, or once you are near in the dark. It gets up when you come close, stay too long or hurt it.
+- Get behind the pillars and boulders to break its line of sight. A beast that loses everybody goes back to its hoard and sleeps.
+- The hoard lies loose on the floor. Take what you like, and sell it to a trader.
+
+## Caves
+
+Kobolds live in caves: a narrow way in, a chamber with a fire, a side cave with bedding and a chamber at the back where they heap what they stole. It is dark away from the fire, so bring a light.
+
+- They take turns to guard the way in, eat, sleep and sort the loot. A sleeping kobold notices only what comes right up to it.
+- A kobold that sees you shrieks, and all the others come running. If they lose you, they go back to what they were doing.
+- What lies on the heaps is yours once you have cleared the cave.
 
 ## Travelling
 

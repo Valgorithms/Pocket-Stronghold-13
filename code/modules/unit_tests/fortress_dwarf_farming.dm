@@ -94,3 +94,18 @@
 		if(!QDELETED(A))
 			qdel(A)
 	return ..()
+
+/// Weeding a bed makes what grows in it ripen sooner, for a while.
+/datum/unit_test/farm_plot_weeding
+
+/datum/unit_test/farm_plot_weeding/Run()
+	var/obj/structure/farm_plot/soil/plot = allocate(/obj/structure/farm_plot/soil, run_loc_floor_bottom_left)
+	var/obj/structure/plant/garden/crop/turnip/crop = new(plot.loc)
+	plot.take_plant(crop)
+	allocated += crop
+	TEST_ASSERT(isnull(crop.growth_modifiers?["weeded"]), "weeds slow a new crop")
+	plot.weed()
+	TEST_ASSERT(plot.weeded, "the bed is weeded")
+	TEST_ASSERT(crop.growth_modifiers["weeded"] < 1, "and the crop grows faster")
+	plot.weeds_grow()
+	TEST_ASSERT(!plot.weeded && isnull(crop.growth_modifiers["weeded"]), "until the weeds are back")

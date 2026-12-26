@@ -197,6 +197,7 @@ SUBSYSTEM_DEF(world_save)
 		return -1
 	saving = TRUE
 	var/started = REALTIMEOFDAY
+	GLOB.adventure?.den?.put_down()
 	fdel(WORLD_SAVE_PENDING)
 	var/list/levels = saved_levels()
 	var/list/cells_by_z = list()

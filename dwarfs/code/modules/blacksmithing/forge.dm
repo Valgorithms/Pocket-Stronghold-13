@@ -35,6 +35,13 @@
 	. = ..()
 	STOP_PROCESSING(SSprocessing, src)
 
+/// A save keeps that it burned, not its light and smoke.
+/obj/structure/forge/world_save_loaded()
+	. = ..()
+	particles.spawning = working ? 0.5 : 0
+	set_light_on(working)
+	update_light()
+
 /obj/structure/forge/process(delta_time)
 	if(!working)
 		return
