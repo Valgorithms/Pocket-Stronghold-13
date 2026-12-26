@@ -63,7 +63,7 @@
 
 	// Solid furniture classification and 3D piece building
 	var/obj/structure/table/tbl = allocate(/obj/structure/table, T)
-	var/obj/structure/chair/chr = allocate(/obj/structure/chair, T)
+	var/obj/structure/chair/stone/chr = allocate(/obj/structure/chair/stone, T)
 	var/obj/structure/closet/cls = allocate(/obj/structure/closet, T)
 	var/obj/structure/stairs/str = allocate(/obj/structure/stairs, T)
 	var/obj/structure/ladder/lad = allocate(/obj/structure/ladder, T)
