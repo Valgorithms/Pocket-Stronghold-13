@@ -65,9 +65,11 @@
 
 /atom/movable/set_opacity(new_opacity)
 	// Off the surface a thing blocks the sight of its own storey only: the tile's opacity is the
-	// surface's (dwarfs/code/modules/storeys/storey_sight.dm).
+	// surface's (core/core/modules/storeys/storey_index.dm, dwarfs/code/modules/storeys/storey_sight.dm).
+	var/had_opacity = opacity
+	storey_set_opacity(src, new_opacity)
+	opacity = had_opacity
 	if(storey)
-		storey_opaque = !!new_opacity
 		new_opacity = FALSE
 	. = ..()
 	if(isnull(.) || !isturf(loc))

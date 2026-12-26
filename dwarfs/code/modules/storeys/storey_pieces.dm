@@ -11,11 +11,8 @@
  * that have any, so a tile's storeys are looked up without walking its contents.
  */
 
-/// Storey this thing is on: 0 is the surface, positive over it, negative rock storeys under it.
-/atom/movable/var/storey = 0
-
-/// Pieces on this turf by storey: STOREY_KEY(storey) -> list of /obj/structure/storey. Null when there are none.
-/turf/var/list/storey_pieces
+/// Storey vars (/atom/movable/var/storey, /turf/var/tmp/list/storey_pieces) are declared in
+/// core/core/modules/storeys/storey_index.dm; tmp storey_pieces is rebuilt on load from pieces.
 
 /obj/structure/storey
 	name = "storey"
@@ -52,27 +49,13 @@
 
 /// Files this piece under its storey on its turf.
 /obj/structure/storey/proc/storey_index_add()
-	var/turf/T = loc
-	if(!isturf(T))
-		return
-	LAZYINITLIST(T.storey_pieces)
-	LAZYADDASSOCLIST(T.storey_pieces, STOREY_KEY(storey), src)
-	GLOB.storey_pieces_count++
+	if(global.storey_index_add(src, loc, storey))
+		GLOB.storey_pieces_count++
 
 /// Takes this piece off the index of T (its turf by default).
 /obj/structure/storey/proc/storey_index_remove(turf/T = loc)
-	if(!isturf(T) || !T.storey_pieces)
-		return
-	var/key = STOREY_KEY(storey)
-	var/list/here = T.storey_pieces[key]
-	if(!here || !(src in here))
-		return
-	here -= src
-	if(!length(here))
-		T.storey_pieces -= key
-	if(!length(T.storey_pieces))
-		T.storey_pieces = null
-	GLOB.storey_pieces_count--
+	if(global.storey_index_remove(src, T, storey))
+		GLOB.storey_pieces_count--
 
 /// The grade of the engraving on this piece, or 0 (engraving.dm). The fortress record puts it back after a load.
 /obj/structure/storey/var/tmp/engraved = 0
@@ -187,21 +170,10 @@
 /obj/structure/storey/proc/storey_index_also(other, add, turf/T = loc)
 	if(!isturf(T) || other == storey)
 		return
-	var/key = STOREY_KEY(other)
 	if(add)
-		LAZYINITLIST(T.storey_pieces)
-		LAZYADDASSOCLIST(T.storey_pieces, key, src)
-		return
-	if(!T.storey_pieces)
-		return
-	var/list/here = T.storey_pieces[key]
-	if(!here)
-		return
-	here -= src
-	if(!length(here))
-		T.storey_pieces -= key
-	if(!length(T.storey_pieces))
-		T.storey_pieces = null
+		global.storey_index_add(src, T, other)
+	else
+		global.storey_index_remove(src, T, other)
 
 /// How many storey pieces exist; storey checks are skipped while it is 0.
 GLOBAL_VAR_INIT(storey_pieces_count, 0)

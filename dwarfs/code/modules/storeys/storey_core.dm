@@ -8,30 +8,14 @@
  * beside you. While the world has no storey pieces, each helper answers as plain z-level code.
  */
 
-/// Returns the storey A is on: a movable's own storey, or 0 for a turf, an area or nothing.
-/proc/storey_of(atom/A)
-	if(!ismovable(A))
-		return 0
-	var/atom/movable/M = A
-	// Held, worn or stored things are on the storey of what holds them.
-	if(!isturf(M.loc) && ismovable(M.loc))
-		var/atom/movable/holder = M.loc
-		while(ismovable(holder.loc))
-			holder = holder.loc
-		return holder.storey
-	return M.storey
+/// storey_of() (via storey_index_of()) and storey_pieces_on() are provided by
+/// core/core/modules/storeys/storey_index.dm.
 
 /// TRUE when A and B are on the same storey (always TRUE while the world has no storeys).
 /proc/same_storey(atom/A, atom/B)
 	if(!GLOB.storey_pieces_count)
 		return TRUE
 	return storey_of(A) == storey_of(B)
-
-/// Returns the pieces of T on storey (a list, or null when there are none).
-/proc/storey_pieces_on(turf/T, storey)
-	if(!T || !T.storey_pieces)
-		return null
-	return T.storey_pieces[STOREY_KEY(storey)]
 
 /// Returns the first piece of type on T on storey, or null.
 /proc/storey_piece_at(turf/T, storey, type = /obj/structure/storey)
