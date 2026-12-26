@@ -99,13 +99,16 @@
 
 /// Shows work that nothing waits for, a prayer say, for so long or until the next step.
 /mob/living/carbon/human/proc/limb_work_for(kind, time, left = FALSE)
-	if(buckled || body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
+	if(body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
 		return FALSE
 	var/obj/effect/limb_rig/person/R = limbs()
-	limb_work_loose = istype(R) && R.work(kind, null, left)
-	if(limb_work_loose)
-		addtimer(CALLBACK(R, TYPE_PROC_REF(/obj/effect/limb_rig/person, work_ended), limb_work_loose), time)
-	return !!limb_work_loose
+	limbs_seat_first(R)
+	var/number = istype(R) && R.work(kind, null, left)
+	if(!number) // the work going on now keeps its number, so the next step still ends it
+		return FALSE
+	limb_work_loose = number
+	addtimer(CALLBACK(R, TYPE_PROC_REF(/obj/effect/limb_rig/person, work_ended), number), time)
+	return TRUE
 
 /// The motion that suits work at target with this tool.
 /mob/living/carbon/human/proc/limb_work_kind(atom/target, obj/item/tool)
