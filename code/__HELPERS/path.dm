@@ -119,7 +119,7 @@
 	src.mover = mover
 	end = get_turf(goal)
 	open = new /datum/heap(GLOBAL_PROC_REF(HeapPathWeightCompare))
-	sources = new()
+	sources = alist()
 	src.max_distance = max_distance
 	src.mintargetdist = mintargetdist
 	src.simulated_only = simulated_only
@@ -155,10 +155,10 @@
 			continue
 
 		var/turf/current_turf = current_processed_node.tile
-		for(var/scan_direction in list(EAST, WEST, NORTH, SOUTH))
+		for(var/scan_direction in GLOB.cardinals)
 			lateral_scan_spec(current_turf, scan_direction, current_processed_node)
 
-		for(var/scan_direction in list(NORTHEAST, SOUTHEAST, NORTHWEST, SOUTHWEST))
+		for(var/scan_direction in GLOB.diagonals)
 			diag_scan_spec(current_turf, scan_direction, current_processed_node)
 
 		CHECK_TICK
