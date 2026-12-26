@@ -281,9 +281,9 @@
 
 /// Finds the fortress embark center atom (wagon, trade depot, map-edge landmark, or surface center).
 /proc/ps13_embark_view_center()
-	var/obj/structure/embark_wagon/wagon = locate() in world
-	if(wagon && get_turf(wagon))
-		return wagon
+	for(var/obj/structure/embark_wagon/wagon as anything in GLOB.embark_wagons)
+		if(!QDELETED(wagon) && get_turf(wagon))
+			return wagon
 	var/obj/structure/trade_depot/depot = fortress_trade_depot()
 	if(depot && get_turf(depot))
 		return depot

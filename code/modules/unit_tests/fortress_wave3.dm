@@ -361,3 +361,69 @@
 		if(!QDELETED(A))
 			qdel(A)
 	return ..()
+
+
+/// Performance optimization regressions: binary min-heap A* detour/bounds,
+/// GLOB.embark_wagons tracking, and core_profile_snapshot() safe default.
+/datum/unit_test/fortress_perf_optimizations
+	var/list/made = list()
+
+/datum/unit_test/fortress_perf_optimizations/Run()
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/goal = locate(base.x + 3, base.y, base.z)
+	var/turf/wall_tile = locate(base.x + 1, base.y, base.z)
+	TEST_ASSERT(base && goal && wall_tile, "test floor too small")
+
+	var/mob/living/carbon/human/dwarf = embark_make_dwarf(list("name" = "Urist Path", "profession" = "Miner"), base)
+	made += dwarf
+	dwarf.set_storey(0)
+
+	// Already in range returns empty list.
+	var/list/same = dwarf_ai_path(dwarf, base, 0, 0)
+	TEST_ASSERT(islist(same) && !length(same), "in-range target returns empty path")
+
+	// Direct tile blocked by wall: A* routes around in optimal 5 cardinal steps (base -> north -> east -> east -> east -> south).
+	var/old_wall = wall_tile.type
+	wall_tile.ChangeTurf(/turf/closed/wall/stone)
+	var/list/detour = dwarf_ai_path(dwarf, goal, 0, 0)
+	TEST_ASSERT(islist(detour) && length(detour) == 5, "A* routes around single wall in 5 steps (got [islist(detour) ? length(detour) : "null"])")
+	TEST_ASSERT_EQUAL(detour[length(detour)], goal, "detour ends at goal")
+
+	// min_dist = 1 stops at Chebyshev distance <= 1: (x,y+1) -> (x+1,y+1) -> (x+2,y+1) = 3 cardinal steps.
+	var/list/adj = dwarf_ai_path(dwarf, goal, 1, 0)
+	TEST_ASSERT(islist(adj) && length(adj) == 3 && get_dist(adj[length(adj)], goal) <= 1, "min_dist = 1 stops adjacent to goal in 3 steps (got [islist(adj) ? length(adj) : "null"])")
+	wall_tile.ChangeTurf(old_wall)
+
+	// Boxed-in unreachable target returns null.
+	var/list/boxed_turfs = list()
+	var/list/boxed_types = list()
+	for(var/dir in GLOB.cardinals)
+		var/turf/T = get_step(goal, dir)
+		if(T)
+			boxed_turfs += T
+			boxed_types += T.type
+			T.ChangeTurf(/turf/closed/wall/stone)
+	TEST_ASSERT(isnull(dwarf_ai_path(dwarf, goal, 0, 0)), "boxed-in target returns null")
+	for(var/i in 1 to length(boxed_turfs))
+		var/turf/T = boxed_turfs[i]
+		T.ChangeTurf(boxed_types[i])
+
+	// GLOB.embark_wagons tracks wagons without locate() in world.
+	var/list/saved_wagons = GLOB.embark_wagons.Copy()
+	GLOB.embark_wagons.Cut()
+	var/obj/structure/embark_wagon/wagon = allocate(/obj/structure/embark_wagon, base)
+	TEST_ASSERT(wagon in GLOB.embark_wagons, "embark_wagon registers in GLOB.embark_wagons")
+	TEST_ASSERT_EQUAL(ps13_embark_view_center(), wagon, "ps13_embark_view_center finds tracked wagon")
+	qdel(wagon)
+	TEST_ASSERT(!(wagon in GLOB.embark_wagons), "embark_wagon unregisters from GLOB.embark_wagons on Destroy")
+	GLOB.embark_wagons = saved_wagons
+
+	// civ13-core #100 profile snapshot helper leaves sendmaps profiling untouched by default.
+	var/list/snap = core_profile_snapshot(FALSE)
+	TEST_ASSERT(islist(snap) && ("procs" in snap) && isnull(snap["sendmaps"]), "core_profile_snapshot(FALSE) captures procs without sendmaps")
+
+/datum/unit_test/fortress_perf_optimizations/Destroy()
+	for(var/atom/movable/A as anything in made)
+		if(!QDELETED(A))
+			qdel(A)
+	return ..()
