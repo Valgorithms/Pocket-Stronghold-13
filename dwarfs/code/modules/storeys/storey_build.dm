@@ -24,24 +24,29 @@
 /// The storey of whoever made this thing beside it, from the procs that made it, or 0.
 /atom/movable/proc/storey_made_by()
 	var/turf/here = loc
-	if(!isturf(here))
+	if(!isturf(here) || storey)
 		return 0
+	var/had_opacity = opacity
 	var/callee/frame = caller
 	for(var/i in 1 to 12)
 		if(!frame)
 			break
 		var/atom/movable/maker = frame.src
 		if(ismovable(maker) && maker != src)
-			var/s = storey_of(maker)
-			var/turf/at = get_turf(maker)
-			if(s && at && at.z == here.z && get_dist(at, here) <= 1)
+			var/s = storey_index_made_by(src, maker, here)
+			if(s)
+				storey = 0
+				storey_opaque = FALSE
+				opacity = had_opacity
 				return s
 		frame = frame.caller
 	if(ismob(usr) && usr != src)
 		var/mob/M = usr
-		var/turf/at = get_turf(M)
-		var/s = storey_of(M)
-		if(s && at && at.z == here.z && get_dist(at, here) <= 1)
+		var/s = storey_index_made_by(src, M, here)
+		if(s)
+			storey = 0
+			storey_opaque = FALSE
+			opacity = had_opacity
 			return s
 	return 0
 

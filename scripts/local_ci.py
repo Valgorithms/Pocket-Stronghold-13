@@ -31,11 +31,20 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
+_ATTEST_DIR = ROOT / 'core' / 'tools' / 'ci'
+if (_ATTEST_DIR / 'local_ci_attest.py').is_file():
+    if str(_ATTEST_DIR) not in sys.path:
+        sys.path.insert(0, str(_ATTEST_DIR))
+    import local_ci_attest as _attest
+else:
+    _attest = None
 
 
 def _repository():
     """owner/name of the repository being attested: GITHUB_REPOSITORY on hosted
     runners, else the origin remote, else Valgorithms/Pocket-Stronghold-13."""
+    if _attest is not None:
+        return _attest.resolve_repository(ROOT, default='Valgorithms/Pocket-Stronghold-13')
     name = os.environ.get('GITHUB_REPOSITORY', '').strip()
     if not name:
         try:
@@ -49,23 +58,27 @@ def _repository():
 
 
 REPO = _repository()
-API = 'https://api.github.com'
-CONTEXT = 'local-ci/attested'
-MARKER = '<!-- local-ci-receipt v1 -->'
-REPORT_MARKER = '<!-- offline-ci-report v1 -->'
-ATTESTERS = 'tools/ci/local_attesters.json'
-DESCRIPTION = re.compile(r'local-ci v1 sha256=([0-9a-f]{64})')
-RECEIPT_BLOCK = re.compile(r'```json\n(.*?)\n```', re.S)
+API = _attest.API if _attest is not None else 'https://api.github.com'
+CONTEXT = _attest.CONTEXT if _attest is not None else 'local-ci/attested'
+MARKER = _attest.MARKER if _attest is not None else '<!-- local-ci-receipt v1 -->'
+REPORT_MARKER = _attest.REPORT_MARKER if _attest is not None else '<!-- offline-ci-report v1 -->'
+ATTESTERS = _attest.ATTESTERS if _attest is not None else 'tools/ci/local_attesters.json'
+DESCRIPTION = _attest.DESCRIPTION if _attest is not None else re.compile(r'local-ci v1 sha256=([0-9a-f]{64})')
+RECEIPT_BLOCK = _attest.RECEIPT_BLOCK if _attest is not None else re.compile(r'```json\n(.*?)\n```', re.S)
 # Changes here can alter what the gate or workflow checks do, so they always run hosted.
 CONTROL_PATHS = ('.github/', 'scripts/local_ci.py', 'scripts/offline_ci.py', 'tools/ci/')
-SHA = re.compile(r'[0-9a-f]{40}')
+SHA = _attest.SHA if _attest is not None else re.compile(r'[0-9a-f]{40}')
 
 
 def canonical(value):
+    if _attest is not None:
+        return _attest.canonical(value)
     return json.dumps(value, sort_keys=True, indent=2)
 
 
 def sha256_text(text):
+    if _attest is not None:
+        return _attest.sha256_text(text)
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
@@ -84,6 +97,8 @@ def load_byond_version(root=ROOT):
 
 
 def load_attesters(path):
+    if _attest is not None:
+        return _attest.load_attesters(path)
     data = json.loads(Path(path).read_text(encoding='utf-8'))
     if data.get('schema') != 1 or not isinstance(data.get('attesters'), list):
         raise ValueError('Invalid attester list')
@@ -100,6 +115,10 @@ def verified_receipt(*, head, statuses, get_comment, attesters):
 
     Returns (receipt, []) when the status, its creator, the linked commit comment
     and the digest all check out, else (None, reasons)."""
+    if _attest is not None:
+        return _attest.verified_receipt(
+            head=head, statuses=statuses, get_comment=get_comment, attesters=attesters, repo=REPO
+        )
     mine = [s for s in statuses if s.get('context') == CONTEXT]
     if not mine:
         return None, ['No local-ci/attested status']
@@ -133,6 +152,8 @@ def verified_receipt(*, head, statuses, get_comment, attesters):
 
 def parse_offline_reports(text):
     """Extract all `<!-- offline-ci-report v1 -->` JSON payloads from Markdown text."""
+    if _attest is not None:
+        return _attest.parse_offline_reports(text)
     normalized = (text or '').replace('\r\n', '\n')
     reports = []
     if REPORT_MARKER not in normalized:
@@ -152,6 +173,8 @@ def parse_offline_reports(text):
 
 def _validate_pr_report(report, *, head, tree):
     """Validate one parsed `offline-ci-report v1` payload against exact head & tree."""
+    if _attest is not None:
+        return _attest.validate_pr_report(report, head=head, tree=tree)
     if report.get('schema') != 1:
         return False, 'Report schema is not 1'
     kind = report.get('kind')
@@ -189,6 +212,8 @@ def _validate_pr_report(report, *, head, tree):
 
 def format_local_summary(receipt):
     """Render a compact Markdown summary with an `offline-ci-report v1` block."""
+    if _attest is not None:
+        return _attest.format_local_summary(receipt)
     offline = receipt.get('offline') or {}
     suites = offline.get('suites') or []
     compact_suites = [
@@ -234,6 +259,11 @@ def format_local_summary(receipt):
 
 def readiness(*, head, tree, statuses, get_comment, attesters, pr_body=None, pr_comments=None):
     """Ready-gate verdict: did a trusted `local-ci/attested` receipt or exact-head PR report cover this head?"""
+    if _attest is not None:
+        return _attest.readiness(
+            head=head, tree=tree, statuses=statuses, get_comment=get_comment,
+            attesters=attesters, pr_body=pr_body, pr_comments=pr_comments, repo=REPO,
+        )
     verdict = dict(head=head, covered=False, source=None, reasons=[])
     receipt, reasons = verified_receipt(head=head, statuses=statuses, get_comment=get_comment, attesters=attesters)
     if receipt:
@@ -277,6 +307,11 @@ def readiness(*, head, tree, statuses, get_comment, attesters, pr_body=None, pr_
 
 def suite_verdict(*, suite, head, tree, statuses, get_comment, attesters, os_name=None):
     """Per-workflow attestation check: skips only when a full passed run covers this suite."""
+    if _attest is not None:
+        return _attest.suite_verdict(
+            suite=suite, head=head, tree=tree, statuses=statuses,
+            get_comment=get_comment, attesters=attesters, os_name=os_name, repo=REPO,
+        )
     verdict = dict(head=head, suite=suite, skip=False, skip_linux=False, skip_windows=False, os=None, reasons=[])
     receipt, reasons = verified_receipt(head=head, statuses=statuses, get_comment=get_comment, attesters=attesters)
     if not receipt:
@@ -309,6 +344,8 @@ def suite_verdict(*, suite, head, tree, statuses, get_comment, attesters, os_nam
 # ---- GitHub API ---------------------------------------------------------
 
 def token():
+    if _attest is not None:
+        return _attest.github_token()
     for name in ('GITHUB_TOKEN', 'GH_TOKEN'):
         if os.environ.get(name):
             return os.environ[name]
@@ -321,6 +358,8 @@ def token():
 
 
 def api(method, path, body=None, auth=None):
+    if _attest is not None:
+        return _attest.github_api(method, path, body=body, auth=auth, user_agent='ps13-local-ci')
     request = urllib.request.Request(API + path, method=method,
                                      data=json.dumps(body).encode() if body is not None else None)
     request.add_header('Accept', 'application/vnd.github+json')
@@ -335,6 +374,8 @@ def api(method, path, body=None, auth=None):
 
 
 def paged(path, auth, limit=10):
+    if _attest is not None:
+        return _attest.github_paged(path, auth=auth, limit=limit, api_fn=api)
     rows = []
     for page in range(1, limit + 1):
         batch = api('GET', f'{path}{"&" if "?" in path else "?"}per_page=100&page={page}', auth=auth)
@@ -458,6 +499,16 @@ def local_run(args):
 
 
 def publish(receipt, wait_seconds=0):
+    if _attest is not None:
+        _attest.publish_receipt(
+            receipt,
+            repo=REPO,
+            wait_seconds=wait_seconds,
+            auth=token(),
+            api_fn=api,
+            log=say,
+        )
+        return 0
     auth = token()
     me = api('GET', '/user', auth=auth)
     receipt = dict(receipt, attester=me['login'])
@@ -493,6 +544,18 @@ def attest(args):
 
 def ready(args):
     """Hosted ready gate: accept trusted attestation or an exact-head offline report."""
+    if _attest is not None:
+        return _attest.run_ready_gate(
+            head=args.head,
+            checkout=args.checkout,
+            attesters=args.attesters,
+            pr=args.pr,
+            require=args.require,
+            repo=REPO,
+            git_tree_fn=lambda h, c: git('rev-parse', h + '^{tree}', cwd=Path(c)),
+            api_fn=api,
+            paged_fn=lambda path, auth=None, api_fn=None: paged(path, auth),
+        )
     verdict = dict(head=args.head, covered=False, source=None, reasons=[])
     try:
         if not SHA.fullmatch(args.head or ''):
@@ -553,6 +616,18 @@ def ready(args):
 
 def verify_suite(args):
     """Hosted per-workflow gate. Always exits 0; any doubt runs all hosted OS legs."""
+    if _attest is not None:
+        return _attest.run_verify_suite(
+            suite=args.suite,
+            head=args.head,
+            checkout=args.checkout,
+            attesters=args.attesters,
+            os_name=args.os,
+            output=args.output,
+            repo=REPO,
+            git_tree_fn=lambda h, c: git('rev-parse', h + '^{tree}', cwd=Path(c)),
+            api_fn=api,
+        )
     verdict = dict(head=args.head, suite=args.suite, skip=False, skip_linux=False, skip_windows=False,
                    os=None, reasons=[])
     try:

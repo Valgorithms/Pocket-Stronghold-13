@@ -45,10 +45,8 @@ GLOBAL_LIST_EMPTY(storey_lights)
 GLOBAL_LIST_EMPTY(carried_lights)
 
 /// Invisibility this thing had before it left the surface; null while it is on the surface.
+/// /atom/movable/var/tmp/storey_opaque is declared in core/core/modules/storeys/storey_index.dm.
 /atom/movable/var/tmp/storey_base_invisibility
-/// TRUE while this thing is off the surface and blocks sight on its storey (a closed door, a
-/// raised drawbridge). Its own opacity is off then; /atom/movable/set_opacity keeps the two apart.
-/atom/movable/var/tmp/storey_opaque = FALSE
 
 /// Hides this thing from the surface while it is off it, and shows it again when it is back.
 /// What it blocks of the sight goes with it: its storey's while off the surface, the tile's on it.
