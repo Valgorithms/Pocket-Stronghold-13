@@ -86,17 +86,21 @@
 		arrival = locate(clamp(centre.x + spot[1], 4, world.maxx - 3), clamp(centre.y + spot[2], 4, world.maxy - 3), centre.z)
 
 /// The busiest spot of a visited fortress: the thing its dwarves built or brought with the
-/// most others round it. Null when nothing of theirs is left.
+/// most others, and the most dwarves, round it. Null when nothing of theirs is left.
 /datum/adventure_state/proc/fortress_heart()
 	var/list/made = list()
 	for(var/obj/structure/S in world)
 		if(S.z == GLOB.surface_z && S.materials && isturf(S.loc) && !istype(S, /obj/structure/storey) && !istype(S, /obj/structure/plant))
 			made += S
+	var/list/theirs = made.Copy()
+	for(var/mob/living/carbon/human/dwarf as anything in GLOB.dwarf_list)
+		if(dwarf.stat != DEAD && dwarf.z == GLOB.surface_z)
+			theirs += dwarf
 	var/most = 0
 	for(var/i in 1 to min(length(made), 60))
 		var/obj/structure/S = length(made) > 60 ? pick(made) : made[i]
 		var/near = 0
-		for(var/obj/structure/other as anything in made)
+		for(var/atom/movable/other as anything in theirs)
 			if(get_dist(S, other) <= 10)
 				near++
 		CHECK_TICK
