@@ -27,6 +27,8 @@
 /client/MouseDown(datum/object, location, control, params)
 	if(QDELETED(object)) //Yep, you can click on qdeleted things before they have time to nullspace. Fun.
 		return
+	if(map_turn && istype(object, /atom))
+		map_turn.press(object, params)
 	SEND_SIGNAL(src, COMSIG_CLIENT_MOUSEDOWN, object, location, control, params)
 	if(mouse_down_icon)
 		mouse_pointer_icon = mouse_down_icon
@@ -95,6 +97,8 @@
 	return ..()
 
 /client/MouseDrop(src_object, over_object, src_location, over_location, src_control, over_control, params)
+	if(map_turn && istype(src_object, /atom))
+		src_object = map_turn.take_pressed(src_object)
 	if (middragatom == src_object)
 		middragtime = 0
 		middragatom = null

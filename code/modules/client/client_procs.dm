@@ -554,6 +554,7 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		movingmob = null
 	SSambience.remove_ambience_client(src)
 	SSping.currentrun -= src
+	free_view_cleanup()
 	QDEL_NULL(view_size)
 	QDEL_NULL(void)
 	QDEL_NULL(tooltips)
@@ -860,6 +861,12 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 	var/dragged = L["drag"]
 	if(dragged && !L[dragged])
 		return
+
+	if(map_turn && istype(object, /atom))
+		var/list/remapped = map_turn.click(object, params)
+		if(remapped)
+			object = remapped[1]
+			params = remapped[2]
 
 	if (object && object == middragatom && L["left"])
 		ab = max(0, 5 SECONDS-(world.time-middragtime)*0.1)
