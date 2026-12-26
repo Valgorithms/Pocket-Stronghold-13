@@ -53,6 +53,12 @@ The party shares one purse. **Adventure Log** in the IC tab shows the purse, ren
 
 Go back to whoever gave you the quest for the coins. Each quest you finish also earns renown.
 
+## Fights
+
+- Foes spread out: each goes for somebody of its own and comes from its own side. Stand in a doorway or a narrow passage, and only one can reach you.
+- Companions do the same, so you need not send them anywhere.
+- A companion with a third of their health left calls out and falls back behind the rest of you. The others go for whoever is after them. They do that for you too when you are badly hurt.
+
 ## Lairs
 
 A lair is a great cave of bare rock with its beast asleep on a hoard at the far end. No two are alike.
@@ -69,16 +75,35 @@ Kobolds live in caves: a narrow way in, a chamber with a fire, a side cave with 
 - A kobold that sees you shrieks, and all the others come running. If they lose you, they go back to what they were doing.
 - What lies on the heaps is yours once you have cleared the cave.
 
+## Ruins
+
+A ruin is a settlement that was sacked long ago: a hall and a few houses round an old well, with holes in the walls and grass growing in.
+
+- Things of worth lie under the rubble. Examine a heap from close by to see if there is something under it, then click it with an empty hand to clear it away.
+- A keepsake you were asked to bring back lies under the rubble by the seat at the head of the hall.
+- Look before you walk in. The dead stand still where they fell until you come close, and a fight wakes the rest. Kobolds or goblins may have moved in instead.
+
+## Camps
+
+Stop in the wilds and the party camps beside the road. It is evening when you come in, and night soon after.
+
+- Sit on a log by dragging yourself onto it. Companions sit down by the fire while your leader is in the camp, and one of them watches the road.
+- A pot hangs over the fire with water in it. Put food in by clicking the fire with it: 15 seconds after the last piece the dish is done. The vegetables beside the fire make a stew.
+- Click the fire with a log to keep it burning. One lasts ten minutes.
+- Sleep on the bedding, or alt-click it to roll it up and take the hide.
+- Somebody new who joins the party comes up the road and walks to the fire.
+
 ## Travelling
 
 When you are done in a place, the leader gathers the party and presses **Set out** in the Adventure Log. You can't set out with a foe close by, or with a party member too far away. Everyone goes back to the lobby, and the leader picks the next place on the world map.
 
 - Wounds heal on the road, a little each day, and everyone gets hungrier.
-- Crossing savage land can mean an ambush where you stop.
+- Crossing savage land can mean an ambush where you stop: a broken wagon stands across the road, and whoever stopped it hides behind it and in the trees. They come out when you get close or look into the wagon.
+- Click the wagon with an empty hand to take what is left in it.
 - A people at war lets no strangers in.
 - Places stay as you left them. The game keeps the last 12 places your party visited.
 
-You can also visit public fortresses that other players founded. You walk through a copy of the fortress as it was last saved, so nothing you do there changes the real one.
+You can also visit public fortresses that other players founded. You walk through a copy of the fortress as it was last saved, so nothing you do there changes the real one. Its dwarves are up and at work while you are there.
 
 ## Death and settling down
 

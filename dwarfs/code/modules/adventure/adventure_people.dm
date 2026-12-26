@@ -19,8 +19,6 @@
 
 /// Hired companions a party may have.
 #define ADVENTURE_COMPANIONS 2
-/// Below this share of health a companion or guard runs.
-#define ADVENTURE_HURT 0.35
 #define ADVENTURE_FOLLOW_RANGE 3
 #define ADVENTURE_HOME_RANGE 5
 #define ADVENTURE_SIGHT 10
@@ -278,7 +276,7 @@
 /datum/ai_controller/dwarf/townsfolk/proc/look_out(mob/living/carbon/human/H)
 	if(world.time < next_look)
 		return null
-	. = dwarf_ai_threat(H, ADVENTURE_SIGHT)
+	. = fights && GLOB.adventure ? GLOB.adventure.threat_to(H, ADVENTURE_SIGHT, src) : dwarf_ai_threat(H, ADVENTURE_SIGHT)
 	next_look = . ? 0 : world.time + 1.5 SECONDS
 
 /datum/ai_planning_subtree/adventurer/SelectBehaviors(datum/ai_controller/dwarf/controller, delta_time)
@@ -290,14 +288,23 @@
 	var/busy = world.time < controller.blackboard[BB_DWARF_BUSY_UNTIL]
 	if(busy && !resident)
 		return SUBTREE_RETURN_FINISH_PLANNING
-	var/mob/living/threat = resident ? townsfolk.look_out(H) : dwarf_ai_threat(H, ADVENTURE_SIGHT)
+	var/hurt = adventure_badly_hurt(H)
+	if(!hurt)
+		controller.blackboard["adventure_hurt"] = FALSE
+	var/mob/living/threat
+	if(resident)
+		threat = townsfolk.look_out(H)
+	else
+		threat = hurt || !GLOB.adventure ? dwarf_ai_threat(H, ADVENTURE_SIGHT) : GLOB.adventure.threat_to(H, ADVENTURE_SIGHT, controller)
 	if(threat)
-		var/fights = (!resident || townsfolk.fights) && H.health > H.maxHealth * ADVENTURE_HURT && !controller.has_failed(threat)
+		var/fights = (!resident || townsfolk.fights) && !hurt && !controller.has_failed(threat)
 		if(fights || get_dist(H, threat) <= 6)
 			H.buckled?.unbuckle_mob(H)
 			controller.blackboard[BB_DWARF_THREAT] = threat // whatever was going on stops
 		if(fights)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight/adventurer, threat)
+			return SUBTREE_RETURN_FINISH_PLANNING
+		if(hurt && !resident && GLOB.adventure?.fall_back(H, controller, threat))
 			return SUBTREE_RETURN_FINISH_PLANNING
 		if(get_dist(H, threat) <= 6)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
@@ -321,13 +328,12 @@
 			controller.queue_behavior(/datum/ai_behavior/dwarf_march, townsfolk.home)
 		return SUBTREE_RETURN_FINISH_PLANNING
 	var/mob/living/carbon/human/boss = H.adventure_waiting ? null : GLOB.adventure?.leader_for(H)
+	if(boss && GLOB.adventure.camp_life(H, controller, boss))
+		return SUBTREE_RETURN_FINISH_PLANNING
 	if(boss && get_dist(H, boss) > ADVENTURE_FOLLOW_RANGE && same_storey(H, boss) && H.z == boss.z)
+		H.buckled?.unbuckle_mob(H)
 		controller.queue_behavior(/datum/ai_behavior/adventure_follow, boss)
 	return SUBTREE_RETURN_FINISH_PLANNING
-
-/// Fights without a squad's orders.
-/datum/ai_behavior/dwarf_fight/adventurer/may_fight(mob/living/carbon/human/H)
-	return H.health > H.maxHealth * ADVENTURE_HURT
 
 /// Walks to the party's leader.
 /datum/ai_behavior/adventure_follow
@@ -354,7 +360,6 @@
 #undef BB_DWARF_BUSY_UNTIL
 #undef BB_DWARF_NEXT_THINK
 #undef ADVENTURE_COMPANIONS
-#undef ADVENTURE_HURT
 #undef ADVENTURE_FOLLOW_RANGE
 #undef ADVENTURE_HOME_RANGE
 #undef ADVENTURE_SIGHT

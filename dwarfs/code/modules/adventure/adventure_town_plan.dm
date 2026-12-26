@@ -81,9 +81,9 @@
 
 // ---- roads ----------------------------------------------------------------------
 
-/datum/place_plan/town/proc/lay_square()
-	square_x = dice.between(5, 7)
-	square_y = dice.between(5, 7)
+/datum/place_plan/town/proc/lay_square(least = 5, most = 7)
+	square_x = dice.between(least, most)
+	square_y = dice.between(least, most)
 	for(var/y in -square_y to square_y)
 		for(var/x in -square_x to square_x)
 			// Between a circle and a box, with a worn edge.

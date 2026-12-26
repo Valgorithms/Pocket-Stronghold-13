@@ -43,10 +43,15 @@
 /// A trait source when adding traits through unit tests
 #define TRAIT_SOURCE_UNIT_TESTS "unit_tests"
 
+#include "adventure_camp.dm"
 #include "adventure_den.dm"
+#include "adventure_fight.dm"
 #include "adventure_lair.dm"
 #include "adventure_mode.dm"
+#include "adventure_road.dm"
+#include "adventure_ruin.dm"
 #include "adventure_town.dm"
+#include "adventure_visit.dm"
 #include "anchored_mobs.dm"
 #include "approved_music.dm"
 #include "bespoke_id.dm"

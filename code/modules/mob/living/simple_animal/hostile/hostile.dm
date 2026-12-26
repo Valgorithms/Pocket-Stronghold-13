@@ -182,6 +182,8 @@
 	return
 
 /mob/living/simple_animal/hostile/proc/PickTarget(list/Targets)//Step 3, pick amongst the possible, attackable targets
+	if(fights_in_band()) // each of them somebody else (dwarfs/code/modules/adventure/adventure_fight.dm)
+		return GLOB.adventure.pick_foe(src, Targets) || safepick(Targets)
 	if(target != null)//If we already have a target, but are told to pick again, calculate the lowest distance between all possible, and pick from the lowest distance targets
 		var/atom/target_from = GET_TARGETS_FROM(src)
 		for(var/pos_targ in Targets)
@@ -307,6 +309,9 @@
 /mob/living/simple_animal/hostile/proc/Goto(target, delay, minimum_distance)
 	if(target == src.target)
 		approaching_target = TRUE
+		if(isliving(target) && fights_in_band())
+			come_at()
+			return
 	else
 		approaching_target = FALSE
 	walk_to(src, target, minimum_distance, delay)

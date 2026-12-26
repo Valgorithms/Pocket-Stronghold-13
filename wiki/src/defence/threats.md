@@ -41,4 +41,4 @@ Fire burns wood, cloth, leather, plants and anything flammable on its tile, sets
 
 ## Ghosts
 
-A dead dwarf left unburied for ten minutes rises as a ghost that frightens the dwarves who see it. Left alone another twenty minutes it turns angry: worse fright, and it shoves dwarves. Lay it to rest by putting the body in a closed **sarcophagus**, or engraving its name on a **memorial slab** when the body is lost.
+A dead dwarf left unburied for ten minutes rises as a ghost that frightens the dwarves who see it. Left alone another twenty minutes it turns angry: worse fright, and it shoves dwarves. Lay it to rest by putting the body in a closed **sarcophagus**, or engraving its name on a **memorial slab** when the body is lost. Dwarves who walk past a memorial may stop at it for a moment, and friends of the dead always do.

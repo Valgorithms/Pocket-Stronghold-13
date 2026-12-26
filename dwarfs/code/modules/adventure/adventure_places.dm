@@ -10,13 +10,13 @@
 // - dark fortress (goblins), cave (kobolds), tower (the undead), lair (a megabeast):
 //   the foes at home and what they have hoarded.
 // - ruin: what is left of a settlement, and what moved in after.
-// - wilds: a camp by the road, now and then with company.
+// - wilds: a camp beside the road (adventure_camp.dm), or an ambush on it (adventure_road.dm).
 // - fortress: a copy of a player's fortress as it was last saved. Nothing is built.
 
 /// Half the width of the ground levelled for a settlement.
 #define ADVENTURE_GROUND 19
-/// How near somebody comes to goblins in ambush before they jump out.
-#define AMBUSH_SIGHT 5
+/// How near somebody comes to those in ambush before they jump out.
+#define AMBUSH_SIGHT 3
 
 /// Finds the middle of the map's ground, builds what is not built, and brings in the
 /// people and foes who are left.
@@ -26,6 +26,8 @@
 	if(place["kind"] == "fortress")
 		centre = fortress_heart() || centre
 		arrival = fortress_approach(centre)
+		keep_house()
+		fort.check_dwarf_ai() // everybody is up and at work when the party comes
 		return
 	if(!islist(fort.adventure_place))
 		fort.adventure_place = list("foes" = list(), "residents" = list())
@@ -62,6 +64,8 @@
 		else
 			town.price_goods()
 			town.fill_up()
+	else if(plan_spot("campfire"))
+		camp_day = new(src)
 	for(var/list/resident in state["residents"])
 		if(!resident["dead"])
 			spawn_resident(resident)
@@ -82,17 +86,21 @@
 		arrival = locate(clamp(centre.x + spot[1], 4, world.maxx - 3), clamp(centre.y + spot[2], 4, world.maxy - 3), centre.z)
 
 /// The busiest spot of a visited fortress: the thing its dwarves built or brought with the
-/// most others round it. Null when nothing of theirs is left.
+/// most others, and the most dwarves, round it. Null when nothing of theirs is left.
 /datum/adventure_state/proc/fortress_heart()
 	var/list/made = list()
 	for(var/obj/structure/S in world)
 		if(S.z == GLOB.surface_z && S.materials && isturf(S.loc) && !istype(S, /obj/structure/storey) && !istype(S, /obj/structure/plant))
 			made += S
+	var/list/theirs = made.Copy()
+	for(var/mob/living/carbon/human/dwarf as anything in GLOB.dwarf_list)
+		if(dwarf.stat != DEAD && dwarf.z == GLOB.surface_z)
+			theirs += dwarf
 	var/most = 0
 	for(var/i in 1 to min(length(made), 60))
 		var/obj/structure/S = length(made) > 60 ? pick(made) : made[i]
 		var/near = 0
-		for(var/obj/structure/other as anything in made)
+		for(var/atom/movable/other as anything in theirs)
 			if(get_dist(S, other) <= 10)
 				near++
 		CHECK_TICK
@@ -165,6 +173,7 @@
 
 /// The tile dx, dy from the middle of the place.
 /datum/adventure_state/proc/at(dx, dy)
+	RETURN_TYPE(/turf)
 	return locate(centre.x + dx, centre.y + dy, centre.z)
 
 /// How this place builds: list(wall, floor, door materials, table, chair).
@@ -266,7 +275,7 @@
 		if("ruin")
 			. = build_ruin()
 		else
-			. = build_camp()
+			. = place["ambush"] ? build_road() : build_camp()
 
 /datum/adventure_state/proc/build_dark_fortress()
 	. = 16
@@ -300,21 +309,6 @@
 	for(var/spot in list(list(-7, -7), list(7, -7), list(-7, 7), list(7, 7), list(0, 5)))
 		put_light(spot[1], spot[2])
 
-/datum/adventure_state/proc/build_ruin()
-	. = 16
-	clear_ground(centre, .)
-	build_room(-6, 4, 13, 9, SOUTH, 35)
-	build_room(-14, -8, 7, 7, EAST, 45)
-	build_room(8, -8, 7, 7, WEST, 45)
-	put_treasure(0, 10, 120)
-
-/datum/adventure_state/proc/build_camp()
-	. = 5
-	clear_ground(centre, .)
-	put_light(0, 0)
-	for(var/spot in list(list(-2, 0), list(2, 0), list(0, 2)))
-		put(/obj/item/log, spot[1], spot[2])
-
 // ---- foes ----------------------------------------------------------------------
 
 /mob/living
@@ -335,7 +329,8 @@
 		if("lair")
 			return place["slain"] ? list() : list("beast" = 1)
 		if("ruin")
-			return pick(list("skeleton" = 3), list("kobold" = 4), list("goblin" = 3), list())
+			var/dwellers = ruin_dwellers()
+			return dwellers ? list("[dwellers]" = dwellers == "kobold" ? 4 : 3) : list()
 		if("wilds")
 			return place["ambush"] == "goblin" ? list("goblin" = 3) : (place["ambush"] == "undead" ? list("zombie" = 3) : list())
 	return list()
@@ -352,7 +347,8 @@
 		var/list/own = state["plan"]?["spots"]?["foe [kind]"]
 		for(var/n in 1 to left[kind])
 			if(n > length(own))
-				spawn_foe(kind, pick(spots))
+				var/turf/T = pick(spots)
+				give_post(spawn_foe(kind, T), open_side(T))
 				continue
 			give_post(spawn_foe(kind, at(own[n][1], own[n][2])), own[n][3])
 	if(left["kobold"] && state["plan"]?["spots"]?["den fire"])
@@ -368,17 +364,31 @@
 			for(var/mob/living/other as anything in foes - foe)
 				controller.add_teammate(other)
 
+/// A way to look from T with open ground ahead.
+/datum/adventure_state/proc/open_side(turf/T)
+	var/list/sides = list()
+	for(var/direction in GLOB.cardinals)
+		if(!isclosedturf(get_step(T, direction)))
+			sides += direction
+	return safepick(sides) || SOUTH
+
 /// foe waits where it is and looks that way until somebody comes (adventure_foes.dm).
 /datum/adventure_state/proc/give_post(mob/living/foe, direction)
 	foe.setDir(direction)
 	var/mob/living/simple_animal/hostile/undead/dead = foe
 	if(istype(dead))
 		dead.stand_at(dead.loc, direction)
+		if(place["ambush"])
+			dead.lurk(TRUE)
+			dead.post_sight = AMBUSH_SIGHT
 	else if(istype(foe.ai_controller, /datum/ai_controller/goblin))
 		QDEL_NULL(foe.ai_controller)
 		var/datum/ai_controller/goblin/home/controller = new(foe)
 		foe.ai_controller = controller
 		controller.stand_at(foe.loc, direction, place["ambush"] ? AMBUSH_SIGHT : 0)
+	else if(istype(foe, /mob/living/simple_animal/hostile/troll))
+		var/mob/living/simple_animal/hostile/troll/troll = foe
+		troll.wander = FALSE
 
 /// Open ground inside the place, away from where the party comes in.
 /datum/adventure_state/proc/foe_spots()
@@ -449,21 +459,48 @@
 	if(islist(state))
 		state["foes"] = left
 		var/list/lying = list()
-		for(var/mob/living/simple_animal/body in fallen)
-			if(!QDELETED(body) && body.stat == DEAD && isturf(body.loc) && body.z == centre.z)
-				lying += list(list(body.adventure_foe, body.x - centre.x, body.y - centre.y, body.icon_dead))
+		for(var/mob/living/body as anything in fallen)
+			if(QDELETED(body) || body.stat != DEAD || !isturf(body.loc) || body.z != centre.z)
+				continue
+			var/mob/living/simple_animal/animal = body
+			lying += list(list(body.adventure_foe, body.x - centre.x, body.y - centre.y, istype(animal) ? animal.icon_dead : worn_by(body)))
 		state["fallen"] = lying
 	return left
 
 /// A foe that was killed here before still lies where it fell.
 /datum/adventure_state/proc/lay_fallen(list/record)
-	var/mob/living/simple_animal/body = spawn_foe(record[1], at(record[2], record[3]))
+	var/mob/living/body = spawn_foe(record[1], at(record[2], record[3]))
 	if(!body)
 		return
 	foes -= body
 	fallen += body
-	body.icon_dead = record[4]
+	var/mob/living/simple_animal/animal = body
+	if(istype(animal))
+		animal.icon_dead = record[4]
+	else
+		wear_again(body, record[4])
 	body.death()
+
+/// What a dead goblin still wears, as saved things by slot.
+/datum/adventure_state/proc/worn_by(mob/living/carbon/human/body)
+	. = list()
+	if(!istype(body))
+		return
+	for(var/slot in fortress_dress_order())
+		var/obj/item/thing = body.get_item_by_slot(slot)
+		if(thing && SSworld_save.saveable(thing))
+			. += list(list(slot, SSworld_save.save_atom(thing)))
+
+/// Dresses body in what it wore when the party left, and nothing else.
+/datum/adventure_state/proc/wear_again(mob/living/carbon/human/body, list/worn)
+	if(!istype(body))
+		return
+	for(var/obj/item/thing in body.get_equipped_items(TRUE) + body.held_items)
+		qdel(thing)
+	for(var/list/entry in worn)
+		var/obj/item/thing = SSworld_save.load_atom(entry[2], body.loc)
+		if(istype(thing))
+			body.equip_to_slot_if_possible(thing, entry[1], disable_warning = TRUE, bypass_equip_delay_self = TRUE, initial = TRUE)
 
 /// TRUE when the place had foes and none are left.
 /datum/adventure_state/proc/is_cleared()

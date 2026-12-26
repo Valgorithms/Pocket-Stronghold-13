@@ -8,6 +8,15 @@
 /// How far a fight that breaks out wakes the others.
 #define POST_NOISE 9
 
+/mob/living
+	/// It hides beside a road, and those who don't look closely miss it.
+	var/lurking = FALSE
+
+/// Hides behind the tree or wagon it stands at, which then covers it, or comes out.
+/mob/living/proc/lurk(hides)
+	lurking = hides
+	layer = hides ? BELOW_OBJ_LAYER : initial(layer)
+
 // ---- walking there ------------------------------------------------------------------
 
 /mob/living/simple_animal/hostile
@@ -68,6 +77,7 @@
 	if(!waiting)
 		return
 	waiting = FALSE
+	lurk(FALSE)
 	for(var/mob/living/simple_animal/hostile/undead/other in range(POST_NOISE, src))
 		if(other.waiting && other.stat != DEAD)
 			other.come_to(get_turf(target))
@@ -75,6 +85,7 @@
 /// It heard a fight at T and goes there.
 /mob/living/simple_animal/hostile/undead/proc/come_to(turf/T)
 	waiting = FALSE
+	lurk(FALSE)
 	if(AIStatus == AI_IDLE)
 		toggle_ai(AI_ON)
 	walk_over(T)
@@ -103,6 +114,8 @@
 	post = T
 	post_dir = direction
 	hidden = _hidden
+	var/mob/living/goblin = pawn
+	goblin.lurk(!!hidden)
 	blackboard[BB_GOBLIN_DESTINATION_REACHED] = TRUE
 
 /// One of the band has seen somebody, or was hit: all of them come out at once.
@@ -111,6 +124,7 @@
 		return
 	hidden = 0
 	var/mob/living/goblin = pawn
+	goblin.lurk(FALSE)
 	goblin.visible_message(span_danger("[goblin] jumps out!"))
 	for(var/mob/living/carbon/human/other in range(POST_NOISE * 2, goblin))
 		var/datum/ai_controller/goblin/home/controller = other.ai_controller
@@ -119,23 +133,18 @@
 
 /datum/ai_controller/goblin/home/retaliate(mob/living/L)
 	jump_out()
-	return ..()
+	var/list/enemies = blackboard[BB_GOBLIN_ENEMIES]
+	enemies[L] = 100
 
-/// Somebody this goblin would fight, near enough to be seen from where it is.
-/datum/ai_controller/goblin/home/proc/sees_somebody()
-	var/mob/living/goblin = pawn
-	for(var/mob/living/other in view(hidden || 15, goblin))
-		if(other != goblin && !other.stat && !(ally_faction in other.faction) && same_storey(goblin, other))
-			return other
-
-/// Keeps a goblin on its post while there is nobody to fight.
+/// Fights whom it sees (adventure_fight.dm), and keeps to its post while there is nobody.
 /datum/ai_planning_subtree/goblin_post/SelectBehaviors(datum/ai_controller/goblin/home/controller, delta_time)
 	var/mob/living/goblin = controller.pawn
-	if(!controller.post || SHOULD_RESIST(goblin) || IS_DEAD_OR_INCAP(goblin))
+	if(SHOULD_RESIST(goblin) || IS_DEAD_OR_INCAP(goblin))
 		return
-	if(controller.sees_somebody())
-		controller.jump_out()
-		return // the fight is up to goblin_tree
+	if(controller.fight())
+		return SUBTREE_RETURN_FINISH_PLANNING
+	if(!controller.post)
+		return
 	if(goblin.loc == controller.post)
 		goblin.setDir(controller.post_dir)
 	else
@@ -156,7 +165,7 @@
 	var/mob/living/goblin = controller.pawn
 	if(goblin.loc == post)
 		finish_action(controller, TRUE)
-	else if(controller.sees_somebody())
+	else if(length(controller.seen()))
 		finish_action(controller, FALSE)
 
 #undef POST_NOISE
