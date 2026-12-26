@@ -172,7 +172,7 @@
 	var/request = "data/host_request.json"
 	var/old_status = fexists(status) ? file2text(status) : null
 	var/now = round(world.realtime / 600)
-	var/datum/host_lifecycle/slot = new
+	var/datum/host_lifecycle/ps13/slot = new
 	fdel(status)
 	fdel(request)
 	TEST_ASSERT_EQUAL(slot.lobby_update("AdminKey"), "no_host", "a world no host looks after can't be updated")
@@ -221,7 +221,7 @@
 /// The fortress slot's side of a stop it does not go through with: it keeps running,
 /// is free for the next request and tells the lobby why.
 /datum/unit_test/fortress_admin/proc/slot_calls_stop_off()
-	var/datum/host_lifecycle/slot = new
+	var/datum/host_lifecycle/ps13/slot = new
 	var/list/report = slot.update_report()
 	TEST_ASSERT(isnull(report["stop"]), "a slot nobody asked to stop reports no stop")
 

@@ -25,21 +25,14 @@
 /datum/discord_voice/ps13/can_hear(mob/M)
 	return ishuman(M) && M.stat != DEAD
 
+/datum/discord_voice/ps13/can_hear_storey(mob/listener, mob/speaker)
+	return same_storey(listener, speaker)
+
 /datum/discord_voice/ps13/holding(client/C, action)
 	return C && action == "talk" && held_talk && held_talk[REF(C)] ? TRUE : FALSE
 
 /datum/discord_voice/ps13/roster_world()
 	return voice_world_name()
-
-/datum/discord_voice/ps13/attach(client/C, key, age_confirmed = FALSE)
-	if(!C || !key)
-		return FALSE
-	if(clients_by_key && clients_by_key[key] && clients_by_key[key] != C)
-		return FALSE
-	// core's attach() omits TIMER_STOPPABLE, which tgstation requires for deltimer().
-	if(!roster_timer)
-		roster_timer = addtimer(CALLBACK(src, PROC_REF(roster_tick)), roster_interval, TIMER_LOOP | TIMER_STOPPABLE)
-	return ..()
 
 /datum/discord_voice/ps13/detach(client/C)
 	if(C)

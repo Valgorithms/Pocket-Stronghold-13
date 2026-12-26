@@ -3,7 +3,7 @@
 /datum/unit_test/host_lifecycle
 
 /datum/unit_test/host_lifecycle/Run()
-	var/datum/host_lifecycle/life = new
+	var/datum/host_lifecycle/ps13/life = new
 	var/token = "0123456789abcdef0123456789abcdef"
 	var/had_token = fexists("config/lifecycle-token.txt")
 	var/had_revision = fexists("config/lifecycle-revision.txt")
@@ -29,7 +29,7 @@
 	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "save_shutdown", "session" = "wrong", "operation" = token), "127.0.0.1:5000"))
 	TEST_ASSERT_EQUAL(reply["error"], "invalid_session_or_operation", "a request for another boot is refused")
 	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "save_shutdown", "session" = life.boot_session(), "operation" = token, "warn" = "9999"), "127.0.0.1:5000"))
-	TEST_ASSERT_EQUAL(reply["error"], "malformed_request", "a warning over an hour is refused")
+	TEST_ASSERT_EQUAL(reply["error"], "refused:warn", "a warning over an hour is refused")
 	TEST_ASSERT(!life.busy, "a refused request leaves the world running")
 	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "planned_notice", "seconds" = "120"), "127.0.0.1:5000"))
 	TEST_ASSERT_EQUAL(reply["notice"], "started", "a planned restart notice starts")

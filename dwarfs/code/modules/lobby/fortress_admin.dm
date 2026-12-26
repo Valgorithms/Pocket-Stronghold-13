@@ -424,7 +424,7 @@
 	var/datum/embark_site/site = embark_site()
 	if(!site.fortress_id || input["id"] != site.fortress_id)
 		return json_encode(list("answer" = "wrong_fortress"))
-	var/datum/host_lifecycle/lifecycle = GLOB.host_lifecycle
+	var/datum/host_lifecycle/ps13/lifecycle = GLOB.host_lifecycle
 	var/list/report
 	switch(input["fortress_update"])
 		if("start")
