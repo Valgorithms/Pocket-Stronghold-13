@@ -31,13 +31,13 @@
 		return FALSE
 	if(!dest_storey && !storey) // off the surface storey_floor_at() and is_blocked_turf() have seen to it
 		var/reverse_dir = get_dir(T, cur)
-		for(var/obj/O in T)
+		for(var/obj/O in T) // any storey: checked below
 			if((O in doors) || (GLOB.storey_pieces_count && !storey_shares(O, storey)))
 				continue
 			if(!O.CanAStarPass(reverse_dir, mover))
 				return FALSE
 	// Nobody swaps places with somebody on a chair.
-	for(var/mob/living/L in T)
+	for(var/mob/living/L in T) // any storey: checked below
 		if(L.buckled && L.density && L != mover && (!GLOB.storey_pieces_count || storey_of(L) == dest_storey))
 			return FALSE
 	return !dwarf_ai_fenced(cur, T, storey, dest_storey)
@@ -48,10 +48,10 @@
 	var/direction = get_dir(cur, T)
 	for(var/turf/there as anything in list(cur, T))
 		var/on_storey = there == cur ? storey : dest_storey
-		for(var/obj/structure/fence/fence in there)
+		for(var/obj/structure/fence/fence in there) // any storey: checked below
 			if(fence.storey == on_storey && fence.bars(direction, there == cur))
 				return TRUE
-		for(var/obj/structure/gate/gate in there)
+		for(var/obj/structure/gate/gate in there) // any storey: checked below
 			if(gate.storey == on_storey && (gate.dir & (EAST|WEST)) && (direction & (NORTH|SOUTH)))
 				return TRUE
 	return FALSE
@@ -321,7 +321,7 @@
 /// TRUE when somebody stands on T, on storey, whom mover should walk round: they are at work
 /// there, or they won't swap places.
 /proc/dwarf_ai_in_the_way(atom/movable/mover, turf/T, storey)
-	for(var/mob/living/L in T)
+	for(var/mob/living/L in T) // any storey: checked below
 		if(!L.density || (GLOB.storey_pieces_count && storey_of(L) != storey))
 			continue
 		if(L.buckled || L.a_intent != INTENT_HELP || L.ai_controller?.blackboard["dwarf_busy_until"] > world.time)
@@ -335,7 +335,7 @@
 	var/direction = get_dir(mover, T)
 	for(var/turf/there as anything in list(mover.loc, T))
 		var/on_storey = there == T ? check_storey : storey_of(mover)
-		for(var/obj/structure/gate/gate in there)
+		for(var/obj/structure/gate/gate in there) // any storey: checked below
 			if(gate.open || (GLOB.storey_pieces_count && gate.storey != on_storey) || !gate.bars(direction, there == mover.loc) || !gate.toggle_open())
 				continue
 			var/mob/living/L = mover
@@ -354,7 +354,7 @@
 /// there if it is one of those who shut doors behind them.
 /proc/dwarf_ai_shut_gate(datum/ai_controller/controller, turf/left)
 	if(controller.blackboard["dwarf_shuts_doors"])
-		var/obj/structure/mineral_door/door = locate() in left
+		var/obj/structure/mineral_door/door = storey_locate(/obj/structure/mineral_door, left, controller.pawn)
 		if(door?.door_opened)
 			INVOKE_ASYNC(door, TYPE_PROC_REF(/obj/structure/mineral_door, Close))
 	var/datum/weakref/opened = controller.blackboard["dwarf_opened_gate"]

@@ -106,7 +106,7 @@
 		steps.Cut(1, 2)
 		return
 	if(H.loc != T)
-		for(var/mob/living/other in T)
+		for(var/mob/living/other in storey_contents(T, T))
 			if(other.buckled) // the seat is taken
 				steps = null
 				blackboard["dwarf_next_think"] = world.time + 3 SECONDS
@@ -383,7 +383,7 @@
 
 /// Sits down on the chair they stand at.
 /datum/ai_controller/dwarf/townsfolk/proc/take_seat(mob/living/carbon/human/H)
-	var/obj/structure/chair/chair = locate() in H.loc
+	var/obj/structure/chair/chair = storey_locate(/obj/structure/chair, H.loc, H)
 	if(!chair || H.buckled == chair)
 		return !!chair
 	if(!length(chair.buckled_mobs))
@@ -397,7 +397,7 @@
 
 /// Lies in bed until morning.
 /datum/ai_controller/dwarf/townsfolk/proc/act_sleep(mob/living/carbon/human/H, datum/town_life/town)
-	var/obj/structure/bed/bed = locate() in H.loc
+	var/obj/structure/bed/bed = storey_locate(/obj/structure/bed, H.loc, H)
 	if(bed && H.buckled != bed && !length(bed.buckled_mobs))
 		bed.buckle_mob(H, check_loc = FALSE)
 	return rest(H, town, 60)
@@ -429,7 +429,7 @@
 /// the table they drank at.
 /datum/ai_controller/dwarf/townsfolk/proc/act_put_down(mob/living/carbon/human/H, datum/town_life/town)
 	var/turf/table = get_step(H, H.dir)
-	if(!(locate(/obj/structure/table) in table))
+	if(!storey_locate_at(/obj/structure/table, table))
 		table = H.loc
 	for(var/obj/item/I in H.held_items)
 		if(!(I in tools))
@@ -440,7 +440,7 @@
 /datum/ai_controller/dwarf/townsfolk/proc/lay(mob/living/carbon/human/H, obj/item/I, turf/T)
 	if(!I || !T || !H.transferItemToLoc(I, T))
 		return FALSE
-	H.limb_act_at(T, (locate(/obj/structure/table) in T) ? "put" : "put low")
+	H.limb_act_at(T, storey_locate_at(/obj/structure/table, T) ? "put" : "put low")
 	I.pixel_x = I.base_pixel_x + rand(-5, 5)
 	I.pixel_y = I.base_pixel_y + rand(-2, 6)
 	return TRUE
@@ -552,7 +552,7 @@
 /datum/ai_controller/dwarf/townsfolk/proc/act_sup(mob/living/carbon/human/H, datum/town_life/town, seconds)
 	take_seat(H)
 	var/turf/table = get_step(H, H.dir)
-	var/obj/item/food/food = locate() in table
+	var/obj/item/food/food = storey_locate_at(/obj/item/food, table)
 	if(food && !food.rotten && H.nutrition < NUTRITION_LEVEL_FULL && take(H, food))
 		if(!rest(H, town, 3))
 			return FALSE
@@ -673,7 +673,7 @@
 
 /// Feeds a fire from the pile of wood in front of H.
 /datum/ai_controller/dwarf/townsfolk/proc/act_stoke(mob/living/carbon/human/H, datum/town_life/town, obj/structure/fire)
-	var/obj/item/stack/sheet/planks/pile = locate() in get_step(H, H.dir)
+	var/obj/item/stack/sheet/planks/pile = storey_locate_at(/obj/item/stack/sheet/planks, get_step(H, H.dir))
 	if(!pile || !free_hand(H))
 		return FALSE
 	var/obj/item/stack/some = pile.split_stack(H, min(pile.amount, 8))
@@ -697,7 +697,7 @@
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_take_ingot(mob/living/carbon/human/H, datum/town_life/town)
 	var/obj/item/tongs/tongs = locate() in tools
-	var/obj/item/ingot/ingot = locate() in get_step(H, H.dir)
+	var/obj/item/ingot/ingot = storey_locate_at(/obj/item/ingot, get_step(H, H.dir))
 	if(!ingot)
 		for(var/obj/item/ingot/near in range(1, H))
 			ingot = near
@@ -752,7 +752,7 @@
 /// Cools the finished work in the barrel and takes it up.
 /datum/ai_controller/dwarf/townsfolk/proc/act_quench(mob/living/carbon/human/H, datum/town_life/town)
 	var/obj/item/tongs/tongs = locate() in tools
-	var/obj/structure/barrel/barrel = locate() in get_step(H, H.dir)
+	var/obj/structure/barrel/barrel = storey_locate_at(/obj/structure/barrel, get_step(H, H.dir))
 	if(!barrel || !dwarf_ai_wield(H, tongs))
 		return FALSE
 	if(barrel.reagents.total_volume < 20)
@@ -791,12 +791,12 @@
 			return
 	// A round broken off left the loaves in the oven, or the sheet wherever it was put down.
 	var/turf/table = town.front_of(town.spot("dough"))
-	if(length(oven.contents) || (locate(/obj/item/transfer_food/sheet) in oven.loc))
+	if(length(oven.contents) || storey_locate(/obj/item/transfer_food/sheet, oven.loc, oven))
 		return TOWN_STEP(town.spot("oven"), PROC_REF(act_bake), oven) + TOWN_STEP(town.spot("bread"), PROC_REF(act_show), "bread table") + TOWN_STEP(town.spot("oven"), PROC_REF(act_take_sheet)) + TOWN_STEP(town.spot("dough"), PROC_REF(act_put_back_sheet))
 	for(var/obj/item/food/dish/bread/loaf in range(5, table)) // more came out of the oven than two hands hold
 		if(isturf(loaf.loc) && !(locate(/obj/structure/table) in loaf.loc) && !has_failed(loaf))
 			return TOWN_STEP_AT(loaf, PROC_REF(act_gather)) + TOWN_STEP(town.spot("bread"), PROC_REF(act_show), "bread table")
-	if(!(locate(/obj/item/reagent_containers/glass/baking_sheet) in table))
+	if(!storey_locate_at(/obj/item/reagent_containers/glass/baking_sheet, table))
 		for(var/obj/item/reagent_containers/glass/baking_sheet/sheet in range(5, table))
 			if(isturf(sheet.loc))
 				return TOWN_STEP_AT(sheet, PROC_REF(act_take_sheet)) + TOWN_STEP(town.spot("dough"), PROC_REF(act_put_back_sheet))
@@ -815,7 +815,7 @@
 		if(istype(I, type))
 			return I
 	for(var/turf/T in range(1, H))
-		var/obj/item/found = locate(type) in T
+		var/obj/item/found = storey_locate_at(type, T)
 		if(found)
 			return found
 
@@ -863,7 +863,7 @@
 	lay(H, sack, town.front_of(town.spot("flour")))
 	var/list/dough = list()
 	for(var/turf/T in range(1, H))
-		for(var/obj/item/food/dough/lump in T)
+		for(var/obj/item/food/dough/lump in storey_contents(T, T))
 			dough += lump
 	if(!length(dough) || !toil(H, dough[1], 5, "press"))
 		return FALSE
@@ -885,7 +885,7 @@
 	for(var/i in 1 to 16)
 		if(!rest(H, town, 1))
 			return FALSE
-		loaves = locate() in oven.loc
+		loaves = storey_locate(/obj/item/transfer_food/sheet, oven.loc, oven)
 		if(loaves)
 			break
 	if(!loaves || !take(H, loaves))
@@ -896,7 +896,7 @@
 	var/obj/item/reagent_containers/glass/baking_sheet/empty = carried(H, /obj/item/reagent_containers/glass/baking_sheet)
 	if(empty)
 		H.dropItemToGround(empty)
-	for(var/obj/item/food/dish/bread/loaf in H.loc)
+	for(var/obj/item/food/dish/bread/loaf in storey_contents(H.loc, H))
 		if(length(H.get_empty_held_indexes()))
 			H.put_in_hands(loaf)
 	return !!carried(H, /obj/item/food/dish/bread)
@@ -920,21 +920,21 @@
 /datum/ai_controller/dwarf/townsfolk/proc/innkeeper_steps(mob/living/carbon/human/H, datum/town_life/town)
 	var/turf/bar = town.front_of(town.spot("bar"))
 	for(var/turf/T in range(1, bar))
-		for(var/obj/item/reagent_containers/glass/cup/cup in T)
+		for(var/obj/item/reagent_containers/glass/cup/cup in storey_contents(T, T))
 			if(!cup.reagents.total_volume)
 				return TOWN_STEP(town.spot("bar"), PROC_REF(act_take_empty)) + TOWN_STEP(town.spot("tap"), PROC_REF(act_draw_beer)) + TOWN_STEP(town.spot("bar"), PROC_REF(act_put_on_bar))
 	return TOWN_STEP(town.spot("bar"), PROC_REF(act_wipe_bar))
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_take_empty(mob/living/carbon/human/H, datum/town_life/town)
 	for(var/turf/T in range(1, H))
-		for(var/obj/item/reagent_containers/glass/cup/cup in T)
+		for(var/obj/item/reagent_containers/glass/cup/cup in storey_contents(T, T))
 			if(!cup.reagents.total_volume)
 				return take(H, cup) && rest(H, town, 1)
 	return FALSE
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_draw_beer(mob/living/carbon/human/H, datum/town_life/town)
 	var/obj/item/reagent_containers/glass/cup/cup = carried(H, /obj/item/reagent_containers/glass/cup)
-	var/obj/structure/barrel/barrel = locate() in get_step(H, H.dir)
+	var/obj/structure/barrel/barrel = storey_locate_at(/obj/structure/barrel, get_step(H, H.dir))
 	if(!cup || !barrel)
 		return FALSE
 	if(barrel.reagents.total_volume < 50) // a fresh cask is opened
@@ -949,7 +949,7 @@
 	return lay(H, carried(H, /obj/item/reagent_containers/glass/cup), get_step(H, pick(H.dir, turn(H.dir, 45), turn(H.dir, -45)))) && rest(H, town, 1)
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_wipe_bar(mob/living/carbon/human/H, datum/town_life/town)
-	var/obj/structure/table/bar = locate() in get_step(H, H.dir)
+	var/obj/structure/table/bar = storey_locate_at(/obj/structure/table, get_step(H, H.dir))
 	small_talk(H, town)
 	if(bar && !toil(H, bar, 3, "scrub"))
 		return FALSE
@@ -959,7 +959,7 @@
 /datum/ai_controller/dwarf/townsfolk/proc/act_take_cup(mob/living/carbon/human/H, datum/town_life/town)
 	for(var/i in 1 to 10)
 		for(var/turf/T in range(1, H))
-			for(var/obj/item/reagent_containers/glass/cup/cup in T)
+			for(var/obj/item/reagent_containers/glass/cup/cup in storey_contents(T, T))
 				if(cup.reagents.total_volume)
 					cups++
 					return take(H, cup) && rest(H, town, 1)
@@ -1024,7 +1024,7 @@
 	take_seat(H)
 	var/turf/table = get_step(H, H.dir)
 	var/obj/item/weapon = dwarf_ai_weapon(H)
-	if(weapon && (locate(/obj/structure/table) in table) && lay(H, weapon, table))
+	if(weapon && storey_locate_at(/obj/structure/table, table) && lay(H, weapon, table))
 		weapon.adventure_owner = H.real_name
 		weapon.AddElement(/datum/element/adventure_kept)
 	small_talk(H, town)
@@ -1075,7 +1075,7 @@
 	if(QDELETED(H))
 		return
 	var/obj/item/weapon
-	for(var/obj/item/I in table)
+	for(var/obj/item/I in storey_contents(table, table))
 		if(I.adventure_owner == H.real_name)
 			weapon = I
 	if(weapon && !dwarf_ai_weapon(H))
@@ -1137,8 +1137,8 @@
 /datum/ai_controller/dwarf/townsfolk/proc/act_gather(mob/living/carbon/human/H, datum/town_life/town)
 	free_hand(H)
 	for(var/turf/T in range(1, H))
-		for(var/obj/item/I in T)
-			if((istype(I, /obj/item/growable) && !istype(I, /obj/item/growable/seeds)) || istype(I, /obj/item/food/egg) || (istype(I, /obj/item/food/dish/bread) && !(locate(/obj/structure/table) in T)))
+		for(var/obj/item/I in storey_contents(T, T))
+			if((istype(I, /obj/item/growable) && !istype(I, /obj/item/growable/seeds)) || istype(I, /obj/item/food/egg) || (istype(I, /obj/item/food/dish/bread) && !storey_locate_at(/obj/structure/table, T)))
 				if(length(H.get_empty_held_indexes()))
 					H.limb_touch(I)
 					H.put_in_hands(I)
@@ -1210,7 +1210,7 @@
 	if(!QDELETED(log))
 		return FALSE
 	small_talk(H, town, 15)
-	var/obj/item/stack/sheet/planks/planks = locate() in block
+	var/obj/item/stack/sheet/planks/planks = storey_locate_at(/obj/item/stack/sheet/planks, block)
 	return planks && take(H, planks)
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_split_trunk(mob/living/carbon/human/H, datum/town_life/town, obj/item/log/large/trunk)
@@ -1236,7 +1236,7 @@
 	return QDELETED(tree)
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_take_planks(mob/living/carbon/human/H, datum/town_life/town, amount)
-	var/obj/item/stack/sheet/planks/pile = locate() in get_step(H, H.dir)
+	var/obj/item/stack/sheet/planks/pile = storey_locate_at(/obj/item/stack/sheet/planks, get_step(H, H.dir))
 	if(!pile || !free_hand(H))
 		return FALSE
 	return pile.split_stack(H, min(pile.amount, amount)) && rest(H, town, 1)
@@ -1246,7 +1246,7 @@
 	var/turf/T = get_step(H, H.dir)
 	if(!planks)
 		return FALSE
-	var/obj/item/stack/sheet/planks/pile = locate() in T
+	var/obj/item/stack/sheet/planks/pile = storey_locate_at(/obj/item/stack/sheet/planks, T)
 	if(pile && pile.amount < pile.max_amount && planks.can_merge(pile))
 		planks.merge(pile)
 	if(!QDELETED(planks) && planks.loc == H)
@@ -1280,7 +1280,7 @@
 	. += TOWN_STEP(town.spot("well"), PROC_REF(act_wait), 5)
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_draw_water(mob/living/carbon/human/H, datum/town_life/town)
-	var/obj/structure/well/well = locate() in get_step(H, H.dir)
+	var/obj/structure/well/well = storey_locate_at(/obj/structure/well, get_step(H, H.dir))
 	if(!well || !act_hang_bucket(H, town))
 		return FALSE
 	var/obj/item/reagent_containers/glass/bucket/bucket = locate() in well
@@ -1297,7 +1297,7 @@
 
 /// Puts the bucket back on its rope.
 /datum/ai_controller/dwarf/townsfolk/proc/act_hang_bucket(mob/living/carbon/human/H, datum/town_life/town)
-	var/obj/structure/well/well = locate() in get_step(H, H.dir)
+	var/obj/structure/well/well = storey_locate_at(/obj/structure/well, get_step(H, H.dir))
 	var/obj/item/reagent_containers/glass/bucket/bucket = carried(H, /obj/item/reagent_containers/glass/bucket)
 	if(!well)
 		return FALSE
@@ -1310,7 +1310,7 @@
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_pour_water(mob/living/carbon/human/H, datum/town_life/town)
 	var/obj/item/reagent_containers/glass/bucket/bucket = carried(H, /obj/item/reagent_containers/glass/bucket)
-	var/obj/structure/barrel/barrel = locate() in get_step(H, H.dir)
+	var/obj/structure/barrel/barrel = storey_locate_at(/obj/structure/barrel, get_step(H, H.dir))
 	if(!bucket || !barrel || !do_after(H, 2 SECONDS, barrel))
 		return FALSE
 	bucket.amount_per_transfer_from_this = bucket.volume
@@ -1363,7 +1363,7 @@
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_pour_milk(mob/living/carbon/human/H, datum/town_life/town)
 	var/obj/item/reagent_containers/glass/bucket/bucket = locate() in tools
-	var/obj/structure/barrel/barrel = locate() in get_step(H, H.dir)
+	var/obj/structure/barrel/barrel = storey_locate_at(/obj/structure/barrel, get_step(H, H.dir))
 	if(!bucket || !barrel || !dwarf_ai_wield(H, bucket) || !do_after(H, 2 SECONDS, barrel))
 		return FALSE
 	bucket.amount_per_transfer_from_this = bucket.volume

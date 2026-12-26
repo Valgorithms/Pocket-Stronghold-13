@@ -140,7 +140,7 @@
 	if(K.loc == T)
 		K.setDir(spot[3])
 		return TRUE
-	var/mob/living/other = locate() in T
+	var/mob/living/other = storey_locate_at(/mob/living, T)
 	if(other && other.stat != DEAD && get_dist(K, T) <= 1)
 		return FALSE // somebody is still there
 	K.walk_over(T)
@@ -222,9 +222,9 @@
 		return
 	var/obj/structure/campfire/fire = locate() in front_of(seat)
 	var/turf/wood = spot("den wood") && turf_at(spot("den wood"))
-	if(fire && fire.fuel < 15 && (locate(/obj/item/log) in wood))
+	if(fire && fire.fuel < 15 && storey_locate_at(/obj/item/log, wood))
 		if(get_dist(K, wood) <= 1)
-			K.take_load(locate(/obj/item/log) in wood)
+			K.take_load(storey_locate_at(/obj/item/log, wood))
 		else
 			K.walk_over(wood)
 		return

@@ -102,7 +102,7 @@
 				if(TOWN_SQUARE)
 					T.ChangeTurf(paving, /turf/open/floor/dirt)
 			// A tree's crown hangs over the tiles behind and beside it.
-			var/obj/structure/plant/tree/tree = locate() in T
+			var/obj/structure/plant/tree/tree = storey_locate_at(/obj/structure/plant/tree, T)
 			if(tree && !crown_fits(x, y))
 				qdel(tree)
 		CHECK_TICK
@@ -178,7 +178,7 @@
 				T.PlaceOnTop(wall)
 
 /datum/adventure_town/proc/put_door(turf/T)
-	if(locate(/obj/structure/mineral_door) in T)
+	if(storey_locate_at(/obj/structure/mineral_door, T))
 		return // a door two rooms share
 	var/obj/structure/mineral_door/material/door = new(T)
 	door.apply_material(door_materials)
@@ -232,7 +232,7 @@
 /// A post with a lantern on it.
 /datum/adventure_town/proc/put_lamp(x, y)
 	var/turf/T = state.at(x, y)
-	if(!isopenturf(T) || T.is_blocked_turf(storey = 0) || (locate(/obj/structure) in T))
+	if(!isopenturf(T) || T.is_blocked_turf(storey = 0) || storey_locate_at(/obj/structure, T))
 		return
 	var/obj/structure/fence/post = new fence(T)
 	post.name = "lamp post"

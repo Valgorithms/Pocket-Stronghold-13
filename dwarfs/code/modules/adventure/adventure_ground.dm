@@ -336,7 +336,7 @@
 				if(SITE_GROUND)
 					T.ChangeTurf(/turf/open/floor/dirt)
 			// A tree's crown hangs over the tiles behind and beside it.
-			var/obj/structure/plant/tree/tree = locate() in T
+			var/obj/structure/plant/tree/tree = storey_locate_at(/obj/structure/plant/tree, T)
 			if(tree && !crown_fits(x, y))
 				qdel(tree)
 		CHECK_TICK
@@ -351,7 +351,7 @@
 			if(plan.mark_at(x, y))
 				continue
 			var/turf/T = state.at(x, y)
-			if(!istype(T, /turf/open/floor/dirt/grass) || (locate(/obj/structure) in T))
+			if(!istype(T, /turf/open/floor/dirt/grass) || storey_locate_at(/obj/structure, T))
 				continue
 			var/out = sqrt(x * x + y * y) / reach
 			if(crown_fits(x, y) && dice.chance(out * out * 9 * wild))

@@ -139,7 +139,7 @@
 	var/list/free = list()
 	for(var/list/spot as anything in spots[name])
 		var/turf/T = turf_at(spot)
-		var/mob/living/body = locate() in T
+		var/mob/living/body = storey_locate_at(/mob/living, T)
 		if(T && (!body || body == H))
 			free += list(spot)
 	return length(free) ? pick(free) : null
@@ -162,7 +162,7 @@
 	var/least = INFINITY
 	for(var/direction in GLOB.cardinals)
 		var/turf/T = get_step(there, direction)
-		if(!isopenturf(T) || T.is_blocked_turf(TRUE, L, storey = 0) || (locate(/obj/structure/fence) in T) || (locate(/obj/structure/gate) in T))
+		if(!isopenturf(T) || T.is_blocked_turf(TRUE, L, storey = 0) || storey_locate_at(/obj/structure/fence, T) || storey_locate_at(/obj/structure/gate, T))
 			continue
 		var/away = get_dist(T, L)
 		if(away < least)
@@ -320,7 +320,7 @@
 	var/least = INFINITY
 	for(var/turf/T in range(3, heard_at))
 		var/off = get_dist(T, heard_at)
-		if(off < 2 || ring[T] || !isopenturf(T) || T.is_blocked_turf(TRUE, H, storey = 0) || (locate(/obj/structure/chair) in T))
+		if(off < 2 || ring[T] || !isopenturf(T) || T.is_blocked_turf(TRUE, H, storey = 0) || storey_locate_at(/obj/structure/chair, T))
 			continue
 		var/cost = get_dist(T, H) + off * 2
 		if(cost < least)
@@ -354,7 +354,7 @@
 		if(storey_of(T))
 			continue
 		var/loose = 0
-		for(var/atom/movable/A in T)
+		for(var/atom/movable/A in storey_contents(T, T))
 			if(istype(A, /obj/structure/barrel))
 				A.reagents.remove_all(A.reagents.total_volume * 0.3)
 				A.update_appearance()
@@ -377,7 +377,7 @@
 		var/turf/T = front_of(spot(name))
 		if(!T)
 			continue
-		var/obj/item/stack/sheet/planks/pile = locate() in T
+		var/obj/item/stack/sheet/planks/pile = storey_locate_at(/obj/item/stack/sheet/planks, T)
 		if(!pile)
 			pile = new(T, 1)
 			pile.apply_material(/datum/material/wood/pine/treated)
@@ -387,14 +387,14 @@
 	var/turf/ingots = front_of(spot("ingots"))
 	if(ingots)
 		var/there = 0
-		for(var/obj/item/ingot/ingot in ingots)
+		for(var/obj/item/ingot/ingot in storey_contents(ingots, ingots))
 			there++
 		for(var/i in there + 1 to 5)
 			var/obj/item/ingot/ingot = new(ingots)
 			ingot.apply_material(pick(/datum/material/iron, /datum/material/iron, /datum/material/copper))
 	var/turf/flour = front_of(spot("flour"))
 	if(flour)
-		var/obj/item/reagent_containers/glass/sack/sack = locate() in flour
+		var/obj/item/reagent_containers/glass/sack/sack = storey_locate_at(/obj/item/reagent_containers/glass/sack, flour)
 		sack ||= new(flour)
 		sack.reagents.add_reagent(/datum/reagent/flour/barley, 80)
 		sack.update_appearance()
@@ -409,7 +409,7 @@
 			new /obj/item/log/large(yard)
 	for(var/list/spot as anything in list(spot("smith table"), spot("smith table", 2)))
 		var/turf/T = turf_at(spot)
-		if(T && !(locate(/obj/item) in T))
+		if(T && !storey_locate_at(/obj/item, T))
 			lay_out(adventure_make_good(pick("iron_sword", "iron_axe", "iron_spear", "iron_helmet"), T))
 
 /// The day's goods on every stall, as they lie when the party first walks in.
@@ -442,7 +442,7 @@
 		for(var/list/spot as anything in spots[name])
 			var/turf/T = turf_at(spot)
 			var/there = 0
-			for(var/obj/item/I in T)
+			for(var/obj/item/I in storey_contents(T, T))
 				there++
 			if(there <= most)
 				return T
@@ -460,7 +460,7 @@
 /// laid down go: everybody comes back with their own.
 /datum/town_life/proc/price_goods()
 	for(var/turf/T in range(TOWN_WATCH_RANGE + 2, state.centre))
-		for(var/obj/item/I in T)
+		for(var/obj/item/I in storey_contents(T, T))
 			if(I.adventure_owner)
 				qdel(I)
 	var/list/tables = list("smith table", "bread table")
