@@ -26,12 +26,7 @@
 
 /// Loads loopback-only agent API settings from path (if present) without logging secrets.
 /proc/ps13_configure_agent_api(path = PS13_AGENT_CONTROL_CONFIG)
-	if(!istext(path) || !fexists(path))
-		return FALSE
-	var/text = file2text(path)
-	if(!istext(text))
-		return FALSE
-	return agent_api().configure(text)
+	return agent_api().load_config_file(path)
 
 /// Allowed PS13 player notice kinds (subset of Civilizationbot Notices::KINDS).
 /proc/ps13_player_notice_kinds()
