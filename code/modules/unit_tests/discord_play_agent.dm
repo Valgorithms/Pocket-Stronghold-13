@@ -48,6 +48,8 @@
 	TEST_ASSERT(disc["data"]["ok"], "discover succeeds for tester with observe scope")
 	for(var/act in list("discord_view", "fortress_summary", "fortress_orders_list", "fortress_orders_post", "fortress_orders_cancel"))
 		TEST_ASSERT(disc["data"]["result"]["actions"][act]["allowed"], "action [act] is registered and allowed")
+	TEST_ASSERT(!("discord_watch" in disc["data"]["result"]["actions"]), "discord_watch is not registered in agent_api discover")
+	TEST_ASSERT(!("discord_play" in disc["data"]["result"]["actions"]), "discord_play is not registered in agent_api discover")
 
 	var/list/swift_res = call_api(api, "discordbot", token, "fortress_summary", list(), "127.0.0.1:4000", "1")
 	TEST_ASSERT(length(swift_res["raw"]) >= 4200, "swift=1 pads short reply to >= 4200 bytes")

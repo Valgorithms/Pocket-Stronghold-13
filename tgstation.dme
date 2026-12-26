@@ -1220,6 +1220,8 @@
 #include "core\core\modules\agent\agent_jobs.dm"
 #include "core\core\modules\discord\discord_bridge.dm"
 #include "core\core\modules\discord\discord_link.dm"
+#include "core\core\modules\discord\discord_bans.dm"
+#include "core\core\modules\discord\discord_activity.dm"
 #include "core\core\modules\discord\discord_voice.dm"
 #include "core\core\modules\host\host_countdown.dm"
 #include "core\core\modules\host\host_lifecycle.dm"

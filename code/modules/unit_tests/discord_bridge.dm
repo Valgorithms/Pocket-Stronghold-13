@@ -7,6 +7,8 @@
 /datum/unit_test/discord_bridge/Run()
 	TEST_ASSERT(istype(core_hooks(), /datum/core_hooks/ps13), "core_hooks() uses PS13 subtype from global init")
 	TEST_ASSERT(istype(discord_bridge(), /datum/discord_bridge/ps13), "discord_bridge() uses PS13 subtype")
+	TEST_ASSERT(istype(discord_bans(), /datum/discord_ban_store/ps13), "discord_bans() uses PS13 subtype")
+	TEST_ASSERT_EQUAL(GLOB.discord_bans, discord_bans(), "GLOB.discord_bans shares the discord_bans() singleton")
 	TEST_ASSERT(istype(discord_voice(), /datum/discord_voice/ps13), "discord_voice() uses PS13 subtype")
 	TEST_ASSERT(istype(host_countdown(), /datum/host_countdown/ps13), "host_countdown() uses PS13 subtype")
 
@@ -61,13 +63,13 @@
 	TEST_ASSERT(isnull(discord_ban_minutes("soon")), "an unreadable length sets no ban")
 	TEST_ASSERT(isnull(discord_ban_minutes("-2 days")), "a negative length sets no ban")
 
-	var/datum/discord_bans/bans = new
+	var/datum/discord_ban_store/ps13/bans = new
 	bans.path = "data/test_discord_bans.json"
 	fdel(bans.path)
 	TEST_ASSERT(bans.add("Some_Key", "1 day", "griefing", "Val"), "a ban is set")
 	TEST_ASSERT(islist(bans.refusal("somekey")), "the banned player is refused")
 	TEST_ASSERT(isnull(bans.refusal("someoneelse")), "others are not")
-	var/datum/discord_bans/reloaded = new
+	var/datum/discord_ban_store/ps13/reloaded = new
 	reloaded.path = bans.path
 	TEST_ASSERT(islist(reloaded.refusal("somekey")), "the ban is kept on disk")
 	TEST_ASSERT(!bans.add("other", "soon", "x", "Val"), "an unreadable length is refused")

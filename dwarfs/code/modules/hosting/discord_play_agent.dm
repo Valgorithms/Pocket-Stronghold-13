@@ -19,7 +19,6 @@
 #define PS13_DISCORD_VIEW_MAX_RUNTIME_ICONS 48
 #define PS13_DISCORD_VIEW_MAX_ICON_BYTES 120000
 #define PS13_NOTICE_MAX_TEXT 300
-#define PS13_NOTICE_MAX_LAND 80
 #define PS13_ORDER_TITLE_MAX 120
 #define PS13_ORDER_KIND_MAX 40
 #define PS13_ORDER_CONDITION_MAX 200
@@ -34,36 +33,17 @@
 
 /// Normalizes text to a single plain line capped at limit characters.
 /proc/ps13_notice_plain_text(text, limit = PS13_NOTICE_MAX_TEXT)
-	if(!istext(text))
-		return ""
-	var/static/regex/tags = regex(@"<[^>]*>", "g")
-	var/static/regex/controls = regex(@"[\x00-\x1F\x7F]+", "g")
-	var/clean = html_decode(tags.Replace(text, ""))
-	clean = trim(controls.Replace(clean, " "))
-	if(length_char(clean) > limit)
-		clean = copytext_char(clean, 1, limit + 1)
-	return clean
+	return discord_notice_plain_text(text, limit)
 
 /// Builds and validates a player_notice JSON payload, or returns null when invalid.
 /proc/ps13_build_player_notice_payload(account_key, kind, text, land = null)
-	if(!istext(account_key) || !istext(kind) || !(kind in ps13_player_notice_kinds()))
-		return null
-	var/static/regex/ckey_pat = regex(@"^[a-z0-9]{1,32}$")
-	if(!ckey_pat.Find(account_key) && !is_discord_account_key(account_key))
-		return null
-	var/clean_text = ps13_notice_plain_text(text, PS13_NOTICE_MAX_TEXT)
-	if(!length(clean_text))
-		return null
-	var/list/payload = list(
-		"ckey" = account_key,
-		"kind" = kind,
-		"text" = clean_text,
-	)
 	var/datum/embark_site/site = embark_site()
-	var/clean_land = ps13_notice_plain_text(istext(land) && length(land) ? land : site?.fortress_name, PS13_NOTICE_MAX_LAND)
-	if(length(clean_land))
-		payload["land"] = clean_land
-		payload["region_name"] = clean_land
+	var/resolved_land = istext(land) && length(land) ? land : site?.fortress_name
+	var/list/payload = discord_player_notice_payload(account_key, kind, text, resolved_land, null, ps13_player_notice_kinds())
+	if(!islist(payload))
+		return null
+	if(length(payload["land"]))
+		payload["region_name"] = payload["land"]
 	return payload
 
 /// Returns the bot's /player_notice endpoint for webhook_address (stripping trailing slashes).
@@ -299,103 +279,6 @@
 		"assigned" = order.claimant_name || order.claimant_key || "",
 	)
 
-// ---------------------------------------------------------------------------
-// Storey-aware 15x15 appearance dump for discord_view
-
-/datum/ps13_view_dump
-	var/list/apps = list()
-	var/list/app_rows = list()
-	var/list/icons = list()
-	var/list/icon_rows = list()
-	var/runtime_icons = 0
-	var/skipped_icons = 0
-
-/datum/ps13_view_dump/proc/icon_index(icon)
-	if(!icon)
-		return null
-	var/named = isfile(icon) && length("[icon]")
-	var/key = named ? "file:[icon]" : "ref:[REF(icon)]"
-	if(icons[key])
-		return icons[key]
-	var/list/row = list("source" = named ? "[icon]" : null)
-	if(!named)
-		var/data = runtime_icons < PS13_DISCORD_VIEW_MAX_RUNTIME_ICONS ? ps13_icon_base64(icon) : null
-		if(data && length(data) <= PS13_DISCORD_VIEW_MAX_ICON_BYTES)
-			runtime_icons++
-			row["base64"] = data
-		else
-			skipped_icons++
-	icon_rows += list(row)
-	icons[key] = icon_rows.len
-	return icon_rows.len
-
-/datum/ps13_view_dump/proc/clean_value(value)
-	if(islist(value))
-		var/list/L = value
-		return L.Copy()
-	if(isnull(value) || isnum(value) || istext(value))
-		return value
-	return "[value]"
-
-/datum/ps13_view_dump/proc/app_index(source, key)
-	if(apps[key])
-		return apps[key]
-	var/mutable_appearance/M = new(source)
-	app_rows += list(null)
-	var/n = app_rows.len
-	apps[key] = n
-	var/list/row = list(
-		"icon" = icon_index(M.icon),
-		"icon_state" = "[M.icon_state]",
-		"dir" = M.dir,
-		"layer" = M.layer,
-		"plane" = M.plane,
-		"pixel_x" = M.pixel_x,
-		"pixel_y" = M.pixel_y,
-		"pixel_w" = M.pixel_w,
-		"pixel_z" = M.pixel_z,
-		"color" = clean_value(M.color),
-		"alpha" = M.alpha,
-		"blend_mode" = M.blend_mode,
-		"appearance_flags" = M.appearance_flags,
-		"invisibility" = M.invisibility,
-		"filters" = length(M.filters),
-		"maptext" = length(M.maptext) ? 1 : 0,
-		"mouse_opacity" = M.mouse_opacity,
-	)
-	if(length(M.maptext))
-		row["maptext_text"] = "[M.maptext]"
-		row["maptext_x"] = M.maptext_x
-		row["maptext_y"] = M.maptext_y
-		row["maptext_width"] = M.maptext_width
-		row["maptext_height"] = M.maptext_height
-	var/matrix/T = M.transform
-	if(T && (T.a != 1 || T.b != 0 || T.c != 0 || T.d != 0 || T.e != 1 || T.f != 0))
-		row["transform"] = list(T.a, T.b, T.c, T.d, T.e, T.f)
-	var/list/over = list()
-	for(var/o in M.overlays)
-		over += app_index(o, o)
-	var/list/under = list()
-	for(var/u in M.underlays)
-		under += app_index(u, u)
-	row["overlays"] = over
-	row["underlays"] = under
-	app_rows[n] = row
-	return n
-
-/// Encodes a runtime /icon as base64 DMI bytes via savefile text export.
-/proc/ps13_icon_base64(icon/I)
-	if(!I)
-		return null
-	var/savefile/S = new
-	S["i"] << I
-	var/text = S.ExportText("i")
-	var/open = findtext(text, "{\"")
-	var/close = findlasttext(text, "\"}")
-	if(!open || close <= open)
-		return null
-	return replacetext(replacetext(copytext(text, open + 2, close), "\n", ""), ascii2text(13), "")
-
 /// Finds the fortress embark center atom (wagon, trade depot, map-edge landmark, or surface center).
 /proc/ps13_embark_view_center()
 	var/obj/structure/embark_wagon/wagon = locate() in world
@@ -426,7 +309,9 @@
 	var/y1 = max(1, here.y - radius)
 	var/x2 = min(world.maxx, here.x + radius)
 	var/y2 = min(world.maxy, here.y + radius)
-	var/datum/ps13_view_dump/D = new
+	var/datum/discord_appearance_table/D = new
+	D.max_runtime_icons = PS13_DISCORD_VIEW_MAX_RUNTIME_ICONS
+	D.max_icon_bytes = PS13_DISCORD_VIEW_MAX_ICON_BYTES
 	var/list/cells = list()
 	var/vis = 0
 	for(var/turf/T in range(radius, here))
@@ -709,7 +594,6 @@
 #undef PS13_DISCORD_VIEW_MAX_RUNTIME_ICONS
 #undef PS13_DISCORD_VIEW_MAX_ICON_BYTES
 #undef PS13_NOTICE_MAX_TEXT
-#undef PS13_NOTICE_MAX_LAND
 #undef PS13_ORDER_TITLE_MAX
 #undef PS13_ORDER_KIND_MAX
 #undef PS13_ORDER_CONDITION_MAX
