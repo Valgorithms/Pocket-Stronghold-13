@@ -18,6 +18,11 @@
 /// Index of x, y in a row-by-row list of the world's cells.
 #define MAPGEN_INDEX_OF(x, y) (((y) - 1) * world.maxx + (x))
 
+/// The ground that shows through an opening. No open space is drawn on a storey map, so its planes are free.
+#define STOREY_BELOW_GROUND_PLANE TRANSPARENT_FLOOR_PLANE
+/// Large things that stand on that ground.
+#define STOREY_BELOW_THING_PLANE OPENSPACE_PLANE
+
 /// Index key of a storey in a turf's storey_pieces list.
 #define STOREY_KEY(storey) "[storey]"
 

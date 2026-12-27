@@ -72,6 +72,7 @@
 	opacity = had_opacity
 	if(storey)
 		new_opacity = FALSE
+		storey_sight_changed(get_turf(src), storey)
 	. = ..()
 	if(isnull(.) || !isturf(loc))
 		return

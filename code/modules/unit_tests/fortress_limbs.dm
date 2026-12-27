@@ -91,6 +91,25 @@
 	bucket.reagents.add_reagent(/datum/reagent/water, 10)
 	TEST_ASSERT_EQUAL(closet.limb_use_act(bucket), "tip in", "A full one is tipped out")
 
+	// A friendly hand on somebody: a hug from both, a pat from one.
+	var/mob/living/carbon/human/friend = seen_person(beside, /datum/species/dwarf)
+	friend.setDir(WEST)
+	person.zone_selected = BODY_ZONE_CHEST
+	friend.help_shake_act(person)
+	var/obj/effect/limb_rig/person/hugger = person.limb_rig
+	var/obj/effect/limb_rig/person/hugged = friend.limb_rig
+	TEST_ASSERT(istype(hugger) && hugger.acting && istype(hugged) && hugged.acting, "Two people who face each other both hug")
+	qdel(hugger)
+	qdel(hugged)
+	person.zone_selected = BODY_ZONE_HEAD
+	friend.help_shake_act(person)
+	hugger = person.limb_rig
+	hugged = friend.limb_rig
+	TEST_ASSERT(istype(hugger) && hugger.acting && !(istype(hugged) && hugged.acting), "A pat on the head is given by one")
+	qdel(hugger)
+	for(var/act in list("hug", "handshake", "touch", "pick up"))
+		TEST_ASSERT(length(limb_act_moves(act, EAST, FALSE)), "The core knows how to [act]")
+
 	// Master miners are done at once and still swing.
 	person.put_in_active_hand(allocate(/obj/item/pickaxe), TRUE)
 	TEST_ASSERT(!person.limb_work_start(closet, 1), "Work over at once has no rounds")
