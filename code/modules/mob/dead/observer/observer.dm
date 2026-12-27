@@ -533,7 +533,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	if(input)
 		client.rescale_view(input, 0, ((max_view*2)+1) - 15)
 
-/mob/dead/observer/memory()
+/mob/dead/observer/notes()
 	set hidden = TRUE
 	to_chat(src, span_warning("The dead keep no notes."))
 

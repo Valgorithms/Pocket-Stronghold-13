@@ -273,6 +273,11 @@ describe('PS13 TGUI interfaces', () => {
     const html = renderToStaticMarkup(<Cookbook />);
     expect(html).toContain('Salad');
     expect(html).toContain('4 more dishes');
+
+    mockData = { dishes: [], unknown: 30 };
+    const none = renderToStaticMarkup(<Cookbook />);
+    expect(none).toContain('You don’t know any dishes yet.');
+    expect(none).not.toContain('Nothing by that name.');
   });
 
   it('gives a few answers a number key and many a search line', () => {

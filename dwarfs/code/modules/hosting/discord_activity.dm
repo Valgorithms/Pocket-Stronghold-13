@@ -1296,6 +1296,7 @@
 		"ghost", "observe", "suicide", "reset_perspective", "fortress_menu_verb",
 		"abandon_mob", "button_pressed_f12", "say_verb", "me_verb", "pray", "pray_wrapper", // the page has its own, or they need a client
 		"fortress_window", "sit_on_ground", // already among the fortress commands
+		"add_memory", "cancel_camera", // the notes have a window, and the page holds its own camera
 	)
 	if(lowertext(id) in blocked)
 		return FALSE
@@ -1303,6 +1304,28 @@
 	if(id in list("verb_pickup", "move_to_top"))
 		return isturf(A.loc)
 	return !(id == "pulled" && A == M)
+
+/// The page sorts Civ13's commands by what they are for and puts the ones it doesn't know under "Other".
+/// This sorts Pocket Stronghold's own the same way.
+/datum/discord_activity/ps13/build_commands(datum/discord_watch/W, mob/M)
+	. = ..()
+	var/static/list/topics = list(
+		"adventure_talk_to" = "Talk and people", "open_language_menu_verb" = "Talk and people", "fortress_pray" = "Talk and people",
+		"whisper_verb" = "Talk and people", "fortress_emotes" = "Talk and people",
+		"toggle_resting" = "Body and rest", "stop_pulling1" = "Body and rest", "fortress_ground" = "Body and rest",
+		"fortress_climb" = "Body and rest",
+		"fortress_spar" = "Learning and trade", "recipes" = "Learning and trade", "notes" = "Learning and trade",
+		"adventure_log_verb" = "Learning and trade",
+	)
+	var/list/tabs = .["tabs"]
+	var/list/sorted = list()
+	for(var/tab in tabs)
+		var/list/commands = tabs[tab]
+		for(var/id in commands)
+			var/topic = topics[id] || (tab == "OOC" ? "Session" : tab)
+			LAZYINITLIST(sorted[topic])
+			sorted[topic][id] = commands[id]
+	.["tabs"] = sorted
 
 /datum/discord_activity/ps13/verbs_of(datum/discord_watch/W, mob/M, atom/A)
 	. = list()
@@ -2021,6 +2044,7 @@
 				"key" = wid,
 				"size" = ui.window_size,
 				"fancy" = FALSE,
+				"framed" = TRUE, // the page draws a frame with a title and a way to close it
 				"locked" = FALSE,
 			),
 			"client" = list(

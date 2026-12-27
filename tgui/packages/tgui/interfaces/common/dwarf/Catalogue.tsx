@@ -77,6 +77,9 @@ export const Catalogue = (props: {
       ? thing.name.toLowerCase().includes(search.toLowerCase())
       : (thing.group || '') === (tab || ''),
   );
+  if (!things.length) {
+    return <Nothing>{empty}</Nothing>;
+  }
   return (
     <Box className="Catalogue">
       <Box className="Catalogue__side">

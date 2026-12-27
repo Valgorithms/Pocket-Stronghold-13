@@ -638,7 +638,7 @@
  *
  * This actually gets the mind datums notes
  */
-/mob/verb/memory()
+/mob/verb/notes()
 	set name = "Notes"
 	set category = "IC"
 	set desc = "What you wrote down, and what you were told to remember."
