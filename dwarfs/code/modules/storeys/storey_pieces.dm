@@ -22,6 +22,10 @@
 	invisibility = INVISIBILITY_ABSTRACT
 	/// FALSE for a piece that does not give its storey a floor to stand on.
 	var/floor = TRUE
+	/// Cached storey_joined_state() result for walls and non-joining pieces.
+	var/tmp/joined_state_cache
+	/// icon_state at the time joined_state_cache was computed.
+	var/tmp/joined_state_base
 
 /// new /obj/structure/storey/x(turf, storey, from_storey): pieces made in play name their storey (and a way's foot).
 /obj/structure/storey/Initialize(mapload, new_storey, new_from_storey)
@@ -51,11 +55,26 @@
 /obj/structure/storey/proc/storey_index_add()
 	if(global.storey_index_add(src, loc, storey))
 		GLOB.storey_pieces_count++
+		if(istype(src, /obj/structure/storey/wall) && isturf(loc))
+			storey_invalidate_joined_around(loc, storey)
 
 /// Takes this piece off the index of T (its turf by default).
 /obj/structure/storey/proc/storey_index_remove(turf/T = loc)
 	if(global.storey_index_remove(src, T, storey))
 		GLOB.storey_pieces_count--
+		if(istype(src, /obj/structure/storey/wall) && isturf(T))
+			storey_invalidate_joined_around(T, storey)
+
+/// Invalidates cached storey_joined_state() on wall pieces around T on storey.
+/proc/storey_invalidate_joined_around(turf/T, storey)
+	for(var/obj/structure/storey/wall/W in storey_pieces_on(T, storey))
+		W.joined_state_cache = null
+	for(var/dir in GLOB.alldirs)
+		var/turf/beside = get_step(T, dir)
+		if(!beside?.storey_pieces)
+			continue
+		for(var/obj/structure/storey/wall/W in storey_pieces_on(beside, storey))
+			W.joined_state_cache = null
 
 /// The grade of the engraving on this piece, or 0 (engraving.dm). The fortress record puts it back after a load.
 /obj/structure/storey/var/tmp/engraved = 0

@@ -49,10 +49,11 @@
 /datum/work_condition/proc/met()
 	if(isnull(kind))
 		return TRUE
-	var/list/have = GLOB.fortress?.work_goods_counts()
+	var/need_loose = (check == WORK_CHECK_ANYWHERE)
+	var/list/have = GLOB.fortress?.work_goods_counts(need_loose)
 	if(!islist(have))
 		return FALSE
-	var/value = have[(check == WORK_CHECK_ANYWHERE) ? WORK_COUNTS_LOOSE : WORK_COUNTS_STOCKPILE]?[kind] || 0
+	var/value = have[need_loose ? WORK_COUNTS_LOOSE : WORK_COUNTS_STOCKPILE]?[kind] || 0
 	return work_comparison_holds(comparison, value, amount)
 
 /// "at least", "at most" and the rest, as DF names them.
@@ -143,9 +144,15 @@
 /// page is one snapshot: the reading is dropped when the work order tick next runs
 /// (SSfortress, every half minute), so a busy board does not rescan the warren
 /// once per condition per viewer.
-/datum/fortress_state/proc/work_goods_counts()
+/datum/fortress_state/proc/work_goods_counts(need_loose = TRUE)
 	if(islist(work_counts))
-		return work_counts
+		if(!need_loose || !isnull(work_counts[WORK_COUNTS_LOOSE]))
+			return work_counts
+		var/loose_gen = work_counts_generation
+		var/list/loose_reading = loose_goods()
+		if(work_counts_generation == loose_gen && islist(work_counts) && isnull(work_counts[WORK_COUNTS_LOOSE]))
+			work_counts[WORK_COUNTS_LOOSE] = loose_reading
+		return islist(work_counts) && !isnull(work_counts[WORK_COUNTS_LOOSE]) ? work_counts : list(WORK_COUNTS_STOCKPILE = work_counts?[WORK_COUNTS_STOCKPILE], WORK_COUNTS_LOOSE = loose_reading)
 	var/generation = work_counts_generation
 	var/list/in_piles = list()
 	for(var/datum/stockpile/S as anything in stockpiles)
@@ -158,11 +165,13 @@
 	// first and the tick may drop the counts while this scan runs. The first
 	// reading published in a tick is the one every question gets; a scan that
 	// began before the tick dropped the counts is answered but not published.
-	var/list/reading = list(WORK_COUNTS_STOCKPILE = in_piles, WORK_COUNTS_LOOSE = loose_goods())
+	var/list/reading = list(WORK_COUNTS_STOCKPILE = in_piles, WORK_COUNTS_LOOSE = need_loose ? loose_goods() : null)
 	if(work_counts_generation != generation)
 		return islist(work_counts) ? work_counts : reading
 	if(!islist(work_counts))
 		work_counts = reading
+	else if(need_loose && isnull(work_counts[WORK_COUNTS_LOOSE]))
+		work_counts[WORK_COUNTS_LOOSE] = reading[WORK_COUNTS_LOOSE]
 	return work_counts
 
 /// How many repeat orders the fortress keeps. A finished one is kept too, since
@@ -275,8 +284,12 @@
 	var/key = fortress_member_key(user)
 	var/manager = fort.can_manage_order(user, order)
 	var/list/condition_data = list()
+	var/all_met = TRUE
 	for(var/datum/work_condition/C as anything in order.conditions)
-		condition_data += list(list("text" = C.describe(), "met" = C.met()))
+		var/is_met = C.met()
+		if(!is_met)
+			all_met = FALSE
+		condition_data += list(list("text" = C.describe(), "met" = is_met))
 	return list(
 		"id" = order.id,
 		"text" = order.text,
@@ -289,7 +302,7 @@
 		"frequency" = order.frequency,
 		"frequencyText" = work_frequency_text(order.frequency),
 		"conditions" = condition_data,
-		"conditionsMet" = order_conditions_met(order),
+		"conditionsMet" = all_met,
 		"rule" = length(order.conditions) || order.frequency != WORK_FREQUENCY_ONE_TIME ? order_rule_text(order) : null,
 		"canClaim" = order.state == JOB_ORDER_OPEN,
 		"canUnclaim" = order.state == JOB_ORDER_CLAIMED && (order.claimant_key == key || manager),

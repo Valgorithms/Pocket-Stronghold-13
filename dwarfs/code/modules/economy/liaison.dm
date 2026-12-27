@@ -59,13 +59,21 @@
 		"stone and wood" = list(/obj/item/stack/sheet, /obj/item/stack/ore, /obj/item/log))
 	return categories
 
-/// The kind of goods I is, or null.
+/// The kind of goods I is, or null. Cached per item type in O(1) alist.
 /proc/trade_category(obj/item/I)
+	if(!I)
+		return null
+	var/static/list/type_cache = alist()
+	var/cached = type_cache[I.type]
+	if(!isnull(cached))
+		return cached || null
 	var/list/categories = trade_categories()
 	for(var/name in categories)
 		for(var/path in categories[name])
 			if(istype(I, path))
+				type_cache[I.type] = name
 				return name
+	type_cache[I.type] = FALSE
 	return null
 
 /// What the merchants count fortress goods I as worth: its value at their
@@ -195,8 +203,8 @@
 	var/food = 0
 	var/picks = 0
 	var/seeds = 0
-	for(var/obj/item/I in world)
-		if(!I.z)
+	for(var/obj/item/I as anything in GLOB.world_items)
+		if(QDELETED(I) || !I.z)
 			continue
 		if(istype(I, /obj/item/growable/seeds))
 			seeds++

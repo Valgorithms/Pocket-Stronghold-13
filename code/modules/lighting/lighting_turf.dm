@@ -19,6 +19,10 @@
 // Used to get a scaled lumcount.
 /turf/proc/get_lumcount(minlum = 0, maxlum = 1)
 	if (!lighting_object)
+		var/area/our_area = loc
+		if (our_area?.static_lighting)
+			var/base = (our_area.base_lighting_alpha / 255) + dynamic_lumcount
+			return CLAMP01((base - minlum) / (maxlum - minlum))
 		return 1
 
 	var/totallums = 0
@@ -51,6 +55,9 @@
 // So basically if this returns true the tile is unlit black.
 /turf/proc/is_softly_lit()
 	if (!lighting_object)
+		var/area/our_area = loc
+		if (our_area?.static_lighting && !our_area.base_lighting_alpha)
+			return !dynamic_lumcount
 		return FALSE
 
 	return !(luminosity || dynamic_lumcount)
@@ -95,9 +102,12 @@
 	if(SSlighting.initialized)
 		if (new_area.static_lighting != old_area.static_lighting)
 			if (new_area.static_lighting)
-				lighting_build_overlay()
+				if(!new_area.base_lighting_alpha && !always_lit)
+					lighting_build_overlay()
 			else
 				lighting_clear_overlay()
+		else if (new_area.static_lighting && !new_area.base_lighting_alpha && !lighting_object && !always_lit)
+			lighting_build_overlay()
 
 /turf/proc/generate_missing_corners()
 	if (!lighting_corner_NE)

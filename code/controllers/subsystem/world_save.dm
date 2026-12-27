@@ -131,7 +131,13 @@ SUBSYSTEM_DEF(world_save)
 /// TRUE for var names that hold world.time stamps, which mean nothing in the
 /// next round (world.time starts over), so they are never saved.
 /datum/controller/subsystem/world_save/proc/time_stamp_var(name)
-	return findtext(name, "time") || findtext(name, "cooldown") || copytext(name, 1, 6) == "last_" || copytext(name, 1, 6) == "next_" || copytext(name, -3) == "_cd"
+	var/static/list/stamp_cache = alist()
+	var/cached = stamp_cache[name]
+	if(!isnull(cached))
+		return cached
+	var/res = !!(findtext(name, "time") || findtext(name, "cooldown") || copytext(name, 1, 6) == "last_" || copytext(name, 1, 6) == "next_" || copytext(name, -3) == "_cd")
+	stamp_cache[name] = res
+	return res
 
 /// The plain vars of A that differ from its type's defaults.
 /datum/controller/subsystem/world_save/proc/save_vars(atom/A)
@@ -139,10 +145,10 @@ SUBSYSTEM_DEF(world_save)
 	for(var/name in A.vars)
 		if(skipped_vars[name])
 			continue
-		if(!issaved(A.vars[name]) || time_stamp_var(name))
-			continue
 		var/value = A.vars[name]
 		if(value == initial(A.vars[name]))
+			continue
+		if(!issaved(A.vars[name]) || time_stamp_var(name))
 			continue
 		if(isnum(value))
 			if(value != value || value > 1e30 || value < -1e30)
@@ -263,7 +269,10 @@ SUBSYSTEM_DEF(world_save)
 /// contents are stored with the cell, not here. "b" and "bm" are the turfs it was
 /// laid over and their materials, when that isn't what its type stands on anyway.
 /datum/controller/subsystem/world_save/proc/save_atom_turf(turf/T)
+	var/lazy_skipped = storey_lazy_prepare_save(T)
 	var/list/record = list("t" = T.type)
+	if(lazy_skipped)
+		record["ls"] = lazy_skipped
 	var/list/saved_vars = save_vars(T)
 	saved_vars?.Remove("baseturfs", "baseturf_materials") // kept as "b" and "bm" below
 	if(length(saved_vars))
@@ -288,7 +297,7 @@ SUBSYSTEM_DEF(world_save)
 /proc/icon_named(name)
 	var/static/list/icons_by_name
 	if(!icons_by_name)
-		icons_by_name = list()
+		icons_by_name = alist()
 		for(var/atom/type as anything in typesof(/atom))
 			var/found = initial(type.icon)
 			if(found && !icons_by_name["[found]"])
@@ -381,6 +390,8 @@ SUBSYSTEM_DEF(world_save)
 /// Puts one saved cell back at T: clears what generation placed there,
 /// changes the turf and makes its contents.
 /datum/controller/subsystem/world_save/proc/load_cell(turf/T, list/cell)
+	var/list/turf_record = cell["turf"]
+	storey_lazy_prepare_load(T, turf_record?["ls"] || 0)
 	for(var/atom/movable/A as anything in T.contents)
 		if(isobj(A))
 			qdel(A)
@@ -388,7 +399,6 @@ SUBSYSTEM_DEF(world_save)
 			var/mob/living/L = A
 			if(!L.ckey)
 				qdel(L)
-	var/list/turf_record = cell["turf"]
 	var/turf_path = text2path("[turf_record["t"]]")
 	if(ispath(turf_path, /turf))
 		var/materials = turf_record["m"] ? load_value(turf_record["m"]) : null

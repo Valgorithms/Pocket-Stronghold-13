@@ -67,6 +67,13 @@ SUBSYSTEM_DEF(mapping)
 		if(!config || config.defaulted)
 			to_chat(world, span_boldannounce("Cannot load map config >:("))
 			config = old_config
+	if(fortress_lobby())
+		// The Fortress Mode lobby stays in pregame and never runs a map on this process;
+		// keep only the compiled-in Marx z-level so the lobby stays lean (~50 MB).
+		InitializeDefaultZLevels()
+		repopulate_sorted_areas()
+		setup_map_transitions()
+		return ..()
 	initialize_biomes()
 	loadWorld()
 	repopulate_sorted_areas()
@@ -76,8 +83,7 @@ SUBSYSTEM_DEF(mapping)
 	find_surface_z()
 	run_map_generation()
 
-	// Add the transit level
-	transit = add_new_zlevel("Transit/Reserved", list(ZTRAIT_RESERVED = TRUE))
+	// Transit/Reserved is allocated on demand by RequestBlockReservation().
 	repopulate_sorted_areas()
 	// Set up Z-level transitions.
 	setup_map_transitions()
@@ -232,11 +238,19 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 		rand_seed(world_seed() + z * 7919 + 1)
 		gen.generate_rest()
 		run_storey_generation(z)
+	QDEL_NULL(GLOB.mapgen_column)
 	rand_seed(rand(1, 999999) + world.realtime % 1000003)
 
-/// Runs the generators of the rock storeys under level z (its "Rock Storeys" trait), storey -1 first.
+/// Runs the generators of the sky and rock storeys on level z.
+/// Sky storeys are planned into compact chunked lazy blueprints from the already-built
+/// mapgen_column; rock storeys defer even their cave noise until first access.
 /datum/controller/subsystem/mapping/proc/run_storey_generation(z)
 	var/list/sky = SSmapping.level_trait(z, ZTRAIT_SKY_STOREYS)
+	var/list/types = SSmapping.level_trait(z, ZTRAIT_ROCK_STOREYS)
+	if(!islist(sky) && !islist(types))
+		return
+	var/datum/map_generator/surface_gen = map_generators["[z]"]
+	var/list/shared_allowed = surface_gen ? surface_gen.allowed_cells() : null
 	if(islist(sky))
 		for(var/k in 1 to length(sky))
 			var/sky_type = sky[k]
@@ -246,14 +260,15 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 				continue
 			var/datum/map_generator/sky_gen = new sky_type(z)
 			sky_gen.storey = k
+			sky_gen.lazy_storey = TRUE
 			storey_generators[STOREY_KEY(k)] = sky_gen
 			rand_seed(world_seed() + sky_gen.level_z() * 7919)
-			sky_gen.generate_turfs()
+			sky_gen.generate_turfs(shared_allowed)
 			rand_seed(world_seed() + sky_gen.level_z() * 7919 + 1)
 			sky_gen.generate_rest()
-	var/list/types = SSmapping.level_trait(z, ZTRAIT_ROCK_STOREYS)
 	if(!islist(types))
 		return
+	var/datum/mapgen_cave_params/cave_params = new(mapgen_column(), shared_allowed)
 	for(var/k in 1 to length(types))
 		var/generator_type = types[k]
 		if(!ispath(generator_type))
@@ -262,12 +277,11 @@ GLOBAL_LIST_EMPTY(the_station_areas)
 			continue
 		var/datum/map_generator/gen = new generator_type(z)
 		gen.storey = -k
+		gen.lazy_storey = TRUE
+		gen.lazy_cave_params = cave_params
+		cave_params.unplanned_count++
 		storey_generators[STOREY_KEY(-k)] = gen
-		// Seeded like the cave level it stands for, so a storey map and a z-level map match.
-		rand_seed(world_seed() + gen.level_z() * 7919)
-		gen.generate_turfs()
-		rand_seed(world_seed() + gen.level_z() * 7919 + 1)
-		gen.generate_rest()
+		gen.storey_lazy_register()
 
 /datum/controller/subsystem/mapping/proc/run_map_generation_in_z(desired_z_level)
 	var/datum/map_generator/gen = map_generators[desired_z_level]

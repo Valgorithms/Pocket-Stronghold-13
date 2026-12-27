@@ -1,5 +1,7 @@
 GLOBAL_VAR_INIT(stickpocalypse, FALSE) // if true, all non-embeddable items will be able to harmlessly stick to people when thrown
 GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to embed in people, takes precedence over stickpocalypse
+/// All initialized /obj/item instances (alist for O(1) add/remove and fast fortress scans instead of `in world`).
+GLOBAL_LIST_INIT(world_items, alist())
 
 /// Anything you can pick up and hold.
 /obj/item
@@ -212,6 +214,7 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 		blacklisted_species = string_list(blacklisted_species)
 
 	. = ..()
+	GLOB.world_items[src] = TRUE
 	for(var/path in actions_types)
 		new path(src)
 	actions_types = null
@@ -233,6 +236,7 @@ GLOBAL_VAR_INIT(embedpocalypse, FALSE) // if true, all items will be able to emb
 	return armor_penetration.GetRating(atck_type)
 
 /obj/item/Destroy()
+	GLOB.world_items -= src
 	item_flags &= ~DROPDEL	//prevent reqdels
 	if(ismob(loc))
 		var/mob/m = loc

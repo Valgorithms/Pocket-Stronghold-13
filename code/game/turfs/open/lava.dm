@@ -159,12 +159,8 @@
 
 /turf/open/lava/update_overlays()
 	. = ..()
-	var/list/materials = list()
-	for(var/cardinal in GLOB.alldirs)
-		var/turf/T = get_step(src, cardinal)
-		var/used_material = /datum/material/stone
-		if(T)
-			used_material = T.liquid_border_material || T.materials || /datum/material/stone
-		materials += used_material
-	var/image/border = image(create_material_icon(null, 'dwarfs/icons/turf/lava_borders.dmi', null, materials), null, icon_state)
+	var/shape = isnull(smoothing_junction) ? 255 : smoothing_junction
+	if(shape == 255)
+		return
+	var/image/border = image(create_material_icon(null, 'dwarfs/icons/turf/lava_borders.dmi', "lava-[shape]", liquid_border_materials(src, shape)))
 	. += border

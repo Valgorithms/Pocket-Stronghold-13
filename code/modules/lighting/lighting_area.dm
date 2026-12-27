@@ -12,11 +12,15 @@
 /area/proc/set_base_lighting(new_base_lighting_color = -1, new_alpha = -1)
 	if(base_lighting_alpha == new_alpha && base_lighting_color == new_base_lighting_color)
 		return FALSE
+	var/old_alpha = base_lighting_alpha
 	if(new_alpha != -1)
 		base_lighting_alpha = new_alpha
 	if(new_base_lighting_color != -1)
 		base_lighting_color = new_base_lighting_color
 	update_base_lighting()
+	if(SSlighting.initialized && static_lighting && old_alpha > 0 && base_lighting_alpha <= 0)
+		for(var/turf/T in src)
+			T.lighting_ensure_object()
 	return TRUE
 
 /area/vv_edit_var(var_name, var_value)

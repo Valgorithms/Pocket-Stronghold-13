@@ -203,8 +203,10 @@
 	if(storey_map() && GLOB.surface_z) // every storey shares the surface level
 		low = GLOB.surface_z
 		high = GLOB.surface_z
-	for(var/obj/item/I in world)
-		if(!isturf(I.loc) || I.anchored || I.z < min(low, high) || I.z > max(low, high) || stockpile_at(I.loc, storey_of(I)))
+	var/min_z = min(low, high)
+	var/max_z = max(low, high)
+	for(var/obj/item/I as anything in GLOB.world_items)
+		if(QDELETED(I) || !isturf(I.loc) || I.anchored || I.z < min_z || I.z > max_z || stockpile_at(I.loc, storey_of(I)))
 			continue
 		var/kind = trade_category(I)
 		if(kind)

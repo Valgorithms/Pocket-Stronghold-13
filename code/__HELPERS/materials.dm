@@ -139,8 +139,12 @@
 		materials = list(materials)
 	for(var/i in 1 to materials.len)
 		var/mat_type = materials[i]
+		if(!mat_type)
+			continue
 		if(istext(mat_type))
 			mat_type = materials[mat_type]
+		if(!mat_type)
+			continue
 		var/datum/material/M = SSmaterials.materials[mat_type]
 		if(!M)
 			continue
