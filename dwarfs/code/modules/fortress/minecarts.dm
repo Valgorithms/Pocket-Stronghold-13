@@ -10,7 +10,8 @@
 //   dumping stop tips the load out on the tile past it, in the direction of travel.
 //
 // Sprites: rails and cart from Civ13's trains.dmi; bends and junctions are drawn from the
-// rails by tools/sprites/create_track_joins.py.
+// rails by tools/sprites/create_track_joins.py, the cart from the side, rolling and tipping by
+// tools/sprites/create_rolling.py.
 
 #define MINECART_CAPACITY 30
 #define MINECART_STEP_DELAY 2
@@ -103,6 +104,13 @@
 	materials = /datum/material/iron
 	var/rolling = FALSE
 
+/// It stands along the track it is put on.
+/obj/structure/minecart/Initialize(mapload)
+	. = ..()
+	var/obj/structure/minecart_track/track = track_at(get_turf(src), storey_of(src))
+	if(track?.dir == EAST)
+		setDir(EAST)
+
 /obj/structure/minecart/examine(mob/user)
 	. = ..()
 	. += span_notice("It holds [length(contents)] of [MINECART_CAPACITY] things. Alt-click to push it along the track.")
@@ -165,6 +173,8 @@
 		return 0
 	rolling = TRUE
 	. = 0
+	if(delay)
+		set_glide_size(DELAY_TO_GLIDE_SIZE(delay))
 	var/storey = storey_of(src)
 	while(. < MINECART_MAX_STEPS && !QDELETED(src) && isturf(loc))
 		var/obj/structure/minecart_track/here = track_at(get_turf(src), storey)
@@ -191,11 +201,17 @@
 	var/turf/T = get_step(src, direction)
 	if(!T || (own_storey ? !storey_walkable(T, own_storey) : isclosedturf(T)))
 		T = get_turf(src)
+	setDir(direction)
+	var/dx = (x - T.x) * world.icon_size
+	var/dy = (y - T.y) * world.icon_size
 	for(var/obj/item/I in contents.Copy())
 		I.forceMove(T)
 		if(own_storey)
 			I.set_storey(own_storey)
+		// It slides out over the rim as the tub goes over.
+		I.come_from(dx * 0.6, dy * 0.6 + 6, rand(3, 5), 3, rand(2, 5))
 	update_appearance()
+	flick("minecart_tipping", src)
 	visible_message(span_notice("[src] tips its load out."))
 
 /obj/structure/blueprint/minecart_track

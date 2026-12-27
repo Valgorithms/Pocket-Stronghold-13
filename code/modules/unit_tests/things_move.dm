@@ -44,3 +44,57 @@
 		TEST_ASSERT_EQUAL(L.alpha, 255, "Logs should be in sight once the tree is down")
 		qdel(L)
 	qdel(picture)
+
+/// The caravan's wagon rolls behind its goats and is gone when it has left, and goods that are seen on
+/// their way end up looking as they did.
+/datum/unit_test/wagon_rolls
+
+/datum/unit_test/wagon_rolls/Run()
+	var/turf/base = run_loc_floor_bottom_left
+	var/obj/item/ingot/bar = allocate(/obj/item/ingot, base)
+	bar.pixel_x = 3
+	var/shown = bar.alpha
+	bar.come_from(32, 8, 2, 4, 1)
+	TEST_ASSERT_EQUAL(bar.pixel_x, 3, "Goods on their way should come to lie where they were put")
+	TEST_ASSERT_EQUAL(bar.alpha, shown, "Goods on their way should come into sight")
+	bar.go_to(get_step(base, EAST))
+	TEST_ASSERT(locate(/obj/effect/temp_visual/carried_off) in base, "Goods given away should be seen going")
+
+	var/turf/start = locate(base.x + 2, base.y + 2, base.z)
+	var/obj/structure/caravan_wagon/wagon = allocate(/obj/structure/caravan_wagon, start)
+	TEST_ASSERT_EQUAL(length(wagon.road(start, WEST)), 2, "The road should end at the wall")
+	wagon.harness(WEST)
+	TEST_ASSERT_EQUAL(length(wagon.goats), 2, "Two goats should pull the wagon")
+	TEST_ASSERT(wagon.roll_on(WEST), "The wagon should roll over free ground")
+	var/obj/effect/draft_goat/goat = wagon.goats[1]
+	TEST_ASSERT_EQUAL(wagon.x, base.x + 1, "The wagon should be a tile on")
+	TEST_ASSERT_EQUAL(goat.x, base.x, "The goats should go ahead of it")
+	wagon.setDir(EAST)
+	wagon.leave()
+	TEST_ASSERT(!wagon.density, "A wagon on its way off should be in nobody's way")
+	sleep(10)
+	TEST_ASSERT(QDELETED(wagon) && QDELETED(goat), "The wagon and its goats should be gone when it has left")
+
+/// A smith steps up to the anvil, whichever side of it they stand on.
+/datum/unit_test/smith_steps_up
+
+/datum/unit_test/smith_steps_up/Run()
+	var/list/east = limb_act_moves("forge", EAST, FALSE)
+	var/list/west = limb_act_moves("forge", WEST, FALSE)
+	TEST_ASSERT(length(east) && length(west), "A smith's blow should be a movement")
+	var/list/one = east[2][3]
+	var/list/other = west[2][3]
+	TEST_ASSERT(one["x"] > 0, "A smith facing east should lean in to the east")
+	TEST_ASSERT_EQUAL(other["x"], -one["x"], "A smith facing west should lean in to the west")
+
+	var/turf/base = run_loc_floor_bottom_left
+	var/mob/living/carbon/human/smith = allocate(/mob/living/carbon/human/species/dwarf, base)
+	var/obj/structure/anvil/anvil = allocate(/obj/structure/anvil, get_step(base, EAST))
+	anvil.current_ingot = allocate(/obj/item/ingot, anvil)
+	anvil.miss(smith)
+	sleep(4) // the hammer has to come down first
+	TEST_ASSERT(!(locate(/obj/effect/temp_visual/anvil_sparks) in get_turf(anvil)), "A bad blow should throw no embers")
+	anvil.hit(smith)
+	TEST_ASSERT_EQUAL(smith.dir, EAST, "A smith should face the anvil")
+	sleep(4)
+	TEST_ASSERT(locate(/obj/effect/temp_visual/anvil_sparks) in get_turf(anvil), "Embers should fly off a good blow")

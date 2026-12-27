@@ -35,11 +35,6 @@
 	anvil.current_ingot = ingot
 	anvil.hit(dwarf)
 	TEST_ASSERT_EQUAL(ingot.progress_current, 1, "a blow on the anvil works the ingot")
-	var/obj/effect/temp_visual/anvil_sparks/embers = locate() in get_turf(anvil)
-	TEST_ASSERT(embers, "and embers fly off it")
-	qdel(embers)
-	anvil.miss(dwarf)
-	TEST_ASSERT(!(locate(/obj/effect/temp_visual/anvil_sparks) in get_turf(anvil)), "a bad blow throws none")
 	qdel(anvil)
 
 	var/turf/dug = rock.ChangeTurf(/turf/open/floor/rock)
