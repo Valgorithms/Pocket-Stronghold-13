@@ -115,13 +115,20 @@
 		positions[id] = P
 	var/mob/living/old = P.holder?.resolve()
 	if(old)
-		UnregisterSignal(old, COMSIG_PARENT_EXAMINE)
 		for(var/datum/action/A as anything in P.actions)
 			A.Remove(old)
 	QDEL_LIST(P.actions)
 	P.holder = null
 	P.holder_key = null
 	P.holder_name = null
+	if(old)
+		var/still_holds = FALSE
+		for(var/other_id in positions)
+			if(holds_position(old, other_id))
+				still_holds = TRUE
+				break
+		if(!still_holds)
+			UnregisterSignal(old, COMSIG_PARENT_EXAMINE)
 	if(!M)
 		return
 	if(id == FORTRESS_POSITION_MAYOR)
@@ -137,7 +144,7 @@
 	P.holder = WEAKREF(M)
 	P.holder_key = fortress_member_key(M)
 	P.holder_name = M.real_name
-	RegisterSignal(M, COMSIG_PARENT_EXAMINE, PROC_REF(on_holder_examine))
+	RegisterSignal(M, COMSIG_PARENT_EXAMINE, PROC_REF(on_holder_examine), override = TRUE)
 	if(id == FORTRESS_POSITION_MAYOR)
 		P.actions += new /datum/action/send_message_to_dwarves
 		P.actions += new /datum/action/fortress_appoint
