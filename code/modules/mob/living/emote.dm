@@ -621,16 +621,15 @@
 		to_chat(user, span_boldwarning("You cannot send IC messages (muted)."))
 		return FALSE
 	else if(!params)
-		var/custom_emote = copytext(sanitize(input("Choose an emote to display.") as text|null), 1, MAX_MESSAGE_LEN)
+		var/custom_emote = copytext_char(sanitize(tgui_input_text(user, "What do you do? It is shown after your name.", "Do Something", max_length = MAX_MESSAGE_LEN, encode = FALSE)), 1, MAX_MESSAGE_LEN)
 		if(custom_emote && !check_invalid(user, custom_emote))
-			var/type = input("Is this a visible or hearable emote?") as null|anything in list("Visible", "Hearable")
+			var/type = tgui_alert(user, "How do others notice it?", "Do Something", list("They see it", "They hear it"))
 			switch(type)
-				if("Visible")
+				if("They see it")
 					emote_type = EMOTE_VISIBLE
-				if("Hearable")
+				if("They hear it")
 					emote_type = EMOTE_AUDIBLE
 				else
-					tgui_alert(usr,"Unable to use this emote, must be either hearable or visible.")
 					return
 			message = custom_emote
 	else

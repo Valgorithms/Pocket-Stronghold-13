@@ -26,9 +26,30 @@ When you go to a fortress you take one of its sleeping dwarves, matched to the p
 
 While you are away, the dwarf AI can run your dwarf so it eats, drinks and works. You choose on the fortress's page in the lobby whether it works or sleeps while you are gone. See [Work Details and the Dwarf AI](../fortress/work-details.md).
 
+## Talking and the side panel
+
+Press **T** to say something and **M** to do something in your own words. A small bar opens over the game:
+
+![The speech bar, empty and with a longer line](../images/speech-bar.png)
+
+**Tab** in it goes from saying to whispering, doing, and **OOC**, which reaches every player and is not part of the story. **Enter** says it, **Escape** closes the bar, and the up and down arrows bring back what you said before. Drag the bar to where you like it. If you would rather be asked by a plain box, turn off **Write in a small bar over the game** on the Talk page of [your settings](character-settings.md).
+
+Everything you can order with a word stands in the tabs above the chat:
+
+| Tab | What is there |
+| --- | --- |
+| Status | How hungry, thirsty, tired and content you are, what ails you, and the date |
+| Character | What your dwarf can do: rest, give, pray, spar, gestures, the cookbook, and your **Notes** |
+| Fortress | The [Fortress window](../fortress/fortress-window.md) and its pages |
+| View | The camera and the size of the picture |
+| Settings | [Your dwarf and your settings](character-settings.md) |
+| Game | Who is here, votes, the rules, the news, this wiki |
+
+**Notes** keeps what you write down. The cog above the chat has the size of its letters, what each of its tabs shows, words to mark, and a light and a plain dark look.
+
 ## Sitting on the ground
 
-Your dwarf can rest anywhere. Choose **Sit on the Ground** in the **IC** tab and pick how, or say one of these:
+Your dwarf can rest anywhere. Choose **Sit on the Ground** in the **Character** tab and pick how, or say one of these:
 
 | Way | Say |
 | --- | --- |
@@ -43,7 +64,7 @@ You can talk, eat, drink, read and play an instrument there. Walking, fighting a
 
 ## First things to do
 
-Open **Fortress** in the **Fortress** tab for a list of first steps (shelter, food, drink, beds, workshop and defence) that ticks itself off as your fortress takes shape. Each step has a button to the page where you do it and a link to this wiki. See [The Fortress Window](../fortress/fortress-window.md). You can also open the wiki at any time from **Help -> Wiki** in the top menu bar or the **wiki** command in the **OOC** tab.
+Open **Fortress** in the **Fortress** tab for a list of first steps (shelter, food, drink, beds, workshop and defence) that ticks itself off as your fortress takes shape. Each step has a button to the page where you do it and a link to this wiki. See [The Fortress Window](../fortress/fortress-window.md). You can also open the wiki at any time from **Help -> Wiki** in the top menu bar or **Wiki** in the **Game** tab.
 
 1. Unload the wagon and mark out [stockpiles](../fortress/stockpiles.md) for food, drink and tools.
 2. Dig into the rock for shelter. Caves lie in storeys under the surface; see [Storeys](../fortress/storeys.md).
@@ -51,4 +72,4 @@ Open **Fortress** in the **Fortress** tab for a list of first steps (shelter, fo
 4. Build a trade depot before the first caravan arrives (see [Caravans and Trade](../trade/caravans.md)).
 5. Raise a squad and mark out a shelter burrow before the goblins come (see [Squads](../defence/squads.md) and [Burrows and Alerts](../fortress/burrows-alerts.md)).
 
-> **Tip:** You can switch to the raised 2.5D camera at any time with **Toggle 2.5D Tilted View** in the **OOC** tab; see [2.5D View and Discord Play](camera-and-discord.md).
+> **Tip:** You can switch to the raised 2.5D camera at any time with **Toggle 2.5D Tilted View** in the **View** tab; see [2.5D View and Discord Play](camera-and-discord.md).

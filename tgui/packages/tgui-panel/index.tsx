@@ -7,6 +7,7 @@
 // Themes
 import './styles/main.scss';
 import './styles/themes/light.scss';
+import 'tgui/styles/themes/dwarf.scss';
 import './styles/themes/dwarf.scss';
 
 import { perf } from 'common/perf';

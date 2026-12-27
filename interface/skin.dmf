@@ -47,7 +47,7 @@ window "mainwindow"
 		size = 640x440
 		anchor1 = none
 		anchor2 = none
-		background-color = none
+		background-color = #171412
 		is-default = true
 		saved-params = "pos;size;is-minimized;is-maximized"
 		statusbar = false
@@ -60,7 +60,7 @@ window "mainwindow"
 		size = 640x440
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = none
+		background-color = #171412
 		saved-params = "splitter"
 		left = "mapwindow"
 		right = "infowindow"
@@ -122,7 +122,7 @@ window "infowindow"
 		size = 640x480
 		anchor1 = none
 		anchor2 = none
-		background-color = none
+		background-color = #171412
 		saved-params = "pos;size;is-minimized;is-maximized"
 		is-pane = true
 	elem "info"
@@ -131,7 +131,7 @@ window "infowindow"
 		size = 640x480
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = none
+		background-color = #171412
 		saved-params = "splitter"
 		left = "statwindow"
 		right = "outputwindow"
@@ -144,7 +144,7 @@ window "outputwindow"
 		size = 640x480
 		anchor1 = -1,-1
 		anchor2 = -1,-1
-		background-color = none
+		background-color = #171412
 		saved-params = "pos;size;is-minimized;is-maximized"
 		is-pane = true
 		outer-size = 656x538
@@ -155,6 +155,8 @@ window "outputwindow"
 		size = 517x20
 		anchor1 = 0,100
 		anchor2 = 100,100
+		background-color = #0f0d0b
+		text-color = #ece1d0
 		is-default = true
 		border = line
 		saved-params = "command"
@@ -164,7 +166,8 @@ window "outputwindow"
 		size = 40x20
 		anchor1 = 100,100
 		anchor2 = -1,-1
-		background-color = none
+		background-color = #171412
+		text-color = #ece1d0
 		border = line
 		saved-params = "is-checked"
 		text = "OOC"
@@ -177,7 +180,8 @@ window "outputwindow"
 		size = 40x20
 		anchor1 = 100,100
 		anchor2 = -1,-1
-		background-color = none
+		background-color = #171412
+		text-color = #ece1d0
 		border = line
 		saved-params = "is-checked"
 		text = "Say"
@@ -190,7 +194,8 @@ window "outputwindow"
 		size = 40x20
 		anchor1 = 100,100
 		anchor2 = -1,-1
-		background-color = none
+		background-color = #171412
+		text-color = #ece1d0
 		border = line
 		saved-params = "is-checked"
 		text = "Me"
@@ -233,7 +238,7 @@ window "output_browser"
 		size = 640x456
 		anchor1 = -1,-1
 		anchor2 = -1,-1
-		background-color = none
+		background-color = #171412
 		saved-params = "pos;size;is-minimized;is-maximized"
 		is-pane = true
 	elem "browseroutput"
@@ -242,7 +247,7 @@ window "output_browser"
 		size = 640x456
 		anchor1 = 0,0
 		anchor2 = 100,100
-		background-color = none
+		background-color = #171412
 		saved-params = ""
 
 window "popupwindow"
@@ -264,6 +269,7 @@ window "statwindow"
 		size = 640x480
 		anchor1 = none
 		anchor2 = none
+		background-color = #171412
 		saved-params = "pos;size;is-minimized;is-maximized"
 		is-pane = true
 	elem "statbrowser"
@@ -278,8 +284,8 @@ window "statwindow"
 window "tgui_say"
 	elem "tgui_say"
 		type = MAIN
-		pos = 848,500
-		size = 231x30
+		pos = 740,620
+		size = 440x34
 		anchor1 = 50,50
 		anchor2 = 50,50
 		is-visible = false
@@ -289,7 +295,7 @@ window "tgui_say"
 	elem "browser"
 		type = BROWSER
 		pos = 0,0
-		size = 231x30
+		size = 440x34
 		anchor1 = 0,0
 		anchor2 = 0,0
 		saved-params = ""

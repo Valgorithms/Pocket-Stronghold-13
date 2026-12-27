@@ -247,7 +247,7 @@
 				to_chat(M, span_userdanger("[user.real_name] calls [S.name] to arms! Follow the arrow."))
 				M.playsound_local(get_turf(M), 'sound/misc/notice1.ogg', 50, FALSE)
 			if(SQUAD_ORDER_TRAIN)
-				to_chat(M, span_boldnotice("[user.real_name] orders [S.name] to train. Follow the arrow to the barracks, then use Spar (IC tab), a training dummy or an archery target."))
+				to_chat(M, span_boldnotice("[user.real_name] orders [S.name] to train. Follow the arrow to the barracks, then use Spar (Character tab), a training dummy or an archery target."))
 			if(SQUAD_ORDER_PATROL)
 				to_chat(M, span_boldnotice("[user.real_name] sends [S.name] on patrol. Follow the arrow from spot to spot."))
 			if(SQUAD_ORDER_KILL)

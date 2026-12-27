@@ -57,6 +57,11 @@
 @include meta.load-css('./layouts/Window.scss');
 
 // Themes not shipped with tgui-core
+@font-face {
+  font-family: 'RetroVille';
+  src: url('../assets/retroville.woff') format('woff');
+}
+
 @include meta.load-css('./themes/dwarf.scss');
 
 @include meta.load-css('highlight.js/scss/github-dark.scss');

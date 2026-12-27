@@ -6,7 +6,7 @@ When dwarves tire, where they sleep, and how to give them bedrooms, offices and 
 
 A dwarf that has been awake for half an hour of play is tired, after three quarters of an hour very tired, and after an hour exhausted. Each step is a worse thought, so a fortress without sleep slides into [stress](stress-moods.md). Being tired never puts your dwarf to sleep: you choose when to lie down. The Status tab shows how rested you are.
 
-To sleep, lie down in a bed and use **Sleep** (IC tab). A minute in a bed makes up for half an hour awake, and a minute on the ground for about twenty minutes. A sleeper who is hurt wakes up. What you held lies beside you while you sleep, and you take it up again on waking.
+To sleep, lie down in a bed and use **Sleep** (Character tab). A minute in a bed makes up for half an hour awake, and a minute on the ground for about twenty minutes. A sleeper who is hurt wakes up. What you held lies beside you while you sleep, and you take it up again on waking.
 
 Where you slept gives a thought:
 

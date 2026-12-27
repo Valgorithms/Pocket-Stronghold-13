@@ -22,7 +22,7 @@ Others find your adventure on the Fortresses page and ask to join. You approve o
 
 ## In a settlement
 
-Click someone with an empty hand, or use **Talk To** in the IC tab.
+Click someone with an empty hand, or use **Talk To** in the Character tab.
 
 | Who | What they do |
 | --- | --- |
@@ -42,7 +42,7 @@ The people work by day, go to the tavern in the evening and sleep in their own b
 - **Guards** walk from the gate to the hall and fight whoever threatens the place. Everybody else runs.
 - **Tools** people lay down are theirs, and you can't take them while they see you.
 
-The party shares one purse. **Adventure Log** in the IC tab shows the purse, renown, party, quests and the foes left where you are. The **Story** chat tab keeps what happened to you.
+The party shares one purse. **Adventure Log** in the Character tab shows the purse, renown, party, quests and the foes left where you are. The **Story** chat tab keeps what happened to you.
 
 ## Quests
 

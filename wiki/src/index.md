@@ -99,6 +99,6 @@
   </section>
 </div>
 
-> **Tip:** **Fortress** in the **Fortress** tab opens [one window](fortress/fortress-window.md) with everything about your fortress. **Pray**, **Sleep** and **Spar** are in the **IC** tab. Camera controls (**Toggle 2.5D Tilted View**, **Turn View Left**, **Turn View Right**, **Reset View North**) live in the **OOC** tab.
+> **Tip:** **Fortress** in the **Fortress** tab opens [one window](fortress/fortress-window.md) with everything about your fortress. **Pray**, **Sleep** and **Spar** are in the **Character** tab. Camera controls (**Toggle 2.5D Tilted View**, **Turn View Left**, **Turn View Right**, **Reset View North**) are in the **View** tab.
 
 Pocket Stronghold is a game mode of the Civ13 community; the [Civ13 wiki](https://civ13.github.io/Civ13/wiki/) covers Civ13 and its other modes. Back to the [website](../index.html) or the [roadmap](../roadmap.html).

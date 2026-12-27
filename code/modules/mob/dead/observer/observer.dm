@@ -280,13 +280,15 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 */
 /mob/living/verb/ghost()
 	set category = "OOC"
-	set name = "❗ Ghost"
+	set name = "Ghost"
 	set desc = "Relinquish your life and enter the land of the dead."
 
 	if(stat != DEAD)
-		if(incapacitated() && succumb())
+		if(!incapacitated())
+			to_chat(src, span_warning("You can leave your body when you are dying or dead."))
+		else if(succumb())
 			ghostize(FALSE)
-			return
+		return
 
 	if(stat == DEAD)
 		ghostize(TRUE)
@@ -294,10 +296,10 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 /mob/camera/verb/ghost()
 	set category = "OOC"
-	set name = "❗ Ghost"
+	set name = "Ghost"
 	set desc = "Relinquish your life and enter the land of the dead."
 
-	var/response = tgui_alert(usr, "Are you -sure- you want to ghost?\n(You are alive. If you ghost whilst still alive you may not play again this round! You can't change your mind so choose wisely!!)","Are you sure you want to ghost?",list("Ghost","Stay in body"))
+	var/response = tgui_alert(usr, "You are alive. If you leave now, you may not be able to play again until the next story. You can't undo this.", "Become a ghost?", list("Ghost", "Stay"))
 	if(response != "Ghost")
 		return
 	ghostize(FALSE)
@@ -331,11 +333,11 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	. = ..()
 	. += ""
 	//Add coords to status panel
-	. += "X:[src.x] Y:[src.y] Z:[src.z]"
+	. += "Place: [src.x], [src.y], [src.z]"
 
 /mob/dead/observer/verb/reenter_corpse()
 	set category = "Ghost"
-	set name = "Return to body"
+	set name = "Return to Body"
 	if(!client)
 		return
 	if(!mind || QDELETED(mind.current))
@@ -351,22 +353,23 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	client.view = "[client.prefs.widescreenwidth]x15"
 	SStgui.on_transfer(src, mind.current) // Transfer NanoUIs.
 	if(mind.current.stat == DEAD && SSlag_switch.measures[DISABLE_DEAD_KEYLOOP])
-		to_chat(src, span_warning("To leave your body use Ghost button."))
+		to_chat(src, span_warning("Use Ghost to leave your body."))
 	mind.current.key = key
 	mind.current.client.init_verbs()
 	return TRUE
 
 /mob/dead/observer/verb/stay_dead()
 	set category = "Ghost"
-	set name = "DNR"
+	set name = "Never Wake Up"
+	set desc = "Stay dead: nobody can bring you back to your body."
 	if(!client)
 		return
 	if(!can_reenter_corpse)
 		to_chat(usr, span_warning("Already done!"))
 		return FALSE
 
-	var/response = tgui_alert(usr, "Disable revive possibility? You cannot cancel this and it makes you unable to further participate in the round.","Die?",list("DNR","Cancel"))
-	if(response != "DNR")
+	var/response = tgui_alert(usr, "Nobody will be able to bring you back to this body. You can't undo this.", "Never wake up?", list("Stay dead", "Cancel"))
+	if(response != "Stay dead")
 		return
 
 	can_reenter_corpse = FALSE
@@ -402,7 +405,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 /mob/dead/observer/proc/dead_tele()
 	set category = null
-	set name = "Teleport to..."
+	set name = "Teleport to"
 	if(!isobserver(usr))
 		to_chat(usr, span_warning("Not when you're not dead!"))
 		return
@@ -428,7 +431,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 /mob/dead/observer/verb/follow()
 	set category = null
-	set name = "Orbit..." // "Haunt"
+	set name = "Orbit"
 	set desc = "Follow and orbit a mob."
 
 	GLOB.orbit_menu.show(src)
@@ -471,7 +474,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 /mob/dead/observer/verb/jumptomob() //Moves the ghost instead of just changing the ghosts's eye -Nodrak
 	set category = null
-	set name = "Jump to mob..."
+	set name = "Jump to Someone"
 
 	if(!isobserver(usr)) //Make sure they're an observer!
 		return
@@ -479,7 +482,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	var/list/possible_destinations = SSpoints_of_interest.get_mob_pois()
 	var/target = null
 
-	target = input("Please, select a player!", "Jump to Mob", null, null) as null|anything in possible_destinations
+	target = tgui_input_list(src, "Whom do you want to go to?", "Jump to Someone", possible_destinations)
 
 	if (!target || !isobserver(usr))
 		return
@@ -496,12 +499,12 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	if(isturf(destination_turf))
 		source_mob.abstract_move(destination_turf)
 	else
-		to_chat(source_mob, span_danger("This mob is not located in the game world."))
+		to_chat(source_mob, span_warning("They are nowhere in the world right now."))
 
 /mob/dead/observer/verb/change_view_range()
 	set category = "Ghost"
-	set name = "View range"
-	set desc = "Change your view range."
+	set name = "View Range"
+	set desc = "See more of the land around you."
 
 	if(SSlag_switch.measures[DISABLE_GHOST_ZOOM_TRAY] && !client?.holder)
 		to_chat(usr, span_notice("Currently disabled."))
@@ -512,8 +515,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		var/list/views = list()
 		for(var/i in 7 to max_view)
 			views |= i
-		var/new_view = input("Choose your new view", "Modify view range", 0) as null|anything in views
-		if(new_view)
+		var/new_view = tgui_input_list(src, "How many tiles do you want to see each way?", "View Range", views)
+		if(new_view && client)
 			client.view_size.setTo(clamp(new_view, 7, max_view) - 7)
 	else
 		client.view_size.resetToDefault()
@@ -532,22 +535,23 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 /mob/dead/observer/memory()
 	set hidden = TRUE
-	to_chat(src, span_danger("You are dead! You have no mind to store memory!"))
+	to_chat(src, span_warning("The dead keep no notes."))
 
 /mob/dead/observer/add_memory()
 	set hidden = TRUE
-	to_chat(src, span_danger("You are dead! You have no mind to store memory!"))
+	to_chat(src, span_warning("The dead keep no notes."))
 
 /mob/dead/observer/verb/toggle_ghostsee()
-	set name = " 🔄 See others"
-	set desc = "Toggles your ability to see things only ghosts can see, like other ghosts"
+	set name = "See Other Ghosts"
+	set desc = "See what only ghosts see, or stop seeing it."
 	set category = "Ghost"
 	ghostvision = !(ghostvision)
 	update_sight()
 	to_chat(usr, span_boldnotice("You [(ghostvision?"now":"no longer")] have ghost vision."))
 
 /mob/dead/observer/verb/toggle_darkness()
-	set name = " 🔄 See darkness"
+	set name = "See in the Dark"
+	set desc = "Each time a little brighter, then dark again."
 	set category = "Ghost"
 	switch(lighting_alpha)
 		if (LIGHTING_PLANE_ALPHA_VISIBLE)
@@ -603,26 +607,27 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 /mob/dead/observer/verb/possess()
 	set category = "Ghost"
-	set name = "Possess!"
+	set name = "Possess"
 	set desc= "Take over the body of a mindless creature!"
 
 	var/list/possessible = list()
+	var/list/used_names = list()
 	for(var/mob/living/L in GLOB.alive_mob_list)
 		if(istype(L,/mob/living/carbon/human/dummy) || !get_turf(L)) //Haha no.
 			continue
 		if(!(L in GLOB.player_list) && !L.mind)
-			possessible += L
+			possessible[avoid_assoc_duplicate_keys(L.name, used_names)] = L
 
-	var/mob/living/target = input("Your new life begins today!", "Possess Mob", null, null) as null|anything in sortNames(possessible)
-
-	if(!target)
+	var/choice = tgui_input_list(src, "Whose body do you want to live in?", "Possess", sort_list(possessible))
+	if(!choice)
 		return FALSE
+	var/mob/living/target = possessible[choice]
 
 	if(can_reenter_corpse && mind?.current)
-		if(tgui_alert(usr, "Your soul is still tied to your former life as [mind.current.name], if you go forward there is no going back to that life. Are you sure you wish to continue?", "Move On", list("Yes", "No")) == "No")
+		if(tgui_alert(usr, "Your soul is still tied to your life as [mind.current.name]. If you go on, you can't go back to it.", "Move On", list("Go on", "Stay")) != "Go on")
 			return FALSE
-	if(target.key)
-		to_chat(src, span_warning("Someone has taken this body while you were choosing!"))
+	if(QDELETED(target) || target.stat == DEAD || target.key || target.mind)
+		to_chat(src, span_warning("That body was taken or died while you were choosing."))
 		return FALSE
 
 	target.key = key
@@ -681,8 +686,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		H.remove_hud_from(src)
 
 /mob/dead/observer/verb/toggle_data_huds()
-	set name = " 🔄 Med HUD"
-	set desc = "Toggles whether you see medical HUDs"
+	set name = "See Who Is Hurt"
+	set desc = "Show or hide the health marks over everybody."
 	set category = "Ghost"
 
 	if(data_huds_on) //remove old huds
@@ -695,9 +700,8 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 		data_huds_on = 1
 
 /mob/dead/observer/verb/restore_ghost_appearance()
-	set name = "❌ Restore Appearance"
-	set desc = "Sets your deadchat name and ghost appearance to your \
-		roundstart character."
+	set name = "Restore Appearance"
+	set desc = "Look and be named like the character you set up."
 	set category = "Ghost"
 
 	set_ghost_appearance()
@@ -772,7 +776,7 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	var/list/possible_destinations = SSpoints_of_interest.get_mob_pois()
 	var/target = null
 
-	target = input("Please, select a player!", "Jump to Mob", null, null) as null|anything in possible_destinations
+	target = tgui_input_list(src, "Whom do you want to follow?", "Follow", possible_destinations)
 
 	if (!target || !isobserver(usr))
 		return

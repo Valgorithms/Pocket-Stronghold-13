@@ -31,7 +31,7 @@ export const Panel = (props) => {
     <Pane theme={settings.theme}>
       <Stack fill vertical>
         <Stack.Item>
-          <Section fitted>
+          <Section fitted className="ChatPanelBar">
             <Stack mr={1} align="center">
               <Stack.Item grow overflowX="auto">
                 <ChatTabs />
@@ -41,7 +41,6 @@ export const Panel = (props) => {
               </Stack.Item>
               <Stack.Item>
                 <Button
-                  color="grey"
                   selected={audio.visible}
                   icon="music"
                   tooltip="Music player"

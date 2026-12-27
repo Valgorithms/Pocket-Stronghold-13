@@ -1,13 +1,9 @@
 /**
  * Dwarf TGUI Theme: dark stone, timber and brass, after the title screen.
- * Every window uses it unless it asks for another theme (layouts/Layout.tsx).
+ * Every window uses it unless it asks for another theme (layouts/Layout.tsx), and
+ * so does the chat. Its heading font is declared where each bundle loads this file.
  * SPDX-License-Identifier: MIT
  */
-
-@font-face {
-  font-family: 'RetroVille';
-  src: url('../assets/retroville.woff') format('woff');
-}
 
 .theme-dwarf:root {
   // Stone, from the deepest to a lifted row

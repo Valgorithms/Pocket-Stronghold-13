@@ -114,6 +114,7 @@
 #define SCREEN_HORIZ_INV		(1<<5)
 #define SCREEN_VERTI_INV		(1<<6)
 #define SCREEN_HIDE_SPLIT		(1<<7)
+#define SCREEN_PLAIN_SPEECH		(1<<8)
 
 #define W_TOGGLES_DEFAULT (TOOLTIP_USER_UP|SOUND_JUKEBOX)
 //recommened client FPS

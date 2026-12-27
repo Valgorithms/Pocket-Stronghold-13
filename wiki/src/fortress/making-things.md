@@ -34,7 +34,7 @@ Click a piece of tallow in your hand to make candles of it.
 
 ## Dishes
 
-**Cooking Recipes** in the IC tab lists the dishes your dwarf knows, what goes into them and what they are made in. A better cook knows more of them.
+**Cooking Recipes** in the Character tab lists the dishes your dwarf knows, what goes into them and what they are made in. A better cook knows more of them.
 
 ## Signs
 

@@ -901,6 +901,26 @@
   color: var(--dwarf-ink-dim);
 }
 
+.Note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  line-height: 1.5;
+  border-top: 1px solid var(--dwarf-stone-row);
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.Note__text {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .Skills {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

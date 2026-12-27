@@ -145,7 +145,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 
 /client/proc/reset_ooc()
-	set name = "❌ Reset Player OOC Color"
+	set name = "Reset Player OOC Color"
 	set desc = "Returns player OOC Color to default"
 	set category = "Server"
 	if(IsAdminAdvancedProcCall())
@@ -181,7 +181,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 
 /client/verb/resetcolorooc()
-	set name = "❌ Reset OOC Color"
+	set name = "Reset OOC Color"
 	set desc = "Returns your OOC Color to default"
 	set category = null
 
@@ -196,7 +196,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 //Checks admin notice
 /client/verb/admin_notice()
-	set name = "📘 Admin Notice"
+	set name = "Admin Notice"
 	set category = null
 	set desc ="Check the admin notice if it has been set"
 
@@ -206,9 +206,9 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 		to_chat(src, span_notice("No admin notice for this round."))
 
 /client/verb/motd()
-	set name = "📘 MOTD"
+	set name = "Message of the Day"
 	set category = "OOC"
-	set desc ="Check the Message of the Day"
+	set desc = "Read what the server greets you with."
 
 	var/motd = global.config.motd
 	if(motd)
@@ -217,9 +217,9 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 		to_chat(src, span_notice("The Message of the Day has not been set."))
 
 /client/proc/self_notes()
-	set name = "📘 Your Admin Notes"
+	set name = "Admin Notes About You"
 	set category = "OOC"
-	set desc = "View the notes that admins have written about you"
+	set desc = "Read what the admins have written down about you."
 
 	if(!CONFIG_GET(flag/see_own_notes))
 		to_chat(usr, span_notice("Sorry, that function is not enabled on this server."))
@@ -229,9 +229,9 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 // Ignore verb
 /client/verb/select_ignore()
-	set name = "❌ Ignore"
+	set name = "Ignore a Player"
 	set category = "OOC"
-	set desc ="Ignore a player's messages on the OOC channel"
+	set desc = "Stop seeing what a player writes in OOC."
 
 	// Make a list to choose players from
 	var/list/players = list()
@@ -274,7 +274,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	// Check if the list is empty
 	if(!players.len)
 		// Express that there are no players we can ignore in chat
-		to_chat(src, "There are no other players you can ignore!")
+		to_chat(src, "There is nobody else here to ignore.")
 
 		// Stop running
 		return
@@ -283,7 +283,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	players = sort_list(players)
 
 	// Request the player to ignore
-	var/selection = input("Please, select a player!", "Ignore", null, null) as null|anything in players
+	var/selection = tgui_input_list(src, "Whose messages do you not want to see?", "Ignore a Player", players)
 
 	// Stop running if we didn't receieve a valid selection
 	if(!selection || !(selection in players))
@@ -311,20 +311,20 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 // Unignore verb
 /client/verb/select_unignore()
-	set name = "❌ UnIgnore"
+	set name = "Stop Ignoring"
 	set category = "OOC"
-	set desc = "Stop ignoring a player's messages on the OOC channel"
+	set desc = "See again what a player writes in OOC."
 
 	// Check if we've ignored any players
 	if(!prefs.ignoring.len)
 		// Express that we haven't ignored any players in chat
-		to_chat(src, "You haven't ignored any players!")
+		to_chat(src, "You are not ignoring anybody.")
 
 		// Stop running
 		return
 
 	// Request the player to unignore
-	var/selection = input("Please, select a player!", "Unignore", null, null) as null|anything in prefs.ignoring
+	var/selection = tgui_input_list(src, "Whose messages do you want to see again?", "Stop Ignoring", prefs.ignoring)
 
 	// Stop running if we didn't receive a selection
 	if(!selection)
@@ -348,23 +348,23 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	to_chat(src, "You are no longer ignoring [selection] on the OOC channel.")
 
 /client/proc/show_previous_roundend_report()
-	set name = "📘 My Last Story"
+	set name = "My Last Story"
 	set category = "OOC"
-	set desc = "View the last round end report you've seen"
+	set desc = "Read how the last story you were in ended."
 
 	SSticker.show_roundend_report(src, report_type = PERSONAL_LAST_ROUND)
 
 /client/proc/show_servers_last_roundend_report()
-	set name = "Server's Last Round"
+	set name = "Last Story Here"
 	set category = "OOC"
-	set desc = "View the last round end report from this server"
+	set desc = "Read how the last story on this server ended."
 
 	SSticker.show_roundend_report(src, report_type = SERVER_LAST_ROUND)
 
 /client/verb/fit_viewport()
-	set name = "❗ Fit Screen"
-	set category = "Special"
-	set desc = "Fit the width of the map window to match the viewport"
+	set name = "Fit Screen"
+	set category = "View"
+	set desc = "Make the game view as wide as its picture."
 
 	// Fetch aspect ratio
 	var/view_size = getviewsize(view)

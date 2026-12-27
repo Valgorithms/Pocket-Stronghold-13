@@ -339,7 +339,7 @@
 	update_pull_hud_icon()
 
 /mob/living/verb/stop_pulling1()
-	set name = "Stop pulling"
+	set name = "Stop Pulling"
 	set category = "IC"
 	stop_pulling()
 
@@ -361,11 +361,11 @@
 /mob/living/verb/succumb(whispered as null)
 	set hidden = TRUE
 	if (!CAN_SUCCUMB(src))
-		to_chat(src, text="You are unable to succumb to death! This life continues.", type=MESSAGE_TYPE_INFO)
+		to_chat(src, text="You are not dying.", type=MESSAGE_TYPE_INFO)
 		return FALSE
 	if(!whispered)
-		var/response = tgui_alert(usr, "Are you sure you want to leave your body?", "Ghost", list("Yes", "No"))
-		if(response != "Yes")
+		var/response = tgui_alert(usr, "Do you want to let go and die?", "Let Go", list("Let go", "Hold on"))
+		if(response != "Let go")
 			to_chat(src, span_boldnotice("You stay in your body."))
 			return
 	log_message("Has [whispered ? "whispered his final words" : "succumbed to death"] with [round(health, 0.1)] points of health!", LOG_ATTACK)
@@ -421,7 +421,7 @@
 /mob/proc/get_contents()
 
 /mob/living/proc/toggle_resting()
-	set name = "Lie down/Get up"
+	set name = "Lie Down or Get Up"
 	set category = "IC"
 
 	set_resting(!resting, FALSE)

@@ -4,7 +4,7 @@
 // and saved with them. A squad ordered to train goes there (squads.dm). There are four ways to
 // practise, and players and AI dwarves (dwarf_training.dm) use the same ones:
 //
-// - Spar (IC tab) with somebody else in the barracks. The blows are pulled and hurt nobody, and
+// - Spar (Character tab) with somebody else in the barracks. The blows are pulled and hurt nobody, and
 //   both learn: up to Expert, or up to the partner's own level if that is higher.
 // - Strike a training dummy with a weapon or a fist: up to Competent.
 // - Shoot at an archery target from two or more tiles away: up to Expert.

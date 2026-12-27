@@ -370,7 +370,7 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 		dwarves += list(list(
 			"key" = key,
 			"name" = H.real_name,
-			"played" = !!H.client,
+			"played" = !!H.client || ps13_discord_mob_played(H),
 			"overrides" = overrides,
 			"effective" = effective,
 		))

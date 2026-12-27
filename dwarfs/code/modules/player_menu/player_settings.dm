@@ -16,7 +16,8 @@
 		),
 		"talk" = list(
 			"Over people's heads" = list("words_over_heads", "emotes_over_heads", "words_over_things", "words_length"),
-			"In the chat" = list("ooc", "capital", "member"),
+			"When you write" = list("speech_bar", "capital"),
+			"In the chat" = list("ooc", "member"),
 		),
 		"sound" = list(
 			"Music" = list("lobby_music", "instruments", "host_music"),
@@ -387,6 +388,17 @@
 	var/shown = player.prefs.w_toggles & SCREEN_HIDE_SPLIT ? "false" : "true"
 	winset(player, "info", "show-splitter=[shown]")
 	winset(player, "split", "show-splitter=[shown]")
+
+/datum/player_setting/toggle/bit/speech_bar
+	id = "speech_bar"
+	name = "Write in a small bar over the game"
+	hint = "Tab in it changes between saying, whispering, doing and OOC. When off, a box of your computer's asks what to say."
+	field = "w_toggles"
+	bit = SCREEN_PLAIN_SPEECH
+	off_bit = TRUE
+
+/datum/player_setting/toggle/bit/speech_bar/apply(client/player)
+	player.update_special_keybinds()
 
 /datum/player_setting/toggle/fancy_windows
 	id = "fancy_windows"

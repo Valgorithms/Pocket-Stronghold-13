@@ -64,7 +64,7 @@
 /mob/living/carbon/human/get_status_tab_items()
 	. = ..()
 	. += "Intent: [a_intent]"
-	. += "Mode: [m_intent]"
+	. += "Pace: [m_intent]"
 	. += "Date: [GLOB.fortress.date_text()]"
 	var/afflictions = syndrome_status_text()
 	if(afflictions)

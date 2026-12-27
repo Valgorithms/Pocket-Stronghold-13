@@ -6,7 +6,7 @@ How to tilt and rotate the camera with the 2.5D view renderer, how to play in th
 
 Pocket Stronghold 13 includes the shared **2.5D tilted view** renderer. It lifts walls, mineral doors, tables, chairs, beds, closets, stairs and ladders into a raised perspective with dynamic lighting and depth-ordered moving limbs, and works across multi-storey fortresses.
 
-Use these verbs in the **OOC** tab to control the camera:
+Use these commands in the **View** tab to control the camera:
 
 | Verb | What it does |
 | --- | --- |

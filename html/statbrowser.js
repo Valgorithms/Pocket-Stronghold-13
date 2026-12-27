@@ -16,6 +16,7 @@ if (!String.prototype.trim) {
 
 // Status panel implementation ------------------------------------------------
 var status_tab_parts = ["Loading..."];
+var status_server_parts = []; // about the connection and the server, below the rest
 var current_tab = null;
 var mc_tab_parts = [["Loading...", ""]];
 var href_token = null;
@@ -35,6 +36,17 @@ var menu = document.getElementById('menu');
 var statcontentdiv = document.getElementById('statcontent');
 var storedimages = [];
 var split_admin_tabs = false;
+
+// The dwarven look, until the chat says which one the player wants
+set_theme("dwarf");
+
+// What the tabs are called. The game's own names for the groups of commands stay the ids.
+var tab_names = {
+	"IC": "Character",
+	"OOC": "Game",
+	"Obj": "Nearby",
+	"MC": "Server",
+};
 
 // Any BYOND commands that could result in the client's focus changing go through this
 // to ensure that when we relinquish our focus, we don't do it after the result of
@@ -65,45 +77,11 @@ function createStatusTab(name) {
 	};
 	button.id = name;
 	button.className = "button";
-	button.innerHTML = "<span class='statpanel24x24 tabicon-"+getIconForTabByName(name)+"'></span>"
-	//ORDERING ALPHABETICALLY
-	button.style.order = ({ "Status": 1, "MC": 2 })[name] || name.charCodeAt(0);
-	//END ORDERING
+	button.textContent = tab_names[name] || name;
+	// What the character is and does comes first, then the rest by the alphabet
+	button.style.order = ({ "Status": 1, "Fortress": 2, "IC": 3, "Obj": 4, "MC": 1000 })[name] || 10 + name.charCodeAt(0);
 	menu.appendChild(button);
 	SendTabToByond(name);
-}
-
-function getIconForTabByName(name) {
-	switch (name) {
-		case 'Status':
-			return 'status';
-		case 'IC':
-			return 'ic';
-		case 'OOC':
-			return 'ooc';
-		case 'Settings':
-			return 'cog';
-		case 'Obj':
-			return 'obj';
-		case 'Special':
-			return 'other';
-		case 'Ghost':
-			return 'ghost';
-		case 'Admin':
-			return 'admin';
-		case 'Debug':
-			return 'debug';
-		case 'Server':
-			return 'mc';
-		case 'Tickets':
-			return 'tickets';
-		case 'MC':
-			return 'mc';
-		case 'Magic':
-			return 'magic';
-		default:
-			return 'other';
-	}
 }
 
 function removeStatusTab(name) {
@@ -373,22 +351,47 @@ function draw_debug() {
 	document.getElementById("statcontent").appendChild(table3);
 
 }
+// Lines such as "Pace: run" get their name and what it is side by side, an empty one is a gap.
+function draw_status_lines(parts, class_name) {
+	var list = document.createElement("div");
+	list.className = class_name;
+	for (var i = 0; i < parts.length; i++) {
+		var part = String(parts[i]);
+		if (part.trim() == "") {
+			if (list.lastChild) {
+				list.lastChild.className += " status-gap";
+			}
+			continue;
+		}
+		var row = document.createElement("div");
+		row.className = "status-info";
+		var split = part.indexOf(": ");
+		if (split > 0 && split < 30) {
+			var name = document.createElement("span");
+			name.className = "status-name";
+			name.textContent = part.substring(0, split);
+			row.appendChild(name);
+			part = part.substring(split + 2);
+		}
+		var value = document.createElement("span");
+		value.className = "status-value";
+		value.textContent = part;
+		row.appendChild(value);
+		list.appendChild(row);
+	}
+	if (list.lastChild) {
+		statcontentdiv.appendChild(list);
+	}
+}
+
 function draw_status() {
 	if (!document.getElementById("Status")) {
 		createStatusTab("Status");
 		current_tab = "Status";
 	}
 	statcontentdiv.textContent = '';
-	for (var i = 0; i < status_tab_parts.length; i++) {
-		if (status_tab_parts[i].trim() == "") {
-			document.getElementById("statcontent").appendChild(document.createElement("br"));
-		} else {
-			var div = document.createElement("div");
-			div.textContent = status_tab_parts[i];
-			div.className = "status-info";
-			document.getElementById("statcontent").appendChild(div);
-		}
-	}
+	draw_status_lines(status_tab_parts, "status-lines");
+	draw_status_lines(status_server_parts, "status-lines status-server");
 	if (verb_tabs.length == 0 || !verbs) {
 		Byond.command("Fix-Stat-Panel");
 	}
@@ -909,14 +912,11 @@ Byond.subscribeTo('init_verbs', function (payload) {
 });
 
 Byond.subscribeTo('update_stat', function (payload) {
-	status_tab_parts = [payload.ping_str];
-	var parsed = payload.global_data;
-
-	for (var i = 0; i < parsed.length; i++) if (parsed[i] != null) status_tab_parts.push(parsed[i]);
-
-	parsed = payload.other_str;
-
-	for (var i = 0; i < parsed.length; i++) if (parsed[i] != null) status_tab_parts.push(parsed[i]);
+	var filled = function (part) {
+		return part != null;
+	};
+	status_tab_parts = (payload.other_str || []).filter(filled);
+	status_server_parts = [payload.ping_str].concat(payload.global_data || []).filter(filled);
 
 	if (current_tab == "Status") {
 		draw_status();

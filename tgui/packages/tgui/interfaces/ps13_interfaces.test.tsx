@@ -15,6 +15,7 @@ import { OrdersPage } from './_Fortress/Orders';
 import { OverviewPage } from './_Fortress/Overview';
 import { SquadsPage } from './_Fortress/Squads';
 import { _JobBoard as JobBoard } from './_JobBoard';
+import { _Notes as Notes } from './_Notes';
 import { _Pick as Pick, heightFor } from './_Pick';
 import { wholeColour } from './_PlayerMenu/Colours';
 import { keyName, KeysPage, pressed } from './_PlayerMenu/Keys';
@@ -295,6 +296,16 @@ describe('PS13 TGUI interfaces', () => {
     expect(many).not.toContain('Answer__key');
     expect(heightFor(2)).toBeLessThan(heightFor(5));
     expect(heightFor(200)).toBe(600);
+  });
+
+  it('shows the newest note first and what somebody is after', () => {
+    mockData = { notes: ['The first', 'The second'], aims: ['Find the axe.'] };
+    const html = renderToStaticMarkup(<Notes />);
+    expect(html).toMatch(/Find the axe.*The second.*The first/);
+    mockData = { notes: [], aims: [] };
+    const empty = renderToStaticMarkup(<Notes />);
+    expect(empty).toContain('You have not written anything.');
+    expect(empty).not.toContain('What you are after');
   });
 
   it('lets everybody vote for a mayor and only the mayor issue mandates', () => {

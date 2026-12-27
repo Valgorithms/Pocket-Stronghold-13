@@ -27,7 +27,7 @@ The leader or the manager marks out a **barracks** on the [Plan](../fortress/for
 
 | Practice | How | Teaches up to |
 | --- | --- | --- |
-| Sparring | Stand in a barracks, use **Spar** (IC tab) and pick somebody else there, then strike each other | Expert, or your partner's level if that is higher |
+| Sparring | Stand in a barracks, use **Spar** (Character tab) and pick somebody else there, then strike each other | Expert, or your partner's level if that is higher |
 | Archery target | Shoot it from at least two tiles away, then pick your arrows up again | Expert |
 | Training dummy | Strike it with your weapon, or on harm intent with your fists | Competent |
 

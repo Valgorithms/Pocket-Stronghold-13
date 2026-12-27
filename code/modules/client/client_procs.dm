@@ -339,14 +339,14 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		inline_html = file("html/statbrowser.html"),
 		inline_js = file("html/statbrowser.js"),
 		inline_css = file("html/statbrowser.css"),
-		assets = list(
-			get_asset_datum(/datum/asset/spritesheet_batched/statpanel_icons)
-		)
 	)
 	addtimer(CALLBACK(src, PROC_REF(check_panel_loaded)), 30 SECONDS)
 
 	// Initialize tgui panel
 	tgui_panel.initialize()
+
+	speech_bar = new(src)
+	speech_bar.initialize()
 
 	if(alert_mob_dupe_login)
 		spawn()
@@ -540,6 +540,7 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 			webhook_send_asay("Server", "[cheesy_message]")
 			//send2adminchat("Server", "[cheesy_message] (No admins online)")
 	QDEL_NULL(player_menu)
+	QDEL_NULL(speech_bar)
 	if(movingmob != null)
 		movingmob.client_mobs_in_contents -= mob
 		UNSETEMPTY(movingmob.client_mobs_in_contents)
@@ -1024,11 +1025,11 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 				if("South")
 					movement_keys[key] = SOUTH
 				if("Say")
-					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=.say")
+					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=[speech_command("Say", ".say")]")
 				if("OOC")
-					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=ooc")
-				if("Me")
-					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=me")
+					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=[speech_command("OOC", "ooc")]")
+				if("Emote")
+					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=[speech_command("Me", "me")]")
 
 /client/proc/change_view(new_size, forced = FALSE)
 	if (isnull(new_size))
@@ -1104,7 +1105,7 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 /client/proc/check_panel_loaded()
 	if(stat_panel.is_ready())
 		return
-	to_chat(src, span_userdanger("Statpanel failed to load, click <a href='byond://?src=[REF(src)];reload_statbrowser=1'>here</a> to reload the panel "))
+	to_chat(src, span_userdanger("The panel with the commands did not load. <a href='byond://?src=[REF(src)];reload_statbrowser=1'>Load it again</a>"))
 
 /**
  * Initializes dropdown menus on client
@@ -1202,7 +1203,7 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 
 /client/verb/toggle_fullscreen()
 	set name = "Toggle Fullscreen"
-	set category = "OOC"
+	set category = "View"
 
 	fullscreen = !fullscreen
 

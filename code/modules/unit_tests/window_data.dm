@@ -195,3 +195,32 @@
 	GLOB.dwarf_list = list_before
 	GLOB.fortress = before
 	qdel(fort)
+
+/// The notes: what is written comes back as it was, and only the note that the window showed is crossed out.
+/datum/unit_test/notes_window/Run()
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human)
+	dwarf.mind_initialize()
+	usr = dwarf
+	var/datum/mind/mind = dwarf.mind
+	mind.wipe_memory()
+	mind.store_memory("Your favorite drink is <b>ale</b>.")
+	var/datum/notes_window/window = new(mind)
+	var/datum/tgui/ui = new(dwarf, window, "_Notes")
+	ui.status = UI_INTERACTIVE
+	var/note = "Gold & <i>gems</i>\nbehind the stairs"
+	TEST_ASSERT(window.ui_act("add", list("text" = "  [note] "), ui), "a note can be written")
+	for(var/wrong in list("", "  ", 5, null))
+		dwarf.memory_throttle_time = 0
+		TEST_ASSERT(!window.ui_act("add", list("text" = wrong), ui), "[isnull(wrong) ? "null" : "'[wrong]'"] is no note")
+	TEST_ASSERT(!findtext(mind.memory, "<i>"), "tags in a note are kept as text")
+	var/list/shown = window.ui_data(dwarf)["notes"]
+	TEST_ASSERT_EQUAL(length(shown), 2, "both notes are shown")
+	TEST_ASSERT_EQUAL(shown[1], "Your favorite drink is ale.", "a told note is shown without its tags")
+	TEST_ASSERT_EQUAL(shown[2], note, "a written note is shown as it was written")
+	TEST_ASSERT(!window.ui_act("forget", list("number" = 1, "text" = note), ui), "a note that has moved is not crossed out")
+	TEST_ASSERT(window.ui_act("forget", list("number" = 1, "text" = shown[1]), ui), "a note can be crossed out")
+	TEST_ASSERT_EQUAL(mind.notes().Join("|"), note, "and the other one stays")
+	TEST_ASSERT_EQUAL(window.ui_status(allocate(/mob/living/carbon/human), GLOB.always_state), UI_CLOSE, "nobody reads somebody else's notes")
+	qdel(ui)
+	qdel(window)
+	usr = null

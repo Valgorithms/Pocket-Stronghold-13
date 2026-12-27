@@ -283,7 +283,7 @@
 	for(var/mob/living/carbon/human/H as anything in (A.living_members() + A.companions))
 		var/companion = (H in A.companions)
 		members += list(list("name" = H.real_name, "trade" = companion ? "companion" : H.fortress_profession, "player" = companion ? null : H.fortress_owner,
-			"health" = clamp(round(H.health / H.maxHealth * 100), 0, 100), "played" = H.client ? TRUE : FALSE))
+			"health" = clamp(round(H.health / H.maxHealth * 100), 0, 100), "played" = !!H.client || ps13_discord_mob_played(H)))
 	var/list/quest_data = list()
 	for(var/list/quest in A.quests)
 		if(quest["state"] != "paid")
