@@ -220,11 +220,16 @@
 		return FALSE
 	var/turf/ahead = get_step(src, limb_facing(dir))
 	var/obj/structure/campfire/fire = ahead && storey_locate(/obj/structure/campfire, ahead, src)
+	var/name = pick("breathe", "breathe", "shift weight", "shift weight", "look round", "look round", "scratch", "roll shoulders")
 	if(fire?.burning)
-		return limb_aside("warm hands")
-	if(GLOB.fortress?.location_at(get_turf(src), storey_of(src), FORTRESS_TAVERN))
-		return limb_aside(pick("talk", "laugh", "nod", "chuckle", "look round", "shrug"))
-	return limb_aside(pick("breathe", "breathe", "shift weight", "shift weight", "look round", "look round", "scratch", "roll shoulders"))
+		name = "warm hands"
+	else if(GLOB.fortress?.location_at(get_turf(src), storey_of(src), FORTRESS_TAVERN))
+		name = pick("talk", "laugh", "nod", "chuckle", "look round", "shrug")
+	if(!limb_aside(name))
+		return FALSE
+	var/obj/effect/limb_rig/person/rig = limb_rig
+	rig.act_idle = TRUE // it ends as soon as they walk off
+	return TRUE
 
 #undef LIMB_IDLE_AFTER
 #undef LIMB_IDLE_CHANCE

@@ -463,6 +463,40 @@
 	rig.settle()
 	TEST_ASSERT(rig.cut_up, "And take over when it ends")
 
+/// Whoever sets off in the middle of something walks at once instead of gliding.
+/datum/unit_test/fortress_limbs/setting_off/Run()
+	var/turf/base = locate(run_loc_floor_bottom_left.x + 1, run_loc_floor_bottom_left.y + 1, run_loc_floor_bottom_left.z)
+	for(var/before in list("breathe", "wave", "slash", "fidget", "timed work"))
+		var/mob/living/carbon/human/H = seen_person(base, /datum/species/dwarf)
+		H.setDir(SOUTH)
+		switch(before)
+			if("fidget")
+				H.limb_stepped_at = 1
+				for(var/i in 1 to 2000)
+					if(H.limb_idle())
+						break
+			if("timed work")
+				H.limb_work_start(base, 5 SECONDS)
+			else
+				H.limb_act(before)
+		var/obj/effect/limb_rig/person/rig = H.limb_rig
+		TEST_ASSERT(istype(rig) && rig.mode != LIMBS_IDLE && rig.mode != LIMBS_GAIT, "The limbs are at it: [before]")
+		TEST_ASSERT(H.Move(get_step(base, EAST), EAST), "And a step comes")
+		TEST_ASSERT(rig.mode == LIMBS_GAIT && rig.facing == EAST && !rig.acting, "After [before] the body turns and the legs walk at once")
+		qdel(H)
+
+	// The arms finish what they are at when the body does not turn, but a fidget ends.
+	for(var/fidget in list(FALSE, TRUE))
+		var/mob/living/carbon/human/H = seen_person(base, /datum/species/dwarf)
+		H.setDir(EAST)
+		H.limb_act("wave")
+		var/obj/effect/limb_rig/person/rig = H.limb_rig
+		rig.act_idle = fidget
+		H.Move(get_step(base, EAST), EAST)
+		TEST_ASSERT_EQUAL(rig.mode, LIMBS_GAIT, "Somebody who waves walks off")
+		TEST_ASSERT_EQUAL(!!rig.acting, !fidget, fidget ? "A movement that means nothing ends there" : "Waving on")
+		qdel(H)
+
 /// A tool carried head down works head first.
 /datum/unit_test/fortress_limbs/tools/Run()
 	for(var/tool in list(/obj/item/shovel, /obj/item/axe, /obj/item/pickaxe))
