@@ -16,6 +16,8 @@
 	var/mob/living/carbon/human/npc = embark_make_dwarf(list("name" = "Urist Helper", "profession" = "Miner"), locate(base.x + 1, base.y, base.z))
 	made += leader
 	made += npc
+	REMOVE_TRAIT(leader, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+	leader.set_stat(CONSCIOUS)
 	leader.mind_initialize()
 	leader.mind.add_antag_datum(/datum/antagonist/expedition_leader)
 	dwarf_ai_take(npc)

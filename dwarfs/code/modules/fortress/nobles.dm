@@ -79,9 +79,12 @@
 	var/datum/fortress_position/P = positions[id]
 	return P && P.holder_key == fortress_member_key(M) && P.holder_mob()
 
-/// TRUE when M is an unplayed / AI-run dwarf (no active client or Discord player).
+/// TRUE when M is an unplayed / AI-run (or asleep unclaimed) dwarf.
 /proc/fortress_position_is_npc(mob/living/M)
-	return istype(M) && !M.client && !ps13_discord_mob_played(M)
+	if(!istype(M, /mob/living/carbon/human) || M.client || ps13_discord_mob_played(M))
+		return FALSE
+	var/mob/living/carbon/human/H = M
+	return istype(H.ai_controller, /datum/ai_controller/dwarf) || HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
 
 /// TRUE when position id is currently held by an unplayed / AI-run dwarf.
 /datum/fortress_state/proc/position_held_by_npc(id)
