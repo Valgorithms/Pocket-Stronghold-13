@@ -100,6 +100,50 @@ describe('the fishing pond', () => {
     expect(landed).toBeGreaterThanOrEqual(6);
   });
 
+  it('keeps the fish apart, also when they look at the hook', () => {
+    let crowded = 0;
+    let looked = 0;
+    let checks = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const pond = new Pond(0.3, dice(seed));
+      pond.stock(
+        [
+          fish(),
+          fish({ id: '2', depth: 0.5, size: 0.5, wary: 0.5 }),
+          fish({ id: '3', depth: 0.92, size: 0.93 }),
+          fish({ id: '4', size: 0.4 }),
+          fish({ id: '5', size: 0.3 }),
+        ],
+        false,
+      );
+      for (let i = 0; i < 1200; i++) {
+        if (pond.phase === 'ready') {
+          cast(pond);
+        } else if (pond.phase === 'sinks' && i % 16 === 0) {
+          pond.press();
+        } else {
+          pond.release();
+        }
+        pond.step(0.05);
+        const looking = pond.fish.filter(({ mood }) => mood === 'looks');
+        looked = Math.max(looked, looking.length);
+        for (const one of pond.fish) {
+          checks++;
+          crowded += pond.fish.some(
+            (other) =>
+              other !== one &&
+              Math.abs(other.x - one.x) < 18 &&
+              Math.abs(other.y - one.y) < 7,
+          )
+            ? 1
+            : 0;
+        }
+      }
+    }
+    expect(looked).toBeLessThanOrEqual(2);
+    expect(crowded / checks).toBeLessThan(0.05);
+  });
+
   it('snaps the line of somebody who only reels', () => {
     const pond = new Pond(0, dice(3));
     pond.stock([fish({ strength: 0.85, fight: 2.9 })], false);

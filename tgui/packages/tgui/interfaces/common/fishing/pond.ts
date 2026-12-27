@@ -45,6 +45,8 @@ export type Swimmer = {
   keen: number;
   /** When it changes its mind next. */
   until: number;
+  /** The height it keeps to when nothing happens. */
+  home: number;
 };
 
 export type Phase = 'ready' | 'draws' | 'flies' | 'sinks' | 'fights';
@@ -71,6 +73,10 @@ const REEL = 52;
 const LIVELY = 1.1;
 /** How far a fish sees the hook. */
 const SIGHT = 88;
+/** How many fish come to look at the hook at a time; the others keep away. */
+const LOOKERS = 2;
+/** The water a fish keeps between itself and the next one. */
+const ROOM = 8;
 
 const clamp = (n: number, low: number, high: number) =>
   Math.min(Math.max(n, low), high);
@@ -99,6 +105,7 @@ export class Pond {
   time = 0;
   held = false;
   caught: Swimmer | null = null;
+  private first: Swimmer | null = null;
   private lively = 0;
   private reeled = 0;
   private drawing = 0;
@@ -141,10 +148,15 @@ export class Pond {
       ) {
         continue;
       }
+      const home = this.homeOf(info);
       this.fish.push({
         info,
-        x: first ? 30 + this.random() * 170 : -30 - this.random() * 40,
-        y: this.homeOf(info),
+        home,
+        // The first are spread over the whole pond.
+        x: first
+          ? 30 + ((infos.indexOf(info) + this.random()) / infos.length) * 170
+          : -30 - this.random() * 40,
+        y: home,
         way: first && this.random() < 0.5 ? -1 : 1,
         speed: 0,
         stroke: this.random() * 6,
@@ -165,7 +177,10 @@ export class Pond {
   private homeOf(info: FishInfo) {
     const half = lengthOf(info) / 5;
     return clamp(
-      SURFACE + 12 + info.depth * (BED - SURFACE - 16),
+      SURFACE +
+        12 +
+        info.depth * (BED - SURFACE - 16) +
+        (this.random() - 0.5) * 36,
       SURFACE + 10 + half,
       BED - 3 - half,
     );
@@ -195,6 +210,7 @@ export class Pond {
       this.caught = biting;
       biting.mood = 'fights';
       this.strain = 0.15;
+      this.clear(biting);
       this.fought = 0;
       this.slack = 0;
       this.running = true;
@@ -279,6 +295,44 @@ export class Pond {
       const far = Math.hypot(one.x - this.hook.x, one.y - this.hook.y);
       if (far < 16 + one.info.wary * 26) {
         this.scare(one);
+      }
+    }
+  }
+
+  /** The others give way to one that is hooked. */
+  private clear(hooked: Swimmer) {
+    for (const one of this.fish) {
+      if (one !== hooked && one.mood === 'looks') {
+        one.mood = 'roams';
+        one.way = one.x < hooked.x ? -1 : 1;
+        one.until = this.time + 3;
+      }
+    }
+  }
+
+  /** Fish don't swim through each other: one that comes too near another moves up or down, and turns away from it. */
+  private keepRoom(one: Swimmer, dt: number) {
+    for (const other of this.fish) {
+      if (other === one) {
+        continue;
+      }
+      const dx = one.x - other.x;
+      const dy = one.y - other.y;
+      const wide = (lengthOf(one.info) + lengthOf(other.info)) / 2 + ROOM;
+      const tall = (lengthOf(one.info) + lengthOf(other.info)) / 5 + ROOM;
+      if (Math.abs(dx) >= wide || Math.abs(dy) >= tall) {
+        continue;
+      }
+      const first = this.fish.indexOf(one) < this.fish.indexOf(other);
+      const up = dy < 0 || (dy === 0 && first);
+      const near = Math.sqrt(1 - Math.abs(dy) / tall);
+      const push = other.mood === 'fights' ? 50 : 40;
+      one.y += (up ? -1 : 1) * push * near * dt;
+      one.x +=
+        (dx < 0 || (dx === 0 && first) ? -1 : 1) * push * 0.6 * near * dt;
+      if (one.mood === 'roams' && dx * one.way < 0) {
+        one.way = -one.way;
+        one.until = this.time + 1.5 + this.random() * 2;
       }
     }
   }
@@ -407,10 +461,33 @@ export class Pond {
     }
   }
 
+  /** How far the mouth of a fish is from the hook. */
+  private farOf(one: Swimmer) {
+    return Math.hypot(
+      this.hook.x - one.x - (one.way * lengthOf(one.info)) / 2,
+      this.hook.y - one.y,
+    );
+  }
+
+  /** This one goes to the hook first: the nearest of those that look at it, until it loses interest. */
+  private leads(one: Swimmer) {
+    const { first } = this;
+    if (!first || (first.mood !== 'looks' && first.mood !== 'bites')) {
+      this.first = this.fish
+        .filter(({ mood }) => mood === 'looks')
+        .reduce<Swimmer | null>(
+          (near, other) =>
+            near && this.farOf(near) <= this.farOf(other) ? near : other,
+          null,
+        );
+    }
+    return this.first === one;
+  }
+
   private swim(one: Swimmer, dt: number) {
     const { info } = one;
     const { hook } = this;
-    const home = this.homeOf(info);
+    const { home } = one;
     let speed = 9 + info.strength * 7;
     if (one.mood === 'fights') {
       one.stroke += dt * (this.running ? 16 : 7);
@@ -474,10 +551,21 @@ export class Pond {
         one.way = -one.way;
       }
       const ahead = (hook.x - one.x) * one.way > -6;
-      if (wet && ahead && far < SIGHT && this.time < this.lively) {
+      if (
+        wet &&
+        ahead &&
+        far < SIGHT &&
+        this.time < this.lively &&
+        this.fish.filter(({ mood }) => mood === 'looks' || mood === 'bites')
+          .length < LOOKERS
+      ) {
         one.mood = 'looks';
         one.keen = 0.25;
       }
+    }
+    // The one that is first at the hook has the right of way.
+    if (one.mood === 'roams' || (one.mood === 'looks' && !this.leads(one))) {
+      this.keepRoom(one, dt);
     }
     // Slowly up to speed and down again.
     one.speed += clamp(speed - one.speed, -90 * dt, 60 * dt);
