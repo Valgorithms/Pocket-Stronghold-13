@@ -52,9 +52,13 @@
 	TEST_ASSERT(wagon, "the wagon the dwarves rode in is left behind them")
 	TEST_ASSERT(!embark_place_wagon(run_loc_floor_bottom_left), "a second wagon is never put down")
 	TEST_ASSERT(wagon.anchored && wagon.density, "the wagon is a fixed structure, not a vehicle")
-	// Every crate is off the wagon's own tile, whatever tile the wagon took.
+	// Every crate has a tile to itself, away from the wagon's, whatever tile the wagon took.
+	var/list/crate_tiles = list()
 	for(var/obj/structure/closet/crate/wooden/crate in range(3, run_loc_floor_bottom_left))
 		TEST_ASSERT(crate.loc != get_turf(wagon), "no crate is packed into the wagon's own tile")
+		TEST_ASSERT(!(crate.loc in crate_tiles), "no two crates share a tile")
+		TEST_ASSERT(!(crate.loc in spots), "no dwarf is put on a crate")
+		crate_tiles += crate.loc
 	var/items = 0
 	for(var/obj/structure/closet/crate/wooden/crate in range(3, run_loc_floor_bottom_left))
 		made += crate

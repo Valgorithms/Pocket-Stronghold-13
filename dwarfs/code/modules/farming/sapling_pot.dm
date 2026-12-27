@@ -86,7 +86,7 @@
 				to_chat(user, span_warning("Cannot plant this here!"))
 				return
 			if(!has_dirt)
-				to_chat(user, span_warning("[src] doens't have any soil inside!"))
+				to_chat(user, span_warning("[src] doesn't have any soil inside!"))
 				return
 			var/obj/item/growable/seeds/S = O
 			var/obj/structure/plant/plant = S.plant

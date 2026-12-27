@@ -142,20 +142,18 @@
 	var/turf/arrival = get_turf(landmark)
 	if(!arrival)
 		return
-	var/list/spots = list()
-	for(var/turf/T in range(3, arrival))
-		if(!isclosedturf(T) && !T.is_blocked_turf())
-			spots += T
-	if(!length(spots))
-		spots += arrival
+	var/list/spots = fortress_arrival_spots(arrival)
 	var/list/reserved = fortress_dwarfless_members()
 	var/level = (home?["population"] >= 250) ? SKILL_LEVEL_ADEQUATE : SKILL_LEVEL_NOVICE
 	var/wave = "wave-[world.time]"
+	var/needs_builder = !(locate(/obj/item/builder_hammer) in GLOB.world_items)
 	for(var/n in 1 to count)
-		var/profession = pick(home_migrant_professions())
+		// Without a builder's hammer nothing can be built, not even what makes one.
+		var/profession = needs_builder ? "Builder" : pick(home_migrant_professions())
+		needs_builder = FALSE
 		var/list/skills = list()
 		skills[home_migrant_professions()[profession]] = level
-		var/mob/living/carbon/human/H = embark_make_dwarf(list("name" = "", "profession" = profession, "skills" = skills, "wave" = wave), pick(spots))
+		var/mob/living/carbon/human/H = embark_make_dwarf(list("name" = "", "profession" = profession, "skills" = skills, "wave" = wave), fortress_take_spot(spots, arrival))
 		if(length(reserved))
 			H.fortress_reserved = reserved.Copy()
 			H.fortress_reserved_until = world.time + HOME_MIGRANT_RESERVE
@@ -168,7 +166,7 @@
 	add_chronicle(text)
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.client && H.stat != DEAD)
-			to_chat(H, span_notice("A band of [arrived] migrant[arrived == 1 ? "" : "s"][from] has reached the fortress. They rest at the map edge until someone takes them."))
+			to_chat(H, span_notice("A band of [arrived] migrant[arrived == 1 ? "" : "s"][from] has reached the fortress.[embark_site().ai_work ? "" : " They rest at the map edge until someone takes them."]"))
 	for(var/client/C as anything in GLOB.clients)
 		if((isobserver(C.mob) || isnewplayer(C.mob)) && fortress_admitted(C.ckey, C))
 			to_chat(C, span_boldnotice("[text] Join the fortress to wake one[(C.ckey in reserved) ? "; one waits for you for [DisplayTimeText(HOME_MIGRANT_RESERVE)]" : ""]."))

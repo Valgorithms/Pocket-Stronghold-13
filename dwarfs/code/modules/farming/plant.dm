@@ -287,17 +287,17 @@
 	update_appearance()
 
 /obj/structure/plant/attack_hand(mob/user)
-	if(!harvestable)
-		to_chat(user, span_warning("There is nothing to harvest!"))
-		return
-	if(!dead)
-		harvest(user)
-	else
+	if(dead)
 		if(plot)
 			plot.attack_hand(user)
 		else
 			to_chat(user, span_notice("You remove the dead plant."))
 			qdel(src)
+		return
+	if(!harvestable)
+		to_chat(user, span_warning("There is nothing to harvest!"))
+		return
+	harvest(user)
 
 /obj/structure/plant/proc/set_growthstage(new_growthstage)
 	if(growthstage == new_growthstage)

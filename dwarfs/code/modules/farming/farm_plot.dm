@@ -9,7 +9,7 @@
 /obj/structure/farm_plot/soil
 	name = "soil plot"
 	desc = "A pile of dirt collected together to grow surface plants in."
-	allowed_species = list("barley", "cotton", "turnip", "carrot")
+	allowed_species = list("barley", "cotton", "turnip", "carrot", "potato", "onion")
 
 /obj/structure/farm_plot
 	name = "plot"

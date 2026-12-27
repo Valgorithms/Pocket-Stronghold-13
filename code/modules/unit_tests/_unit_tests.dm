@@ -141,6 +141,7 @@
 #include "serverdata.dm"
 #include "serving_tray.dm"
 #include "siunit.dm"
+#include "newcomer_basics.dm"
 #include "npc_positions.dm"
 #include "spawn_humans.dm"
 #include "spawn_mobs.dm"
