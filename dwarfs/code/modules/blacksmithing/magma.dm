@@ -24,6 +24,7 @@
 
 /obj/structure/forge/magma/Initialize(mapload)
 	. = ..()
+	START_PROCESSING(SSprocessing, src)
 	magma_check()
 
 /obj/structure/forge/magma/examine(mob/user)
@@ -49,7 +50,12 @@
 		if(prob(20))
 			playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
 		return
-	return ..()
+	if(working && !fuel)
+		particles.spawning = 0
+		working = FALSE
+		update_appearance()
+		set_light_on(FALSE)
+		update_light()
 
 /obj/structure/forge/magma/attackby(obj/item/I, mob/living/user, params)
 	if(user.a_intent != INTENT_HARM)
@@ -70,6 +76,7 @@
 
 /obj/structure/smelter/magma/Initialize(mapload)
 	. = ..()
+	START_PROCESSING(SSprocessing, src)
 	magma_check()
 
 /obj/structure/smelter/magma/examine(mob/user)
@@ -97,7 +104,13 @@
 		if(prob(20))
 			playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
 		return
-	return ..()
+	if(working && !fuel)
+		working = FALSE
+		set_light_on(FALSE)
+		update_light()
+		update_appearance()
+		remove_timer()
+		particles.spawning = 0
 
 /obj/structure/smelter/magma/attackby(obj/item/I, mob/living/user, params)
 	if(user.a_intent != INTENT_HARM && !I.is_smeltable())

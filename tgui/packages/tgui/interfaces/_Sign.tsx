@@ -5,8 +5,8 @@ import { Window } from '../layouts';
 
 const DecalList1 = (props) => {
   const { act, data } = useBackend();
-  const { decals, current_decal, selected_decal_1 } = data as any;
-  const { selectable_decals, decal_num } = props;
+  const { selected_decal_1 } = data as any;
+  const { selectable_decals = [] } = props;
 
   return (
     <Section fill scrollable>
@@ -29,8 +29,8 @@ const DecalList1 = (props) => {
 
 const DecalList2 = (props) => {
   const { act, data } = useBackend();
-  const { decals, current_decal, selected_decal_2 } = data as any;
-  const { selectable_decals, decal_num } = props;
+  const { selected_decal_2 } = data as any;
+  const { selectable_decals = [] } = props;
 
   return (
     <Section fill scrollable>
@@ -53,9 +53,8 @@ const DecalList2 = (props) => {
 
 export const _Sign = (props) => {
   const { act, data } = useBackend();
-  const { decals, current_decal, selected_decal, selected_decal_1, text } =
-    data as any;
-  const [new_text, setText] = useLocalState('new_text', '');
+  const { decals = [], text = '' } = data as any;
+  const [new_text, setText] = useLocalState('new_text', text);
   return (
     <Window theme="dwarf" width={650} height={415}>
       <Window.Content>
@@ -67,7 +66,7 @@ export const _Sign = (props) => {
               fluid
               autoFocus
               placeholder="Text"
-              value={text}
+              value={new_text}
               onChange={(value) => setText(value)}
             />
           </Stack.Item>

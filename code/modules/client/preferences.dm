@@ -1510,6 +1510,14 @@ GLOBAL_LIST_INIT(combat_loadout_choices, list(
 	src.prefs = preferences
 	src.user = user
 
+/datum/skill_pref/Destroy()
+	prefs = null
+	user = null
+	return ..()
+
+/datum/skill_pref/ui_close(mob/user)
+	qdel(src)
+
 /datum/skill_pref/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
@@ -1539,24 +1547,33 @@ GLOBAL_LIST_INIT(combat_loadout_choices, list(
 	. = ..()
 	if(.)
 		return
-	var/skillpath = text2path(params["path"])
+	if(!prefs || usr != user)
+		return FALSE
+	var/skillpath = istext(params["path"]) ? text2path(params["path"]) : null
+	if(!ispath(skillpath, /datum/skill) || skillpath == /datum/skill || skillpath == /datum/skill/melee || skillpath == /datum/skill/ranged)
+		return FALSE
+	var/datum/skill/S = skillpath
+	if(!initial(S.obtainable_in_prefs))
+		return FALSE
 	switch(action)
 		if("add")
-			if(!prefs.skill_points)
-				return
-			if(prefs.skills[skillpath] && prefs.skills[skillpath] == prefs.skill_points_per_skill)
-				return
+			if(prefs.skill_points <= 0)
+				return FALSE
+			if(prefs.skills[skillpath] && prefs.skills[skillpath] >= prefs.skill_points_per_skill)
+				return FALSE
 			else if(prefs.skills[skillpath] && prefs.skills[skillpath] < prefs.skill_points_per_skill)
 				prefs.skills[skillpath]++
 			else
 				prefs.skills[skillpath] = 1
 			prefs.skill_points--
+			return TRUE
 		if("remove")
 			if(prefs.skills[skillpath] && prefs.skills[skillpath] > 0)
 				prefs.skills[skillpath]--
-			else
-				return
-			prefs.skill_points++
+				prefs.skill_points++
+				return TRUE
+			return FALSE
+	return FALSE
 
 /datum/skill_pref/ui_state(mob/user)
 	return GLOB.always_state

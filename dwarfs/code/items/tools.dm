@@ -171,10 +171,10 @@
 
 /// What the tongs are dipped in reaches what they hold: a hot ingot is cooled in a barrel.
 /obj/item/tongs/expose_reagents(list/reagents, datum/reagents/source, methods=TOUCH, volume_modifier=1, show_message=TRUE)
+	. = ..()
 	if(length(contents))
 		var/obj/item/held = contents[1]
 		return held.expose_reagents(reagents, source, methods, volume_modifier, show_message)
-	return ..()
 
 /obj/item/tongs/update_icon_state()
 	. = ..()
@@ -211,11 +211,6 @@
 		var/obj/O = contents[contents.len]
 		O.forceMove(drop_location())
 		update_appearance()
-
-/obj/item/tongs/expose_reagents(list/reagents, datum/reagents/source, methods, volume_modifier, show_message)
-	. = ..()
-	if(LAZYLEN(contents))
-		return contents[1].expose_reagents(reagents, source, methods, volume_modifier, show_message)
 
 /obj/item/trowel
 	name = "trowel"

@@ -107,6 +107,8 @@
 	var/turf/landing = get_step(T, dir)
 	if(!STOREY_VALID(above) || !landing || !storey_walkable(T, storey))
 		return null
+	if(storey_piece_at(T, storey, /obj/structure/storey/stairs) || storey_piece_at(T, above, /obj/structure/storey/stairs))
+		return null
 	if(!storey_walkable(landing, above))
 		if(above <= 0 || storey_wall_at(landing, above))
 			return null
@@ -121,13 +123,18 @@
 	if(!chosen)
 		to_chat(user, span_warning("[hammer] doesn't have a blueprint selected!"))
 		return TRUE
+	var/x_end = T.x + initial(chosen.x_size) - 1
+	var/y_end = T.y + initial(chosen.y_size) - 1
+	if(x_end > world.maxx || y_end > world.maxy)
+		to_chat(user, span_warning("You have to free the space required to place the blueprint first!"))
+		return TRUE
 	var/target = initial(chosen.target_structure)
 	var/floor_job = ispath(target, /turf/open)
 	if(floor_job ? (storey_wall_at(T, storey) || (!storey_floor_at(T, storey) && !storey_floor_supported(T, storey))) : T.is_blocked_turf(storey = storey))
 		to_chat(user, span_warning("You have to free the space required to place the blueprint first!"))
 		return TRUE
-	for(var/turf/other as anything in block(T.x, T.y, T.z, T.x + initial(chosen.x_size) - 1, T.y + initial(chosen.y_size) - 1, T.z))
-		if(other != T && other.is_blocked_turf(storey = storey))
+	for(var/turf/other as anything in block(T.x, T.y, T.z, x_end, y_end, T.z))
+		if(storey_locate_at(/obj/structure/blueprint, other, storey) || (other != T && other.is_blocked_turf(storey = storey)))
 			to_chat(user, span_warning("You have to free the space required to place the blueprint first!"))
 			return TRUE
 	var/obj/structure/blueprint/placed = new chosen(T)

@@ -8,6 +8,8 @@
 /mob/living/carbon/human/proc/adventure_talk_click(mob/living/carbon/human/user)
 	if(!GLOB.adventure || !istype(user) || user == src || user.a_intent != INTENT_HELP || stat != CONSCIOUS)
 		return FALSE
+	if(!same_storey(user, src) || get_dist(user, src) > ADVENTURE_TALK_RANGE)
+		return FALSE
 	if(!adventure_role && !(src in GLOB.adventure.companions))
 		return FALSE
 	var/obj/structure/restraint/chain = buckled
@@ -21,7 +23,7 @@
 /mob/living/carbon/human/verb/adventure_talk_to(mob/living/carbon/human/H as mob in view(3))
 	set name = "Talk To"
 	set category = "IC"
-	if(!istype(H) || !H.adventure_talk_click(src))
+	if(!istype(H) || !same_storey(src, H) || !H.adventure_talk_click(src))
 		to_chat(src, span_notice("[H == src ? "You mutter to yourself" : "They have nothing to say"]."))
 
 /mob/living/carbon/human/verb/adventure_log_verb()
@@ -200,7 +202,12 @@
 			A.coin -= price
 			var/obj/item/I = shown_good(id) || adventure_make_good(id, get_turf(user))
 			I.RemoveElement(/datum/element/adventure_ware)
-			user.put_in_hands(I)
+			if(!user.put_in_hands(I))
+				var/turf/drop = user.drop_location()
+				if(drop)
+					I.forceMove(drop)
+					if(storey_of(user))
+						I.set_storey(storey_of(user))
 			to_chat(user, span_notice("You buy [I] for [price] coins."))
 			return TRUE
 		if("sell")
@@ -303,9 +310,11 @@
 
 /datum/adventure_log/proc/retire_prompt()
 	var/mob/living/carbon/human/H = user
+	if(!GLOB.adventure?.is_settlement() || GLOB.adventure.leaving)
+		return
 	if(tgui_alert(H, "Settle down in [GLOB.adventure.place["name"]] for good? [H.real_name] stays here and you leave the party.", "Retire", list("Settle down", "Cancel")) != "Settle down")
 		return
-	if(!QDELETED(H) && H.client && GLOB.adventure.bodies[H.ckey] == H)
+	if(!QDELETED(H) && H.client && GLOB.adventure?.is_settlement() && !GLOB.adventure.leaving && GLOB.adventure.bodies[H.ckey] == H)
 		GLOB.adventure.retire(H)
 
 #undef ADVENTURE_TALK_RANGE

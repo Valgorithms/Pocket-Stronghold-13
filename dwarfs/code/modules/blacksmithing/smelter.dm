@@ -26,13 +26,25 @@
 
 /obj/structure/smelter/Initialize()
 	. = ..()
-	START_PROCESSING(SSprocessing, src)
+	if(working)
+		START_PROCESSING(SSprocessing, src)
 	set_light_on(working)
 	update_light()
 
 /obj/structure/smelter/Destroy()
-	. = ..()
+	remove_timer()
 	STOP_PROCESSING(SSprocessing, src)
+	return ..()
+
+/obj/structure/smelter/world_save_loaded()
+	. = ..()
+	particles.spawning = working ? 0.3 : 0
+	set_light_on(working)
+	update_light()
+	if(working)
+		START_PROCESSING(SSprocessing, src)
+		if(contents.len)
+			start_timer()
 
 /obj/structure/smelter/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
@@ -71,7 +83,7 @@
 	timerid = addtimer(CALLBACK(src, PROC_REF(smelted_thing)), smelting_time, TIMER_STOPPABLE)
 
 /obj/structure/smelter/proc/remove_timer()
-	if(active_timers)
+	if(timerid)
 		deltimer(timerid)
 		timerid = null
 
@@ -95,7 +107,7 @@
 	if(user.a_intent == INTENT_HARM)
 		return ..()
 	if(I.is_smeltable())
-		if(contents.len == max_items)
+		if(contents.len >= max_items)
 			to_chat(user, span_warning("[src] is full!"))
 			return
 		if(!I.can_smelt())
@@ -121,14 +133,17 @@
 		to_chat(user, span_notice("You light up [src]."))
 		playsound(src, 'dwarfs/sounds/effects/ignite.ogg', 50, TRUE)
 		working = TRUE
+		START_PROCESSING(SSprocessing, src)
 		particles.spawning = 0.3
 		if(contents.len)
 			start_timer()
 		update_appearance()
 	else if(I.get_fuel())
+		if(!user.temporarilyRemoveItemFromInventory(I))
+			return
 		fuel += I.get_fuel()
-		qdel(I)
 		user.visible_message(span_notice("[user] throws [I] into [src]."), span_notice("You throw [I] into [src]."))
+		qdel(I)
 		update_appearance()
 	else if(working && I.is_drainable())
 		if(!I.reagents.remove_reagent(/datum/reagent/water, rand(8, 15)))
@@ -137,6 +152,7 @@
 		to_chat(user, span_notice("You extinguish \the [src]."))
 		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
 		working = FALSE
+		STOP_PROCESSING(SSprocessing, src)
 		particles.spawning = 0
 		set_light_on(FALSE)
 		update_light()
@@ -147,7 +163,7 @@
 
 /obj/structure/smelter/process(delta_time)
 	if(!working)
-		return
+		return PROCESS_KILL
 	if(prob(20))
 		playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
 	if(!fuel)
@@ -157,5 +173,5 @@
 		update_appearance()
 		remove_timer()
 		particles.spawning = 0
-		return
-	fuel = max(fuel-fuel_consumption, 0)
+		return PROCESS_KILL
+	fuel = max(fuel - fuel_consumption * delta_time, 0)

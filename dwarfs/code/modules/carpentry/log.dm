@@ -24,13 +24,17 @@
 /obj/item/log/attackby(obj/item/I, mob/user, params)
 	if(I.tool_behaviour == TOOL_AXE)
 		to_chat(user, span_notice("You start cutting [src] into planks..."))
-		if(!I.use_tool(src, user, 10 SECONDS, volume=50, used_skill=/datum/skill/logging))
+		if(!I.use_tool(src, user, 10 SECONDS, volume=50, used_skill=/datum/skill/logging) || QDELETED(src) || QDELETED(user))
 			return
-		var/my_turf = get_turf(src)
+		var/turf/my_turf = get_turf(src)
+		var/own_storey = storey_of(src)
 		user.adjust_experience(/datum/skill/logging, 12)
 		var/plank_amt = rand(4, 6)
-		var/obj/item/stack/sheet/planks/planks = new (my_turf, plank_amt)
-		var/obj/item/stack/sheet/bark/bark = new (my_turf, rand(1, 2))
+		var/obj/item/stack/sheet/planks/planks = new(my_turf, plank_amt)
+		var/obj/item/stack/sheet/bark/bark = new(my_turf, rand(1, 2))
+		if(own_storey)
+			planks.set_storey(own_storey)
+			bark.set_storey(own_storey)
 		var/datum/material/wood/W = get_material(materials)
 		planks.apply_material(W.treated_type)
 		bark.apply_material(materials)
@@ -61,23 +65,25 @@
 /obj/item/log/large/pickup(mob/user)
 	to_chat(user, span_notice("You start lifting [src]..."))
 	user.limb_work_as("lift")
-	if(!do_after(user, 2 SECONDS, src))
+	if(!do_after(user, 2 SECONDS, src) || QDELETED(src) || QDELETED(user))
 		return FALSE
 	. = ..()
 
 /obj/item/log/large/dropped(mob/user, silent)
 	. = ..()
-	dir = user.dir
+	if(user)
+		dir = user.dir
 
 /obj/item/log/large/attackby(obj/item/I, mob/user, params)
 	if(I.tool_behaviour == TOOL_AXE)
 		to_chat(user, span_notice("You start cutting [src] into pieces..."))
-		if(!I.use_tool(src, user, 10 SECONDS, volume=50, used_skill=/datum/skill/logging))
+		if(!I.use_tool(src, user, 10 SECONDS, volume=50, used_skill=/datum/skill/logging) || QDELETED(src) || QDELETED(user))
 			return
-		var/my_turf = get_turf(src)
+		var/turf/my_turf = get_turf(src)
+		var/own_storey = storey_of(src)
 		user.adjust_experience(/datum/skill/logging, 12)
 		for(var/i in 1 to 3)
-			var/obj/O = new small_log_type(my_turf)
+			var/obj/O = storey_new(small_log_type, my_turf, own_storey)
 			O.apply_material(materials)
 		qdel(src)
 	else

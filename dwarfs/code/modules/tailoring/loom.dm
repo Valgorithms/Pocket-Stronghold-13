@@ -8,6 +8,8 @@
 	anchored = TRUE
 	var/working = FALSE
 	var/ready = FALSE
+	/// Material of the string loaded on the loom.
+	var/cloth_material
 
 /obj/structure/loom/build_material_icon(_file, state)
 	return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_INGOT]))
@@ -34,9 +36,11 @@
 			to_chat(user, span_warning("[src] is already set up!"))
 			return
 		var/obj/item/stack/S = I
+		var/string_mat = S.materials
 		if(!S.use(5))
 			to_chat(user, span_warning("Not enough strings!"))
 			return
+		cloth_material = string_mat
 		ready = TRUE
 		to_chat(user, span_notice("You set up [src]."))
 		update_appearance()
@@ -55,11 +59,17 @@
 	to_chat(user, span_notice("You start working at [src]..."))
 	user.limb_work_as("weave")
 	if(do_after(user, 15 SECONDS, src) && !QDELETED(src) && ready)
-		to_chat(user, span_notice("You finish working at [src]."))
+		if(!QDELETED(user))
+			to_chat(user, span_notice("You finish working at [src]."))
+			user.adjust_experience(/datum/skill/tailoring, rand(4, 8))
 		ready = FALSE
+		var/mat = cloth_material
+		cloth_material = null
 		var/obj/item/stack/sheet/cloth/C = new /obj/item/stack/sheet/cloth(get_turf(src), 4, FALSE)
 		if(storey_of(src))
 			C.set_storey(storey_of(src))
+		if(mat)
+			C.apply_material(mat)
 		record_created_wealth(C)
 		for(var/obj/item/stack/other in C.loc)
 			if(other == C || !same_storey(other, C))
@@ -69,5 +79,6 @@
 				if(C.is_zero_amount(delete_if_zero = FALSE))
 					qdel(C)
 					break
-	working = FALSE
-	update_appearance()
+	if(!QDELETED(src))
+		working = FALSE
+		update_appearance()

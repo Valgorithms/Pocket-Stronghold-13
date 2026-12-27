@@ -59,7 +59,7 @@
 /obj/item/limb_touch_act()
 	if(touch_act || !isturf(loc) || anchored)
 		return touch_act
-	return (locate(/obj/structure/table) in loc) ? "reach" : "pick up"
+	return storey_locate(/obj/structure/table, loc, src) ? "reach" : "pick up"
 
 /obj/structure/closet/touch_act = "open door"
 /obj/structure/closet/use_act = "put"

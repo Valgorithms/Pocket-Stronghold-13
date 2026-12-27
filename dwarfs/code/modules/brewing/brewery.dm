@@ -49,7 +49,15 @@
 /obj/structure/brewery/l/Initialize()
 	. = ..()
 	create_reagents(1000, REFILLABLE | DRAINABLE)
-	START_PROCESSING(SSprocessing, src)
+	if(working)
+		START_PROCESSING(SSprocessing, src)
+	set_light_on(working)
+	update_light()
+
+/obj/structure/brewery/l/world_save_loaded()
+	. = ..()
+	if(working)
+		START_PROCESSING(SSprocessing, src)
 	set_light_on(working)
 	update_light()
 
@@ -89,6 +97,7 @@
 			to_chat(user, span_warning("[src] is already lit."))
 			return TRUE
 		working = TRUE
+		START_PROCESSING(SSprocessing, src)
 		set_light_on(TRUE)
 		update_light()
 		update_appearance()
@@ -101,6 +110,7 @@
 		to_chat(user, span_notice("You extinguish \the [src]."))
 		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
 		working = FALSE
+		STOP_PROCESSING(SSprocessing, src)
 		set_light_on(FALSE)
 		update_light()
 		update_appearance()
@@ -125,16 +135,16 @@
 
 /obj/structure/brewery/l/process(delta_time)
 	if(!working)
-		return
+		return PROCESS_KILL
 	if(prob(20))
 		playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
-	fuel = max(fuel-1, 0)
+	fuel = max(fuel - 1, 0)
 	if(!fuel)
 		working = FALSE
 		set_light_on(FALSE)
 		update_light()
 		update_appearance()
-		return
+		return PROCESS_KILL
 	reagents.expose_temperature(temp)
 	var/datum/reagent/young = reagents.has_reagent_subtype(/datum/reagent/consumable/ethanol/young)
 	if(young && right?.reagents)
@@ -186,13 +196,12 @@
 /obj/structure/brewery/r/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/liftable))
 		var/obj/item/liftable/L = I
-		if(!istype(L.parent, /obj/structure/barrel))
+		if(!istype(L.parent, /obj/structure/barrel) || QDELETED(L.parent))
 			return
 		if(contents.len)
 			to_chat(user, span_warning("There is aready a barrel here."))
 			return TRUE
-		var/mob/living/carbon/human/H = user
-		H.dropItemToGround(I)
+		user.dropItemToGround(I)
 		L.parent.forceMove(src)
 		update_appearance()
 	else
@@ -205,5 +214,6 @@
 		to_chat(user, span_warning("Somebody else is picking it up."))
 		return
 	var/datum/component/liftable/C = contents[1].GetComponent(/datum/component/liftable)
-	C.dragged(contents[1], user, user, forced=TRUE)
+	if(C)
+		C.dragged(contents[1], user, user, forced=TRUE)
 	update_appearance()

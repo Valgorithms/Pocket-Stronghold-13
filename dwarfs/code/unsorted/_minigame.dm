@@ -17,20 +17,20 @@
 	main_window = new /atom/movable/screen/minigame(null, src)
 
 /datum/minigame/Destroy(force, ...)
-	. = ..()
+	close()
 	if(user)
 		UnregisterSignal(user, COMSIG_PARENT_QDELETING)
 	if(crafter)
 		UnregisterSignal(crafter, COMSIG_PARENT_QDELETING)
 
 	QDEL_NULL(main_window)
-	close()
 	last_user = null
 	user = null
 	crafter = null
 	user_loc = null
 	crafter_loc = null
 	recipe = null
+	return ..()
 
 /datum/minigame/proc/start(mob/user)
 	src.user = user
@@ -149,6 +149,9 @@
 	enabled = !enabled
 	if(enabled)
 		var/image/img = (vis_locs[1])?:minigame?:get_explanation()
+		if(!img)
+			enabled = FALSE
+			return
 		img.plane = HUD_PLANE + 1
 		add_overlay(img)
 	else

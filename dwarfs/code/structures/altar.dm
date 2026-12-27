@@ -32,12 +32,14 @@
 	if(!active)
 		return FALSE
 	var/dwarf_ask = tgui_alert(user, "Become a dwarf?", "DIG?", list("Yes", "No"))
-	if(dwarf_ask != "Yes" || !src || QDELETED(src) || QDELETED(user))
+	if(dwarf_ask != "Yes" || !src || QDELETED(src) || QDELETED(user) || !user.key)
 		return FALSE
 	if(!active)
 		to_chat(user, span_warning("Already used!"))
 		return FALSE
 	var/mob/living/carbon/human/D = new /mob/living/carbon/human(loc)
+	if(storey_of(src))
+		D.set_storey(storey_of(src))
 	D.set_species(/datum/species/dwarf)
 	D.equipOutfit(/datum/outfit/dwarf)
 	D.key = user.key
@@ -51,9 +53,18 @@
 
 /obj/structure/dwarf_altar/attackby(obj/item/I, mob/living/user, params)
 	if((I.type in allowed_resources))
-		to_chat(user, span_notice("You sacrifice [I.name]"))
-		resources+=allowed_resources[I.type]
-		qdel(I)
+		var/item_name = I.name
+		var/favor_gain = allowed_resources[I.type]
+		if(isstack(I))
+			var/obj/item/stack/S = I
+			if(!S.use(1))
+				return
+		else
+			if(I.loc == user && !user.temporarilyRemoveItemFromInventory(I))
+				return
+			qdel(I)
+		to_chat(user, span_notice("You sacrifice [item_name]."))
+		resources += favor_gain
 	else if(istype(I, /obj/item/damaz))
 		var/obj/item/damaz/D = I
 		if(!D.can_use(user))
@@ -69,7 +80,7 @@
 			return
 		var/mob/living/carbon/human/M = user
 		var/dwarf_ask = tgui_alert(M, "Become a dwarf?", "DIG?", list("Yes", "No"))
-		if(dwarf_ask != "Yes" || !src || QDELETED(src) || QDELETED(M))
+		if(dwarf_ask != "Yes" || !src || QDELETED(src) || QDELETED(M) || !M.Adjacent(src) || !same_storey(M, src) || M.stat != CONSCIOUS || isdwarf(M))
 			return FALSE
 		if(!active)
 			to_chat(M, span_warning("Already used!"))
@@ -78,9 +89,12 @@
 		M.unequip_everything()
 		M.equipOutfit(/datum/outfit/dwarf)
 		active = FALSE
+		deactivate()
 		to_chat(M, span_notice("You become a dwarf."))
 
 /obj/structure/dwarf_altar/proc/perform_rite(rite, mob/user, cost = null)
+	if(!user || QDELETED(user))
+		return FALSE
 	if(istext(rite))
 		rite = text2path(rite)
 	if(!ispath(rite, /datum/ritual) || !(rite in available_rituals))
@@ -99,34 +113,39 @@
 	to_chat(user, span_notice("You start a ritual."))
 	activate()
 	user.limb_work_as("pray")
-	if(!do_after(user, 3 SECONDS, target = src) || QDELETED(src) || QDELETED(user))
-		busy = FALSE
-		deactivate()
+	if(!do_after(user, 3 SECONDS, target = src) || QDELETED(src) || QDELETED(user) || !user.Adjacent(src) || !same_storey(user, src))
+		if(!QDELETED(src))
+			busy = FALSE
+			if(!active)
+				deactivate()
 		return FALSE
 	if(required_cost > resources)
 		to_chat(user, span_warning("Not enough favor!"))
 		busy = FALSE
-		deactivate()
+		if(!active)
+			deactivate()
 		return FALSE
 	resources -= required_cost
+	var/own_storey = storey_of(src)
 	switch(initial(R.true_name))
 		if("seeds")
 			//spawns from 2 to 4 random seeds
 			for(var/i in 1 to rand(2,4))
 				var/seed = pick(spawnable_seeds)
-				new seed(loc)
+				storey_new(seed, loc, own_storey)
 		if("dwarf")
 			active = TRUE
 			notify_ghosts("New dwarf is ready.", source = src, action = NOTIFY_ORBIT, flashwindow = FALSE, header = "Dwarf spawn available.")
 			webhook_send_respawn_notice(user.ckey, "New dwarf is ready.")
 		if("frog")
-			new /mob/living/simple_animal/hostile/retaliate/frog(loc)
+			storey_new(/mob/living/simple_animal/hostile/retaliate/frog, loc, own_storey)
 		if("tools")
 			for(var/tool in list(/obj/item/smithing_hammer, /obj/item/tongs, /obj/item/builder_hammer, /obj/item/chisel, /obj/item/pickaxe))
-				new tool(loc)
+				storey_new(tool, loc, own_storey)
 	busy = FALSE
 	to_chat(user, span_notice("You finish the ritual."))
-	deactivate()
+	if(!active)
+		deactivate()
 	return TRUE
 
 /obj/structure/dwarf_altar/proc/generate_rituals()
@@ -158,6 +177,8 @@
 	. = ..()
 	if(.)
 		return
+	if(!usr || !isdwarf(usr))
+		return FALSE
 	if(action != "perform_rite")
 		return FALSE
 	var/rite_path = istext(params["path"]) ? text2path(params["path"]) : null

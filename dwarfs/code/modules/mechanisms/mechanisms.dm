@@ -147,19 +147,21 @@
 		choices[label] = T
 		cuts += label
 	if(links.len < MECHANISM_MAX_LINKS)
+		var/list/seen_turfs = list()
 		for(var/atom/movable/A as anything in reachable_actuators())
 			var/turf/T = get_turf(A)
-			if(T in choices)
+			if(!T || seen_turfs[T])
 				continue
 			if("[T.x - here.x],[T.y - here.y]" in links)
 				continue
+			seen_turfs[T] = TRUE
 			choices["Tie a cord to [A.name] ([mechanism_offset_words(src, T)])"] = T
 	if(!choices.len)
 		to_chat(user, span_warning("There is no door, fence gate or stone-fall trap within [MECHANISM_LINK_RANGE] tiles of [src]."))
 		return
 	var/choice = tgui_input_list(user, "Tie or cut which cord on [src]?", "Cords", choices)
 	var/turf/target = choice ? choices[choice] : null
-	if(!target || QDELETED(src) || QDELETED(S) || !user.Adjacent(src) || !same_storey(user, src))
+	if(!target || QDELETED(src) || QDELETED(user) || QDELETED(S) || !user.Adjacent(src) || !same_storey(user, src))
 		return
 	var/entry = "[target.x - here.x],[target.y - here.y]"
 	if(choice in cuts)
@@ -179,7 +181,7 @@
 		return
 	user.visible_message(span_notice("[user] starts running a cord from [src]."), span_notice("You start running a cord from [src]."))
 	user.limb_work_as("tinker")
-	if(!do_after(user, MECHANISM_TIE_TIME, src) || QDELETED(src) || QDELETED(S) || !same_storey(user, src))
+	if(!do_after(user, MECHANISM_TIE_TIME, src) || QDELETED(src) || QDELETED(user) || QDELETED(S) || !same_storey(user, src) || (S.loc != user && !user.Adjacent(S)))
 		return
 	if((entry in links) || links.len >= MECHANISM_MAX_LINKS)
 		to_chat(user, span_warning("The cords on [src] changed while you worked. No string was used."))
@@ -288,7 +290,7 @@
 		return TRUE
 	user.visible_message(span_notice("[user] starts hauling the stones back up into [src]."), span_notice("You start hauling the stones back up."))
 	user.limb_work_as("haul")
-	if(!do_after(user, STONE_FALL_RESET_TIME, src) || QDELETED(src) || loaded)
+	if(!do_after(user, STONE_FALL_RESET_TIME, src) || QDELETED(src) || QDELETED(user) || !same_storey(user, src) || loaded)
 		return TRUE
 	loaded = TRUE
 	update_appearance()

@@ -40,7 +40,7 @@
 	if(user.client)
 		if(!charged)
 			to_chat(user, "You begin to harvest [src] with the power of weather...")
-			if(do_after(user, 5 SECONDS, user))
+			if(do_after(user, 5 SECONDS, user) && !QDELETED(src) && !QDELETED(user) && loc == user)
 				charged = TRUE
 		else
 			to_chat(user, span_userdanger("[src] already charged!"))
@@ -64,17 +64,24 @@
 	var/turf/T = get_turf(target)
 	if(!charged)
 		return ..()
+	if(!T)
+		return FALSE
+	var/own_storey = storey_of(user)
+	if(!isturf(target) && storey_of(target) != own_storey)
+		return FALSE
 	if(get_dist(T, user) <= 5)
-		if(istype(T, /turf/open))
+		if(own_storey ? storey_walkable(T, own_storey) : istype(T, /turf/open))
 			charged = FALSE
-			var/obj/effect/temp_visual/lighting_particles/M = new /obj/effect/temp_visual/lighting_particles(T)
+			var/obj/effect/temp_visual/lighting_particles/M = storey_new(/obj/effect/temp_visual/lighting_particles, T, own_storey)
 			M.magical = TRUE
 			return TRUE
 		else
 			return FALSE
 	else
 		charged = FALSE
-		new /obj/effect/particle_effect/sparks(get_turf(src))
+		var/turf/here = get_turf(src)
+		if(here)
+			storey_new(/obj/effect/particle_effect/sparks, here, own_storey)
 		to_chat(user, "You discharge [src], trying to exceed its power.")
 		return FALSE
 
@@ -89,8 +96,8 @@
 	var/magical
 
 /obj/effect/temp_visual/lighting_particles/Destroy()
-	if(magical)
-		new /obj/effect/temp_visual/lighting_bolt(loc)
+	if(magical && isturf(loc))
+		new /obj/effect/temp_visual/lighting_bolt(loc, storey_of(src))
 	. = ..()
 
 /obj/effect/temp_visual/lighting_bolt
@@ -102,16 +109,22 @@
 	duration = 0.25 SECONDS
 	var/damage = 45
 
-/obj/effect/temp_visual/lighting_bolt/Initialize()
+/obj/effect/temp_visual/lighting_bolt/Initialize(mapload, bolt_storey = 0)
 	. = ..()
+	if(bolt_storey)
+		set_storey(bolt_storey)
+	var/turf/here = get_turf(src)
 	playsound(src,'sound/magic/lightningbolt.ogg', 75, TRUE)
-	new /obj/effect/particle_effect/sparks(get_turf(src))
-	do_damage(get_turf(loc))
+	if(here)
+		storey_new(/obj/effect/particle_effect/sparks, here, storey_of(src))
+		do_damage(here)
 
 /obj/effect/temp_visual/lighting_bolt/proc/do_damage(turf/T)
-	if(!damage)
+	if(!damage || !T)
 		return
 	for(var/mob/living/L in T.contents)
+		if(!same_storey(src, L))
+			continue
 		if(L.client)
 			flash_color(L.client, "#bbb36d", 1 SECONDS)
 		to_chat(L, span_userdanger("You're struck by lighting bolt!"))
@@ -134,6 +147,13 @@
 	materials = list(PART_HANDLE=/datum/material/wood/towercap/treated, PART_HEAD=/datum/material/gold)
 	var/list/controlled = list()
 	var/conjuring
+
+/obj/item/magicstaff/necromant/Destroy()
+	for(var/mob/living/simple_animal/hostile/undead/undead in controlled)
+		if(undead.masterstaff == src)
+			undead.masterstaff = null
+	controlled.Cut()
+	return ..()
 
 /obj/item/magicstaff/necromant/attack_self(mob/user, modifiers)
 	. = ..()
@@ -162,50 +182,77 @@
 /obj/item/magicstaff/necromant/proc/risedead(mob/user, atom/center)
 	conjuring = TRUE
 	to_chat(user, span_revennotice("You begin to call the dead to awaken upon your service."))
-	var/list/turfs = RANGE_TURFS(2, center)
-	turfs -= get_turf(center)
-	for(var/turf/closed/Ci in turfs)
-		turfs -= Ci
-	for(var/turf/open/openspace/Cu in turfs)
-		turfs -= Cu
-	if(turfs)
-		if(do_after(user, 10 SECONDS, user))
+	var/own_storey = storey_of(user)
+	var/turf/origin = get_turf(center)
+	var/list/turfs = list()
+	if(origin)
+		for(var/turf/T as anything in RANGE_TURFS(2, origin))
+			if(T == origin || isopenspace(T))
+				continue
+			if(storey_walkable(T, own_storey))
+				turfs += T
+	if(length(turfs))
+		if(do_after(user, 10 SECONDS, user) && !QDELETED(src) && !QDELETED(user) && loc == user && user.stat < SOFT_CRIT)
+			own_storey = storey_of(user)
+			var/raised = 0
 			for(var/c in 1 to 3)
-				if(turfs)
-					var/turf/picked = pick(turfs)
-					turfs -= picked
-					new /obj/effect/temp_visual/raise_dead(picked)
-					new /obj/effect/temp_visual/raise_dead/behind(picked)
-					var/mob/living/simple_animal/hostile/undead/undead = new /mob/living/simple_animal/hostile/undead(picked)
-					controlled += undead
-					undead.masterstaff = src
-					undead.faction += "necromancer"
-					GLOB.adventure?.dead_raised(user, undead)
-				else
+				if(!length(turfs))
+					break
+				var/turf/picked = pick_n_take(turfs)
+				if(!storey_walkable(picked, own_storey))
 					continue
+				storey_new(/obj/effect/temp_visual/raise_dead, picked, own_storey)
+				storey_new(/obj/effect/temp_visual/raise_dead/behind, picked, own_storey)
+				var/mob/living/simple_animal/hostile/undead/undead = storey_new(/mob/living/simple_animal/hostile/undead, picked, own_storey)
+				controlled += undead
+				undead.masterstaff = src
+				undead.faction += "necromancer"
+				GLOB.adventure?.dead_raised(user, undead)
+				raised++
+			if(raised)
 				cooldown = world.time + 2 MINUTES
 	else
 		to_chat(user, span_revennotice("Not enough space for your servants to rise!"))
-	conjuring = FALSE
+	if(!QDELETED(src))
+		conjuring = FALSE
 
 /obj/item/magicstaff/necromant/proc/destroy_controlled(mob/living/user)
+	if(conjuring)
+		return
+	conjuring = TRUE
 	to_chat(user, span_revenwarning("You begin to harvest bits of life essence of your undead!"))
-	if(do_after(user, 7 SECONDS, user))
-		for(var/mob/living/simple_animal/hostile/undead/undead in controlled)
+	if(do_after(user, 7 SECONDS, user) && !QDELETED(src) && !QDELETED(user) && loc == user)
+		for(var/mob/living/simple_animal/hostile/undead/undead in controlled.Copy())
+			if(QDELETED(undead))
+				controlled -= undead
+				continue
 			undead.death()
 			user.apply_damage(-3, BRUTE, forced = TRUE, spread_damage = TRUE, attack_type = MAGIC)
 			sleep(5)
+			if(QDELETED(src) || QDELETED(user))
+				break
+	if(!QDELETED(src))
+		conjuring = FALSE
 
 /obj/item/magicstaff/necromant/proc/feed_action(mob/living/user)
-	if(!user.stat <= SOFT_CRIT && user.health >= (user.maxHealth/2))
-		if(do_after(user, 1 SECONDS, user))
+	if(conjuring)
+		return FALSE
+	if(user.stat <= SOFT_CRIT && user.health >= (user.maxHealth / 2))
+		conjuring = TRUE
+		var/fed = do_after(user, 1 SECONDS, user)
+		if(QDELETED(src))
+			return FALSE
+		conjuring = FALSE
+		if(fed && !QDELETED(user) && loc == user && user.stat <= SOFT_CRIT && user.health >= (user.maxHealth / 2))
 			to_chat(user, span_revenboldnotice("You feed your life to the staff, decresing its cooldown."))
 			user.apply_damage(6, BRUTE, forced = TRUE, spread_damage = TRUE, attack_type = MAGIC)
 			cooldown -= 10 SECONDS
-			if(cooldown > world.time && user.health >= (user.maxHealth/2))
+			if(cooldown > world.time && user.health >= (user.maxHealth / 2))
 				feed_action(user)
 			return TRUE
+		return FALSE
 	to_chat(user, span_revenwarning("Your life essence is too weak to feed the staff!"))
+	return FALSE
 
 /// Raise effect
 /obj/effect/temp_visual/raise_dead

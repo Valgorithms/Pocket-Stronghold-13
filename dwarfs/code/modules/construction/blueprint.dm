@@ -42,8 +42,12 @@
 		. += "<br>[get_req_amount(req)-get_amount(req)] [get_req_name(req)]"
 
 /obj/structure/blueprint/Destroy()
-	for(var/obj/item/I in contents)
-		I.forceMove(get_turf(src))
+	var/turf/drop = get_turf(src)
+	var/own_storey = storey_of(src)
+	for(var/obj/item/I in contents.Copy())
+		I.forceMove(drop)
+		if(own_storey)
+			I.set_storey(own_storey)
 	. = ..()
 
 /obj/structure/blueprint/attack_hand(mob/user)
@@ -81,7 +85,9 @@
 				QUEUE_SMOOTH_BORDERS(T)
 				QUEUE_SMOOTH_BORDERS_NEIGHBORS(T)
 			else
-				spawn_structure(spawn_turf, _materials)
+				if(!spawn_structure(spawn_turf, _materials))
+					to_chat(user, span_warning("Cannot build [initial(target_structure.name)] here."))
+					return
 			to_chat(user, span_notice("You build [initial(target_structure.name)]."))
 			user.adjust_experience(/datum/skill/construction, rand((build_exp*0.9), (build_exp*1.1)))
 			for(var/obj/item/M in contents.Copy())
@@ -186,6 +192,9 @@
 		return
 	if(!additional_check(user, I)) //possibly move this to the proc itself for more detailed explanations
 		return
+	var/req = get_req(I)
+	var/item_name = I.name
+	var/item_materials = I.materials
 	if(isstack(I))
 		var/obj/item/stack/S = I
 		var/diff = get_req_amount(S) - get_amount(S)
@@ -201,10 +210,14 @@
 				break
 		if(!added)
 			var/obj/O = new S.type(src, to_use)
-			O.apply_material(S.materials)
+			O.apply_material(item_materials)
 	else
+		if(I.loc == user && !user.temporarilyRemoveItemFromInventory(I))
+			return
 		I.forceMove(src)
-	to_chat(user, span_notice("You add [I] to [src]."))
+	if(req && !(req in req_materials))
+		req_materials[req] = item_materials
+	to_chat(user, span_notice("You add [item_name] to [src]."))
 
 /obj/structure/blueprint/proc/get_target_structure()
 	return target_structure
@@ -213,16 +226,15 @@
 /obj/structure/blueprint/proc/can_accept(mob/user, obj/I)
 	. = TRUE
 	var/req = get_req(I)
-	var/diff = get_req_amount(req)-get_amount(req)
+	var/check_key = req || I
+	var/diff = get_req_amount(check_key) - get_amount(check_key)
 	if(diff < 1)
 		to_chat(user, span_warning("[src] already has enough of [I]."))
 		return FALSE
-	if(req in req_materials)
+	if(req && (req in req_materials))
 		if(I.materials != req_materials[req])
 			to_chat(user, span_warning("[I] has to be made out of [get_material_name(req_materials[req])]"))
 			return FALSE
-	else //we accept and remember the material
-		req_materials[req] = I.materials
 
 /// Extra check after we figure obj/material is accepted by can_accept proc
 /obj/structure/blueprint/proc/additional_check(mob/user, obj/material)
@@ -278,6 +290,7 @@
 	on_built(O)
 	O.update_stats()
 	record_created_wealth(O)
+	return TRUE
 
 /obj/structure/blueprint/large //2x1 size
 	name = "large blueprint"
@@ -295,6 +308,8 @@
 
 /obj/structure/blueprint/large/brewery/spawn_structure(turf/spawn_turf, list/_materials)
 	var/turf/T = locate(spawn_turf.x + 1, spawn_turf.y, spawn_turf.z)
+	if(!T)
+		return FALSE
 	var/obj/structure/brewery/l/L = new(spawn_turf)
 	var/obj/structure/brewery/r/R = new(T)
 	if(storey)
@@ -304,6 +319,8 @@
 	R.apply_material(_materials)
 	L.right = R
 	R.left = L
+	record_created_wealth(L)
+	return TRUE
 
 /obj/structure/blueprint/large/workbench
 	name = "workbench blueprint"
@@ -510,6 +527,9 @@
 	. = ..()
 	if(!.)
 		return FALSE
+	if(contents.len && get_amount(contents[1].type) >= material_required)
+		to_chat(user, span_warning("[src] already has enough of [I]."))
+		return FALSE
 	if(!I.materials)
 		return FALSE
 	var/datum/material/M = get_material(I.materials)
@@ -558,6 +578,9 @@
 	. = ..()
 	if(!.)
 		return FALSE
+	if(contents.len && get_amount(contents[1].type) >= material_required)
+		to_chat(user, span_warning("[src] already has enough of [I]."))
+		return FALSE
 	if(!I.materials)
 		return FALSE
 	var/datum/material/M = get_material(I.materials)
@@ -584,7 +607,7 @@
 
 /obj/structure/blueprint/wall/get_target_structure()
 	var/datum/material/M = get_material(material_type)
-	return M.wall_type
+	return M?.wall_type || target_structure
 
 /obj/structure/blueprint/door
 	name = "door"
@@ -604,8 +627,12 @@
 /obj/structure/blueprint/stairs/spawn_structure(turf/spawn_turf, list/_materials)
 	// On a storey map stairs climb to the next storey (storey_build.dm) instead of the next z-level.
 	if(storey_map())
-		storey_build_stairs(spawn_turf, storey, dir)
-		return
+		var/obj/structure/storey/stairs/S = storey_build_stairs(spawn_turf, storey, dir)
+		if(!S)
+			return FALSE
+		S.apply_material(_materials)
+		record_created_wealth(S)
+		return TRUE
 	return ..()
 
 /obj/structure/blueprint/sign

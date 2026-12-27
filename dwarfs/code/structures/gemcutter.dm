@@ -14,21 +14,30 @@
 
 /obj/structure/gemcutter/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/stack/ore/gem))
-		icon_state = "gemcutter_on"
 		if(busy)
 			to_chat(user, span_notice("Currently busy."))
 			return
+		var/obj/item/stack/ore/gem/G = I
+		if(!G.cut_type)
+			return
 		busy = TRUE
+		icon_state = "gemcutter_on"
 		user.limb_work_as("tinker")
 		if(!do_after(user, 15 SECONDS, target = src))
-			busy = FALSE
-			icon_state = "gemcutter"
+			if(!QDELETED(src))
+				busy = FALSE
+				icon_state = "gemcutter"
+			return
+		if(QDELETED(src))
 			return
 		busy = FALSE
-		var/obj/item/stack/ore/gem/G = I
-		new G.cut_type(loc)
-		to_chat(user, span_notice("You process [G] on \a [src]"))
-		qdel(G)
 		icon_state = "gemcutter"
+		if(QDELETED(user) || QDELETED(G) || (G.loc != user && !user.Adjacent(G)))
+			return
+		var/gem_name = G.name
+		if(!G.use(1))
+			return
+		storey_new(G.cut_type, loc, storey_of(src))
+		to_chat(user, span_notice("You process [gem_name] on \a [src]."))
 	else
 		..()
