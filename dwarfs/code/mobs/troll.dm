@@ -27,7 +27,7 @@
 
 /mob/living/simple_animal/hostile/troll/Initialize()
 	. = ..()
-	flick("troll_spawn", src)
+	show_flick("troll_spawn", src)
 	limbs_after = world.time + 0.9 SECONDS
 
 /mob/living/simple_animal/hostile/troll/Life()

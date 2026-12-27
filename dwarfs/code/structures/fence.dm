@@ -95,7 +95,7 @@
 	anchored = TRUE
 	smoothing_groups = list(SMOOTH_GROUP_FENCE)
 	var/open = FALSE
-	var/obj/lower_gate
+	var/obj/effect/gate_leaf/lower_gate
 	var/soundOpen
 	var/soundClose
 
@@ -108,16 +108,30 @@
 
 	AddElement(/datum/element/connect_loc, loc_connections)
 
-	lower_gate = new/obj()
-	lower_gate.vis_flags = VIS_INHERIT_DIR|VIS_INHERIT_ICON|VIS_INHERIT_PLANE|VIS_INHERIT_ID
-	lower_gate.layer = ABOVE_MOB_LAYER
+	lower_gate = new
+	lower_gate.gate = src
 	lower_gate.icon_state = "[src::icon_state]_l_open"
 
 /obj/structure/gate/Destroy()
 	if(lower_gate)
 		vis_contents -= lower_gate
+		lower_gate.gate = null
 		QDEL_NULL(lower_gate)
 	return ..()
+
+/// The half of an open gate that hangs in front of whoever walks through it.
+/obj/effect/gate_leaf
+	vis_flags = VIS_INHERIT_DIR|VIS_INHERIT_ICON|VIS_INHERIT_PLANE|VIS_INHERIT_ID
+	layer = ABOVE_MOB_LAYER
+	var/obj/structure/gate/gate
+
+/// How it looks by itself, for the browser page, which doesn't draw what hangs on a thing.
+/obj/effect/gate_leaf/proc/alone(state = icon_state)
+	var/image/look = new(gate)
+	look.icon_state = state
+	look.layer = layer
+	look.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	return look
 
 /// TRUE when the gate is in the way of somebody going in direction: off its tile, or onto
 /// it. An open one still can't be walked through sideways.
@@ -172,11 +186,11 @@
 		return FALSE
 	open = !open
 	icon_state = "[src::icon_state][open ? "_open" : ""]"
-	flick("[src::icon_state][open ? "_opening" : "_closing"]", src)
+	show_flick("[src::icon_state][open ? "_opening" : "_closing"]", src)
 	playsound(src, open ? soundOpen : soundClose, 60, TRUE)
 	if(open)
 		vis_contents += lower_gate
-		flick("[src::icon_state]_l_opening", lower_gate)
+		show_flick("[src::icon_state]_l_opening", lower_gate)
 		storey_hung_changed(src)
 	else
 		vis_contents -= lower_gate
