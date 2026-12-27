@@ -240,6 +240,8 @@
 
 /// Every half minute: a captive may get away.
 /datum/fortress_state/proc/check_captives()
+	if(!anyone_playing())
+		return
 	for(var/list/entry as anything in captives)
 		if(caravan_minutes - entry["since"] >= CAPTIVE_LEAST_MINUTES && prob(CAPTIVE_ESCAPE_CHANCE))
 			captive_returns(entry)

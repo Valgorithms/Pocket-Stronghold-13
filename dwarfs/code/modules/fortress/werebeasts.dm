@@ -14,13 +14,15 @@
 
 /// Minutes into a season the moon is full, and for how long.
 #define MOON_RISES 14
-#define MOON_LENGTH 3
+#define MOON_LENGTH 4
 /// Minutes ahead that a cursed player is warned.
 #define MOON_WARNING 2
 #define WEREBEAST_LEAST_AGE (45 MINUTES)
 #define WEREBEAST_CHANCE 40
 /// Minutes of play between two werebeasts from outside.
 #define WEREBEAST_REST 150
+/// Places on the map edge it picks the nearest of.
+#define WEREBEAST_ARRIVALS 5
 /// How likely a bite that draws blood passes on the curse.
 #define WEREBEAST_CURSE_CHANCE 20
 #define WEREBEAST_METAL 0.5
@@ -50,9 +52,10 @@ GLOBAL_LIST_EMPTY(werebeasts)
 	var/minute = season_minute()
 	return minute >= MOON_RISES && minute < MOON_RISES + MOON_LENGTH
 
-/// Every half minute: the moon.
-/datum/fortress_state/proc/check_werebeasts()
-	var/full = full_moon()
+/// Every half minute: the moon. Play time stands still while nobody plays, so it isn't full then either:
+/// a beast would rage for as long as everybody is away.
+/datum/fortress_state/proc/check_werebeasts(playing = anyone_playing())
+	var/full = playing && full_moon()
 	if(full)
 		if(!moon_is_full)
 			moon_is_full = TRUE
@@ -70,7 +73,7 @@ GLOBAL_LIST_EMPTY(werebeasts)
 			if(B.stat != DEAD)
 				INVOKE_ASYNC(B, TYPE_PROC_REF(/mob/living/simple_animal/hostile/werebeast, turn_back))
 	var/minute = season_minute()
-	if(!moon_warned && minute >= MOON_RISES - MOON_WARNING && minute < MOON_RISES)
+	if(playing && !moon_warned && minute >= MOON_RISES - MOON_WARNING && minute < MOON_RISES)
 		moon_warned = TRUE
 		for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 			if(H.werebeast && H.stat != DEAD)
@@ -79,11 +82,24 @@ GLOBAL_LIST_EMPTY(werebeasts)
 /datum/fortress_state/proc/maybe_send_werebeast()
 	if(GLOB.adventure || title < FORTRESS_TITLE_HAMLET || fortress_age() < WEREBEAST_LEAST_AGE || caravan_minutes < next_werebeast || siege || !prob(WEREBEAST_CHANCE))
 		return
-	var/turf/arrival = hidden_arrival()
+	var/turf/arrival = werebeast_arrival()
 	if(!arrival)
 		return
 	next_werebeast = caravan_minutes + WEREBEAST_REST
 	send_werebeast(arrival)
+
+/// Of a few places on the map edge the one nearest to a dwarf, since the moon doesn't last, or null.
+/proc/werebeast_arrival()
+	var/best = INFINITY
+	for(var/n in 1 to WEREBEAST_ARRIVALS)
+		var/turf/T = hidden_arrival()
+		var/mob/living/prey = T && siege_march_prey(T)
+		if(!T || (. && !prey))
+			continue
+		var/distance = prey ? get_dist(T, prey) : 1000
+		if(distance < best)
+			best = distance
+			. = T
 
 /// A cursed stranger comes from arrival, turned already. Returns the beast.
 /datum/fortress_state/proc/send_werebeast(turf/arrival)
@@ -335,6 +351,7 @@ GLOBAL_LIST_EMPTY(werebeasts)
 #undef WEREBEAST_LEAST_AGE
 #undef WEREBEAST_CHANCE
 #undef WEREBEAST_REST
+#undef WEREBEAST_ARRIVALS
 #undef WEREBEAST_CURSE_CHANCE
 #undef WEREBEAST_METAL
 #undef WEREBEAST_WEAKNESS

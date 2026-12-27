@@ -196,17 +196,17 @@
 	TEST_ASSERT(length(hidden_threat_marks(H)), "and the bite shows")
 	fort.moon_is_full = FALSE
 	fort.next_werebeast = INFINITY
-	fort.check_werebeasts()
+	fort.check_werebeasts(TRUE)
 	TEST_ASSERT(!H.beast_form, "nobody turns before the moon is full")
 	H.take_overall_damage(30)
 	fort.caravan_minutes = 15
 	TEST_ASSERT(fort.full_moon(), "later it is full")
-	fort.check_werebeasts()
+	fort.check_werebeasts(TRUE)
 	var/mob/living/simple_animal/hostile/werebeast/B = H.beast_form
 	TEST_ASSERT(istype(B) && H.loc == B, "the cursed dwarf turns")
 	TEST_ASSERT(!other.beast_form, "and no other")
 	TEST_ASSERT_EQUAL(H.getBruteLoss(), 0, "turning heals")
-	fort.check_werebeasts()
+	fort.check_werebeasts(TRUE)
 	TEST_ASSERT_EQUAL(H.beast_form, B, "it turns once")
 
 	// Metals.
@@ -224,9 +224,8 @@
 	TEST_ASSERT(iron > 0 && B.maxHealth - B.health >= iron * 4, "its own metal harms it far more than others: [iron] and [B.maxHealth - B.health]")
 	TEST_ASSERT_EQUAL(knife.force, 20, "the weapon is as before")
 
-	fort.caravan_minutes = 18
-	fort.check_werebeasts()
-	TEST_ASSERT(QDELETED(B) && !H.beast_form && isturf(H.loc), "when the moon wanes it is a dwarf again")
+	fort.check_werebeasts(FALSE)
+	TEST_ASSERT(QDELETED(B) && !H.beast_form && isturf(H.loc), "when the moon wanes, or everybody has left, it is a dwarf again")
 	TEST_ASSERT(!H.notransform && !(H.status_flags & GODMODE), "with nothing left of it")
 	TEST_ASSERT(H.werebeast, "but the curse")
 
@@ -238,6 +237,8 @@
 	qdel(H)
 
 	// The stranger.
+	if(hidden_arrival())
+		TEST_ASSERT(isturf(werebeast_arrival()), "it finds a place to come from")
 	B = fort.send_werebeast(spot(3, 3))
 	made += B
 	var/mob/living/carbon/human/stranger = B.person
