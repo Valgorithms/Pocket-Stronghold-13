@@ -72,6 +72,7 @@
 /obj/structure/plant/tree/proc/try_chop(obj/item/tool, mob/living/user)
 	to_chat(user, span_notice("You start chopping down [src]..."))
 	var/channel = playsound(src.loc, 'dwarfs/sounds/tools/axe/axe_chop_long.ogg', 50, TRUE)
+	shudder(cutting_time)
 	if(tool.use_tool(src, user, cutting_time, used_skill=/datum/skill/logging))
 		stop_sound_channel_nearby(src, channel)
 		if(QDELETED(src) || QDELETED(user))
@@ -79,29 +80,35 @@
 		user.adjust_experience(/datum/skill/logging, 3.6)
 		if(chops >= required_chops[growthstage])
 			to_chat(user, span_notice("You chop down [src]."))
-			chop_tree(get_turf(src), TRUE)
+			show_fall(user, chop_tree(get_turf(src), TRUE))
 			qdel(src)
 		else
 			to_chat(user, span_notice("You cut a fine notch into [src]."))
 			chops++
+			shed_leaves()
 			update_appearance(UPDATE_ICON)
 	else if(!QDELETED(src))
 		stop_sound_channel_nearby(src, channel)
+		stand_still()
 
+/// Leaves what the tree gives on my_turf. Returns it.
 /obj/structure/plant/tree/proc/chop_tree(turf/my_turf, spawn_seeds=FALSE)
+	. = list()
 	var/own_storey = storey_of(src)
 	if(spawn_seeds && seed_type)
 		for(var/i in 1 to rand(1, 2))
-			storey_new(seed_type, my_turf, own_storey)
+			. += storey_new(seed_type, my_turf, own_storey)
 	if(small_log_type)
 		for(var/i in 1 to small_log_amount[growthstage])
 			var/obj/L = storey_new(small_log_type, my_turf, own_storey)
 			L.apply_material(materials)
+			. += L
 	if(large_log_type)
 		for(var/i in 1 to large_log_amount[growthstage])
 			var/obj/L = storey_new(large_log_type, my_turf, own_storey)
 			L.apply_material(materials)
 			L.setDir(pick(SOUTH, EAST))
+			. += L
 
 /obj/structure/plant/tree/attack_hand(mob/user)
 	var/turf/north_turf = get_step(src, NORTH)

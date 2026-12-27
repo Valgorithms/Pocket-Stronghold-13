@@ -35,6 +35,8 @@
 		D.fluid = "water"
 	else if(kind == "!")
 		D.fluid = "lava"
+	if(D.fluid)
+		D.icon_state = liquid_state(D.fluid, T)
 	return D
 
 /// Gives dug cell D the look of ground type.

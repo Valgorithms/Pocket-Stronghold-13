@@ -373,6 +373,18 @@
 	else
 		icon_state = "soil_tilled_wet"
 
+/// Open water and magma are drawn as one sheet this many tiles wide and high, so that a lake doesn't
+/// glint in rows: a tile shows the part it stands on. As SHEET in tools/sprites/create_liquids.py.
+#define LIQUID_SHEET 4
+
+/// The state of the liquid kind ("water" or "lava") at T, for the shape it has by the liquid beside it.
+/proc/liquid_state(kind, turf/T, shape = 255)
+	if(shape != 255 || !T)
+		return "[kind]-[shape]"
+	return "[kind]-255-[T.x % LIQUID_SHEET]-[T.y % LIQUID_SHEET]"
+
+#undef LIQUID_SHEET
+
 /turf/open/water
 	name = "water"
 	desc = "Stay hydrated."

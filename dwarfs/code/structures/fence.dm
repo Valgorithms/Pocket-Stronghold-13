@@ -172,9 +172,11 @@
 		return FALSE
 	open = !open
 	icon_state = "[src::icon_state][open ? "_open" : ""]"
+	flick("[src::icon_state][open ? "_opening" : "_closing"]", src)
 	playsound(src, open ? soundOpen : soundClose, 60, TRUE)
 	if(open)
 		vis_contents += lower_gate
+		flick("[src::icon_state]_l_opening", lower_gate)
 		storey_hung_changed(src)
 	else
 		vis_contents -= lower_gate

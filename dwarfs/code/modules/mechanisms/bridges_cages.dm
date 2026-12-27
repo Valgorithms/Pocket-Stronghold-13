@@ -12,8 +12,7 @@
 // The captive stays inside until a dwarf releases it, or tames it if it is an
 // animal. An empty sprung cage is set again with an empty hand.
 //
-// Art: the cage is drawn by tools/sprites/create_cage.py. The bridge still uses placeholders
-// from the wooden floor and wooden wall sprites.
+// Art: the cage is drawn by tools/sprites/create_cage.py, the bridge by create_workings.py.
 
 #define DRAWBRIDGE_MAX_SPAN 12
 #define DRAWBRIDGE_FLING_RANGE 3
@@ -29,8 +28,8 @@
 /obj/structure/drawbridge
 	name = "drawbridge"
 	desc = "A span of heavy timber on chains. A lever or pressure plate tied to it with string raises it into a wall and lowers it again; segments side by side move together."
-	icon = 'dwarfs/icons/turf/floors.dmi'
-	icon_state = "wooden"
+	icon = 'dwarfs/icons/structures/drawbridge.dmi'
+	icon_state = "lowered"
 	anchored = TRUE
 	density = FALSE
 	opacity = FALSE
@@ -60,12 +59,7 @@
 
 /obj/structure/drawbridge/update_icon_state()
 	. = ..()
-	if(raised)
-		icon = get_material_icon('dwarfs/icons/turf/walls_wooden.dmi')
-		icon_state = "wooden_wall-0"
-	else
-		icon = get_material_icon('dwarfs/icons/turf/floors.dmi')
-		icon_state = "wooden"
+	icon_state = raised ? "raised" : "lowered"
 
 /obj/structure/drawbridge/examine(mob/user)
 	. = ..()
@@ -102,6 +96,7 @@
 	set_opacity(raised)
 	layer = raised ? ABOVE_MOB_LAYER : LOW_OBJ_LAYER
 	update_appearance()
+	flick(raised ? "raising" : "lowering", src)
 	storey_floor = !raised
 	storey_floor_sync()
 	if(raised)

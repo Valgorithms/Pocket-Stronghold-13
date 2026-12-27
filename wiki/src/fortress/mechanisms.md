@@ -11,7 +11,7 @@ A trigger (a **lever** or a **pressure plate**) is tied with string to up to fou
 
 ## Drawbridges
 
-A drawbridge is a timber span, built lowered, that a lever or pressure plate raises into a wall and lowers again. Segments side by side move as one bridge, so one cord works the whole span. A lowered bridge can be walked on, even over open air (build a lattice there first). Raised, it blocks the way and the view and throws aside whatever stood on it.
+A drawbridge is a timber span, built lowered, that a lever or pressure plate raises into a wall and lowers again. Segments side by side move as one bridge, so one cord works the whole span. A lowered bridge can be walked on, even over open air (build a lattice there first). It swings up on its chains and stands on end: raised, it blocks the way and the view and throws aside whatever stood on it.
 
 ## Cage traps
 
