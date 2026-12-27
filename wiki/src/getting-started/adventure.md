@@ -4,7 +4,7 @@ Walk the same world as an adventurer, alone or with a party: take on quests, fig
 
 ## Your adventurer
 
-Press **Ready** in the lobby (or use **Fortress Menu**), pick **Adventure Mode**, then **Make your adventurer**. You choose a name, a people (dwarf or human), a background, a trade and skills. Your trade sets the clothes and gear you start with.
+Open the **Adventure** page of the [Fortress Menu](lobby.md) in the lobby and pick the **Your adventurer** tab. You choose a name, a people (dwarf or human), a background, a trade and skills. Your trade sets the clothes and gear you start with.
 
 | Background | Skill points |
 | --- | --- |
@@ -12,13 +12,13 @@ Press **Ready** in the lobby (or use **Fortress Menu**), pick **Adventure Mode**
 | Hero | 140 |
 | Demigod | 240 |
 
-The adventurer you save is the one you bring to every adventure you join. From the first visit on, the adventure keeps their wounds, skills and pack.
+**Keep** saves them. The adventurer you kept is the one you bring to every adventure you join. From the first visit on, the adventure keeps their wounds, skills and pack.
 
 ## Setting out
 
-Pick **Begin an adventure** and choose a settlement at peace on the world map. If you lead a lobby party, everyone in it comes along. A party has up to seven players, and you can lead one adventure on top of your fortresses.
+Under **Begin an adventure**, click a settlement at peace on the map, name your band and press **Begin here**. If you lead a lobby party, everyone in it comes along. A party has up to seven players, and you can lead one adventure on top of your fortresses.
 
-Others find your adventure on the Fortress board and ask to join. You approve or reject them as you would for a fortress.
+Others find your adventure on the Fortresses page and ask to join. You approve or reject them as you would for a fortress.
 
 ## In a settlement
 

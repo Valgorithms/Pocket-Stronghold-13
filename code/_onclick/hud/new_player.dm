@@ -127,8 +127,8 @@
 	if(!.)
 		return
 	var/mob/dead/new_player/new_player = hud.mymob
-	if(fortress_lobby()) // the lobby never starts a round: Ready opens the Fortress menu
-		INVOKE_ASYNC(new_player, TYPE_PROC_REF(/mob/dead/new_player, fortress_menu))
+	if(fortress_lobby()) // the lobby never starts a round: Ready opens the Fortress Menu
+		open_fortress_menu(new_player)
 		return
 	// if(!(new_player?.client?.holder))
 	// 	to_chat(hud.mymob, span_boldwarning("Disabled for testing."))

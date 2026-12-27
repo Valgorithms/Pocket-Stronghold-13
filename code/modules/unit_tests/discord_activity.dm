@@ -1,7 +1,7 @@
 /// PS13 Browser / Discord Activity full-stack unit tests:
 /// verifies /datum/discord_activity/ps13 registration, scope gating & rate limits,
-/// icons/ + dwarfs/icons/ appearance table, Fortress Lobby (dashboard, parties,
-/// World Map TGUI, chronicle /datum/browser, queued/running elsewhere handoffs),
+/// icons/ + dwarfs/icons/ appearance table, Fortress Lobby (the Fortress Menu with its
+/// parties, world map and chronicle, queued/running elsewhere handoffs),
 /// Fortress Slot (private gate, absent fallback, transfer:1 claim/wake/spawn,
 /// Dwarf AI protection, lifecycle/serverdata player counts, shutdown transfer),
 /// multi-storey rendering (surface vs rock storey ground/darkness/visibility),
@@ -159,145 +159,99 @@
 	rec.slot = 0
 	test_store.records[rec.id] = rec
 
+	. = run_lobby_flow(DA, api, token, rec)
+	qdel(rec)
+	qdel(test_store)
+	qdel(test_world)
+
+/// Clicks action in the browser player's virtual tgui window, as the page sends it.
+/datum/unit_test/discord_activity/proc/click_window(datum/agent_api/ps13/api, token, datum/discord_watch/W, wid, action, list/params = list())
+	return call_api(api, "web", token, "discord_play", list(
+		"discord" = W.discord_id,
+		"watch" = W.id,
+		"op" = "input",
+		"inputs" = list(list(
+			"do" = "link",
+			"window" = wid,
+			"href" = "byond://?tgui=1&window_id=[wid]&type=act/[action]&payload=[url_encode(json_encode(params))]",
+		)),
+	))
+
+/// What a browser player meets in the lobby. Returns what went wrong, or null.
+/datum/unit_test/discord_activity/proc/run_lobby_flow(datum/discord_activity/ps13/DA, datum/agent_api/ps13/api, token, datum/fortress_record/rec)
 	var/did = "222222222222222222"
+	var/key = "d:[did]"
 	var/list/w1 = watch_frame(api, token, list("discord" = did))
 	if(!w1["ok"])
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
 		return "lobby discord_watch failed: [json_encode(w1)]"
 	var/watch_id = w1["watch"]
-	var/list/frame1 = w1["frame"]
-	if(!frame1["playing"])
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
+	if(!w1["frame"]["playing"])
 		return "lobby watch should auto-start playing=1"
-	var/list/pages1 = frame1["play"]?["pages"]
-	if(!islist(pages1) || !(("ps13_fortress_lobby") in pages1))
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
-		return "lobby watch should open ps13_fortress_lobby dashboard window"
-
 	var/datum/discord_watch/ps13/W = DA.watches[did]
-	if(!istype(W) || W.account_key != "d:[did]" || !istype(W.target_mob(), /mob/dead/new_player/discord))
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
+	var/mob/dead/new_player/discord/player = W?.target_mob()
+	if(!istype(W) || W.account_key != key || !istype(player))
 		return "lobby watch should bind /mob/dead/new_player/discord with d:<id> account_key"
 
-	// Party create & leave via lobby dashboard link.
-	var/lref = REF(W.lobby_window)
-	var/list/pcreate = call_api(api, "web", token, "discord_play", list(
-		"discord" = did,
-		"watch" = watch_id,
-		"op" = "input",
-		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=party_create")),
-	))
-	if(!pcreate["ok"] || !fortress_party_of("d:[did]"))
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
-		return "lobby dashboard party_create should create a /datum/fortress_party"
-
-	call_api(api, "web", token, "discord_play", list(
-		"discord" = did,
-		"watch" = watch_id,
-		"op" = "input",
-		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=party_leave")),
-	))
-	if(fortress_party_of("d:[did]"))
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
-		return "lobby dashboard party_leave should leave the party"
-
-	// Open _WorldMap TGUI via dashboard link and verify PS13 config.interface object & isByond patch.
-	call_api(api, "web", token, "discord_play", list(
-		"discord" = did,
-		"watch" = watch_id,
-		"op" = "input",
-		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=world_map")),
-	))
-	var/found_map_wid = null
-	for(var/wid in W.modern_uis)
-		var/datum/tgui/tui = W.modern_uis[wid]
-		if(tui?.interface == "_WorldMap")
-			found_map_wid = wid
-			break
-	if(!found_map_wid)
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
-		return "world_map dashboard action should open virtual _WorldMap TGUI"
-	var/list/map_page = W.pages[found_map_wid]
-	var/list/map_env = json_decode(map_page[7])
-	var/list/iface = map_env["payload"]["config"]["interface"]
-	if(!islist(iface) || iface["name"] != "_WorldMap" || iface["layout"] != "default")
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
+	// The Fortress Menu opens by itself, in a window the page can show.
+	var/wid
+	for(var/id in W.modern_uis)
+		var/datum/tgui/tui = W.modern_uis[id]
+		if(tui?.interface == "_FortressMenu")
+			wid = id
+	if(!wid || !(wid in w1["frame"]["play"]?["pages"]))
+		return "lobby watch should open the Fortress Menu"
+	var/datum/fortress_menu/menu = player.fortress_menu
+	var/list/page = W.pages[wid]
+	var/list/iface = json_decode(page[7])["payload"]["config"]["interface"]
+	if(!islist(iface) || iface["name"] != "_FortressMenu" || iface["layout"] != "default")
 		return "virtual TGUI config.interface must be PS13 object {name, layout}"
-	if(!findtext(map_page[5], "location.hostname === ''") && !findtext(map_page[5], "react-root"))
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
+	if(!findtext(page[5], "location.hostname === ''") && !findtext(page[5], "react-root"))
 		return "virtual TGUI shell must be present"
 
-	// Chronicle opens via classic /datum/browser hook.
-	call_api(api, "web", token, "discord_play", list(
-		"discord" = did,
-		"watch" = watch_id,
-		"op" = "input",
-		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=chronicle&id=deadbeef")),
-	))
-	if(!("fortress_chronicle" in W.pages))
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
-		return "fortress_read_chronicle should open classic /datum/browser page in W.pages"
+	// Inviting somebody makes a party; it can be left again.
+	var/friend_did = "444444444444444444"
+	var/friend_key = "d:[friend_did]"
+	if(!watch_frame(api, token, list("discord" = friend_did))["ok"])
+		return "a second player should get into the lobby"
+	var/list/invited = click_window(api, token, W, wid, "party_invite", list("key" = friend_key))
+	var/datum/fortress_party/party = fortress_party_of(key)
+	if(!invited["ok"] || !party?.invite_open(friend_key))
+		return "party_invite should make a party with an invite ([json_encode(invited)])"
+	click_window(api, token, W, wid, "party_leave")
+	if(fortress_party_of(key))
+		return "party_leave should leave the party"
 
-	// Join queued fortress -> marks waiting_fortress_id; when slot starts, next watch poll returns elsewhere:"2002".
-	call_api(api, "web", token, "discord_play", list(
-		"discord" = did,
-		"watch" = watch_id,
-		"op" = "input",
-		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=join&id=deadbeef")),
-	))
-	if(W.waiting_fortress_id != "deadbeef")
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
-		return "joining queued fortress should set waiting_fortress_id"
+	// The world map, and a fortress's own page with its chronicle.
+	click_window(api, token, W, wid, "hub_page", list("page" = "world"))
+	if(menu.page != "world" || !islist(menu.ui_static_data(player)["map"]))
+		return "the World page should open with the map"
+	click_window(api, token, W, wid, "open", list("id" = rec.id))
+	var/list/shown = menu.ui_data(player)["fortress"]
+	if(menu.page != "fortresses" || shown?["id"] != rec.id || !islist(shown["chronicle"]) || shown["roster"])
+		return "a fortress's own page should open with its chronicle, and its roster only for its members"
+	click_window(api, token, W, wid, "hub_page", list("page" = "hosting"))
+	if(menu.page == "hosting")
+		return "only the host may open Hosting"
+
+	// Go to a queued fortress -> marks waiting_fortress_id; when slot starts, next watch poll returns elsewhere:"2002".
+	click_window(api, token, W, wid, "go", list("id" = rec.id))
+	if(W.waiting_fortress_id != rec.id)
+		return "going to a queued fortress should set waiting_fortress_id"
 	rec.state = FORTRESS_STATE_RUNNING
 	rec.slot = 2002
 	var/list/redirect = call_api(api, "web", token, "discord_watch", list("discord" = did, "watch" = watch_id))
 	if(redirect["ok"] || redirect["error"] != "elsewhere" || redirect["detail"] != "2002")
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
 		return "running fortress handoff should fail with elsewhere 2002 (got [json_encode(redirect)])"
 
 	// Waking retry regression: fresh lobby watch without transfer re-emits elsewhere 2002.
 	var/list/retry_redirect = call_api(api, "web", token, "discord_watch", list("discord" = did))
 	if(retry_redirect["ok"] || retry_redirect["error"] != "elsewhere" || retry_redirect["detail"] != "2002")
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
 		return "waking retry on lobby should preserve pending transfer elsewhere 2002 (got [json_encode(retry_redirect)])"
 
 	// Return to Lobby (transfer: 1 on lobby) clears pending_transfers and opens Lobby cleanly.
 	var/list/back_to_lobby = watch_frame(api, token, list("discord" = did, "transfer" = 1))
 	if(!back_to_lobby["ok"] || !back_to_lobby["frame"]?["playing"])
-		qdel(rec)
-		qdel(test_store)
-		qdel(test_world)
 		return "transfer:1 back to lobby should clear pending transfer and enter lobby (got [json_encode(back_to_lobby)])"
-
-	qdel(rec)
-	qdel(test_store)
-	qdel(test_world)
 	return null
 
 /datum/unit_test/discord_activity/proc/check_fortress_flow(datum/discord_activity/ps13/DA, datum/agent_api/ps13/api, token)

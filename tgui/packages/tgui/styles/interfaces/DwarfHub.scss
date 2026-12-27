@@ -456,3 +456,200 @@
     border-color: var(--dwarf-ink);
   }
 }
+
+// The ways to begin, side by side on the lobby's first page.
+.Ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.Way {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  align-content: start;
+  gap: 0.2rem 0.6rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--dwarf-timber-edge);
+  border-radius: 3px;
+  background-color: var(--dwarf-timber);
+  color: var(--dwarf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: var(--cursor-pointer);
+  transition: background-color 0.15s;
+
+  &:hover:not(:disabled) {
+    background-color: var(--dwarf-timber-light);
+  }
+
+  &:disabled {
+    cursor: default;
+    background-color: var(--dwarf-stone-card);
+    border-color: var(--dwarf-stone-edge);
+  }
+}
+
+.Way__icon {
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 1.834rem;
+  text-align: center;
+  color: var(--dwarf-brass);
+}
+
+.Way__name {
+  font-family: var(--dwarf-heading-font);
+  font-size: 1.167rem;
+  line-height: 1.35;
+  color: var(--dwarf-brass-bright);
+}
+
+.Way__text {
+  line-height: 1.4;
+  color: var(--dwarf-ink-dim);
+}
+
+// A map with what it says about the picked place beside it.
+.Atlas {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.Atlas__map {
+  position: sticky;
+  top: 0;
+  flex: 0 1 auto;
+  min-width: 14rem;
+  max-width: 60%;
+
+  .Button {
+    margin: 0 0.25rem 0.25rem 0;
+  }
+}
+
+.Atlas__side {
+  flex: 1 1 17rem;
+  min-width: 0;
+
+  > .Section,
+  > .Tabs {
+    margin-bottom: 0.8rem;
+  }
+}
+
+.Atlas__found {
+  max-height: 11rem;
+  overflow-y: auto;
+}
+
+// Two columns where there is room for them.
+.Halves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  align-items: start;
+  gap: 0.8rem;
+
+  > .Section {
+    margin: 0;
+  }
+}
+
+.Pick {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.3rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background-color: var(--dwarf-stone-deep);
+  color: var(--dwarf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    border-color: var(--dwarf-stone-edge);
+  }
+
+  &--chosen {
+    border-color: var(--dwarf-brass) !important;
+    background-color: hsla(39, 66%, 56%, 0.14);
+  }
+}
+
+.Pick__name,
+.Pick__text {
+  display: block;
+  line-height: 1.4;
+}
+
+.Pick__text {
+  color: var(--dwarf-ink-dim);
+}
+
+.Skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 1.4rem;
+}
+
+.Skills__row {
+  display: flex;
+  align-items: center;
+  padding: 0.12rem 0;
+  color: var(--dwarf-ink-dim);
+
+  &--known {
+    color: var(--dwarf-ink);
+  }
+
+  .Button {
+    margin: 0 0 0 0.2rem;
+  }
+}
+
+.Skills__name {
+  flex: 1;
+}
+
+.Skills__level {
+  margin-right: 0.4rem;
+}
+
+.Supply {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.15rem 0;
+}
+
+.Supply__name {
+  flex: 1;
+}
+
+.Supply__cost {
+  color: var(--dwarf-ink-dim);
+}
+
+@media (max-width: 760px) {
+  .Atlas {
+    flex-direction: column;
+  }
+
+  .Atlas__map {
+    position: static;
+    max-width: 100%;
+  }
+
+  .Atlas__side {
+    flex-basis: auto;
+    width: 100%;
+  }
+
+  .Halves {
+    grid-template-columns: 1fr;
+  }
+}

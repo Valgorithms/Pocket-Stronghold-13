@@ -4,11 +4,11 @@ How the world every fortress stands in is made, what its history tells, and how 
 
 ## The world
 
-All fortresses of a lobby share one world. It has mountains, seas, rivers and volcanoes, up to five kinds of peoples with their towns and halls, necromancer towers and the lairs of named beasts. Open **World map** in the lobby to see it; the layer buttons show its biomes, elevation, rainfall, temperature, savagery, evil and civilizations.
+All fortresses of a lobby share one world. It has mountains, seas, rivers and volcanoes, up to five kinds of peoples with their towns and halls, necromancer towers and the lairs of named beasts. Open the **World** page of the [Fortress Menu](lobby.md) to see it; the layer buttons show its biomes, elevation, rainfall, temperature, savagery, evil and civilizations.
 
 ## Legends
 
-A world is lived in before you arrive. Peoples found settlements and sack each other's, beasts raid towns and heroes slay them, and scholars raise towers. The **Legends** tab of the world map lists these events by year, and a tile's panel tells what happened near it.
+A world is lived in before you arrive. Peoples found settlements and sack each other's, beasts raid towns and heroes slay them, and scholars raise towers. The **Legends** tab beside the map lists these events by year, and a tile's panel tells what happened near it.
 
 Dark squares are **ruins**: settlements that were razed and never rebuilt. A slain beast's lair is grey.
 
@@ -21,7 +21,7 @@ Dark squares are **ruins**: settlements that were razed and never rebuilt. A sla
 
 ## The World Designer
 
-Hosts open it from **Fortress Hosting** in the lobby.
+Hosts open it from the **Hosting** page of the Fortress Menu.
 
 | Page | What it does |
 | --- | --- |

@@ -104,6 +104,9 @@
 /// saves and stops it (fortress_admin.dm).
 #define FORTRESS_STOP_WARNING (10 SECONDS)
 
+/// What fortress_clean_name() takes, as players read it.
+#define FORTRESS_NAME_RULE "A name has 2 to 32 letters, digits, spaces, ' and -."
+
 // Embark preparation (dwarfs/code/modules/lobby/embark_plan.dm).
 #define EMBARK_DWARVES 7
 /// What a first wagon may cost, unless the world's settings say otherwise.

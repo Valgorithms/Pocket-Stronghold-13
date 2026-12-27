@@ -555,7 +555,7 @@
 	TEST_ASSERT(islist(dists) && !isnull(w.enemy_distance), "enemy_distance cache populated")
 	TEST_ASSERT_EQUAL(w.absorb_fortress_slain(list("slain" = list("Urthog")), "Testfort"), 1, "slain megabeast absorbed")
 	TEST_ASSERT(isnull(w.enemy_distance), "absorbing slain megabeast invalidates enemy_distance cache")
-	var/datum/world_map_view/map_view = new(null, w)
+	var/datum/world_map_view/map_view = new(w)
 	var/list/east_panel = map_view.tile_panel(4, 3, list())
 	TEST_ASSERT_EQUAL(east_panel["home"], "East Clan", "World Map tile_panel shows nearest dwarf civ (home_for), not first civ")
 	qdel(map_view)

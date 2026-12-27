@@ -1,4 +1,4 @@
-// Admin controls on the Fortress Roster in the lobby: shut a fortress down, update
+// Admin controls on a fortress's page of the Fortress Menu: shut a fortress down, update
 // it, and delete it. All three are for admins (R_ADMIN) only; a leader who is not an
 // admin has none of them.
 //
@@ -21,7 +21,7 @@
 //   have the host service save it, update it and start it again. The host builds the
 //   latest revision beside the running world, gives the players its countdown, saves
 //   and stops the world, installs the build and starts it from the save. The lobby
-//   keeps asking the slot how it goes: the roster reads "running, update on the way",
+//   keeps asking the slot how it goes: the menu reads "running, update on the way",
 //   then "restarting for an update" while the slot is down (nobody is sent to a world
 //   that is not there), and admins are told when it is back or why the host did not
 //   do it. A host that takes no such request from the world is said so at once.
@@ -110,9 +110,8 @@
 /// Tells the players waiting in the lobby for a fortress, and stops them waiting.
 /datum/fortress_store/proc/tell_waiting(datum/fortress_record/record, message)
 	for(var/key in record.waiting)
-		var/client/C = GLOB.directory[key]
-		if(C)
-			to_chat(C, span_warning(message))
+		tell_account(key, span_warning(message))
+		ps13_discord_mark_waiting(key, null)
 	record.waiting.Cut()
 
 /// Shuts a fortress down for an admin. Returns null, or why not.
@@ -129,7 +128,7 @@
 			record.slot = 0
 			record.update_run = FALSE
 			save(record)
-			tell_waiting(record, "An admin took [html_encode(record.name)] out of the line for a slot. It is asleep; wake it from the Fortress roster.")
+			tell_waiting(record, "An admin took [html_encode(record.name)] out of the line for a slot. It is asleep; wake it from the Fortress Menu.")
 			return null
 	if(record.stopping())
 		return "[record.name] is already shutting down."
@@ -140,7 +139,7 @@
 			if(record.state == FORTRESS_STATE_RUNNING)
 				record.stopping_until = world.time + FORTRESS_STOP_TIMEOUT
 				watch_stop(record)
-			tell_waiting(record, "An admin is shutting [html_encode(record.name)] down. Wake it from the Fortress roster once it is asleep.")
+			tell_waiting(record, "An admin is shutting [html_encode(record.name)] down. Wake it from the Fortress Menu once it is asleep.")
 			return null
 		if("busy")
 			return "[record.name] is already saving or shutting down."
@@ -309,87 +308,53 @@
 	var/answer = send_stop(id, port)
 	log_world("Fortress store: a slot on port [port] runs deleted fortress [id]; asked it to stop ([answer || "no answer"]).")
 
-// ---- the roster window ----------------------------------------------------------
+// ---- the Fortress Menu ----------------------------------------------------------
 
-/// The roster's admin-only actions. FALSE for anyone who is not an admin.
-/datum/fortress_roster_view/proc/admin_act(action, datum/fortress_record/record)
-	if(!is_admin())
+/// What only admins do. The menu has asked them whether they are sure. FALSE for anyone else.
+/datum/fortress_menu/proc/admin_act(action, datum/fortress_record/record)
+	var/mob/dead/new_player/admin = viewer
+	if(!admin?.client || !is_admin())
 		return FALSE
 	switch(action)
 		if("shut_down")
-			INVOKE_ASYNC(src, PROC_REF(shut_down_prompt), record)
-			return TRUE
+			INVOKE_ASYNC(src, PROC_REF(admin_shut_down), admin, record)
 		if("update")
-			INVOKE_ASYNC(src, PROC_REF(update_prompt), record)
-			return TRUE
+			INVOKE_ASYNC(src, PROC_REF(admin_update), admin, record)
 		if("delete")
-			INVOKE_ASYNC(src, PROC_REF(delete_prompt), record)
-			return TRUE
-	return FALSE
+			admin_delete(admin, record)
+		else
+			return FALSE
+	return TRUE
 
-/datum/fortress_roster_view/proc/shut_down_prompt(datum/fortress_record/record)
-	var/mob/dead/new_player/admin = viewer
-	var/question = "Shut down [record.name]? Its players get a [DisplayTimeText(FORTRESS_STOP_WARNING)] warning, the fortress is saved and they are sent back to the lobby. A member can wake it again."
-	if(record.state == FORTRESS_STATE_QUEUED)
-		question = "Take [record.name] out of the line for a slot? It sleeps until a member wakes it."
-	if(tgui_alert(admin, question, "Shut down a fortress", list("Shut down", "Cancel")) != "Shut down")
-		return
-	if(QDELETED(src) || QDELETED(admin) || !is_admin())
-		return
+// The first two wait for the fortress's slot to answer.
+
+/datum/fortress_menu/proc/admin_shut_down(mob/admin, datum/fortress_record/record)
 	var/was = record.state_text()
 	var/error = record.home().shut_down(record)
-	if(error)
-		to_chat(admin, span_warning(html_encode(error)))
-	else
-		to_chat(admin, span_notice("[html_encode(record.name)] is [record.stopping() ? "saving and shutting down. It sleeps once the host has put it away" : "asleep"]."))
+	if(!error)
 		log_admin("[key_name(admin)] shut down fortress [record.id] ([record.name]), which was [was].")
 		message_admins("[key_name_admin(admin)] shut down the fortress [html_encode(record.name)], which was [was].")
-	if(!QDELETED(src))
-		SStgui.update_uis(src)
+	report(admin, error, "[record.name] is [record.stopping() ? "saving and shutting down. It sleeps once the host has put it away" : "asleep"].")
 
-/datum/fortress_roster_view/proc/update_prompt(datum/fortress_record/record)
-	var/mob/dead/new_player/admin = viewer
-	var/question = "Save, update and restart [record.name]? The host builds the latest version first, then its players get the host's countdown, the fortress is saved and it starts again on the new build. They rejoin from the lobby."
-	if(record.state == FORTRESS_STATE_PARKED)
-		question = "Update [record.name] while it sleeps? It takes its turn for a free slot, starts on the latest build, saves and goes back to sleep. (A sleeping fortress also starts on the latest build whenever it is woken.)"
-	if(tgui_alert(admin, question, "Update a fortress", list("Update", "Cancel")) != "Update")
-		return
-	if(QDELETED(src) || QDELETED(admin) || !is_admin())
-		return
+/datum/fortress_menu/proc/admin_update(mob/admin, datum/fortress_record/record)
 	var/was = record.state_text()
 	var/error = record.home().update(record, admin.ckey)
-	if(error)
-		to_chat(admin, span_warning(html_encode(error)))
-	else
-		to_chat(admin, span_notice("[html_encode(record.name)] is [record.update_run ? "in line for a slot, to start on the latest build, save and sleep again" : "being updated: the host answers within a minute, and admins are told when it is back or why not"]."))
+	if(!error)
 		log_admin("[key_name(admin)] updated fortress [record.id] ([record.name]), which was [was].")
 		message_admins("[key_name_admin(admin)] updated the fortress [html_encode(record.name)], which was [was].")
-	if(!QDELETED(src))
-		SStgui.update_uis(src)
+	report(admin, error, "[record.name] is [record.update_run ? "in line for a slot, to start on the latest build, save and sleep again" : "being updated. The host answers within a minute, and admins are told when it is back or why not"].")
 
-/datum/fortress_roster_view/proc/delete_prompt(datum/fortress_record/record)
-	var/mob/dead/new_player/admin = viewer
+/datum/fortress_menu/proc/admin_delete(mob/admin, datum/fortress_record/record)
 	var/list/members = uniqueList(list(record.owner) + record.members)
-	var/question = "Delete [record.name], led by [record.owner], with [length(members)] member\s? Its world save, chronicle and roster are erased for good. This can't be undone."
-	if(tgui_alert(admin, question, "Delete a fortress", list("Delete for good", "Cancel")) != "Delete for good")
-		return
-	if(QDELETED(src) || QDELETED(admin) || !is_admin())
-		return
 	var/error = record.home().delete(record)
-	if(error)
-		to_chat(admin, span_warning(html_encode(error)))
-	else
-		to_chat(admin, span_notice("Deleted [html_encode(record.name)]."))
+	if(!error)
 		log_admin("[key_name(admin)] deleted fortress [record.id] ([record.name]), led by [record.owner], with [length(members)] member\s.")
 		message_admins("[key_name_admin(admin)] deleted the fortress [html_encode(record.name)], led by [record.owner].")
-		for(var/key in members)
-			var/client/C = GLOB.directory[key]
-			if(C && C != admin.client)
-				to_chat(C, span_boldwarning("An admin deleted [html_encode(record.name)], a fortress you belonged to."))
+		for(var/key in members - admin.ckey)
+			tell_account(key, span_boldwarning("An admin deleted [html_encode(record.name)], a fortress you belonged to."))
 		if(selected == record.id)
 			selected = null
-	if(!QDELETED(src))
-		SStgui.update_uis(src)
+	report(admin, error, "Deleted [record.name].")
 
 // ---- the fortress slot ----------------------------------------------------------
 

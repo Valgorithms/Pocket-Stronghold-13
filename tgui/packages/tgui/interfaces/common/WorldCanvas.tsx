@@ -277,6 +277,8 @@ export const WorldCanvas = (props: CanvasProps) => {
       width={world.width * scale}
       height={world.height * scale}
       style={{
+        display: 'block',
+        maxWidth: '100%',
         cursor: onSelect ? 'crosshair' : undefined,
         imageRendering: 'pixelated',
       }}
@@ -286,8 +288,10 @@ export const WorldCanvas = (props: CanvasProps) => {
         }
         const box = event.currentTarget.getBoundingClientRect();
         onSelect(
-          Math.floor((event.clientX - box.left) / scale) + 1,
-          Math.floor((event.clientY - box.top) / scale) + 1,
+          Math.floor(((event.clientX - box.left) / box.width) * world.width) +
+            1,
+          Math.floor(((event.clientY - box.top) / box.height) * world.height) +
+            1,
         );
       }}
     />

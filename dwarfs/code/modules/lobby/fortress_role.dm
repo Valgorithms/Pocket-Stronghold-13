@@ -2,7 +2,7 @@
 // cfg/config.txt:
 //   round  (default) today's single round: lobby countdown, then everyone embarks.
 //   lobby  the setup room. The countdown never ends; players form parties, look at
-//          the fortress board and embark, and the host starts a fortress slot for
+//          the fortresses and embark, and the host starts a fortress slot for
 //          each fortress (fortress_store.dm, fortress_lobby.dm).
 //   fort   a fortress slot. cfg/fortress.json names the site, the roster and whether
 //          the fortress is public; only those players get in (fortress_gate.dm).

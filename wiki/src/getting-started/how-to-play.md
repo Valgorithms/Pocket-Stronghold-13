@@ -10,20 +10,19 @@ While Fortress Mode runs, OOC chat is shared with the game's channels on that Di
 
 ## The lobby
 
-You arrive in the Fortress Mode lobby. Press **Ready** (or use **Fortress Menu** in the Fortress tab) to:
+You arrive in the Fortress Mode lobby, and the **Fortress Menu** opens. Its first page offers three ways to begin:
 
-- look at the **World map** and the **Fortress board** of fortresses you can join;
-- **Create a party** and invite friends, or **Embark alone**;
-- open the **Fortress roster** of fortresses you belong to;
-- walk the world as an adventurer in [Adventure Mode](adventure.md).
+- **Found a fortress**: pick a site on the world map and [pack the wagon](embark.md);
+- **Join a fortress**: look through the ones others have founded;
+- **Go on an adventure**: walk the world as an adventurer in [Adventure Mode](adventure.md).
 
-See [The Lobby and Your Fortress](lobby.md) for parties, public and private fortresses and join requests.
+Invite friends to your party on the same page before you set out, and they come along. **Ready** opens the menu again after you close it, and so does **Fortress Menu** in the Fortress tab. See [The Lobby and Your Fortress](lobby.md) for every page.
 
 ## Your dwarf
 
 When you go to a fortress you take one of its sleeping dwarves, matched to the profession you picked where one is free. You wake at the map edge beside the wagon. Your dwarf is saved with the fortress: log off and it is still there, with its skills, wounds and everything it carries, when you come back.
 
-While you are away, the dwarf AI can run your dwarf so it eats, drinks and works. You choose in the roster whether it works or rests while you are gone. See [Work Details and the Dwarf AI](../fortress/work-details.md).
+While you are away, the dwarf AI can run your dwarf so it eats, drinks and works. You choose on the fortress's page in the lobby whether it works or sleeps while you are gone. See [Work Details and the Dwarf AI](../fortress/work-details.md).
 
 ## Sitting on the ground
 
