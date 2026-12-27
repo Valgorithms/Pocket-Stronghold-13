@@ -55,6 +55,9 @@
 /datum/unit_test/fortress_hidden_threats/proc/skulker(type, x, y)
 	var/mob/living/M = allocate(type, spot(x, y))
 	M.picks_locks = TRUE
+	var/mob/living/simple_animal/beast = M
+	if(istype(beast))
+		beast.wander = FALSE // or now and then it strolls away from the door whose lock it picks
 	return M
 
 /datum/unit_test/fortress_hidden_threats/proc/test_skulking()

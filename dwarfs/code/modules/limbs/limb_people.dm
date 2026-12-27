@@ -84,6 +84,13 @@
 	var/obj/item/I = istype(H) ? H.limb_held(s) : null
 	return I ? I.limb_shape : 0
 
+/obj/effect/limb_rig/person/dweller/held_pointed(s, list/hold, list/at, turn, amount, angle, sign)
+	var/mob/living/carbon/human/H = owner
+	var/obj/item/tool = istype(H) ? H.limb_held(s) : null
+	if((facing & (EAST|WEST)) && tool?.limb_head_low)
+		angle += 180
+	return ..()
+
 /// What is in this person's right ("r") or left ("l") hand.
 /mob/living/carbon/human/proc/limb_held(s)
 	return get_item_for_held_index(s == "r" ? RIGHT_HANDS : LEFT_HANDS)

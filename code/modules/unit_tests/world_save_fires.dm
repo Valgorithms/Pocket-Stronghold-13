@@ -1,4 +1,4 @@
-/// Fires, signs and a smith's work come back from a save as they were.
+/// Fires, signs, a smith's work, compost and wine come back from a save as they were.
 /datum/unit_test/world_save_fires
 
 /datum/unit_test/world_save_fires/proc/reload(atom/movable/thing)
@@ -30,6 +30,34 @@
 	allocated += sign
 	TEST_ASSERT_EQUAL(sign.sign_text, "Bread", "a sign keeps its words")
 	TEST_ASSERT(sign.scribbels, "and shows them")
+	// What works by itself shows it, and goes on after a restart.
+	var/obj/structure/composter/bin = new(T)
+	bin.biomass = 1
+	bin.start_composting()
+	TEST_ASSERT(bin.particles?.spawning > 0, "compost at work steams")
+	bin = reload(bin)
+	allocated += bin
+	TEST_ASSERT(bin.is_composting && (bin.datum_flags & DF_ISPROCESSING), "a compost bin goes on composting")
+	TEST_ASSERT(bin.particles?.spawning > 0, "and steams again")
+	bin.process(20)
+	TEST_ASSERT_EQUAL(bin.fertilizer, 1, "leaves turn into fertilizer")
+	TEST_ASSERT_EQUAL(bin.process(20), PROCESS_KILL, "which lies still until it is mixed")
+	TEST_ASSERT_EQUAL(bin.particles.spawning, 0, "and doesn't steam")
+	bin.is_mixed = TRUE
+	bin.start_composting()
+	bin.process(20)
+	TEST_ASSERT_EQUAL(bin.soil, 1, "mixed, it turns into soil")
+	var/obj/structure/demijohn/demijohn = new(T)
+	demijohn.reagents.add_reagent(/datum/reagent/consumable/juice/plump, 20)
+	demijohn.start_fermentation()
+	TEST_ASSERT_EQUAL(demijohn.icon_state, "demijohn_fermenting", "juice at work bubbles")
+	demijohn = reload(demijohn)
+	allocated += demijohn
+	TEST_ASSERT_EQUAL(demijohn.icon_state, "demijohn", "it rests after a restart")
+	TEST_ASSERT(demijohn.active_timers, "and will go on")
+	demijohn.start_fermentation()
+	demijohn.stop_fermentation()
+	TEST_ASSERT_EQUAL(demijohn.icon_state, "demijohn", "what is stopped doesn't bubble")
 
 /// An ingot hammered into shape is quenched in a barrel with the tongs that hold it.
 /datum/unit_test/tongs_quench

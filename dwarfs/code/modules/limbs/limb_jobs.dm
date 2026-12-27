@@ -22,6 +22,10 @@
 /// What the thing looks like in a hand, for the core to turn it by: LIMB_HELD_ flags.
 /obj/item/var/limb_shape = 0
 
+/// TRUE for a thing carried head down whose handle stands out far above the hand. Seen from the side the core would take
+/// the end of that handle for the head, and work with it turned about.
+/obj/item/var/limb_head_low = FALSE
+
 /// Starts the motion of a timed action. Returns the number to end it with, or 0 when none shows.
 /mob/proc/limb_work_start(atom/target, delay)
 	return 0
@@ -193,3 +197,6 @@
 /obj/item/hoe/limb_shape = LIMB_HELD_HAFT
 /obj/item/gun/crossbow/limb_shape = LIMB_HELD_GUN
 /obj/item/gun/bow/limb_shape = LIMB_HELD_BOW
+
+/obj/item/shovel/limb_head_low = TRUE
+/obj/item/axe/limb_head_low = TRUE
