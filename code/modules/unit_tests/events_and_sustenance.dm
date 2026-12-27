@@ -38,6 +38,51 @@
 	TEST_ASSERT(!mood_ctrl.canSpawnEvent(1), "strange mood waits before fortress age reaches earliest_start")
 	qdel(mood_ctrl)
 
+	// A fortress that wakes from its save keeps the pause its events still had, and its raid count.
+	var/datum/round_event_control/goblin_raid/live_raid = locate() in SSevents.control
+	var/datum/round_event_control/megabeast_attack/live_beast = locate() in SSevents.control
+	var/list/before = list(live_raid.occurrences, live_raid.next_occurrence, live_beast.occurrences, live_beast.next_occurrence)
+	live_raid.occurrences = 3
+	live_raid.next_occurrence = world.time + 15 MINUTES
+	live_beast.occurrences = 1
+	live_beast.next_occurrence = world.time + 90 MINUTES
+	var/list/saved = json_decode(json_encode(fort.save_record()))
+	live_raid.occurrences = 0
+	live_raid.next_occurrence = 0
+	live_beast.occurrences = 0
+	live_beast.next_occurrence = 0
+	var/datum/fortress_state/woken = new
+	GLOB.fortress = woken
+	woken.load_record(saved)
+	var/raid_times = live_raid.occurrences
+	var/raid_wait = live_raid.next_occurrence - world.time
+	var/beast_times = live_beast.occurrences
+	var/beast_wait = live_beast.next_occurrence - world.time
+	live_raid.occurrences = before[1]
+	live_raid.next_occurrence = before[2]
+	live_beast.occurrences = before[3]
+	live_beast.next_occurrence = before[4]
+	GLOB.fortress = fort
+	qdel(woken)
+	TEST_ASSERT_EQUAL(raid_times, 3, "a woken fortress remembers how many raids came")
+	TEST_ASSERT(raid_wait > 14 MINUTES && raid_wait <= 15 MINUTES, "a woken fortress keeps the pause before the next raid")
+	TEST_ASSERT_EQUAL(beast_times, 0, "an event limited per run of the server may come again")
+	TEST_ASSERT(beast_wait > 89 MINUTES && beast_wait <= 90 MINUTES, "a woken fortress keeps the pause before the next megabeast")
+
+	// An old fortress's events keep an even pace; an overlong round's speed up.
+	var/old_role = CONFIG_GET(string/fortress_role)
+	fort.caravan_minutes = 600
+	CONFIG_SET(string/fortress_role, "fort")
+	SSevents.adjust_frequency_by_time_passed()
+	var/fort_pace = SSevents.frequency_lower
+	CONFIG_SET(string/fortress_role, "round")
+	SSevents.adjust_frequency_by_time_passed()
+	var/round_pace = SSevents.frequency_lower
+	CONFIG_SET(string/fortress_role, old_role)
+	SSevents.resetFrequency()
+	TEST_ASSERT_EQUAL(fort_pace, initial(SSevents.frequency_lower), "a saved fortress's events keep an even pace")
+	TEST_ASSERT_EQUAL(round_pace, 15 SECONDS, "an overlong round's events still speed up")
+
 	// --- Rank 2: NPC dwarves eat edible crops and drink from flasks and barrels ---
 	var/turf/base = run_loc_floor_bottom_left
 	var/mob/living/carbon/human/dwarf = embark_make_dwarf(list("name" = "Urist Hungry", "profession" = "Miner"), base)

@@ -2,7 +2,7 @@
 
 What attacks a fortress, from goblin raids and sieges of the dead to megabeasts, forgotten beasts, fire and ghosts.
 
-Who attacks a fortress depends on where it stands on the world map. Threat timers count from the fortress's own age in play time, so a saved fortress keeps its schedule across restarts.
+Who attacks a fortress depends on where it stands on the world map. Threat timers count from the fortress's own age in play time, and the pause between two attacks is saved with the fortress. Waking a saved fortress neither skips a pause nor starts it again.
 
 ## Goblins
 
@@ -22,7 +22,7 @@ No caravan arrives while the fortress is under attack. Once half the attackers h
 
 ## Megabeasts
 
-Named megabeasts have lairs on the world map. Once the fortress is a village, the nearest living beast in range comes for it, at most once a round.
+Named megabeasts have lairs on the world map. Once the fortress is a village, the nearest living beast in range comes for it, at most once a year.
 
 - **Dragon**: breathes fire on whatever it bites.
 - **Hydra**: its seven heads strike at once, and its wounds close while it lives.

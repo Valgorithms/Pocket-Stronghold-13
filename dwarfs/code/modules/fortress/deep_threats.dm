@@ -198,6 +198,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 	weight = 8
 	max_occurrences = 2
 	earliest_start = 40 MINUTES
+	delay = CARAVAN_YEAR_MINUTES / 2 MINUTES
 	min_players = 1
 
 /datum/round_event_control/forgotten_beast/canSpawnEvent(players_amt, gamemode)
