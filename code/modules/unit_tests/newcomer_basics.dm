@@ -55,6 +55,15 @@
 	TEST_ASSERT(length(spots), "there is room to arrive")
 	TEST_ASSERT(!wet, "nobody arrives in the water")
 
+	// Everybody gets a tile of their own, also when the nearest ones run out.
+	var/room = length(spots)
+	var/list/taken = list()
+	for(var/n in 1 to room)
+		taken |= fortress_take_spot(spots, T)
+	TEST_ASSERT_EQUAL(length(taken), room, "no tile is given out twice")
+	TEST_ASSERT(!length(spots), "each tile given out is off the list")
+	TEST_ASSERT(isturf(fortress_take_spot(spots, T)), "a late arrival still gets a tile")
+
 /// The drink step ticks off when a drink stockpile is marked out.
 /datum/unit_test/newcomer_drink_step/Run()
 	var/datum/fortress_state/fort = new

@@ -152,7 +152,7 @@
 		needs_builder = FALSE
 		var/list/skills = list()
 		skills[home_migrant_professions()[profession]] = level
-		var/mob/living/carbon/human/H = embark_make_dwarf(list("name" = "", "profession" = profession, "skills" = skills, "wave" = wave), pick(spots))
+		var/mob/living/carbon/human/H = embark_make_dwarf(list("name" = "", "profession" = profession, "skills" = skills, "wave" = wave), fortress_take_spot(spots, arrival))
 		if(length(reserved))
 			H.fortress_reserved = reserved.Copy()
 			H.fortress_reserved_until = world.time + HOME_MIGRANT_RESERVE
