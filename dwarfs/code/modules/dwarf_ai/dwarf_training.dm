@@ -171,6 +171,8 @@
 	var/obj/item/gun/bow = dwarf_ai_ranged_weapon(H)
 	if(bow && HAS_TRAIT(bow, TRAIT_WIELDED))
 		bow.attack_self(H) // one hand lets go of the bow
+	if(bow)
+		dwarf_ai_free_hand(H, bow, controller)
 	return H.put_in_hands(arrow)
 
 #undef DWARF_SPAR_LEVEL
