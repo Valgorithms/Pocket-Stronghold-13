@@ -54,6 +54,10 @@
 	var/datum/fortress_state/woken = new
 	GLOB.fortress = woken
 	woken.load_record(saved)
+	var/list/lobby_save = woken.save_record()["events"]
+	var/lobby_wait = lobby_save["[live_raid.type]"]["wait"]
+	var/lobby_next = live_raid.next_occurrence
+	events_start_waits()
 	var/raid_times = live_raid.occurrences
 	var/raid_wait = live_raid.next_occurrence - world.time
 	var/beast_times = live_beast.occurrences
@@ -64,10 +68,25 @@
 	live_beast.next_occurrence = before[4]
 	GLOB.fortress = fort
 	qdel(woken)
+	TEST_ASSERT(!lobby_next && lobby_wait > 14 MINUTES, "the pause waits for play to start, and saving before then keeps it")
 	TEST_ASSERT_EQUAL(raid_times, 3, "a woken fortress remembers how many raids came")
 	TEST_ASSERT(raid_wait > 14 MINUTES && raid_wait <= 15 MINUTES, "a woken fortress keeps the pause before the next raid")
 	TEST_ASSERT_EQUAL(beast_times, 0, "an event limited per run of the server may come again")
 	TEST_ASSERT(beast_wait > 89 MINUTES && beast_wait <= 90 MINUTES, "a woken fortress keeps the pause before the next megabeast")
+
+	// A beast that finds no way in didn't come, and tries again soon.
+	var/datum/round_event_control/forgotten_beast/sleeper = new
+	sleeper.occurrences = 1
+	sleeper.next_occurrence = world.time + 60 MINUTES
+	var/datum/round_event/forgotten_beast/visit = new
+	visit.control = sleeper
+	var/turf/old_breach = GLOB.deep_breach_turf
+	GLOB.deep_breach_turf = null
+	visit.start()
+	GLOB.deep_breach_turf = old_breach
+	SSevents.running -= visit
+	TEST_ASSERT_EQUAL(sleeper.occurrences, 0, "a beast with nowhere to wake didn't come")
+	TEST_ASSERT(sleeper.next_occurrence <= world.time + 1 MINUTES, "and it is tried again soon")
 
 	// An old fortress's events keep an even pace; an overlong round's speed up.
 	var/old_role = CONFIG_GET(string/fortress_role)

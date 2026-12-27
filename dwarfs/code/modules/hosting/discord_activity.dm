@@ -1130,6 +1130,8 @@
 	if(istype(H.ai_controller, /datum/ai_controller/dwarf))
 		QDEL_NULL(H.ai_controller)
 	REMOVE_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+	if(H.asleep_since)
+		H.SetSleeping(0)
 	if(!H.fortress_owner)
 		H.fortress_owner = account_key
 	H.discord_owner_id = discord_id

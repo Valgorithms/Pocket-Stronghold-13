@@ -128,6 +128,9 @@
 
 /// A player is in the body: the AI lets go of its work.
 /datum/ai_controller/dwarf/on_sentience_gained()
+	var/mob/living/carbon/human/sleeper = pawn
+	if(istype(sleeper) && sleeper.asleep_since)
+		sleeper.SetSleeping(0)
 	blackboard["dwarf_rescue_patient"] = null
 	dwarf_haul_release(pawn, src)
 	return ..()
@@ -220,6 +223,9 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_extinguish_fire(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(!duty && dwarf_ai_sleep(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	// What a dwarf may be given is settled by the fortress's work details

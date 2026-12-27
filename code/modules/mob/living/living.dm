@@ -412,19 +412,11 @@
 	if(IsSleeping())
 		to_chat(src, span_warning("You are already asleep!"))
 		return
-	else
-		switch(tgui_alert(src, "How long do you want to sleep?", "Sleep", list("30 seconds", "45 seconds", "60 seconds"), timeout = 15 SECONDS))
-			if("30 seconds")
-				SetSleeping(30 SECONDS)
-				return
-			if("45 seconds")
-				SetSleeping(45 SECONDS)
-				return
-			if("60 seconds")
-				SetSleeping(60 SECONDS)
-				return
-			else
-				return
+	var/list/times = list("30 seconds" = 30 SECONDS, "45 seconds" = 45 SECONDS, "60 seconds" = 60 SECONDS)
+	var/choice = tgui_alert(src, "How long do you want to sleep?", "Sleep", list("30 seconds", "45 seconds", "60 seconds"), timeout = 15 SECONDS)
+	if(!times[choice] || QDELETED(src) || stat != CONSCIOUS || IsSleeping())
+		return
+	fall_asleep(times[choice])
 
 /mob/proc/get_contents()
 

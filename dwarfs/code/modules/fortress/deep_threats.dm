@@ -214,9 +214,11 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 /datum/round_event/forgotten_beast/start()
 	var/turf/breach = GLOB.deep_breach_turf
 	if(!breach)
+		came_to_nothing()
 		return
 	var/turf/lair = find_lair(breach)
 	if(!lair)
+		came_to_nothing()
 		return
 	beast = new(lair)
 	if(GLOB.deep_breach_storey)

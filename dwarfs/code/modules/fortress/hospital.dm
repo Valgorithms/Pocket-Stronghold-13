@@ -263,7 +263,8 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 			continue
 		if(!same_storey(doctor, H) && abs(storey_of(doctor) - storey_of(H)) > 2)
 			continue
-		if(H.stat != UNCONSCIOUS && H.health >= H.maxHealth * 0.4)
+		// A dwarf that went to sleep by itself is left to sleep (sleep.dm).
+		if((H.stat != UNCONSCIOUS || H.asleep_since) && H.health >= H.maxHealth * 0.4)
 			continue
 		var/dist = get_dist(doctor, H)
 		if(dist <= DWARF_RESCUE_SIGHT && dist < best_dist)
