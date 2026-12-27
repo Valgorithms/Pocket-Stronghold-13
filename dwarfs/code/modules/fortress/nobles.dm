@@ -1,7 +1,7 @@
 // Fortress positions, after Dwarf Fortress's nobles and administrators.
 //
-// Positions are player roles, never run by the game. A position nobody holds
-// stays empty.
+// Positions may be held by players or by unplayed (AI) dwarves appointed by the
+// fortress's leader, and any player dwarf can take over an office held by an AI dwarf.
 // - Broker (from the start): appointed by the fortress's leader. Trades with
 //   caravans at the trade depot; while someone holds it, nobody else may.
 // - Manager (from hamlet): appointed by the fortress's leader. Posts job board
@@ -79,10 +79,26 @@
 	var/datum/fortress_position/P = positions[id]
 	return P && P.holder_key == fortress_member_key(M) && P.holder_mob()
 
+/// TRUE when M is an unplayed / AI-run (or asleep unclaimed) dwarf.
+/proc/fortress_position_is_npc(mob/living/M)
+	if(!istype(M, /mob/living/carbon/human) || M.client || ps13_discord_mob_played(M))
+		return FALSE
+	var/mob/living/carbon/human/H = M
+	return istype(H.ai_controller, /datum/ai_controller/dwarf) || HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+
+/// TRUE when position id is currently held by an unplayed / AI-run dwarf.
+/datum/fortress_state/proc/position_held_by_npc(id)
+	var/mob/living/holder = position_holder(id)
+	return holder && fortress_position_is_npc(holder)
+
 /// Who leads the fortress: a living mayor, or else the expedition leader.
+/// While an unplayed dwarf holds mayor, the expedition leader keeps leadership rights.
 /datum/fortress_state/proc/is_leader(mob/M)
-	if(position_holder(FORTRESS_POSITION_MAYOR))
-		return holds_position(M, FORTRESS_POSITION_MAYOR)
+	var/mob/living/mayor = position_holder(FORTRESS_POSITION_MAYOR)
+	if(mayor)
+		if(holds_position(M, FORTRESS_POSITION_MAYOR))
+			return TRUE
+		return fortress_position_is_npc(mayor) && is_expedition_leader(M)
 	return is_expedition_leader(M)
 
 /// TRUE when the fortress has a living leader.
@@ -99,13 +115,20 @@
 		positions[id] = P
 	var/mob/living/old = P.holder?.resolve()
 	if(old)
-		UnregisterSignal(old, COMSIG_PARENT_EXAMINE)
 		for(var/datum/action/A as anything in P.actions)
 			A.Remove(old)
 	QDEL_LIST(P.actions)
 	P.holder = null
 	P.holder_key = null
 	P.holder_name = null
+	if(old)
+		var/still_holds = FALSE
+		for(var/other_id in positions)
+			if(holds_position(old, other_id))
+				still_holds = TRUE
+				break
+		if(!still_holds)
+			UnregisterSignal(old, COMSIG_PARENT_EXAMINE)
 	if(!M)
 		return
 	if(id == FORTRESS_POSITION_MAYOR)
@@ -121,7 +144,7 @@
 	P.holder = WEAKREF(M)
 	P.holder_key = fortress_member_key(M)
 	P.holder_name = M.real_name
-	RegisterSignal(M, COMSIG_PARENT_EXAMINE, PROC_REF(on_holder_examine))
+	RegisterSignal(M, COMSIG_PARENT_EXAMINE, PROC_REF(on_holder_examine), override = TRUE)
 	if(id == FORTRESS_POSITION_MAYOR)
 		P.actions += new /datum/action/send_message_to_dwarves
 		P.actions += new /datum/action/fortress_appoint
@@ -168,6 +191,38 @@
 		if(id != FORTRESS_POSITION_MAYOR && title >= needs[id])
 			. += id
 
+/// Appoints target (any living dwarf, player or AI, or null to vacate) to position id.
+/datum/fortress_state/proc/appoint_position(mob/living/user, id, mob/living/target)
+	if(!user || user.stat != CONSCIOUS || !is_leader(user))
+		return FALSE
+	if(!(id in appointable_positions()))
+		return FALSE
+	if(target)
+		if(QDELETED(target) || target.stat == DEAD || !(target in GLOB.dwarf_list))
+			return FALSE
+	set_position(id, target)
+	return TRUE
+
+/// TRUE when a conscious player dwarf may take over an unlocked position held by an AI dwarf.
+/datum/fortress_state/proc/can_take_over_position(mob/living/user, id)
+	if(!ishuman(user) || user.stat != CONSCIOUS || !(user in GLOB.dwarf_list))
+		return FALSE
+	if(fortress_position_is_npc(user))
+		return FALSE
+	var/list/needs = position_titles()
+	if(!(id in needs) || title < needs[id])
+		return FALSE
+	if(holds_position(user, id))
+		return FALSE
+	return !!position_held_by_npc(id)
+
+/// Transfers an AI-held position to the player dwarf user.
+/datum/fortress_state/proc/take_over_position(mob/living/user, id)
+	if(!can_take_over_position(user, id))
+		return FALSE
+	set_position(id, user)
+	return TRUE
+
 /datum/action/fortress_appoint
 	name = "Appoint fortress positions"
 	button_icon_state = "message"
@@ -188,16 +243,14 @@
 		return FALSE
 	var/list/choices = list("Nobody" = null)
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat != DEAD && H.client)
-			choices[H.real_name] = H
+		if(H.stat != DEAD)
+			var/label = fortress_position_is_npc(H) ? "[H.real_name] (AI)" : H.real_name
+			choices[label] = H
 	var/pick = tgui_input_list(owner, "Who should be the fortress's [id]?", "Appoint", choices)
 	if(!pick || QDELETED(owner) || owner.stat != CONSCIOUS || !fort.is_leader(owner))
 		return FALSE
 	var/mob/living/chosen = choices[pick]
-	if(chosen && (QDELETED(chosen) || chosen.stat == DEAD))
-		return FALSE
-	fort.set_position(id, chosen)
-	return TRUE
+	return fort.appoint_position(owner, id, chosen)
 
 // ---- mayor elections ---------------------------------------------------------
 
@@ -206,7 +259,8 @@
 		return FALSE
 	return TRUE
 
-/// Empties the positions of dwarves who have died. A dead mayor calls an election.
+/// Empties the positions of dwarves who have died, and lets an AI manager confirm
+/// finished job-board orders. A dead mayor calls an election.
 /datum/fortress_state/proc/check_positions()
 	for(var/id in positions)
 		var/datum/fortress_position/P = positions[id]
@@ -215,6 +269,13 @@
 			set_position(id, null)
 			if(id == FORTRESS_POSITION_MAYOR)
 				next_election_time = world.time
+	// An AI manager confirms finished orders waiting for a check-off.
+	var/mob/living/manager = position_holder(FORTRESS_POSITION_MANAGER)
+	if(manager && fortress_position_is_npc(manager))
+		for(var/oid in orders)
+			var/datum/job_order/order = orders[oid]
+			if(order.state == JOB_ORDER_CHECK)
+				confirm_order(manager, order)
 
 /datum/fortress_state/proc/start_election()
 	election = new
@@ -239,25 +300,32 @@
 	election.votes[fortress_member_key(voter)] = candidate_key
 	return TRUE
 
-/// Dwarves without a player vote for the player's dwarf they like best, since positions are for players.
-/// One with no friend among them keeps their vote.
+/// Dwarves without a player vote for the player's dwarf they like best, falling back to
+/// an AI friend when no player candidate has a bond.
 /datum/fortress_state/proc/cast_ai_votes()
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(H.stat != CONSCIOUS || H.client || !istype(H.ai_controller, /datum/ai_controller/dwarf) || election.votes[fortress_member_key(H)])
 			continue
-		var/mob/living/favourite
-		var/most = 0
+		var/mob/living/fav_player
+		var/most_player = 0
+		var/mob/living/fav_npc
+		var/most_npc = 0
 		for(var/candidate_key in election.candidates)
 			var/datum/weakref/ref = election.candidates[candidate_key]
 			var/mob/living/M = ref?.resolve()
-			if(!M || M.stat == DEAD || has_grudge(H.real_name, M.real_name))
-				continue
-			if(!M.client && istype(M.ai_controller, /datum/ai_controller/dwarf))
+			if(!M || M.stat == DEAD || M == H || has_grudge(H.real_name, M.real_name))
 				continue
 			var/bond = bond_between(H.real_name, M.real_name)
-			if(bond > most)
-				most = bond
-				favourite = M
+			if(bond <= 0)
+				continue
+			if(!fortress_position_is_npc(M))
+				if(bond > most_player)
+					most_player = bond
+					fav_player = M
+			else if(bond > most_npc)
+				most_npc = bond
+				fav_npc = M
+		var/mob/living/favourite = fav_player || fav_npc
 		if(favourite)
 			cast_vote(H, favourite)
 

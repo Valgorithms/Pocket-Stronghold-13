@@ -130,12 +130,15 @@
 	/// Pseudonym to member key.
 	var/list/justice_aliases = list()
 
-/// Who judges: the sheriff, or the leader when there is none.
+/// Who judges: the sheriff, or the leader when there is none or the sheriff is an AI dwarf.
 /datum/fortress_state/proc/is_judge(mob/M)
 	if(!M)
 		return FALSE
-	if(position_holder(FORTRESS_POSITION_SHERIFF))
-		return holds_position(M, FORTRESS_POSITION_SHERIFF)
+	var/mob/living/sheriff = position_holder(FORTRESS_POSITION_SHERIFF)
+	if(sheriff)
+		if(holds_position(M, FORTRESS_POSITION_SHERIFF))
+			return TRUE
+		return fortress_position_is_npc(sheriff) && is_leader(M)
 	return is_leader(M)
 
 /datum/fortress_state/proc/open_case_count()

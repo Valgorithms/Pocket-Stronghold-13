@@ -219,6 +219,7 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/list/data = list()
 	data["can_manage"] = !!fort.can_manage_stockpiles(user)
+	data["is_leader"] = !!fort.is_leader(user)
 	data["title"] = capitalize(fort.title_name())
 	data["title_rank"] = fort.title
 	data["population"] = fort.population()
@@ -246,10 +247,14 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 		var/mob/living/holder = fort.position_holder(id)
 		var/needed_rank = pos_titles[id]
 		pos_list += list(list(
+			"key" = id,
 			"id" = capitalize(id),
 			"holder" = holder ? holder.real_name : null,
+			"holder_is_npc" = holder ? fortress_position_is_npc(holder) : FALSE,
 			"title_needed" = capitalize(fort.title_name(needed_rank)),
 			"unlocked" = fort.title >= needed_rank,
+			"appointable" = (id != FORTRESS_POSITION_MAYOR && fort.title >= needed_rank),
+			"can_take_over" = !!fort.can_take_over_position(user, id),
 		))
 	data["positions"] = pos_list
 	data["election_active"] = !!fort.election
@@ -279,7 +284,7 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 	var/list/dwarf_list = list()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.stat != DEAD)
-			dwarf_list += list(list("key" = fortress_member_key(H), "name" = H.real_name, "squad" = !!fort.squad_of(H)))
+			dwarf_list += list(list("key" = fortress_member_key(H), "name" = H.real_name, "squad" = !!fort.squad_of(H), "is_npc" = fortress_position_is_npc(H)))
 	data["dwarves"] = dwarf_list
 	var/list/burrow_list = list()
 	for(var/id in fort.burrows)
@@ -327,7 +332,28 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 		if(user.client && url)
 			user.client << link(url)
 		return TRUE
-	if(!fort?.can_manage_stockpiles(user))
+	if(!fort)
+		return FALSE
+	if(action == "take_over_position")
+		var/pos_id = params["position"]
+		if(!istext(pos_id))
+			return FALSE
+		return fort.take_over_position(user, pos_id)
+	if(action == "appoint_position")
+		var/pos_id = params["position"]
+		var/target_key = params["key"]
+		if(!istext(pos_id))
+			return FALSE
+		var/mob/living/target = null
+		if(istext(target_key) && length(target_key))
+			for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+				if(H.stat != DEAD && fortress_member_key(H) == target_key)
+					target = H
+					break
+			if(!target)
+				return FALSE
+		return fort.appoint_position(user, pos_id, target)
+	if(!fort.can_manage_stockpiles(user))
 		return FALSE
 	switch(action)
 		if("create_burrow")

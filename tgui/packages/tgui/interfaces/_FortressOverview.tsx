@@ -26,10 +26,14 @@ type NextTitle = {
 };
 
 type Position = {
+  key?: string;
   id: string;
   holder: string | null;
+  holder_is_npc?: boolean;
   title_needed: string;
   unlocked: boolean;
+  appointable?: boolean;
+  can_take_over?: boolean;
 };
 
 type Mandate = {
@@ -66,6 +70,7 @@ type DwarfRef = {
   key: string;
   name: string;
   squad: boolean;
+  is_npc?: boolean;
 };
 
 type ChronicleEntry = {
@@ -96,6 +101,7 @@ type FirstStepsData = {
 
 type Data = {
   can_manage: boolean;
+  is_leader?: boolean;
   title: string;
   title_rank: number;
   population: number;
@@ -249,8 +255,18 @@ const OverviewTab = () => {
 };
 
 const NoblesTab = () => {
-  const { data } = useBackend<Data>();
-  const { positions = [], mandates = [], election_active } = data;
+  const { act, data } = useBackend<Data>();
+  const {
+    is_leader,
+    dwarves = [],
+    positions = [],
+    mandates = [],
+    election_active,
+  } = data;
+  const appointOptions = [
+    'Vacant',
+    ...dwarves.map((d) => (d.is_npc ? `${d.name} (AI)` : d.name)),
+  ];
   return (
     <>
       {!!election_active && (
@@ -260,11 +276,56 @@ const NoblesTab = () => {
         <LabeledList>
           {positions.map((pos) => (
             <LabeledList.Item key={pos.id} label={pos.id}>
-              {pos.holder
-                ? pos.holder
-                : pos.unlocked
-                  ? 'Vacant'
-                  : `Locked (requires ${pos.title_needed})`}
+              <Stack align="center" wrap>
+                <Stack.Item grow>
+                  {pos.holder
+                    ? `${pos.holder}${pos.holder_is_npc ? ' (AI)' : ''}`
+                    : pos.unlocked
+                      ? 'Vacant'
+                      : `Locked (requires ${pos.title_needed})`}
+                </Stack.Item>
+                {!!pos.can_take_over && !!pos.key && (
+                  <Stack.Item>
+                    <Button
+                      compact
+                      icon="user-check"
+                      onClick={() =>
+                        act('take_over_position', { position: pos.key })
+                      }
+                    >
+                      Take Over
+                    </Button>
+                  </Stack.Item>
+                )}
+                {!!is_leader && !!pos.appointable && !!pos.key && (
+                  <Stack.Item>
+                    <Dropdown
+                      placeholder="Appoint..."
+                      selected=""
+                      options={appointOptions}
+                      onSelected={(value) => {
+                        if (value === 'Vacant') {
+                          act('appoint_position', {
+                            position: pos.key,
+                            key: '',
+                          });
+                          return;
+                        }
+                        const picked = dwarves.find(
+                          (d) =>
+                            (d.is_npc ? `${d.name} (AI)` : d.name) === value,
+                        );
+                        if (picked) {
+                          act('appoint_position', {
+                            position: pos.key,
+                            key: picked.key,
+                          });
+                        }
+                      }}
+                    />
+                  </Stack.Item>
+                )}
+              </Stack>
             </LabeledList.Item>
           ))}
         </LabeledList>
