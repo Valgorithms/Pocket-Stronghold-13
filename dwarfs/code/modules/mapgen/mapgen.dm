@@ -22,44 +22,49 @@ GLOBAL_VAR(surface_z)
 /// metamorphic and deep igneous rock. A little cassiterite and copper stay in
 /// sedimentary rock so bronze is reachable from the first level.
 /proc/mapgen_ores_for_layer(layer)
+	var/static/list/sedimentary = list(
+		/obj/item/stack/ore/coal = 40,
+		/obj/item/stack/ore/smeltable/iron = 30,
+		/obj/item/stack/ore/smeltable/copper = 15,
+		/obj/item/stack/ore/smeltable/cassiterite = 10,
+		/obj/item/stack/ore/smeltable/galena = 5)
+	var/static/list/extrusive = list(
+		/obj/item/stack/ore/smeltable/copper = 30,
+		/obj/item/stack/ore/smeltable/iron = 25,
+		/obj/item/stack/ore/smeltable/galena = 15,
+		/obj/item/stack/ore/smeltable/gold = 10,
+		/obj/item/stack/ore/smeltable/aluminum = 10,
+		/obj/item/stack/ore/coal = 10)
+	var/static/list/metamorphic = list(
+		/obj/item/stack/ore/smeltable/galena = 25,
+		/obj/item/stack/ore/smeltable/silver = 20,
+		/obj/item/stack/ore/smeltable/copper = 15,
+		/obj/item/stack/ore/smeltable/iron = 15,
+		/obj/item/stack/ore/smeltable/gold = 10,
+		/obj/item/stack/ore/gem/ruby = 5,
+		/obj/item/stack/ore/gem/sapphire = 5,
+		/obj/item/stack/ore/gem/glowgem = 5)
+	var/static/list/intrusive = list(
+		/obj/item/stack/ore/smeltable/cassiterite = 20,
+		/obj/item/stack/ore/smeltable/silver = 15,
+		/obj/item/stack/ore/smeltable/gold = 15,
+		/obj/item/stack/ore/smeltable/platinum = 15,
+		/obj/item/stack/ore/smeltable/iron = 10,
+		/obj/item/stack/ore/gem/diamond = 8,
+		/obj/item/stack/ore/gem/ruby = 6,
+		/obj/item/stack/ore/gem/sapphire = 6,
+		/obj/item/stack/ore/gem/glowgem = 5)
+	var/static/list/fallback = list(/obj/item/stack/ore/coal = 1)
 	switch(layer)
 		if("s")
-			return list(
-				/obj/item/stack/ore/coal = 40,
-				/obj/item/stack/ore/smeltable/iron = 30,
-				/obj/item/stack/ore/smeltable/copper = 15,
-				/obj/item/stack/ore/smeltable/cassiterite = 10,
-				/obj/item/stack/ore/smeltable/galena = 5)
+			return sedimentary
 		if("e")
-			return list(
-				/obj/item/stack/ore/smeltable/copper = 30,
-				/obj/item/stack/ore/smeltable/iron = 25,
-				/obj/item/stack/ore/smeltable/galena = 15,
-				/obj/item/stack/ore/smeltable/gold = 10,
-				/obj/item/stack/ore/smeltable/aluminum = 10,
-				/obj/item/stack/ore/coal = 10)
+			return extrusive
 		if("m")
-			return list(
-				/obj/item/stack/ore/smeltable/galena = 25,
-				/obj/item/stack/ore/smeltable/silver = 20,
-				/obj/item/stack/ore/smeltable/copper = 15,
-				/obj/item/stack/ore/smeltable/iron = 15,
-				/obj/item/stack/ore/smeltable/gold = 10,
-				/obj/item/stack/ore/gem/ruby = 5,
-				/obj/item/stack/ore/gem/sapphire = 5,
-				/obj/item/stack/ore/gem/glowgem = 5)
+			return metamorphic
 		if("i")
-			return list(
-				/obj/item/stack/ore/smeltable/cassiterite = 20,
-				/obj/item/stack/ore/smeltable/silver = 15,
-				/obj/item/stack/ore/smeltable/gold = 15,
-				/obj/item/stack/ore/smeltable/platinum = 15,
-				/obj/item/stack/ore/smeltable/iron = 10,
-				/obj/item/stack/ore/gem/diamond = 8,
-				/obj/item/stack/ore/gem/ruby = 6,
-				/obj/item/stack/ore/gem/sapphire = 6,
-				/obj/item/stack/ore/gem/glowgem = 5)
-	return list(/obj/item/stack/ore/coal = 1)
+			return intrusive
+	return fallback
 
 /// Allowed-area flags for level z, one per cell.
 /datum/map_generator/proc/allowed_cells()
@@ -112,7 +117,24 @@ GLOBAL_VAR(surface_z)
 /datum/map_generator/proc/generate_wild_plants(turf/center, list/plant_types, min_plants=1, max_plants=5)
 	var/plant_type = pick(plant_types)
 	for(var/i in 1 to rand(min_plants, max_plants))
-		var/turf/T = locate(center.x + rand(-3, 3), center.y + rand(-3, 3), z)
+		var/px = center.x + rand(-3, 3)
+		var/py = center.y + rand(-3, 3)
+		if(lazy_storey && storey)
+			if(px < 1 || px > world.maxx || py < 1 || py > world.maxy)
+				continue
+			var/idx = MAPGEN_INDEX(px, py)
+			if(!lazy_plan_buf || lazy_plan_buf[idx] != "d" || (lazy_plants && lazy_plants[idx]))
+				continue
+			if(!lazy_plants)
+				lazy_plants = alist()
+			lazy_plants[idx] = plant_type
+			// Keep RNG aligned with eager plant spawning so ore/troll rolls stay identical.
+			var/unused_stage = rand(0, 1)
+			var/unused_delta = rand(0, 1)
+			if(unused_stage && unused_delta)
+				pass()
+			continue
+		var/turf/T = locate(px, py, z)
 		if(!plant_ground(T))
 			continue
 		var/obj/structure/plant/plant = new plant_type(T)
@@ -143,52 +165,78 @@ GLOBAL_VAR(surface_z)
 	/// floor, "#" rock. Only kept while generating.
 	var/list/cell_kind
 
-/datum/map_generator/caves/generate_turfs()
+/datum/map_generator/caves/generate_turfs(list/shared_allowed)
 	#ifdef TESTING
 	var/start_timeofday = REALTIMEOFDAY
 	#endif
-	var/datum/mapgen_column/column = mapgen_column()
+	var/datum/mapgen_cave_params/params = lazy_cave_params
+	var/datum/mapgen_column/column = params ? null : mapgen_column()
 	if(storey)
 		depth = -storey
 	else
 		depth = GLOB.surface_z ? max(GLOB.surface_z - z, 1) : depth
 	var/cells = world.maxx * world.maxy
-	var/list/allowed = allowed_cells()
+	var/allowed_mask = params?.allowed_mask
+	var/list/allowed = allowed_mask ? null : (shared_allowed || allowed_cells())
 	cell_kind = new /list(cells)
 
+	var/cavern_layers = params ? params.cavern_layers : column.cavern_layers
+	var/magma_sea = params ? params.magma_sea : column.magma_sea
+	var/cavern_openness = params ? params.cavern_openness : column.cavern_openness
+	var/cavern_passage = params ? params.cavern_passage : column.cavern_passage
+	var/cavern_water = params ? params.cavern_water : column.cavern_water
+	var/lz = level_z()
+	var/seed1 = params ? params.level_seed(lz, 1) : column.level_seed(lz, 1)
+	var/seed2 = params ? params.level_seed(lz, 2) : column.level_seed(lz, 2)
+	var/seed3 = params ? params.level_seed(lz, 3) : column.level_seed(lz, 3)
+
 	// A world may have fewer caverns, or no magma sea: that level is then rock with pockets.
-	if(cave_role == MAPGEN_CAVE_CAVERN && cavern_number > column.cavern_layers)
+	if(cave_role == MAPGEN_CAVE_CAVERN && cavern_number > cavern_layers)
 		cave_role = MAPGEN_CAVE_POCKETS
-	if(cave_role == MAPGEN_CAVE_MAGMA && !column.magma_sea)
+	if(cave_role == MAPGEN_CAVE_MAGMA && !magma_sea)
 		cave_role = MAPGEN_CAVE_POCKETS
 	switch(cave_role)
 		if(MAPGEN_CAVE_MAGMA)
-			plan_magma(column)
+			plan_magma(magma_sea, seed1, seed2)
 		if(MAPGEN_CAVE_CAVERN)
-			plan_open(column, column.cavern_openness, 0.018, column.cavern_passage, column.cavern_water)
+			plan_open(cavern_openness, 0.018, cavern_passage, cavern_water, seed1, seed2, seed3)
 		else
-			plan_open(column, 0.04, 0.03, 0.015, 0.08)
-
-	var/list/solid = new /list(cells)
-	for(var/i in 1 to cells)
-		solid[i] = !allowed[i] || cell_kind[i] == "#"
+			plan_open(0.04, 0.03, 0.015, 0.08, seed1, seed2, seed3)
 
 	var/list/mask = new /list(cells)
 	// A rock storey (storey_rock.dm): undug rock is nothing at all, open ground is a dug cell.
 	if(storey)
+		if(lazy_storey)
+			lazy_plan_buf = new /list(cells)
+			for(var/i in 1 to cells)
+				mask[i] = "-"
+				lazy_plan_buf[i] = " "
+				if(allowed_mask ? (copytext(allowed_mask, i, i + 1) != "1") : !allowed[i])
+					continue
+				var/layer = params ? params.layer_at(i, depth) : column.layer_at(i, depth)
+				var/kind = cell_kind[i]
+				if(kind == "#")
+					mask[i] = layer
+					continue
+				lazy_plan_buf[i] = (kind == "." && layer == "s") ? "s" : kind
+			rock_mask = jointext(mask, "")
+			return
 		for(var/y in 1 to world.maxy)
 			for(var/x in 1 to world.maxx)
 				var/i = MAPGEN_INDEX(x, y)
 				mask[i] = "-"
-				if(!allowed[i])
+				if(allowed_mask ? (copytext(allowed_mask, i, i + 1) != "1") : !allowed[i])
 					continue
-				var/layer = column.layer_at(i, depth)
+				var/layer = params ? params.layer_at(i, depth) : column.layer_at(i, depth)
 				if(cell_kind[i] == "#")
 					mask[i] = layer
 					continue
 				storey_place_cell(locate(x, y, z), storey, cell_kind[i], layer)
 		rock_mask = jointext(mask, "")
 		return
+	var/list/solid = new /list(cells)
+	for(var/i in 1 to cells)
+		solid[i] = !allowed[i] || cell_kind[i] == "#"
 	for(var/y in 1 to world.maxy)
 		for(var/x in 1 to world.maxx)
 			var/i = MAPGEN_INDEX(x, y)
@@ -218,11 +266,11 @@ GLOBAL_VAR(surface_z)
 /// Open ground covering openness of the level, joined by winding passages
 /// of passage width, with water filling the wettest water_fraction of it
 /// and dirt the next quarter.
-/datum/map_generator/caves/proc/plan_open(datum/mapgen_column/column, openness, frequency, passage, water_fraction)
+/datum/map_generator/caves/proc/plan_open(openness, frequency, passage, water_fraction, seed1, seed2, seed3)
 	var/cells = world.maxx * world.maxy
-	var/list/rooms = mapgen_noise(column.level_seed(level_z(), 1), frequency, 5)
-	var/list/passages = mapgen_noise(column.level_seed(level_z(), 2), 0.012, 3)
-	var/list/wet = mapgen_noise(column.level_seed(level_z(), 3), 0.025, 3)
+	var/list/rooms = mapgen_noise(seed1, frequency, 5)
+	var/list/passages = mapgen_noise(seed2, 0.012, 3)
+	var/list/wet = mapgen_noise(seed3, 0.025, 3)
 	var/room_cut = mapgen_quantile(rooms, 1 - openness)
 	var/list/open_wet = list()
 	for(var/i in 1 to cells)
@@ -245,12 +293,12 @@ GLOBAL_VAR(surface_z)
 
 /// The magma sea: one or two broad bodies of lava with a stone shore, a few
 /// lava tubes, and solid rock elsewhere.
-/datum/map_generator/caves/proc/plan_magma(datum/mapgen_column/column)
+/datum/map_generator/caves/proc/plan_magma(magma_fraction, seed1, seed2)
 	var/cells = world.maxx * world.maxy
-	var/list/sea = mapgen_noise(column.level_seed(level_z(), 1), 0.008, 4)
-	var/list/tubes = mapgen_noise(column.level_seed(level_z(), 2), 0.01, 3)
-	var/lava_cut = mapgen_quantile(sea, 1 - column.magma_sea)
-	var/shore_cut = mapgen_quantile(sea, max(1 - column.magma_sea - 0.08, 0))
+	var/list/sea = mapgen_noise(seed1, 0.008, 4)
+	var/list/tubes = mapgen_noise(seed2, 0.01, 3)
+	var/lava_cut = mapgen_quantile(sea, 1 - magma_fraction)
+	var/shore_cut = mapgen_quantile(sea, max(1 - magma_fraction - 0.08, 0))
 	for(var/i in 1 to cells)
 		if(sea[i] >= lava_cut)
 			cell_kind[i] = "!"
@@ -274,13 +322,23 @@ GLOBAL_VAR(surface_z)
 	#ifdef TESTING
 	var/start_timeofday = REALTIMEOFDAY
 	#endif
-	var/datum/mapgen_column/column = mapgen_column()
+	var/datum/mapgen_cave_params/params = lazy_cave_params
+	var/datum/mapgen_column/column = params ? null : mapgen_column()
 
 	// Fungus groves on cavern dirt.
 	var/tree_chance = cave_role == MAPGEN_CAVE_CAVERN ? 22 : 6
 	for(var/y in 1 to world.maxy)
 		for(var/x in 1 to world.maxx)
-			if(cell_kind[MAPGEN_INDEX(x, y)] != "d" || !prob(tree_chance))
+			var/i = MAPGEN_INDEX(x, y)
+			if(cell_kind[i] != "d" || !prob(tree_chance))
+				continue
+			if(storey && lazy_storey)
+				if(lazy_plan_buf && lazy_plan_buf[i] == "d")
+					lazy_plan_buf[i] = "T"
+				var/unused_stage = rand(1, 7)
+				var/unused_delta = rand(-10 SECONDS, 1 MINUTES)
+				if(unused_stage && unused_delta)
+					pass()
 				continue
 			var/turf/T = locate(x, y, z)
 			if(storey || (istype(T, /turf/open/floor/dirt) && !T.is_blocked_turf()))
@@ -289,14 +347,14 @@ GLOBAL_VAR(surface_z)
 	for(var/turf/T in grid_turfs(z, 30, 4))
 		generate_wild_plants(T, SSplants.cave_plants, 3, 7)
 
-	var/veins = column.site.veins_per_patch()
+	var/veins = params ? params.veins_per_patch : column.site.veins_per_patch()
 	for(var/turf/T in grid_turfs(z, 30, 2))
 		if(veins < 2 && !prob(veins * 50))
 			continue
-		generate_ore(T, column)
+		generate_ore(T, column, params)
 
 	if(depth == 1)
-		generate_alluvial(column)
+		generate_alluvial(column, params)
 	if(cave_role == MAPGEN_CAVE_MAGMA)
 		generate_adamantine()
 
@@ -315,6 +373,8 @@ GLOBAL_VAR(surface_z)
 				LAZYSET(buried_trolls, "[T.x],[T.y]", TRUE)
 
 	cell_kind = null
+	if(storey && lazy_storey && lazy_plan_buf)
+		storey_lazy_finish_plan(lazy_plan_buf)
 
 	#ifdef TESTING
 	var/time = (REALTIMEOFDAY - start_timeofday) / 10
@@ -322,8 +382,10 @@ GLOBAL_VAR(surface_z)
 	#endif
 
 /// A vein of an ore that belongs in the host rock at center.
-/datum/map_generator/caves/proc/generate_ore(turf/center, datum/mapgen_column/column)
-	var/obj/item/stack/ore/O = pickweight(mapgen_ores_for_layer(column.layer_at(MAPGEN_INDEX(center.x, center.y), depth)))
+/datum/map_generator/caves/proc/generate_ore(turf/center, datum/mapgen_column/column, datum/mapgen_cave_params/params)
+	var/idx = MAPGEN_INDEX(center.x, center.y)
+	var/layer = params ? params.layer_at(idx, depth) : column.layer_at(idx, depth)
+	var/obj/item/stack/ore/O = pickweight(mapgen_ores_for_layer(layer))
 	var/vein_type = initial(O.vein_type)
 	if(storey)
 		storey_rock_vein(center, O, vein_type ? rand(1, 4) : 0)
@@ -338,11 +400,26 @@ GLOBAL_VAR(surface_z)
 
 /// Small clusters of gold, cassiterite and platinum in the first rock under
 /// rivers and lakes, like Dwarf Fortress's alluvial deposits.
-/datum/map_generator/caves/proc/generate_alluvial(datum/mapgen_column/column)
-	var/list/alluvial = list(
+/datum/map_generator/caves/proc/generate_alluvial(datum/mapgen_column/column, datum/mapgen_cave_params/params)
+	var/static/list/alluvial = list(
 		/obj/item/stack/ore/smeltable/cassiterite = 50,
 		/obj/item/stack/ore/smeltable/gold = 40,
 		/obj/item/stack/ore/smeltable/platinum = 10)
+	if(params)
+		var/maxx = world.maxx
+		for(var/i in params.alluvial_water)
+			if(!prob(1))
+				continue
+			var/x = (i - 1) % maxx + 1
+			var/y = round((i - 1) / maxx) + 1
+			if(storey)
+				if(cell_kind[i] == "#" && !LAZYACCESS(buried_ore, "[x],[y]"))
+					LAZYSET(buried_ore, "[x],[y]", list(pickweight(alluvial), rand(1, 3)))
+				continue
+			var/turf/T = locate(x, y, z)
+			if(istype(T, /turf/closed) && !rock_has_ore(T))
+				rock_set_ore(T, pickweight(alluvial), rand(1, 3))
+		return
 	for(var/y in 1 to world.maxy)
 		for(var/x in 1 to world.maxx)
 			var/i = MAPGEN_INDEX(x, y)
@@ -413,7 +490,7 @@ GLOBAL_VAR(surface_z)
 	var/height_above = 0
 
 /// Ground on a level: water, rock, or open ground with what covers it.
-/datum/map_generator/surface/generate_turfs()
+/datum/map_generator/surface/generate_turfs(list/shared_allowed)
 	#ifdef TESTING
 	var/start_timeofday = REALTIMEOFDAY
 	#endif
@@ -423,13 +500,25 @@ GLOBAL_VAR(surface_z)
 	else if(GLOB.surface_z)
 		height_above = max(z - GLOB.surface_z, 0)
 	var/cells = world.maxx * world.maxy
-	var/list/allowed = allowed_cells()
-	var/list/solid = new /list(cells)
-	for(var/i in 1 to cells)
-		solid[i] = column.elevation[i] > height_above
+	var/list/allowed = shared_allowed || allowed_cells()
 	var/list/mask = new /list(cells)
 	// A storey over the surface (storey_surface.dm): hill rock is a floor and a natural wall, hilltops a floor.
 	if(storey > 0)
+		if(lazy_storey)
+			lazy_plan_buf = new /list(cells)
+			for(var/i in 1 to cells)
+				mask[i] = "-"
+				if(!allowed[i] || column.elevation[i] < height_above)
+					lazy_plan_buf[i] = " "
+					continue
+				if(column.elevation[i] > height_above)
+					lazy_plan_buf[i] = "W"
+				else if(column.relief[i] >= column.bare_rock_relief)
+					lazy_plan_buf[i] = "R"
+				else
+					lazy_plan_buf[i] = "G"
+			rock_mask = jointext(mask, "")
+			return
 		for(var/y in 1 to world.maxy)
 			for(var/x in 1 to world.maxx)
 				var/i = MAPGEN_INDEX(x, y)
@@ -439,6 +528,9 @@ GLOBAL_VAR(surface_z)
 				storey_place_sky_cell(locate(x, y, z), storey, column.elevation[i] > height_above, column.relief[i] >= column.bare_rock_relief)
 		rock_mask = jointext(mask, "")
 		return
+	var/list/solid = new /list(cells)
+	for(var/i in 1 to cells)
+		solid[i] = column.elevation[i] > height_above
 	var/list/sand_noise = mapgen_noise(column.level_seed(z, 1), 0.05, 2)
 	for(var/y in 1 to world.maxy)
 		for(var/x in 1 to world.maxx)
@@ -492,6 +584,15 @@ GLOBAL_VAR(surface_z)
 			var/i = MAPGEN_INDEX(x, y)
 			if(column.elevation[i] != height_above || !prob(column.forest[i] * max_chance))
 				continue
+			if(storey && lazy_storey)
+				if(!lazy_plan_buf || lazy_plan_buf[i] != "G")
+					continue
+				lazy_plan_buf[i] = prob(0.2) ? "A" : "P"
+				var/unused_stage = rand(1, 7)
+				var/unused_delta = rand(-10 SECONDS, 1 MINUTES)
+				if(unused_stage && unused_delta)
+					pass()
+				continue
 			var/turf/T = locate(x, y, z)
 			if(storey)
 				if(!storey_sky_grass(T, storey) || !(T.loc.type in allowed_areas))
@@ -499,6 +600,9 @@ GLOBAL_VAR(surface_z)
 			else if(!istype(T, /turf/open/floor/dirt) || T.is_blocked_turf() || !(T.loc.type in allowed_areas))
 				continue
 			place_tree(T, prob(0.2) ? /obj/structure/plant/tree/apple : /obj/structure/plant/tree/pine)
+
+	if(storey && lazy_storey && lazy_plan_buf)
+		storey_lazy_finish_plan(lazy_plan_buf)
 
 	if(!storey)
 		for(var/turf/T in grid_turfs(z, 30, 4))

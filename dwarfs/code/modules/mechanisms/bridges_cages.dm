@@ -47,10 +47,16 @@
 
 /obj/structure/drawbridge/Initialize(mapload)
 	. = ..()
+	storey_floor_sync()
 	// The bridge takes the place of the lattice it was built on.
 	for(var/obj/structure/lattice/L in loc)
 		if(same_storey(src, L))
 			qdel(L)
+
+/obj/structure/drawbridge/Destroy()
+	storey_floor = FALSE
+	storey_floor_sync()
+	return ..()
 
 /obj/structure/drawbridge/update_icon_state()
 	. = ..()
@@ -97,6 +103,7 @@
 	layer = raised ? ABOVE_MOB_LAYER : LOW_OBJ_LAYER
 	update_appearance()
 	storey_floor = !raised
+	storey_floor_sync()
 	if(raised)
 		obj_flags &= ~(BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN)
 		fling_off()
@@ -107,6 +114,7 @@
 /obj/structure/drawbridge/world_save_loaded()
 	. = ..()
 	set_opacity(raised)
+	storey_floor_sync()
 
 /// Throws whatever stood on the bridge to an open side.
 /obj/structure/drawbridge/proc/fling_off()

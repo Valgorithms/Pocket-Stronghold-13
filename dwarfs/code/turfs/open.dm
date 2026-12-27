@@ -397,18 +397,30 @@
 	show_water()
 	update_appearance(UPDATE_OVERLAYS)
 
-/turf/open/water/update_overlays()
-	. = ..()
+/// Returns the 8-direction border material list for a smoothed liquid turf, setting null for
+/// directions whose border pixels are not drawn in shape so cache keys collapse and unused
+/// palette swaps are skipped.
+/proc/liquid_border_materials(turf/origin, shape)
+	var/static/list/diag_bits = alist(NORTHEAST = (1<<4), SOUTHEAST = (1<<5), SOUTHWEST = (1<<6), NORTHWEST = (1<<7))
 	var/list/materials = list()
 	for(var/cardinal in GLOB.alldirs)
-		var/turf/T = get_step(src, cardinal)
-		var/used_material = /datum/material/stone
-		if(T)
-			used_material = T.liquid_border_material || T.materials || /datum/material/stone
-		materials += used_material
+		var/diag_bit = diag_bits[cardinal]
+		var/drawn = diag_bit ? (((shape & cardinal) == cardinal) && !(shape & diag_bit)) : !(shape & cardinal)
+		if(!drawn)
+			materials += 0
+			continue
+		var/turf/T = get_step(origin, cardinal)
+		materials += T ? (T.liquid_border_material || T.materials || /datum/material/stone) : /datum/material/stone
+	return materials
+
+/turf/open/water/update_overlays()
+	. = ..()
+	var/shape = water_shape()
 	if(frozen)
-		. += mutable_appearance(icon, "drift-[water_shape()]")
-	var/image/border = image(create_material_icon(null, 'dwarfs/icons/turf/water_borders.dmi', null, materials), null, "water-[water_shape()]")
+		. += mutable_appearance(icon, "drift-[shape]")
+	if(shape == 255)
+		return
+	var/image/border = image(create_material_icon(null, 'dwarfs/icons/turf/water_borders.dmi', "water-[shape]", liquid_border_materials(src, shape)))
 	. += border
 
 /turf/open/water/attackby(obj/item/C, mob/user, params)

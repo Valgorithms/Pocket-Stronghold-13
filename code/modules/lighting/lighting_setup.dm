@@ -1,7 +1,7 @@
 
 /proc/create_all_lighting_objects()
 	for(var/area/A in world)
-		if(!A.static_lighting)
+		if(!A.static_lighting || A.base_lighting_alpha > 0)
 			continue
 
 		for(var/turf/T in A)
