@@ -62,9 +62,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 /// What it blocks of the sight goes with it: its storey's while off the surface, the tile's on it.
 /atom/movable/proc/storey_visibility_update()
 	if(storey)
-		if(isnull(storey_base_invisibility) && invisibility < STOREY_INVISIBILITY)
-			storey_base_invisibility = invisibility
-			invisibility = STOREY_INVISIBILITY
+		storey_hide_from_surface()
 		if(opacity)
 			set_opacity(TRUE) // off the surface this lands in storey_opaque
 		storey_opaque_sync()
@@ -78,6 +76,16 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	if(invisibility == STOREY_INVISIBILITY)
 		invisibility = storey_base_invisibility
 	storey_base_invisibility = null
+
+/// Hides this thing, which is off the surface, from it, unless it stands on stairs from there.
+/atom/movable/proc/storey_hide_from_surface()
+	if(storey_on_way_to(src, 0))
+		if(!isnull(storey_base_invisibility) && invisibility == STOREY_INVISIBILITY)
+			invisibility = storey_base_invisibility
+			storey_base_invisibility = null
+	else if(isnull(storey_base_invisibility) && invisibility < STOREY_INVISIBILITY)
+		storey_base_invisibility = invisibility
+		invisibility = STOREY_INVISIBILITY
 
 /mob/storey_visibility_update()
 	. = ..()
@@ -104,6 +112,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	if(ismovable(old_loc))
 		set_storey(storey_of(old_loc))
 	if(storey)
+		storey_hide_from_surface()
 		storey_fall_check(src)
 	if(length(SSstorey_views.views))
 		storey_thing_moved(src)
@@ -164,7 +173,20 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		return TRUE
 	if(storey_shares(thing, s))
 		return FALSE
-	return shown == s || !storey_shares(thing, shown)
+	if(shown != s && storey_shares(thing, shown))
+		return FALSE
+	return !storey_on_way_to(thing, s)
+
+/// TRUE when thing stands on stairs or a ladder between its own storey and s. A step onto stairs
+/// puts the walker on the other storey at once, but the stairs show at both their ends, and so
+/// does whoever is on them.
+/proc/storey_on_way_to(atom/movable/thing, s)
+	if(thing.storey == s || !isturf(thing.loc))
+		return FALSE
+	for(var/obj/structure/storey/P as anything in storey_pieces_on(thing.loc, s))
+		if((istype(P, /obj/structure/storey/stairs) || istype(P, /obj/structure/storey/ladder)) && storey_shares(P, s) && storey_shares(P, thing.storey))
+			return TRUE
+	return FALSE
 
 /// The storey that shows on T to someone on storey s when s has nothing there: the first one
 /// under s with a floor, a wall, undug rock or a thing walked on as a floor (a lowered

@@ -102,6 +102,14 @@
 	TEST_ASSERT(!storey_hidden_from(rock, -1), "own storey is shown")
 	var/obj/structure/storey/stairs/S = allocate(/obj/structure/storey/stairs, B, 0, -1)
 	TEST_ASSERT(!storey_hidden_from(S, -1) && !storey_hidden_from(S, 0), "stairs show at both ends")
+	// Whoever is on the stairs stands on their lower storey, and is seen from both ends as well.
+	TEST_ASSERT(miner.Move(B, get_dir(miner, B)), "stepped onto the foot of the stairs")
+	TEST_ASSERT_EQUAL(miner.storey, -1, "the foot of the stairs is on the lower storey")
+	TEST_ASSERT(!storey_hidden_from(miner, 0) && !storey_hidden_from(miner, -1), "somebody on the stairs shows at both ends")
+	TEST_ASSERT_EQUAL(miner.invisibility, base, "somebody on stairs from the surface is seen from it")
+	TEST_ASSERT(miner.Move(A, get_dir(miner, A)), "stepped off the foot of the stairs")
+	TEST_ASSERT_EQUAL(miner.invisibility, STOREY_INVISIBILITY, "off the stairs the storey below is hidden from the surface again")
+	TEST_ASSERT(storey_hidden_from(miner, 0), "off the stairs the storey below is hidden from the one above")
 	qdel(S)
 
 	// What the miner sees from A, with a light of range 2 on C.
