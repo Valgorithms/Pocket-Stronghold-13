@@ -17,6 +17,7 @@
 	. = ..()
 	if(!.)
 		return
+	leave_stubble()
 	qdel(src)
 
 /obj/structure/plant/garden/crop/plump_helmet

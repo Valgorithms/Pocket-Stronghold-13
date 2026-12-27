@@ -188,9 +188,19 @@
 			return role() == "leader" && A.accept_quest(params["id"])
 		if("report")
 			var/list/quest = A.quest_by_id(params["id"])
-			return role() == "leader" && quest && A.pay_quest(quest)
+			if(role() != "leader" || !quest)
+				return FALSE
+			var/obj/item/brought = quest["kind"] == "recover" ? A.carried_heirloom(quest["id"]) : null
+			var/brought_look = brought?.appearance
+			if(!A.pay_quest(quest))
+				return FALSE
+			user.limb_trade(other, brought_look, handed_look("purse"))
+			return TRUE
 		if("letters")
-			return role() == "leader" && A.deliver_letters()
+			if(role() != "leader" || !A.deliver_letters())
+				return FALSE
+			user.limb_trade(other, handed_look("letter"), handed_look("purse"))
+			return TRUE
 		if("buy")
 			var/id = params["id"]
 			if(!(id in adventure_goods()) || !(adventure_goods()[id][2] in sells()))
@@ -202,6 +212,7 @@
 			A.coin -= price
 			var/obj/item/I = shown_good(id) || adventure_make_good(id, get_turf(user))
 			I.RemoveElement(/datum/element/adventure_ware)
+			user.limb_trade(other, handed_look("purse"), I)
 			if(!user.put_in_hands(I))
 				var/turf/drop = user.drop_location()
 				if(drop)
@@ -216,13 +227,17 @@
 			if(!sells() || !price || !user.temporarilyRemoveItemFromInventory(held))
 				return FALSE
 			A.coin += price
+			user.limb_trade(other, held, handed_look("purse"))
 			to_chat(user, span_notice("You sell [held] for [price] coins."))
 			qdel(held)
 			return TRUE
 		if("hire")
+			var/price = A.hire_price(other)
 			var/refusal = A.hire(other)
 			if(refusal)
 				to_chat(user, span_warning(refusal))
+			else if(price)
+				user.limb_trade(other, handed_look("purse"))
 			return TRUE
 		if("wait")
 			if(role())
@@ -242,6 +257,7 @@
 		if(I.type != entry[3] || !other.Adjacent(I) || adventure_item_price(I) != adventure_good_price(id))
 			continue
 		other.face_atom(I)
+		I.go_to(other, 3)
 		other.visible_message(span_notice("[other] takes [I] off the stall."))
 		return I
 

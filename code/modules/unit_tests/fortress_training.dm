@@ -142,6 +142,14 @@
 	TEST_ASSERT(istype(arrow) && fetch.use(recruit, controller, arrow), "it picks the arrow up")
 	recruit.next_move = 0
 	plan(recruit)
+	TEST_ASSERT(LAZYACCESS(recruit.do_afters, bow), "it draws the bow")
+	for(var/i in 1 to 100)
+		if(bow.chambered)
+			break
+		sleep(1)
+	recruit.next_move = 0
+	recruit.next_practice = 0
+	plan(recruit)
 	for(var/i in 1 to 30)
 		if(recruit.get_skill_exp(bow.ranged_skill) > 2)
 			break

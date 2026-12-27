@@ -142,9 +142,41 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 			start_fortress_fire(get_step(T, direction), storey)
 	return TRUE
 
-/// A dragon's breath sets fire to where its victim stands.
+/// A dragon's breath sets fire to where its victim stands, once the flames are there.
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon/proc/breathe_fire(mob/living/victim)
-	start_fortress_fire(get_turf(victim), storey_of(victim))
+	if(creature_plays("breath"))
+		var/obj/effect/temp_visual/fire_breath/flames = storey_new(/obj/effect/temp_visual/fire_breath, loc, storey_of(src))
+		flames.blow_from(src)
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(start_fortress_fire), get_turf(victim), storey_of(victim)), 0.6 SECONDS)
+
+/// The flames out of a dragon's jaws. tools/sprites/create_motion_effects.py draws them, and says where in the picture
+/// the jaws are.
+/obj/effect/temp_visual/fire_breath
+	name = "flames"
+	icon = 'dwarfs/icons/effects/motion.dmi'
+	icon_state = "fire_breath"
+	randomdir = FALSE
+	duration = 1.6 SECONDS
+
+/// Lays the flames against the jaws of dragon.
+/obj/effect/temp_visual/fire_breath/proc/blow_from(mob/living/dragon)
+	var/way = limb_facing(dragon.dir)
+	setDir(way)
+	// Where its jaws are, from the corner of its tile.
+	switch(way)
+		if(EAST)
+			pixel_x = 40
+			pixel_y = -36
+		if(WEST)
+			pixel_x = -104
+			pixel_y = -36
+		if(SOUTH)
+			pixel_x = -34
+			pixel_y = -56
+		else
+			pixel_x = -34
+			pixel_y = 46
+			layer = dragon.layer - 0.01 // its head hides them where they begin
 
 #undef FIRE_SPREAD_CHANCE
 #undef FIRE_DAMAGE

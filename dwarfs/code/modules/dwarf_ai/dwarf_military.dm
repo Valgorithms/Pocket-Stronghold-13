@@ -129,21 +129,34 @@
 		return FALSE
 	return TRUE
 
-/// Loads if needed, wields, and fires ranged weapon G at target.
+/// Loads ranged weapon G the way a player's click would, which takes H as long. Returns TRUE when H is at it. Call it
+/// again until G is loaded: a step would break it off, so H stands still for a moment after each call.
+/proc/dwarf_ai_load_ranged(mob/living/carbon/human/H, obj/item/gun/G)
+	if(LAZYACCESS(H.do_afters, G))
+		var/datum/ai_controller/controller = H.ai_controller
+		if(controller)
+			COOLDOWN_START(controller, movement_cooldown, 1 SECONDS)
+		return TRUE
+	var/obj/item/ammo_casing/AC = dwarf_ai_ammo_for(H, G)
+	if(!AC)
+		return FALSE
+	if(HAS_TRAIT(G, TRAIT_WIELDED))
+		G.attack_self(H)
+	if(!(AC in H.held_items) && !H.put_in_inactive_hand(AC))
+		if(!dwarf_ai_free_hand(H, G, H.ai_controller) || !H.put_in_inactive_hand(AC))
+			return FALSE
+	INVOKE_ASYNC(G, TYPE_PROC_REF(/atom, attackby), AC, H)
+	return LAZYACCESS(H.do_afters, G) ? dwarf_ai_load_ranged(H, G) : FALSE
+
+/// Loads if needed, wields, and fires ranged weapon G at target. Returns TRUE when H is busy with that.
 /proc/dwarf_ai_fire_ranged(mob/living/carbon/human/H, atom/target, obj/item/gun/G)
 	if(H.next_move > world.time || !dwarf_ai_can_fire_ranged(H, target, G))
 		return FALSE
 	if(!dwarf_ai_wield(H, G))
 		return FALSE
 	if(!G.chambered)
-		var/obj/item/ammo_casing/AC = dwarf_ai_ammo_for(H, G)
-		if(!AC)
-			return FALSE
-		if(AC in H.held_items)
-			H.temporarilyRemoveItemFromInventory(AC, force = TRUE)
-		AC.forceMove(G)
-		G.chambered = AC
-		G.update_appearance()
+		H.face_atom(target)
+		return dwarf_ai_load_ranged(H, G)
 	var/datum/component/two_handed/two_handed = G.GetComponent(/datum/component/two_handed)
 	if(two_handed && !HAS_TRAIT(G, TRAIT_WIELDED))
 		if(!H.get_inactive_held_item())

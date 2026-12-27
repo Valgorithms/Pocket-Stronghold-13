@@ -169,12 +169,9 @@
 		if(SEND_SIGNAL(quiver, COMSIG_TRY_STORAGE_INSERT, arrow, H, TRUE, FALSE))
 			return TRUE
 	var/obj/item/gun/bow = dwarf_ai_ranged_weapon(H)
-	if(!bow || bow.chambered)
-		return H.put_in_hands(arrow)
-	arrow.forceMove(bow)
-	bow.chambered = arrow
-	bow.update_appearance()
-	return TRUE
+	if(bow && HAS_TRAIT(bow, TRAIT_WIELDED))
+		bow.attack_self(H) // one hand lets go of the bow
+	return H.put_in_hands(arrow)
 
 #undef DWARF_SPAR_LEVEL
 #undef DWARF_BOUT_TIME

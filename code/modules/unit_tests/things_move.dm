@@ -12,7 +12,9 @@
 	has_states('dwarfs/icons/structures/mechanisms.dmi', list("lever_throwing", "lever_returning", "pressure_plate_press", "rock_drop_falling", "rock_drop_hauling"))
 	has_states('dwarfs/icons/structures/crate.dmi', list("wooden_opening", "wooden_closing"))
 	has_states('dwarfs/icons/structures/drawbridge.dmi', list("lowered", "raised", "raising", "lowering"))
-	has_states('dwarfs/icons/effects/motion.dmi', list("leaves_apple", "leaves_pine", "leaves_towercap", "fall_dust"))
+	has_states('dwarfs/icons/effects/motion.dmi', list("leaves_apple", "leaves_pine", "leaves_towercap", "fall_dust", "fire_breath"))
+	has_states('dwarfs/icons/effects/handed.dmi', list("purse", "letter"))
+	has_states('dwarfs/icons/effects/pouring.dmi', list("pour", "pour_grain", "slosh", "slosh_grain"))
 
 	var/turf/base = run_loc_floor_bottom_left
 	var/turf/spot = locate(base.x + 2, base.y + 2, base.z)
@@ -74,6 +76,61 @@
 	TEST_ASSERT(!wagon.density, "A wagon on its way off should be in nobody's way")
 	sleep(10)
 	TEST_ASSERT(QDELETED(wagon) && QDELETED(goat), "The wagon and its goats should be gone when it has left")
+
+/// Coins and goods are seen passing between two people, a bucket is seen running out, and a field shows that it was
+/// harvested until it is sown again.
+/datum/unit_test/goods_change_hands
+
+/datum/unit_test/goods_change_hands/Run()
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/next = get_step(base, EAST)
+	var/mob/living/carbon/human/buyer = allocate(/mob/living/carbon/human, base)
+	var/mob/living/carbon/human/seller = allocate(/mob/living/carbon/human, next)
+	var/obj/item/ingot/bar = allocate(/obj/item/ingot, next)
+	TEST_ASSERT(buyer.limb_trade(seller, handed_look("purse"), bar), "Two people trade")
+	var/obj/effect/temp_visual/carried_off/purse = locate() in base
+	TEST_ASSERT_EQUAL(purse?.icon_state, "purse", "The purse should go from the buyer")
+	TEST_ASSERT_EQUAL(purse.alpha, 0, "And be out of sight once it is there")
+	var/obj/effect/temp_visual/carried_off/ware = locate() in next
+	TEST_ASSERT_EQUAL(ware?.icon_state, bar.icon_state, "What is bought should come from the seller")
+	TEST_ASSERT_EQUAL(ware.plane, GAME_PLANE, "In the world, also when it was in a hand")
+	TEST_ASSERT(!buyer.limb_trade(buyer, bar), "Nobody trades with themselves")
+
+	// Water into a pot, grain into the brewery.
+	var/obj/item/reagent_containers/glass/bucket/bucket = allocate(/obj/item/reagent_containers/glass/bucket, base)
+	var/obj/item/reagent_containers/glass/cooking_pot/pot = allocate(/obj/item/reagent_containers/glass/cooking_pot, next)
+	TEST_ASSERT(isnull(pot.show_pouring(bucket, buyer)), "Nothing should run out of an empty bucket")
+	bucket.reagents.add_reagent(/datum/reagent/water, 10)
+	var/obj/effect/temp_visual/pouring/stream = pot.show_pouring(bucket, buyer)
+	TEST_ASSERT_EQUAL(stream?.icon_state, "pour", "Water should run into a pot")
+	TEST_ASSERT_EQUAL(stream.dir, WEST, "From the side of whoever pours it")
+	TEST_ASSERT_EQUAL(stream.loc, next, "On the tile of the pot")
+	bucket.reagents.clear_reagents()
+	bucket.reagents.add_reagent(/datum/reagent/grain/barley, 10)
+	var/obj/structure/brewery/l/brewery = allocate(/obj/structure/brewery/l, next)
+	stream = brewery.show_pouring(bucket, buyer)
+	TEST_ASSERT_EQUAL(stream?.icon_state, "slosh_grain", "Grain should go up over the rim of the brewery")
+	TEST_ASSERT(isnull(brewery.show_pouring(bucket, allocate(/mob/living/carbon/human, locate(base.x + 4, base.y, base.z)))), "Nobody pours from afar")
+
+	// A cut field, and a bush picked bare.
+	for(var/path in subtypesof(/obj/structure/plant/garden/crop) + /obj/structure/plant/garden/perennial/sweet_pod)
+		var/obj/structure/plant/garden/plant = allocate(path, base)
+		TEST_ASSERT(plant.cut_state(), "[path] should have a picture for when it is cut")
+		qdel(plant)
+	var/obj/structure/farm_plot/soil/plot = allocate(/obj/structure/farm_plot/soil, base)
+	var/obj/structure/plant/garden/crop/barley/crop = allocate(/obj/structure/plant/garden/crop/barley, base)
+	crop.leave_stubble()
+	var/obj/effect/temp_visual/cut_plant/stubble = locate() in base
+	TEST_ASSERT_EQUAL(stubble?.icon_state, "barley-cut", "Barley should leave its stubble")
+	plot.take_plant(crop)
+	TEST_ASSERT(QDELETED(stubble), "Sowing should clear the stubble")
+	var/obj/structure/plant/garden/perennial/sweet_pod/bush = allocate(/obj/structure/plant/garden/perennial/sweet_pod, next)
+	bush.growthstage = bush.growthstages
+	bush.stand_picked()
+	bush.update_appearance()
+	TEST_ASSERT_EQUAL(bush.icon_state, "sweet_pod-cut", "A bush should stand picked bare")
+	bush.sprout_again()
+	TEST_ASSERT_EQUAL(bush.icon_state, "sweet_pod-[bush.growthstages]", "And grow its leaves again")
 
 /// A smith steps up to the anvil, whichever side of it they stand on.
 /datum/unit_test/smith_steps_up

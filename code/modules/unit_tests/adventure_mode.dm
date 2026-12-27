@@ -210,6 +210,31 @@
 	TEST_ASSERT(A.check_cleared(), "it is once they are dead")
 	TEST_ASSERT_EQUAL(clearing["state"], "done", "and that does the quest to clear it")
 
+	// What is bought and sold is seen going from hand to hand.
+	var/list/keeper = list("name" = "", "race" = "human", "gender" = "female", "role" = "trader")
+	fort.adventure_place["residents"] += list(keeper)
+	var/mob/living/carbon/human/trader = A.spawn_resident(keeper, get_step(run_loc_floor_bottom_left, EAST))
+	allocated += trader
+	var/mob/living/carbon/human/buyer = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	var/datum/adventure_talk/talk = new(buyer, trader)
+	var/datum/tgui/window = new(buyer, talk, "_AdventureTalk")
+	window.status = UI_INTERACTIVE
+	var/good = adventure_goods()[1]
+	A.coin = 500
+	TEST_ASSERT(talk.ui_act("buy", list("id" = good), window), "a ware is bought")
+	TEST_ASSERT_EQUAL(A.coin, 500 - adventure_good_price(good), "for its price")
+	var/obj/item/bought = buyer.get_active_held_item() || buyer.get_inactive_held_item()
+	TEST_ASSERT(istype(bought, adventure_goods()[good][3]), "and is in the buyer's hand")
+	TEST_ASSERT_EQUAL(passing(buyer.loc), 1, "the purse goes over")
+	TEST_ASSERT_EQUAL(passing(trader.loc), 1, "and the ware comes back")
+	if(buyer.get_active_held_item() != bought)
+		buyer.swap_hand()
+	TEST_ASSERT(talk.ui_act("sell", list(), window) && QDELETED(bought), "it can be sold again")
+	TEST_ASSERT_EQUAL(passing(buyer.loc) + passing(trader.loc), 4, "which is seen as well")
+	qdel(window)
+	qdel(talk)
+	fort.adventure_place["residents"] = list()
+
 	A.place["beast"] = "Urthog"
 	A.place["beast_kind"] = "dragon"
 	var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast = A.spawn_foe("beast", run_loc_floor_bottom_left)
@@ -231,6 +256,12 @@
 	TEST_ASSERT_EQUAL(length(companions), 1, "a saved visit brings the companions back")
 	TEST_ASSERT(!later.party["onekey"], "and leaves the dead out")
 	TEST_ASSERT_EQUAL(later.coin, A.coin, "with the purse as it was")
+
+/// How many pictures of things on their way set off from T.
+/datum/unit_test/adventure_state/proc/passing(turf/T)
+	. = 0
+	for(var/obj/effect/temp_visual/carried_off/picture in T)
+		.++
 
 /datum/unit_test/adventure_state/Destroy()
 	GLOB.adventure = null

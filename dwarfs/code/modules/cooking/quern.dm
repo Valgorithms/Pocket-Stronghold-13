@@ -66,6 +66,7 @@
 		if(!open)
 			to_chat(user, span_warning("[src] has to be opened first."))
 			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
+		show_pouring(S, user)
 		var/vol = S.reagents.trans_to(src, S.amount_per_transfer_from_this, transfered_by=user)
 		if(vol)
 			to_chat(user, span_notice("You transfer [vol]u to [src]"))

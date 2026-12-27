@@ -25,21 +25,48 @@
 
 /// Shows this thing going to target and stowed there. Call it before the thing is taken away.
 /atom/movable/proc/go_to(atom/target, time = 5, wait = 0)
-	var/turf/here = get_turf(src)
+	if(isturf(loc))
+		show_passed(src, src, target, time, wait)
+
+/// Shows a picture of look, a thing or an appearance, going from one thing to another after wait.
+/proc/show_passed(look, atom/from, atom/target, time = 5, wait = 0)
+	var/turf/here = get_turf(from)
 	var/turf/there = get_turf(target)
-	if(!isturf(loc) || !there || here.z != there.z || here == there)
+	if(!look || !here || !there || here.z != there.z || here == there)
 		return
-	var/obj/effect/temp_visual/carried_off/picture = storey_new(/obj/effect/temp_visual/carried_off, here, storey_of(src))
-	if(!picture)
-		return
-	picture.appearance = appearance
+	var/obj/effect/temp_visual/carried_off/picture = storey_new(/obj/effect/temp_visual/carried_off, here, storey_of(from))
+	picture.appearance = look
 	picture.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	picture.plane = GAME_PLANE
 	picture.layer = ABOVE_MOB_LAYER
 	var/dx = (there.x - here.x) * world.icon_size
 	var/dy = (there.y - here.y) * world.icon_size
 	var/x = picture.pixel_x
 	var/y = picture.pixel_y
-	animate(picture, pixel_x = x, time = wait)
-	animate(pixel_x = x + dx / 2, pixel_y = y + dy / 2 + 10, time = time / 2)
+	// Out of sight until it sets off.
+	if(wait)
+		var/shown = picture.alpha
+		picture.alpha = 0
+		animate(picture, alpha = 0, time = wait)
+		animate(alpha = shown, time = 0)
+		animate(pixel_x = x + dx / 2, pixel_y = y + dy / 2 + 10, time = time / 2)
+	else
+		animate(picture, pixel_x = x + dx / 2, pixel_y = y + dy / 2 + 10, time = time / 2)
 	animate(pixel_x = x + dx, pixel_y = y + dy + 6, time = time / 2)
 	animate(alpha = 0, time = 2)
+	return picture
+
+/// Coins and letters are no things of their own, but they are seen when they change hands.
+/// Art: tools/sprites/create_handed.py.
+/proc/handed_look(name)
+	return mutable_appearance('dwarfs/icons/effects/handed.dmi', name)
+
+/// Shows this person and other holding out a hand to each other: given goes over to other, and got, if anything, comes
+/// back. Both are things or appearances. Call it before given is taken away.
+/mob/living/carbon/human/proc/limb_trade(mob/living/other, given, got)
+	if(!other || other == src)
+		return FALSE
+	limb_greet(other, "give", TRUE)
+	show_passed(given, src, other, 5, 2)
+	show_passed(got, other, src, 5, given ? 6 : 2)
+	return TRUE
