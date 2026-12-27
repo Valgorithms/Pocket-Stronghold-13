@@ -170,6 +170,10 @@
 	T ||= resident_spot(resident)
 	var/role = resident["role"]
 	var/mob/living/carbon/human/H = adventure_make_person(T, resident["race"], resident["gender"], resident["name"], resident_outfit(role), resident_skills(role))
+	if(role == "wanderer")
+		var/obj/item/stack/bandage/roll = new(H, 3)
+		if(!H.equip_to_slot_if_possible(roll, ITEM_SLOT_RPOCKET, disable_warning = TRUE, bypass_equip_delay_self = TRUE))
+			qdel(roll)
 	resident["name"] = H.real_name
 	if(islist(resident["look"]))
 		adventure_wear_look(H, resident["look"])
@@ -180,6 +184,9 @@
 	GLOB.dwarf_list -= H
 	H.adventure_role = resident
 	RegisterSignal(H, COMSIG_LIVING_DEATH, PROC_REF(on_resident_death))
+	RegisterSignal(H, COMSIG_PARENT_ATTACKBY, PROC_REF(on_resident_attackby))
+	RegisterSignal(H, COMSIG_ATOM_ATTACK_HAND, PROC_REF(on_resident_attack_hand))
+	RegisterSignal(H, COMSIG_ATOM_BULLET_ACT, PROC_REF(on_resident_bullet_act))
 	switch(role)
 		if("guard")
 			adventure_ai_take(H, /datum/ai_controller/dwarf/townsfolk/guard)
@@ -211,6 +218,29 @@
 	SIGNAL_HANDLER
 	H.adventure_role?["dead"] = TRUE
 
+/datum/adventure_state/proc/on_resident_attackby(mob/living/carbon/human/H, obj/item/I, mob/living/user)
+	SIGNAL_HANDLER
+	var/mob/living/carbon/human/human_user = user
+	if(!istype(user) || user == H || (istype(human_user) && human_user.adventure_role))
+		return
+	if(user.a_intent == INTENT_HARM || (I.force && I.damtype != STAMINA))
+		town?.raise_alarm(H, user)
+
+/datum/adventure_state/proc/on_resident_attack_hand(mob/living/carbon/human/H, mob/living/user)
+	SIGNAL_HANDLER
+	var/mob/living/carbon/human/human_user = user
+	if(istype(user) && user != H && !(istype(human_user) && human_user.adventure_role) && user.a_intent == INTENT_HARM)
+		town?.raise_alarm(H, user)
+
+/datum/adventure_state/proc/on_resident_bullet_act(mob/living/carbon/human/H, obj/projectile/P)
+	SIGNAL_HANDLER
+	var/mob/living/shooter = P?.firer
+	var/mob/living/carbon/human/human_shooter = shooter
+	if(!istype(shooter) || shooter == H || (istype(human_shooter) && human_shooter.adventure_role))
+		return
+	if(!P.nodamage && (P.damage_type == BRUTE || P.damage_type == BURN))
+		town?.raise_alarm(H, shooter)
+
 /// H, one of the place's people, joins the party. Returns null, or why not.
 /datum/adventure_state/proc/hire(mob/living/carbon/human/H)
 	if(H.adventure_role?["role"] != "wanderer" || H.stat != CONSCIOUS)
@@ -223,7 +253,7 @@
 	coin -= price
 	var/list/residents = GLOB.fortress.adventure_place["residents"]
 	residents -= list(H.adventure_role)
-	UnregisterSignal(H, COMSIG_LIVING_DEATH)
+	UnregisterSignal(H, list(COMSIG_LIVING_DEATH, COMSIG_PARENT_ATTACKBY, COMSIG_ATOM_ATTACK_HAND, COMSIG_ATOM_BULLET_ACT))
 	add_companion(H)
 	if(town)
 		H.ai_controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 10 SECONDS
@@ -259,6 +289,24 @@
 /datum/ai_controller/dwarf/companion
 	planning_subtrees = list(/datum/ai_planning_subtree/adventurer)
 
+/datum/ai_controller/dwarf/companion/process(delta_time)
+	if(!able_to_run())
+		return ..()
+	if(LAZYLEN(current_behaviors) && current_movement_target && !same_storey(pawn, current_movement_target))
+		if(get_dist(pawn, current_movement_target) > max_target_distance)
+			CancelActions()
+			return
+		for(var/datum/ai_behavior/current_behavior as anything in current_behaviors)
+			if(behavior_cooldowns[current_behavior] > world.time)
+				continue
+			if(current_behavior.behavior_flags & AI_BEHAVIOR_REQUIRE_MOVEMENT)
+				if(ai_movement.moving_controllers[src] != current_movement_target)
+					ai_movement.start_moving_towards(src, current_movement_target, current_behavior.required_distance)
+				if(current_behavior.behavior_flags & AI_BEHAVIOR_MOVE_AND_PERFORM)
+					ProcessBehavior(max(current_behavior.action_cooldown * 0.1, delta_time), current_behavior)
+				return
+	return ..()
+
 /datum/ai_controller/dwarf/townsfolk
 	planning_subtrees = list(/datum/ai_planning_subtree/adventurer)
 	/// Stands and fights instead of running.
@@ -285,7 +333,7 @@
 	for(var/mob/living/carbon/human/member as anything in living_members())
 		if(member == H || !member.client)
 			continue
-		var/distance = get_dist(member, H)
+		var/distance = get_dist(member, H) + abs(storey_of(member) - storey_of(H)) * 4
 		if(distance < closest)
 			closest = distance
 			. = member
@@ -294,7 +342,10 @@
 /datum/ai_controller/dwarf/townsfolk/proc/look_out(mob/living/carbon/human/H)
 	if(world.time < next_look)
 		return null
-	. = fights && GLOB.adventure ? GLOB.adventure.threat_to(H, ADVENTURE_SIGHT, src) : dwarf_ai_threat(H, ADVENTURE_SIGHT)
+	if(fights && GLOB.adventure)
+		. = GLOB.adventure.threat_to(H, ADVENTURE_SIGHT, src)
+	else
+		. = dwarf_ai_threat(H, ADVENTURE_SIGHT) || GLOB.adventure?.town?.active_aggressor_near(H, ADVENTURE_SIGHT)
 	next_look = . ? 0 : world.time + 1.5 SECONDS
 
 /datum/ai_planning_subtree/adventurer/SelectBehaviors(datum/ai_controller/dwarf/controller, delta_time)
@@ -345,15 +396,17 @@
 		if(get_dist(H, townsfolk.home) > ADVENTURE_HOME_RANGE && !controller.has_failed(townsfolk.home))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_march, townsfolk.home)
 		return SUBTREE_RETURN_FINISH_PLANNING
+	if(GLOB.adventure?.tend_wounds(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
 	var/mob/living/carbon/human/boss = H.adventure_waiting ? null : GLOB.adventure?.leader_for(H)
 	if(boss && GLOB.adventure.camp_life(H, controller, boss))
 		return SUBTREE_RETURN_FINISH_PLANNING
-	if(boss && get_dist(H, boss) > ADVENTURE_FOLLOW_RANGE && same_storey(H, boss) && H.z == boss.z)
+	if(boss && H.z == boss.z && (!same_storey(H, boss) ? abs(storey_of(H) - storey_of(boss)) <= 4 : get_dist(H, boss) > ADVENTURE_FOLLOW_RANGE))
 		H.buckled?.unbuckle_mob(H)
 		controller.queue_behavior(/datum/ai_behavior/adventure_follow, boss)
 	return SUBTREE_RETURN_FINISH_PLANNING
 
-/// Walks to the party's leader.
+/// Walks to the party's leader, including across stairs and ladders.
 /datum/ai_behavior/adventure_follow
 	behavior_flags = AI_BEHAVIOR_REQUIRE_MOVEMENT | AI_BEHAVIOR_MOVE_AND_PERFORM
 	required_distance = 2
@@ -368,10 +421,90 @@
 /datum/ai_behavior/adventure_follow/perform(delta_time, datum/ai_controller/dwarf/controller, mob/living/target)
 	. = ..()
 	var/mob/living/carbon/human/H = controller.pawn
-	if(QDELETED(target) || get_dist(H, target) <= required_distance || !same_storey(H, target))
+	if(QDELETED(target) || H.z != target.z || abs(storey_of(H) - storey_of(target)) > 4 || (same_storey(H, target) && get_dist(H, target) <= required_distance))
 		finish_action(controller, TRUE)
 	else if(dwarf_ai_threat(H, ADVENTURE_SIGHT))
 		finish_action(controller, TRUE) // a fight comes first
+
+/datum/ai_behavior/adventure_follow/finish_action(datum/ai_controller/dwarf/controller, succeeded)
+	if(!succeeded && istype(controller))
+		controller.blackboard[BB_DWARF_NEXT_THINK] = world.time + 3 SECONDS
+	return ..()
+
+/// A bleeding or open wound on patient that a bandage would help, or null.
+/proc/adventure_wound_to_bind(mob/living/carbon/human/patient)
+	RETURN_TYPE(/obj/item/bodypart)
+	var/obj/item/bodypart/fallback
+	for(var/obj/item/bodypart/BP as anything in patient.bodyparts)
+		if(!BP.is_organic_limb())
+			continue
+		if(BP.generic_bleedstacks > 0)
+			return BP
+		if((BP.open_wound && !BP.covered) || BP.brute_dam >= 12)
+			fallback ||= BP
+	return fallback
+
+/// Out of a fight, a companion carrying bandages binds their own or a nearby party mate's wounds.
+/datum/adventure_state/proc/tend_wounds(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/obj/item/stack/bandage/bandage
+	for(var/obj/item/stack/bandage/roll in H.GetAllContents())
+		if(!QDELETED(roll) && roll.amount > 0)
+			bandage = roll
+			break
+	if(!bandage)
+		return FALSE
+	var/list/candidates = list(H) | (living_members() | companions)
+	for(var/mob/living/carbon/human/patient as anything in candidates)
+		if(QDELETED(patient) || patient.stat != CONSCIOUS || patient.z != H.z || !same_storey(H, patient) || get_dist(H, patient) > 6)
+			continue
+		if(patient != H && controller.has_failed(patient))
+			continue
+		if(patient.carer_until > world.time && !IS_WEAKREF_OF(H, patient.carer))
+			continue
+		if(!adventure_wound_to_bind(patient))
+			continue
+		if(get_dist(H, patient) <= 1)
+			return adventure_start_bandage(H, controller, patient)
+		patient.carer = WEAKREF(H)
+		patient.carer_until = world.time + 10 SECONDS
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/adventure_bandage, patient)
+		return TRUE
+	return FALSE
+
+/proc/adventure_start_bandage(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/patient)
+	var/obj/item/bodypart/BP = adventure_wound_to_bind(patient)
+	if(!BP)
+		return FALSE
+	var/obj/item/stack/bandage/bandage
+	for(var/obj/item/stack/bandage/roll in H.GetAllContents())
+		if(!QDELETED(roll) && roll.amount > 0)
+			bandage = roll
+			break
+	if(!bandage || !dwarf_ai_wield(H, bandage))
+		return FALSE
+	H.buckled?.unbuckle_mob(H)
+	patient.carer = WEAKREF(H)
+	patient.carer_until = world.time + 10 SECONDS
+	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 10 SECONDS
+	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(adventure_apply_bandage), H, controller, patient, bandage, BP.body_zone)
+	return TRUE
+
+/proc/adventure_apply_bandage(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/patient, obj/item/stack/bandage/bandage, zone)
+	if(!QDELETED(H) && !QDELETED(patient) && !QDELETED(bandage) && same_storey(H, patient) && get_dist(H, patient) <= 1)
+		H.a_intent = INTENT_HELP
+		H.face_atom(patient)
+		H.zone_selected = zone
+		bandage.attack(patient, H)
+	if(!QDELETED(patient) && IS_WEAKREF_OF(H, patient.carer))
+		patient.carer_until = 0
+	if(!QDELETED(controller))
+		controller.blackboard[BB_DWARF_BUSY_UNTIL] = 0
+
+/datum/ai_behavior/dwarf_need/adventure_bandage/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/patient)
+	return !QDELETED(patient) && patient.stat == CONSCIOUS && same_storey(H, patient) && !!adventure_wound_to_bind(patient)
+
+/datum/ai_behavior/dwarf_need/adventure_bandage/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/patient)
+	return adventure_start_bandage(H, controller, patient)
 
 #undef BB_DWARF_THREAT
 #undef BB_DWARF_TARGET

@@ -53,6 +53,8 @@
 
 /// TRUE when these two fight on the same side here.
 /datum/adventure_state/proc/same_side(mob/living/one, mob/living/other)
+	if(town && (town.is_aggressor(one) != town.is_aggressor(other)))
+		return FALSE
 	return !one.adventure_foe == !other.adventure_foe
 
 /proc/adventure_badly_hurt(mob/living/L)
@@ -216,6 +218,8 @@
 /datum/adventure_state/proc/threat_to(mob/living/carbon/human/H, range, datum/ai_controller/dwarf/controller)
 	RETURN_TYPE(/mob/living)
 	var/list/threats = dwarf_ai_threats(H, range)
+	if(H.adventure_role && town)
+		threats |= town.aggressors_near(H, range)
 	var/list/within_reach = list()
 	for(var/mob/living/threat as anything in threats)
 		if(!controller.has_failed(threat))

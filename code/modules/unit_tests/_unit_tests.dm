@@ -48,6 +48,7 @@
 #include "adventure_fight.dm"
 #include "adventure_lair.dm"
 #include "adventure_mode.dm"
+#include "adventure_npc_life.dm"
 #include "adventure_road.dm"
 #include "adventure_ruin.dm"
 #include "adventure_strongholds.dm"

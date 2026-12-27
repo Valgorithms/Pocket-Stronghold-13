@@ -379,6 +379,8 @@
 // ---- acts anybody does --------------------------------------------------------------------
 
 /datum/ai_controller/dwarf/townsfolk/proc/act_wait(mob/living/carbon/human/H, datum/town_life/town, seconds)
+	if(H.adventure_role?["role"] in list("smith", "baker"))
+		town.greet_customer(H)
 	return rest(H, town, seconds)
 
 /// Sits down on the chair they stand at.
@@ -580,6 +582,7 @@
 
 /// Minds the stall: sets out what is missing, straightens the rest, calls out.
 /datum/ai_controller/dwarf/townsfolk/proc/act_sell(mob/living/carbon/human/H, datum/town_life/town, table)
+	town.greet_customer(H)
 	var/turf/T = length(town.goods_on(table)) < 5 && town.free_ware_spot(table)
 	if(T)
 		var/obj/item/I = adventure_make_good(pick(town.stall_goods(H.adventure_role["role"])), H.loc)
