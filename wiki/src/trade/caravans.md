@@ -4,7 +4,7 @@ How caravans, the trade depot, the broker, trade agreements and tribute work.
 
 ## The trade depot
 
-Build one **trade depot**. Caravans park beside it. Goods to sell are hauled onto the depot's tile or the eight tiles around it, loose or in crates. With no depot, the caravan turns back and the fortress misses that year's trade.
+Build one **trade depot**. A caravan's wagon rolls up behind its goats and parks beside it; leave three free tiles to the east or west of the depot. You can trade while it is still on its way. Goods to sell are hauled onto the depot's tile or the eight tiles around it, loose or in crates. With no depot, the caravan turns back and the fortress misses that year's trade.
 
 The **broker** trades at the depot; while someone holds the position, nobody else may. The trade window lists your goods beside the caravan's. How well you see their value depends on the trader's appraisal: a rough guess for a novice, the nearest ten for a competent trader, exact for a proficient one.
 

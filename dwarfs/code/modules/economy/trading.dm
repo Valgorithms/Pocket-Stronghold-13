@@ -202,8 +202,10 @@
 		return FALSE
 	var/drop_storey = storey_of(D)
 	record_deal(giving, caravan.wanted)
+	hand_over(user, D, giving)
 	for(var/obj/item/I as anything in giving)
 		qdel(I)
+	var/list/received = list()
 	for(var/id in caravan.wanted)
 		var/count = min(caravan.wanted[id], caravan.stock[id] || 0)
 		for(var/n in 1 to count)
@@ -212,9 +214,11 @@
 				if(drop_storey)
 					bought.set_storey(drop_storey)
 				bought.foreign_goods = caravan.civ_name
+				received += bought
 		caravan.stock[id] -= count
 		if(caravan.stock[id] <= 0)
 			caravan.stock -= id
+	unload(D, received)
 	caravan.offered.Cut()
 	caravan.wanted.Cut()
 	caravan.last_refused = null
@@ -327,6 +331,7 @@
 		to_chat(user, span_warning("The wagon cannot carry that much: it is [over] over what it can take."))
 		return FALSE
 	record_deal(giving, list())
+	hand_over(user, caravan.depot_obj(), giving)
 	for(var/obj/item/I as anything in giving)
 		qdel(I)
 	caravan.offered.Cut()
@@ -340,6 +345,33 @@
 	to_chat(user, span_notice("The merchants gladly accept the gift."))
 	log_game("Caravan gift by [key_name(user)]: [value].")
 	return TRUE
+
+/// Most goods that are seen on their way at once.
+#define GOODS_SEEN 10
+
+/// Shows user passing goods to the merchants, who stow them in their wagon.
+/datum/fortress_state/proc/hand_over(mob/user, obj/structure/trade_depot/D, list/goods)
+	if(!D)
+		return
+	if(user?.Adjacent(D))
+		user.limb_greet(D, "give")
+	var/obj/structure/caravan_wagon/W = caravan?.wagon?.resolve()
+	for(var/n in 1 to min(length(goods), GOODS_SEEN))
+		var/obj/item/I = goods[n]
+		I.go_to(W || D, 6, n * 1.5)
+
+/// Shows goods coming off the merchants' wagon onto the depot, once what they took is stowed.
+/datum/fortress_state/proc/unload(obj/structure/trade_depot/D, list/goods)
+	var/obj/structure/caravan_wagon/W = caravan?.wagon?.resolve()
+	if(!D || !W || W.z != D.z)
+		return
+	var/dx = clamp(W.x - D.x, -3, 3) * world.icon_size
+	var/dy = clamp(W.y - D.y, -3, 3) * world.icon_size
+	for(var/n in 1 to min(length(goods), GOODS_SEEN))
+		var/obj/item/I = goods[n]
+		I.come_from(dx, dy + 8, 6, 10, 8 + n * 1.5)
+
+#undef GOODS_SEEN
 
 /// Takes the goods asked for by force. The merchants leave at once.
 /datum/fortress_state/proc/seize_goods(mob/user)
