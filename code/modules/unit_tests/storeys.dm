@@ -210,7 +210,7 @@
 	var/obj/structure/storey/stairs/S = allocate(/obj/structure/storey/stairs, B, 2, 1)
 	TEST_ASSERT(S.icon && S.icon != initial(plain.icon), "stairs have their own look")
 	TEST_ASSERT_EQUAL(S.icon_state, "stairs", "stairs use the stairs sprite")
-	TEST_ASSERT(S.invisibility > STOREY_INVISIBILITY, "stairs off the surface are drawn by storey views only")
+	TEST_ASSERT(S.invisibility == STOREY_INVISIBILITY && S.invisibility > SEE_INVISIBLE_LIVING, "stairs off the surface show to people off the surface only")
 	S.icon = initial(plain.icon)
 	S.storey_loaded()
 	TEST_ASSERT(S.icon && S.icon != initial(plain.icon), "stairs saved without a look get theirs back")
@@ -700,3 +700,87 @@
 	TEST_ASSERT(!past_wall && past_nothing, "a light stops at a wall, and shines on when it is gone")
 	TEST_ASSERT(!past_door && past_no_door, "a light shines on where a shut door is taken away")
 	TEST_ASSERT(!past_new_wall, "and stops at a new wall when nobody looks")
+
+/// Stands in for a client whose view is tilted.
+/datum/storey_test_client
+	var/view = "19x15"
+	var/view_squash = 0.625
+	var/list/images = list()
+	var/atom/eye
+	var/mob/mob
+	var/dir = NORTH
+	var/datum/free_view/ps13/free_view
+
+/// In a tilted view under the surface the lowest storey in sight lies on the map's ground, and the others over it.
+/datum/unit_test/storey_view_tilted
+
+/datum/unit_test/storey_view_tilted/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST) // open, down to the storey under it
+	var/turf/far = locate(B.x, B.y + 3, B.z) // the ground seen through B
+	var/turf/rock = locate(A.x + 2, A.y, A.z)
+	TEST_ASSERT(A && B && far && rock, "test floor too small")
+	allocate(/obj/structure/storey/dug, A, -1)
+	var/obj/structure/storey/dug/hole = allocate(/obj/structure/storey/dug, B, -1)
+	hole.open = TRUE
+	hole.floor = FALSE
+	for(var/turf/T as anything in list(A, B, far))
+		allocate(/obj/structure/storey/dug, T, -2)
+	var/obj/structure/storey/stairs/flight = allocate(/obj/structure/storey/stairs, B, -1, -2)
+	TEST_ASSERT_EQUAL(flight.invisibility, STOREY_INVISIBILITY, "stairs between two storeys under the surface show there")
+	var/obj/structure/storey/ladder/ladder = allocate(/obj/structure/storey/ladder, far, -1, -2)
+	TEST_ASSERT_EQUAL(ladder.invisibility, STOREY_INVISIBILITY, "and so do ladders")
+	qdel(flight) // the hole alone
+	qdel(ladder)
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human, A)
+	viewer.set_storey(-1)
+	var/mob/living/carbon/human/seen = allocate(/mob/living/carbon/human, far)
+	seen.set_storey(-2)
+	var/mob/living/carbon/human/covered = allocate(/mob/living/carbon/human, A)
+	covered.set_storey(-2)
+
+	var/datum/storey_test_client/C = new
+	allocated += C
+	C.eye = viewer
+	C.mob = viewer
+	var/datum/free_view/ps13/view = core_hooks().free_view_new_view(null)
+	allocated += view
+	C.free_view = view
+	var/datum/storey_view/V = new(null)
+	allocated += V
+	V.owner = C
+	V.eye = viewer
+	V.see = STOREY_INVISIBILITY
+	view.owner = C
+	SSstorey_views.views[C] = V
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+
+	var/list/faults = list()
+	if(!V.tilted || V.base != -2 || V.open[B] != -2)
+		faults += "the storey under the hole is not the ground (tilted [V.tilted], base [V.base], open [V.open[B]])"
+	if(V.flat?[far]?[1] == "h" || V.flat?[A]?[1] != "h")
+		faults += "the ground does not show where the line of sight through the hole meets it, and only there"
+	if(!V.tilt_shows(far, -2) || V.tilt_shows(A, -2))
+		faults += "somebody down there does not show by the line of sight"
+	if(V.blanks[seen] || !V.blanks[covered])
+		faults += "the person seen through the hole is hidden, or the one under the floor is not"
+	if(view.fv_storey_of(viewer) != 1 || view.fv_storey_of(seen) != 0)
+		faults += "storeys are not counted from the ground of the view"
+	var/list/parts = view.fv_tile_parts(A)
+	if(!istype(parts[3]["1"], /obj/structure/storey/dug))
+		faults += "the viewer's floor is not raised"
+	parts = view.fv_tile_parts(B)
+	if(parts[3]["1"])
+		faults += "there is a floor over the hole"
+	parts = view.fv_tile_parts(rock)
+	if(!istype(parts[1]["1"], /obj/effect/storey_rock))
+		faults += "undug rock beside a dug cell is no wall"
+
+	C.view_squash = 1
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+	if(V.tilted || V.flat || view.under_ground() || view.fv_storey_of(viewer) != -1)
+		faults += "the view stays tilted when it is not"
+	SSstorey_views.views -= C
+	V.owner = null
+	view.owner = null
+	TEST_ASSERT(!length(faults), jointext(faults, "; "))

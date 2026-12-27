@@ -38,3 +38,6 @@
 
 /// Ensures the chunk containing T on storey s is materialized when lazy storey generation is active.
 #define STOREY_ENSURE(T, s) if(GLOB.storey_lazy_pending && (s) && (T)) { storey_lazy_ensure(T, s); }
+
+/// Darkness of a storey tile with no light at all.
+#define STOREY_DARK_ALPHA 255

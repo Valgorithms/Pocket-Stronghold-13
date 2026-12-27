@@ -146,6 +146,13 @@
 	. = ..()
 	storey_way_look()
 
+/obj/structure/storey/ladder/Initialize(mapload, new_storey, new_from_storey)
+	. = ..()
+	storey_way_show(from_storey)
+
+/obj/structure/storey/ladder/storey_loaded()
+	storey_way_show(from_storey)
+
 /obj/structure/storey/stairs/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
 
@@ -156,8 +163,7 @@
 /obj/structure/storey/stairs/storey_loaded()
 	storey_way_look()
 
-/// Gives these stairs their look: stone stairs in their material's colours. Stairs that reach
-/// the surface are seen from it like any stairs; the rest are drawn by storey views.
+/// Gives these stairs their look: stone stairs in their material's colours.
 /obj/structure/storey/stairs/proc/storey_way_look()
 	var/obj/structure/plain = /obj/structure
 	if(!icon || icon == initial(plain.icon))
@@ -166,10 +172,14 @@
 		icon_state = initial(icon_state)
 	if(icon == initial(icon) && materials && length(SSmaterials.materials))
 		apply_material(materials)
-	if(storey == 0 || from_storey == 0)
-		storey_base_invisibility = null
-		invisibility = 0
-		layer = LOW_OBJ_LAYER
+	storey_way_show(from_storey)
+
+/// Lets a way between storeys be seen like any thing: from the surface when an end of it is there, and from its own
+/// storeys in any case. A storey view draws it on the ground as well, but a tilted one stands it up (storey_tilt.dm).
+/obj/structure/storey/proc/storey_way_show(from_storey)
+	layer = LOW_OBJ_LAYER
+	storey_base_invisibility = null
+	invisibility = storey && from_storey ? STOREY_INVISIBILITY : 0
 
 /obj/structure/storey/stairs/storey_index_add()
 	. = ..()
