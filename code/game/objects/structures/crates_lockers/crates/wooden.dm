@@ -14,6 +14,14 @@
 /obj/structure/closet/crate/wooden/build_material_icon(_file, state)
 	return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_INGOT]))
 
+/obj/structure/closet/crate/wooden/after_open(mob/living/user, force)
+	. = ..()
+	flick("[initial(icon_state)]_opening", src)
+
+/obj/structure/closet/crate/wooden/after_close(mob/living/user, force)
+	. = ..()
+	flick("[initial(icon_state)]_closing", src)
+
 /obj/structure/closet/crate/Initialize()
 	. = ..()
 	AddComponent(/datum/component/liftable, inhand_icon_state="crate")

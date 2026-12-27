@@ -176,7 +176,7 @@
 /// Shows water or ice. The banks are overlays (update_overlays()).
 /turf/open/water/proc/show_water()
 	color = initial(color) // saves from before ice had its own picture hold a tint
-	icon_state = frozen ? "ice-[x % ICE_SHEET]-[y % ICE_SHEET]" : "[base_icon_state]-[water_shape()]"
+	icon_state = frozen ? "ice-[x % ICE_SHEET]-[y % ICE_SHEET]" : liquid_state(base_icon_state, src, water_shape())
 
 /// Lays snow over the grass, or melts it.
 /turf/open/floor/dirt/grass/proc/set_snowy(snowy)

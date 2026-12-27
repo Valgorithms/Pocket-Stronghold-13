@@ -30,6 +30,10 @@
 	/// How much temperature we expose objects with
 	var/temperature_damage = 10000
 
+/turf/open/lava/set_smoothed_icon_state(new_junction)
+	. = ..()
+	icon_state = liquid_state(base_icon_state, src, smoothing_junction)
+
 /turf/open/lava/ex_act(severity, target)
 	contents_explosion(severity, target)
 
