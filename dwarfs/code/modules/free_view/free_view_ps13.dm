@@ -392,8 +392,8 @@ SUBSYSTEM_DEF(free_view)
 		return
 	if(turned[1])
 		free_view_tilt(TRUE)
-	if(turned[2])
-		free_view_get()?.turn_to(turned[2])
+	var/datum/free_view/V = turned[2] ? free_view_get() : null
+	V?.turn_to(turned[2])
 
 /client/verb/toggle_tilted_view()
 	set name = "Toggle 2.5D Tilted View"
