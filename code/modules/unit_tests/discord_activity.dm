@@ -1,0 +1,535 @@
+/// PS13 Browser / Discord Activity full-stack unit tests:
+/// verifies /datum/discord_activity/ps13 registration, scope gating & rate limits,
+/// icons/ + dwarfs/icons/ appearance table, Fortress Lobby (dashboard, parties,
+/// World Map TGUI, chronicle /datum/browser, queued/running elsewhere handoffs),
+/// Fortress Slot (private gate, absent fallback, transfer:1 claim/wake/spawn,
+/// Dwarf AI protection, lifecycle/serverdata player counts, shutdown transfer),
+/// multi-storey rendering (surface vs rock storey ground/darkness/visibility),
+/// gameplay inputs, virtual TGUI (_FortressOverview), modal prompts, chat, sounds,
+/// and multi-species moving limbs.
+/datum/unit_test/discord_activity
+
+/datum/unit_test/discord_activity/proc/call_api(datum/agent_api/ps13/api, agent_name, token, action, list/args = null)
+	var/list/input = list(
+		"agent_control" = "1",
+		"agent" = agent_name,
+		"token" = token,
+		"action" = action,
+	)
+	if(islist(args))
+		input["args"] = json_encode(args)
+	var/raw = api.handle(input, "127.0.0.1:4000")
+	return json_decode(raw)
+
+/// Calls discord_watch and reassembles multi-part (>24KB) frames into a single decoded frame.
+/datum/unit_test/discord_activity/proc/watch_frame(datum/agent_api/ps13/api, token, list/args)
+	var/list/first = call_api(api, "web", token, "discord_watch", args)
+	if(!first["ok"])
+		return first
+	var/list/res = first["result"]
+	if(res["same"])
+		return list("ok" = TRUE, "watch" = res["watch"], "same" = TRUE, "frame" = null)
+	var/full_text = res["text"]
+	var/parts = res["parts"] || 1
+	var/watch_id = res["watch"]
+	var/frame_id = res["frame"]
+	for(var/p in 2 to parts)
+		var/list/nxt = call_api(api, "web", token, "discord_watch", list(
+			"discord" = args["discord"],
+			"watch" = watch_id,
+			"frame" = frame_id,
+			"part" = p,
+		))
+		if(!nxt["ok"])
+			return nxt
+		full_text += nxt["result"]["text"]
+	return list("ok" = TRUE, "watch" = watch_id, "parts" = parts, "frame" = json_decode(full_text))
+
+/datum/unit_test/discord_activity/Run()
+	var/datum/discord_activity/ps13/DA = discord_activity()
+	TEST_ASSERT(istype(DA), "discord_activity() returns /datum/discord_activity/ps13")
+
+	// 1. Agent API registration, scope enforcement, and watch/play rate limits.
+	var/datum/agent_api/ps13/api = new
+	var/watch_tok = "ps13watchplaytoken0123456789abcdefgh"
+	var/bridge_tok = "ps13bridgeonlytok0123456789abcdefghi"
+	TEST_ASSERT(api.configure("agent web [watch_tok] discord_watch,discord_play\nagent bot [bridge_tok] discord_bridge\n"), "discord_watch/discord_play agent config loads")
+	var/datum/agent_identity/web_id = api.agents["web"]
+	TEST_ASSERT_EQUAL(api.rate_limit_for(web_id), 500, "discord_watch/play agents get 500 rpm rate limit")
+	var/list/no_watch = call_api(api, "bot", bridge_tok, "discord_watch", list("discord" = "111111111111111111"))
+	TEST_ASSERT_EQUAL(no_watch["error"], "forbidden", "discord_bridge-only agent cannot call discord_watch")
+	var/list/no_play = call_api(api, "bot", bridge_tok, "discord_play", list("discord" = "111111111111111111", "watch" = 1, "op" = "start"))
+	TEST_ASSERT_EQUAL(no_play["error"], "forbidden", "discord_bridge-only agent cannot call discord_play")
+
+	// 2. Appearance table accepts both icons/ and dwarfs/icons/ as source paths.
+	var/datum/discord_appearance_table/ps13/tab = DA.new_appearance_table()
+	TEST_ASSERT(istype(tab), "new_appearance_table() returns /datum/discord_appearance_table/ps13")
+	var/i_base = tab.icon_index('icons/effects/alphacolors.dmi')
+	var/i_dwarf = tab.icon_index('dwarfs/icons/effects/limb_masks_dwarf.dmi')
+	TEST_ASSERT(i_base && tab.icon_rows[i_base]["source"] == "icons/effects/alphacolors.dmi", "icons/ path emitted as source")
+	TEST_ASSERT(i_dwarf && tab.icon_rows[i_dwarf]["source"] == "dwarfs/icons/effects/limb_masks_dwarf.dmi", "dwarfs/icons/ path emitted as source")
+	TEST_ASSERT_EQUAL(tab.runtime_icons, 0, "standard icons/ and dwarfs/icons/ do not trigger base64 export")
+	qdel(tab)
+
+	// Save global state so lobby & fortress slot tests clean up cleanly even on failure.
+	var/old_role = CONFIG_GET(string/fortress_role)
+	var/datum/embark_site/old_site = GLOB.embark_site
+	var/datum/fortress_state/old_fort = GLOB.fortress
+	var/datum/fortress_store/old_store = GLOB.fortress_store
+	var/datum/fortress_world/old_world = GLOB.fortress_world
+	var/list/old_watches = DA.watches ? DA.watches.Copy() : list()
+	var/list/old_returned = DA.returned_to_lobby ? DA.returned_to_lobby.Copy() : list()
+	DA.watches = list()
+	DA.returned_to_lobby = list()
+
+	var/fail_msg = null
+	try
+		fail_msg = check_lobby_flow(DA, api, watch_tok)
+		if(!fail_msg)
+			fail_msg = check_fortress_flow(DA, api, watch_tok)
+		if(!fail_msg)
+			fail_msg = check_storey_tgui_limbs(DA, api, watch_tok)
+	catch(var/exception/E)
+		fail_msg = "Exception: [E]"
+
+	// Clean up any remaining test watches and restore globals.
+	for(var/did in DA.watches.Copy())
+		var/datum/discord_watch/W = DA.watches[did]
+		if(W)
+			DA.on_watch_reaped(W)
+		DA.watches -= did
+	DA.watches = old_watches
+	DA.returned_to_lobby = old_returned
+	CONFIG_SET(string/fortress_role, old_role)
+	GLOB.embark_site = old_site
+	GLOB.fortress = old_fort
+	GLOB.fortress_store = old_store
+	GLOB.fortress_world = old_world
+	qdel(api)
+
+	if(fail_msg)
+		return Fail(fail_msg)
+
+/datum/unit_test/discord_activity/proc/check_lobby_flow(datum/discord_activity/ps13/DA, datum/agent_api/ps13/api, token)
+	CONFIG_SET(string/fortress_role, "lobby")
+	var/datum/fortress_store/test_store = new
+	test_store.root = "data/unit_test_browser_lobby_[rand(10000, 99999)]/"
+	test_store.max_running = 2
+	test_store.records = list()
+	GLOB.fortress_store = test_store
+
+	var/datum/world_params/wparams = new
+	wparams.set_size(33)
+	var/datum/fortress_world/test_world = null
+	for(var/seed in 4242 to 4249)
+		var/datum/fortress_world/cand = new
+		if(!cand.generate(wparams, seed))
+			test_world = cand
+			break
+		qdel(cand)
+	qdel(wparams)
+	if(!test_world)
+		qdel(test_store)
+		return "could not generate test fortress world"
+	GLOB.fortress_world = test_world
+
+	var/datum/fortress_record/rec = new
+	rec.store = test_store
+	rec.id = "deadbeef"
+	rec.name = "BrowserHold"
+	rec.owner = "ownerckey"
+	rec.members = list("ownerckey")
+	rec.open_to_all = TRUE
+	rec.state = FORTRESS_STATE_QUEUED
+	rec.slot = 0
+	test_store.records[rec.id] = rec
+
+	var/did = "222222222222222222"
+	var/list/w1 = watch_frame(api, token, list("discord" = did))
+	if(!w1["ok"])
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "lobby discord_watch failed: [json_encode(w1)]"
+	var/watch_id = w1["watch"]
+	var/list/frame1 = w1["frame"]
+	if(!frame1["playing"])
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "lobby watch should auto-start playing=1"
+	var/list/pages1 = frame1["play"]?["pages"]
+	if(!islist(pages1) || !(("ps13_fortress_lobby") in pages1))
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "lobby watch should open ps13_fortress_lobby dashboard window"
+
+	var/datum/discord_watch/ps13/W = DA.watches[did]
+	if(!istype(W) || W.account_key != "d:[did]" || !istype(W.target_mob(), /mob/dead/new_player/discord))
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "lobby watch should bind /mob/dead/new_player/discord with d:<id> account_key"
+
+	// Party create & leave via lobby dashboard link.
+	var/lref = REF(W.lobby_window)
+	var/list/pcreate = call_api(api, "web", token, "discord_play", list(
+		"discord" = did,
+		"watch" = watch_id,
+		"op" = "input",
+		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=party_create")),
+	))
+	if(!pcreate["ok"] || !fortress_party_of("d:[did]"))
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "lobby dashboard party_create should create a /datum/fortress_party"
+
+	call_api(api, "web", token, "discord_play", list(
+		"discord" = did,
+		"watch" = watch_id,
+		"op" = "input",
+		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=party_leave")),
+	))
+	if(fortress_party_of("d:[did]"))
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "lobby dashboard party_leave should leave the party"
+
+	// Open _WorldMap TGUI via dashboard link and verify PS13 config.interface object & isByond patch.
+	call_api(api, "web", token, "discord_play", list(
+		"discord" = did,
+		"watch" = watch_id,
+		"op" = "input",
+		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=world_map")),
+	))
+	var/found_map_wid = null
+	for(var/wid in W.modern_uis)
+		var/datum/tgui/tui = W.modern_uis[wid]
+		if(tui?.interface == "_WorldMap")
+			found_map_wid = wid
+			break
+	if(!found_map_wid)
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "world_map dashboard action should open virtual _WorldMap TGUI"
+	var/list/map_page = W.pages[found_map_wid]
+	var/list/map_env = json_decode(map_page[7])
+	var/list/iface = map_env["payload"]["config"]["interface"]
+	if(!islist(iface) || iface["name"] != "_WorldMap" || iface["layout"] != "default")
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "virtual TGUI config.interface must be PS13 object {name, layout}"
+	if(!findtext(map_page[5], "location.hostname === ''") && !findtext(map_page[5], "react-root"))
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "virtual TGUI shell must be present"
+
+	// Chronicle opens via classic /datum/browser hook.
+	call_api(api, "web", token, "discord_play", list(
+		"discord" = did,
+		"watch" = watch_id,
+		"op" = "input",
+		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=chronicle&id=deadbeef")),
+	))
+	if(!("fortress_chronicle" in W.pages))
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "fortress_read_chronicle should open classic /datum/browser page in W.pages"
+
+	// Join queued fortress -> marks waiting_fortress_id; when slot starts, next watch poll returns elsewhere:"2002".
+	call_api(api, "web", token, "discord_play", list(
+		"discord" = did,
+		"watch" = watch_id,
+		"op" = "input",
+		"inputs" = list(list("do" = "link", "window" = "ps13_fortress_lobby", "href" = "byond://?src=[lref]&act=join&id=deadbeef")),
+	))
+	if(W.waiting_fortress_id != "deadbeef")
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "joining queued fortress should set waiting_fortress_id"
+	rec.state = FORTRESS_STATE_RUNNING
+	rec.slot = 2002
+	var/list/redirect = call_api(api, "web", token, "discord_watch", list("discord" = did, "watch" = watch_id))
+	if(redirect["ok"] || redirect["error"] != "elsewhere" || redirect["detail"] != "2002")
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "running fortress handoff should fail with elsewhere 2002 (got [json_encode(redirect)])"
+
+	qdel(rec)
+	qdel(test_store)
+	qdel(test_world)
+	return null
+
+/datum/unit_test/discord_activity/proc/check_fortress_flow(datum/discord_activity/ps13/DA, datum/agent_api/ps13/api, token)
+	CONFIG_SET(string/fortress_role, "fort")
+	var/datum/embark_site/test_site = new
+	test_site.fortress_id = "cafe1234"
+	test_site.fortress_name = "Copperdeep"
+	test_site.owner = "ownerckey"
+	test_site.roster = list("ownerckey", "d:333333333333333333")
+	test_site.open_to_all = FALSE
+	test_site.lobby_port = 2001
+	GLOB.embark_site = test_site
+
+	var/datum/fortress_state/test_fort = new
+	GLOB.fortress = test_fort
+
+	// Outsider refused on private fortress slot.
+	var/list/denied = call_api(api, "web", token, "discord_watch", list("discord" = "999999999999999999", "transfer" = 1))
+	if(denied["ok"] || denied["error"] != "refused")
+		qdel(test_site)
+		qdel(test_fort)
+		return "private fortress slot must refuse non-member (got [json_encode(denied)])"
+
+	// Member without transfer/new and no living dwarf gets absent (so proxy falls through to lobby).
+	var/did = "333333333333333333"
+	var/list/absent = call_api(api, "web", token, "discord_watch", list("discord" = did))
+	if(absent["ok"] || absent["error"] != "absent")
+		qdel(test_site)
+		qdel(test_fort)
+		return "fortress slot without transfer/new and no dwarf should return absent (got [json_encode(absent)])"
+
+	// Create an unclaimed sleeping embark dwarf so transfer:1 claims and wakes it.
+	var/turf/T = run_loc_floor_bottom_left
+	var/mob/living/carbon/human/embark_dwarf = allocate(/mob/living/carbon/human, T)
+	embark_dwarf.set_species(/datum/species/dwarf)
+	embark_dwarf.fortress_profession = "Miner"
+	embark_dwarf.real_name = "Urist Browser"
+	embark_dwarf.name = "Urist Browser"
+	fortress_put_to_sleep(embark_dwarf)
+
+	var/list/entered = watch_frame(api, token, list("discord" = did, "transfer" = 1))
+	if(!entered["ok"])
+		qdel(test_site)
+		qdel(test_fort)
+		return "fortress slot transfer:1 should claim dwarf and succeed (got [json_encode(entered)])"
+	var/watch_id = entered["watch"]
+	var/list/frame = entered["frame"]
+	if(!frame["playing"])
+		qdel(test_site)
+		qdel(test_fort)
+		return "transfer:1 should start playing=1 immediately"
+	if(embark_dwarf.fortress_owner != "d:[did]" || HAS_TRAIT(embark_dwarf, TRAIT_KNOCKEDOUT))
+		qdel(test_site)
+		qdel(test_fort)
+		return "transfer:1 should assign fortress_owner and wake dwarf"
+
+	// Dwarf AI must NOT hijack or sleep an actively played browser dwarf.
+	if(fortress_dwarf_free(embark_dwarf) || dwarf_ai_take(embark_dwarf))
+		qdel(test_site)
+		qdel(test_fort)
+		return "Dwarf AI must not take or consider free an actively browser-played dwarf"
+	test_fort.check_dwarf_ai()
+	if(embark_dwarf.ai_controller || HAS_TRAIT(embark_dwarf, TRAIT_KNOCKEDOUT))
+		qdel(test_site)
+		qdel(test_fort)
+		return "check_dwarf_ai() must leave active browser dwarf awake and player-controlled"
+
+	// Status snapshot includes PS13 world/fortress/storey/thirst/hunger/blood/stamina fields.
+	var/list/status = frame["play"]?["status"]
+	for(var/k in list("world", "storey", "storey_name", "fortress", "profession", "thirst", "hunger", "blood", "stamina"))
+		if(!(k in status))
+			qdel(test_site)
+			qdel(test_fort)
+			return "play.status missing expected key [k]"
+	if(status["fortress"] != "Copperdeep")
+		qdel(test_site)
+		qdel(test_fort)
+		return "play.status.fortress mismatch (got [status["fortress"]])"
+
+	// Lifecycle client count & lobby_stop_occupied count browser players (prevents premature parking).
+	var/list/lc_state = list("clients" = length(GLOB.clients))
+	var/datum/host_lifecycle/ps13/LC = host_lifecycle()
+	LC.status_extra(lc_state)
+	if(lc_state["clients"] < length(GLOB.clients) + 1 || !LC.lobby_stop_occupied(TRUE))
+		qdel(test_site)
+		qdel(test_fort)
+		return "host_lifecycle must count active browser players in clients and lobby_stop_occupied"
+	if(!("d:[did]" in ps13_discord_player_keys()))
+		qdel(test_site)
+		qdel(test_fort)
+		return "ps13_discord_player_keys() must include active browser player"
+
+	// Say, press, chat capture & sound capture work cleanly.
+	to_chat(embark_dwarf, span_notice("Strike the earth!"))
+	playsound(T, 'sound/effects/rustle1.ogg', 50, FALSE)
+	var/list/inp = call_api(api, "web", token, "discord_play", list(
+		"discord" = did,
+		"watch" = watch_id,
+		"op" = "input",
+		"inputs" = list(
+			list("do" = "press", "key" = "harm"),
+			list("do" = "say", "text" = "Rock and stone"),
+		),
+	))
+	if(!inp["ok"] || embark_dwarf.a_intent != INTENT_HARM)
+		qdel(test_site)
+		qdel(test_fort)
+		return "press harm and say should apply cleanly"
+	var/datum/discord_watch/ps13/W = DA.watches[did]
+	var/saw_chat = FALSE
+	for(var/list/line in W.lines)
+		if(findtext(line[2], "Strike the earth!"))
+			saw_chat = TRUE
+			break
+	if(!saw_chat)
+		qdel(test_site)
+		qdel(test_fort)
+		return "to_chat must be captured into browser watch lines"
+	if(!length(W.heard))
+		qdel(test_site)
+		qdel(test_fort)
+		return "playsound must be captured into browser watch heard sounds"
+
+	// Shutdown / transfer_all redirects active browser watchers back to lobby port.
+	ps13_discord_transfer_all("2001", "Shutting down")
+	var/list/back = call_api(api, "web", token, "discord_watch", list("discord" = did, "watch" = watch_id))
+	if(back["ok"] || back["error"] != "elsewhere" || back["detail"] != "2001")
+		qdel(test_site)
+		qdel(test_fort)
+		return "ps13_discord_transfer_all should emit elsewhere 2001 (got [json_encode(back)])"
+
+	qdel(test_site)
+	qdel(test_fort)
+	return null
+
+/datum/unit_test/discord_activity/proc/check_storey_tgui_limbs(datum/discord_activity/ps13/DA, datum/agent_api/ps13/api, token)
+	CONFIG_SET(string/fortress_role, "round")
+	var/datum/fortress_state/test_fort = new
+	GLOB.fortress = test_fort
+
+	var/turf/T = run_loc_floor_bottom_left
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, T)
+	dwarf.set_species(/datum/species/dwarf)
+	dwarf.real_name = "Urist Deep"
+	dwarf.name = "Urist Deep"
+	dwarf.fortress_owner = "d:444444444444444444"
+	dwarf.discord_owner_id = "444444444444444444"
+
+	var/obj/item/ingot/surf_ingot = allocate(/obj/item/ingot, T)
+	surf_ingot.name = "Surface Ingot"
+	var/obj/item/ingot/deep_ingot = allocate(/obj/item/ingot, T)
+	deep_ingot.name = "Cavern Ingot"
+	deep_ingot.set_storey(-1)
+
+	var/did = "444444444444444444"
+	var/list/w_surf = watch_frame(api, token, list("discord" = did, "new" = 1))
+	if(!w_surf["ok"])
+		qdel(test_fort)
+		return "round watch failed: [json_encode(w_surf)]"
+	var/watch_id = w_surf["watch"]
+	var/list/f_surf = w_surf["frame"]
+	if(f_surf["storey"] != 0)
+		qdel(test_fort)
+		return "surface watch frame should report storey=0"
+	var/surf_names = json_encode(f_surf["names"])
+	if(!findtext(surf_names, "Surface Ingot") || findtext(surf_names, "Cavern Ingot"))
+		qdel(test_fort)
+		return "surface frame must include Surface Ingot and hide Cavern Ingot (got [surf_names])"
+
+	// Move dwarf to rock storey -1 and verify storey frame switches cleanly.
+	dwarf.set_storey(-1)
+	var/list/w_deep = watch_frame(api, token, list("discord" = did, "watch" = watch_id))
+	if(!w_deep["ok"])
+		qdel(test_fort)
+		return "rock-storey watch failed: [json_encode(w_deep)]"
+	var/list/f_deep = w_deep["frame"]
+	if(f_deep["storey"] != -1)
+		qdel(test_fort)
+		return "rock-storey frame must report storey=-1 (got [f_deep["storey"]])"
+	var/deep_names = json_encode(f_deep["names"])
+	if(!findtext(deep_names, "Cavern Ingot"))
+		qdel(test_fort)
+		return "rock-storey frame must include Cavern Ingot (got [deep_names])"
+
+	// Open _FortressOverview virtual TGUI and close it cleanly.
+	dwarf.set_storey(0)
+	var/list/v_ov = call_api(api, "web", token, "discord_play", list(
+		"discord" = did,
+		"watch" = watch_id,
+		"op" = "input",
+		"inputs" = list(list("do" = "verb", "own" = 1, "verb" = "fortress_overview")),
+	))
+	var/datum/discord_watch/ps13/W = DA.watches[did]
+	var/ov_wid = null
+	for(var/wid in W.modern_uis)
+		var/datum/tgui/tui = W.modern_uis[wid]
+		if(tui?.interface == "_FortressOverview")
+			ov_wid = wid
+			break
+	if(!v_ov["ok"] || !ov_wid)
+		qdel(test_fort)
+		return "fortress_overview verb should open virtual _FortressOverview TGUI"
+	call_api(api, "web", token, "discord_play", list(
+		"discord" = did,
+		"watch" = watch_id,
+		"op" = "input",
+		"inputs" = list(list("do" = "close", "window" = ov_wid)),
+	))
+	if(ov_wid in W.modern_uis)
+		qdel(test_fort)
+		return "closing virtual TGUI should detach it from W.modern_uis"
+
+	// Moving limbs: limbs_seen() returns TRUE for browser-only watchers and rig isn't blocked at alpha=0.
+	if(!dwarf.limbs_seen())
+		qdel(test_fort)
+		return "limbs_seen() must return TRUE when a browser watcher is in range even with GLOB.clients empty"
+	var/obj/effect/limb_rig/rig = dwarf.limbs()
+	if(!istype(rig, /obj/effect/limb_rig/person/dweller))
+		qdel(test_fort)
+		return "dwarf.limbs() should create /obj/effect/limb_rig/person/dweller"
+	if(DA.is_blocked_atom(dwarf, SEE_INVISIBLE_LIVING, null))
+		qdel(rig)
+		qdel(test_fort)
+		return "is_blocked_atom() must NOT hide a mob with an active limb_rig even when alpha == 0"
+	var/list/w_limb = watch_frame(api, token, list("discord" = did, "watch" = watch_id))
+	if(!w_limb["ok"])
+		qdel(rig)
+		qdel(test_fort)
+		return "watch frame with active limb_rig failed"
+	var/list/f_limb = w_limb["frame"]
+	if(!islist(f_limb["limbs"]) || f_limb["limb_masks"] != "dwarfs/icons/effects/limb_masks_dwarf.dmi" || !islist(f_limb["mask_sets"]))
+		qdel(rig)
+		qdel(test_fort)
+		return "frame with active limb_rig must emit limbs, limb_masks, and mask_sets (got [json_encode(f_limb["mask_sets"])])"
+	qdel(rig)
+
+	// Modal prompt (tgui_alert) submits and returns chosen button.
+	var/prompt_result = null
+	var/list/prompt_holder = list("done" = FALSE, "choice" = null)
+	INVOKE_ASYNC(src, PROC_REF(_run_alert_prompt), dwarf, prompt_holder)
+	sleep(1)
+	var/ask_key = length(W.asks) ? W.asks[1] : null
+	if(!ask_key)
+		qdel(test_fort)
+		return "tgui_alert on clientless browser mob should queue an entry in W.asks"
+	call_api(api, "web", token, "discord_play", list(
+		"discord" = did,
+		"watch" = watch_id,
+		"op" = "input",
+		"inputs" = list(list("do" = "answer", "ask" = ask_key, "value" = 2)),
+	))
+	var/waited = 0
+	while(!prompt_holder["done"] && waited < 20)
+		sleep(1)
+		waited++
+	prompt_result = prompt_holder["choice"]
+	if(prompt_result != "Two")
+		qdel(test_fort)
+		return "tgui_alert should return second button 'Two' (got '[prompt_result]')"
+
+	qdel(test_fort)
+	return null
+
+/datum/unit_test/discord_activity/proc/_run_alert_prompt(mob/user, list/holder)
+	holder["choice"] = tgui_alert(user, "Pick one", "Test Prompt", list("One", "Two"))
+	holder["done"] = TRUE

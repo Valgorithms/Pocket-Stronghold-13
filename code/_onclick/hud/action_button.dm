@@ -109,14 +109,15 @@
 			usr.client.prefs.action_buttons_screen_locs["[name]_[id]"] = locked ? moved : null
 		return TRUE
 	if(modifiers["alt"])
+		var/default_locked = usr.client ? usr.client.prefs.buttons_locked : FALSE
 		for(var/V in usr.actions)
 			var/datum/action/A = V
 			var/atom/movable/screen/movable/action_button/B = A.button
 			B.moved = FALSE
 			if(B.id && usr.client)
 				usr.client.prefs.action_buttons_screen_locs["[B.name]_[B.id]"] = null
-			B.locked = usr.client.prefs.buttons_locked
-		locked = usr.client.prefs.buttons_locked
+			B.locked = default_locked
+		locked = default_locked
 		moved = FALSE
 		if(id && usr.client)
 			usr.client.prefs.action_buttons_screen_locs["[name]_[id]"] = null
@@ -187,7 +188,7 @@
 
 //This is the proc used to update all the action buttons.
 /mob/proc/update_action_buttons(reload_screen)
-	if(!hud_used || !client)
+	if(!hud_used || (!client && !ps13_discord_watch_for_mob(src)))
 		return
 
 	if(hud_used.hud_shown != HUD_STYLE_STANDARD)
@@ -198,7 +199,7 @@
 	if(hud_used.action_buttons_hidden)
 		for(var/datum/action/A in actions)
 			A.button.screen_loc = null
-			if(reload_screen)
+			if(reload_screen && client)
 				client.screen += A.button
 	else
 		for(var/datum/action/A in actions)
@@ -210,7 +211,7 @@
 				B.screen_loc = B.moved
 			else
 				B.screen_loc = hud_used.ButtonNumberToScreenCoords(button_number)
-			if(reload_screen)
+			if(reload_screen && client)
 				client.screen += B
 
 		if(!button_number)
@@ -221,7 +222,7 @@
 		hud_used.hide_actions_toggle.screen_loc = hud_used.ButtonNumberToScreenCoords(button_number+1)
 	else
 		hud_used.hide_actions_toggle.screen_loc = hud_used.hide_actions_toggle.moved
-	if(reload_screen)
+	if(reload_screen && client)
 		client.screen += hud_used.hide_actions_toggle
 
 

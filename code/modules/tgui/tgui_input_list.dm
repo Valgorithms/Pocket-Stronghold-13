@@ -23,6 +23,8 @@
 			return null
 
 	if(isnull(user.client))
+		if(ps13_discord_watch_for_mob(user))
+			return ps13_discord_input_list(user, message, title, items, default)
 		return null
 
 	/// Client does NOT have tgui_input on: Returns regular input

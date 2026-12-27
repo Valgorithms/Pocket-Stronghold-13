@@ -66,6 +66,10 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle/ps13, host_lifecycle())
 	// it ends it, while a saving world (1) is asked to save_shutdown.
 	state["persistence_mode"] = CONFIG_GET(flag/persistent_world) ? 1 : 0
 	state["shutdown_warning"] = TRUE
+	var/browser_players = ps13_discord_playing_count()
+	if(browser_players)
+		state["clients"] = (isnum(state["clients"]) ? state["clients"] : length(GLOB.clients)) + browser_players
+	state["browser_clients"] = browser_players
 	if(isnull(state["shutdown_in"]) && shutdown_at)
 		state["shutdown_in"] = max(round((shutdown_at - world.time) / 10), 0)
 
@@ -97,6 +101,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle/ps13, host_lifecycle())
 	var/list/players = list()
 	for(var/client/C as anything in GLOB.clients)
 		players += list(list("ckey" = C.ckey, "name" = C.mob?.real_name))
+	ps13_discord_players_info(players)
 	state["players"] = players
 
 /datum/host_lifecycle/ps13/handle(list/input, addr, keyword = null)
@@ -160,7 +165,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle/ps13, host_lifecycle())
 /datum/host_lifecycle/ps13/proc/lobby_stop(only_empty = FALSE, notice, warning = FORTRESS_STOP_WARNING, by = "lobby admin")
 	if(busy || SSworld_save.saving)
 		return "busy"
-	if(only_empty && length(GLOB.clients))
+	if(only_empty && (length(GLOB.clients) + ps13_discord_playing_count()))
 		return "occupied"
 	busy = TRUE // Reserved before the warning can yield.
 	stop_state = "stopping"
@@ -170,7 +175,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle/ps13, host_lifecycle())
 
 /// TRUE when a stop asked for only while nobody is here has somebody here now.
 /datum/host_lifecycle/ps13/proc/lobby_stop_occupied(only_empty)
-	return only_empty && length(GLOB.clients) ? TRUE : FALSE
+	return only_empty && (length(GLOB.clients) + ps13_discord_playing_count()) ? TRUE : FALSE
 
 /// Calls the lobby's stop off: the world keeps running, and the lobby reads why (in
 /// words for its admins) from update_report. tell is said to the players here.
@@ -220,6 +225,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle/ps13, host_lifecycle())
 		var/lobby = fortress_server_link(port)
 		for(var/client/C as anything in GLOB.clients)
 			C << link(lobby)
+		ps13_discord_transfer_all("[port]", "This fortress is shutting down; returning you to the lobby.")
 		sleep(2 SECONDS)
 	shutdown()
 

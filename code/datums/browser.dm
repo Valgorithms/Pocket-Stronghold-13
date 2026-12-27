@@ -97,9 +97,14 @@
 	"}
 
 /datum/browser/proc/open(use_onclose = TRUE)
+	if(!user)
+		return
 	if(isnull(window_id))	//null check because this can potentially nuke goonchat
 		WARNING("Browser [title] tried to open with a null ID")
 		to_chat(user, span_userdanger("The [title] browser you tried to open failed a sanity check! Please report this on github!"))
+		return
+	if(!user.client)
+		ps13_discord_open_browser(src)
 		return
 	var/window_size = ""
 	if (width && height)
@@ -127,6 +132,9 @@
 
 /datum/browser/proc/close()
 	if(!isnull(window_id))//null check because this can potentially nuke goonchat
+		if(user && !user.client)
+			ps13_discord_close_browser(src)
+			return
 		user << browse(null, "window=[window_id]")
 	else
 		WARNING("Browser [title] tried to close with a null ID")
@@ -151,7 +159,7 @@
 	set_content(output)
 
 /datum/browser/modal/alert/Topic(href,href_list)
-	if (href_list["close"] || !user || !user.client)
+	if (href_list["close"] || !user || (!user.client && !ps13_discord_watch_for_mob(user)))
 		opentime = 0
 		return
 	if (href_list["button"])
@@ -219,7 +227,7 @@
 	set waitfor = FALSE
 	opentime = world.time
 
-	if (stealfocus)
+	if (stealfocus || !user?.client)
 		. = ..(use_onclose = 1)
 	else
 		var/focusedwindow = winget(user, null, "focus")
@@ -279,7 +287,7 @@
 	set_content(output)
 
 /datum/browser/modal/listpicker/Topic(href,href_list)
-	if (href_list["close"] || !user || !user.client)
+	if (href_list["close"] || !user || (!user.client && !ps13_discord_watch_for_mob(user)))
 		opentime = 0
 		return
 	if (href_list["button"])
@@ -377,7 +385,7 @@
 	return dat
 
 /datum/browser/modal/preflikepicker/Topic(href,href_list)
-	if (href_list["close"] || !user || !user.client)
+	if (href_list["close"] || !user || (!user.client && !ps13_discord_watch_for_mob(user)))
 		opentime = 0
 		return
 	if (href_list["task"] == "input")

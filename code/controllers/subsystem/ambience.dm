@@ -13,6 +13,7 @@ SUBSYSTEM_DEF(ambience)
 /datum/controller/subsystem/ambience/fire(resumed)
 	if(!resumed)
 		currentrun = ambience_listening_clients.Copy()
+		ps13_discord_tick_ambience()
 	var/list/cached_clients = currentrun
 
 	while(cached_clients.len)

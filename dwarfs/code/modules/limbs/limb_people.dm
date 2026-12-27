@@ -37,6 +37,8 @@
 			if(there && there.z == here.z && get_dist(here, there) <= LIMBS_WATCH_RANGE)
 				limbs_watched = TRUE
 				break
+		if(!limbs_watched && ps13_discord_mob_seen(src, LIMBS_WATCH_RANGE))
+			limbs_watched = TRUE
 	return limbs_watched
 
 /// TRUE while this person can be drawn with limbs of their own: awake and standing in the open.
