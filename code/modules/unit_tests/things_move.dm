@@ -38,7 +38,7 @@
 	TEST_ASSERT_EQUAL(large, tree.large_log_amount[7], "A felled tree should give its logs at once")
 	tree.show_fall(feller, given)
 	var/obj/effect/temp_visual/falling_tree/picture = locate() in spot
-	TEST_ASSERT_NOTNULL(picture, "A felled tree should be seen going over")
+	TEST_ASSERT(!isnull(picture), "A felled tree should be seen going over")
 	TEST_ASSERT_EQUAL(picture.icon_state, tree.icon_state, "The falling tree should look like the one that was felled")
 	for(var/obj/L as anything in given)
 		TEST_ASSERT_EQUAL(L.alpha, 255, "Logs should be in sight once the tree is down")
