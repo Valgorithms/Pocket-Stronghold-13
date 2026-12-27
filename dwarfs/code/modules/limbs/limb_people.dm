@@ -54,6 +54,7 @@
 	if(!owner)
 		return
 	owner.appearance_flags &= ~KEEP_TOGETHER
+	owner.limbs_to_picture()
 	storey_hung_changed(owner)
 
 /obj/effect/limb_rig/person/dweller/fresh_piece(part)
@@ -62,9 +63,13 @@
 		storey_hung_changed(owner)
 
 /obj/effect/limb_rig/person/dweller/give_back()
-	if(owner)
-		owner.appearance_flags |= initial(owner.appearance_flags) & KEEP_TOGETHER
+	var/mob/M = owner
+	if(M)
+		M.appearance_flags |= initial(M.appearance_flags) & KEEP_TOGETHER
 	..()
+	if(M)
+		M.limbs_restore_body()
+		M.creature_depth_retarget()
 
 /obj/effect/limb_rig/person/dweller/watched()
 	var/mob/living/carbon/human/H = owner

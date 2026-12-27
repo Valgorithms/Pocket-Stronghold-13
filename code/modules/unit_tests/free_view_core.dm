@@ -69,6 +69,8 @@
 	var/obj/structure/ladder/lad = allocate(/obj/structure/ladder, T)
 	TEST_ASSERT_EQUAL(V.fv_solid_shape(tbl), TILT_SHAPE_TABLE, "table classifies as TILT_SHAPE_TABLE")
 	TEST_ASSERT_EQUAL(V.fv_solid_shape(chr), TILT_SHAPE_CHAIR, "chair classifies as TILT_SHAPE_CHAIR")
+	TEST_ASSERT_EQUAL(V.fv_solid_shape(allocate(/obj/structure/chair/log, T)), 0, "a loose log is no chair with a back")
+	TEST_ASSERT(V.fv_atom_stands(allocate(/obj/item/pickaxe, T)), "items stand, so that tables and upper floors lift them")
 	TEST_ASSERT_EQUAL(V.fv_solid_shape(cls), TILT_SHAPE_BOX, "closet classifies as TILT_SHAPE_BOX")
 	TEST_ASSERT_EQUAL(V.fv_solid_shape(str), TILT_SHAPE_CLIMB, "stairs classify as TILT_SHAPE_CLIMB")
 	TEST_ASSERT_EQUAL(V.fv_solid_shape(lad), TILT_SHAPE_CLIMB, "ladder classifies as TILT_SHAPE_CLIMB")
@@ -76,6 +78,11 @@
 	TEST_ASSERT(length(tbl_pieces) > 0, "solid_pieces builds 3D table geometry")
 	var/list/lad_climb = V.fv_tilt_climb(lad)
 	TEST_ASSERT(islist(lad_climb) && lad_climb[CLIMB_KIND] == CLIMB_LADDER, "fv_tilt_climb returns CLIMB_LADDER for ladder")
+
+	// Upper floors are drawn in the colours of their material, not as the template they are made from.
+	var/obj/structure/storey/floor/upper = allocate(/obj/structure/storey/floor, T_east, 1)
+	var/mutable_appearance/floor_look = V.fv_floor_look(upper)
+	TEST_ASSERT(floor_look?.icon && floor_look.icon != initial(upper.icon), "an upper floor has the colours of its material")
 
 	// Creature depth layer math, non-aliasing creature pruning, and subsystem tick sanity
 	var/mob/living/carbon/human/M = allocate(/mob/living/carbon/human, T)
@@ -98,3 +105,22 @@
 
 	qdel(V)
 	TEST_ASSERT(QDELETED(V), "free_view tears down cleanly via qdel")
+
+/// People are named pictures already (for what blocks the glow behind them): turned views take them over all the same,
+/// walking or not, and give them back as they were.
+/datum/unit_test/free_view_people
+
+/datum/unit_test/free_view_people/Run()
+	var/turf/T = run_loc_floor_bottom_left
+	var/mob/living/carbon/human/M = allocate(/mob/living/carbon/human, T)
+	M.set_species(/datum/species/dwarf)
+	var/own = M.render_target
+	TEST_ASSERT_EQUAL(own, ref(M), "a person's picture has a name of its own")
+	TEST_ASSERT(core_hooks().creature_depth_fits(M), "a turned view takes a person over")
+	M.creature_depth_hide()
+	TEST_ASSERT(M.creature_depth_hidden, "the person is drawn by the view")
+	M.creature_depth_show()
+	TEST_ASSERT(!M.creature_depth_hidden, "the person is drawn as they are again")
+	TEST_ASSERT_EQUAL(M.render_target, own, "and their picture has its old name")
+	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten, T)
+	TEST_ASSERT(isnull(core_hooks().limb_joints(beast)), "a beast has no joints, and may be asked")

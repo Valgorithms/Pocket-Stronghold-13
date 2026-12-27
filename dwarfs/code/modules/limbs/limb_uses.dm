@@ -246,6 +246,8 @@
 	. = ..()
 	if(limb_rig?.mode == LIMBS_SITTING && limb_rig.facing != limb_facing(dir))
 		limbs_sit()
+	if(limb_stills)
+		limbs_turned() // who stands still, seen at an angle
 
 /// Sits down before the arms do anything: whoever sat while nobody watched has no limbs yet.
 /mob/living/carbon/human/proc/limbs_seat_first(obj/effect/limb_rig/person/R)

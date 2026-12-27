@@ -30,8 +30,6 @@
  *   viewer's storey, so only what is beneath an opening shows (storey_below.dm).
  */
 
-/// Darkness of a storey tile with no light at all.
-#define STOREY_DARK_ALPHA 255
 /// Darkness cap at the corners of the viewer's own tile, so they can find their feet.
 #define STOREY_NEAR_ALPHA 205
 /// The same at the outer corners of the tiles beside it.
@@ -265,6 +263,9 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	lowered = null
 	lowered_looks = null
 	tiles = null
+	flat = null
+	below = null
+	open = null
 	eye = null
 	owner = null
 	return ..()
@@ -330,7 +331,8 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 /// shown storey is the storey whose things show on the tile: s itself, the storey under open air
 /// at s, or null for a tile out of sight. Its ground is drawn there too, except under a lowered
 /// drawbridge, which has none of its own: there the ground under the bridge is drawn.
-/proc/storey_view_tiles(turf/center, s, rx, ry, list/lights)
+/// frame, when given, leaves out what is off a turned screen (storey_tilt.dm).
+/proc/storey_view_tiles(turf/center, s, rx, ry, list/lights, list/frame)
 	. = alist()
 	var/x0 = max(1, center.x - rx)
 	var/y0 = max(1, center.y - ry)
@@ -343,6 +345,8 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	var/list/lit = rock ? storey_lit_turfs(lights, s) : null
 	var/list/unseen = list(STOREY_DARK_ALPHA, STOREY_DARK_ALPHA, STOREY_DARK_ALPHA, STOREY_DARK_ALPHA)
 	for(var/turf/T as anything in block(low, high))
+		if(frame && !storey_in_frame(T.x - center.x, T.y - center.y, frame))
+			continue
 		if(!seen[T])
 			.[T] = list("h", STOREY_DARK_ALPHA, null, null, unseen)
 			continue
@@ -369,11 +373,15 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 				else
 					pieces = storey_drawn_pieces(T, drawn)
 			if(!key)
-				key = "[drawn]:"
-				for(var/obj/structure/storey/P as anything in pieces)
-					key += "[REF(P)][storey_joined_state(P)][P.name][P.engraved][islist(P.materials) ? REF(P.materials) : P.materials];" // a floor laid on it is the same piece with a new look
+				key = storey_ground_key(drawn, pieces)
 		var/list/corners = storey_darkness(T, center, s, shown, lit)
 		.[T] = list(key, storey_middle_darkness(T, center, s, shown, lit), pieces, shown, corners)
+
+/// Names the ground that these pieces of storey make.
+/proc/storey_ground_key(storey, list/pieces)
+	. = "[storey]:"
+	for(var/obj/structure/storey/P as anything in pieces)
+		. += "[REF(P)][storey_joined_state(P)][P.name][P.engraved][islist(P.materials) ? REF(P.materials) : P.materials];" // a floor laid on it is the same piece with a new look
 
 /// How dark the corners of T are to someone on storey s at center, 0 to 255 each: list(southwest, southeast,
 /// northwest, northeast). shown is the storey that shows there, and lit the light on it (storey_lit_turfs()),
@@ -550,13 +558,15 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	var/ry = round(size[2] / 2) + 1
 	lowers = storey_lowers_things(owner)
 	see = owner.mob ? owner.mob.see_invisible : SEE_INVISIBLE_LIVING
-	draw(storey_view_tiles(center, s, rx, ry, storey_lights_near(center, s, max(rx, ry))), s)
+	draw(storey_view_tiles(center, s, rx, ry, storey_lights_near(center, s, max(rx, ry)), tilt_frame()), s)
 	stale = 0 // cells first made for this very view (storey_lazy_ensure()) are in it already
 
 /// Draws new_tiles (from storey_view_tiles()) as seen from storey s, and what stands on them.
 /datum/storey_view/proc/draw(list/new_tiles, s)
 	tiles = new_tiles
 	storey = s
+	tilt_sort() // what lies flat on the ground of a tilted view (storey_tilt.dm)
+	var/list/laid = flat || tiles
 	// What stands on the tiles in view but belongs to another storey, or is out of sight, is
 	// blanked. Large things on a storey that shows through an opening go under the floors of this one.
 	var/list/hide = alist()
@@ -575,8 +585,8 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 			ground_keys -= T
 			dark -= T
 			dark_shown -= T
-	for(var/turf/T as anything in tiles)
-		var/list/info = tiles[T]
+	for(var/turf/T as anything in laid)
+		var/list/info = laid[T]
 		var/image/G = ground[T]
 		var/image/D = dark[T]
 		var/surface = (info[1] == "o")
@@ -605,6 +615,9 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		var/ground_plane = lowers && info[4] != s && !surface ? STOREY_BELOW_GROUND_PLANE : FLOOR_PLANE
 		if(G.plane != ground_plane)
 			G.plane = ground_plane
+		if(G.transform != ground_turn)
+			G.transform = ground_turn
+			D.transform = ground_turn
 		draw_dark(T, D, info[5])
 
 	for(var/atom/movable/AM as anything in blanks)
@@ -622,6 +635,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		owner.images -= remove
 	if(length(add))
 		owner.images += add
+	tilt_tell()
 
 /// Only the light changed: darkens and brightens the tiles of the last refresh.
 /datum/storey_view/proc/relight()
@@ -637,7 +651,12 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 			continue
 		info[2] = storey_middle_darkness(T, center, storey, info[4], lit)
 		info[5] = storey_darkness(T, center, storey, info[4], lit)
-		draw_dark(T, dark[T], info[5])
+		if(!flat)
+			draw_dark(T, dark[T], info[5])
+	if(flat)
+		tilt_relight(center, lit)
+	if(tilted)
+		tilt_note_light()
 
 /// Darkens T by its corners, when they are not what D, its darkness image, shows already.
 /datum/storey_view/proc/draw_dark(turf/T, image/D, list/corners)
@@ -651,7 +670,11 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	if(AM == eye || AM.invisibility > see)
 		return
 	var/shown = info[4]
-	var/hidden = storey_hidden_from(AM, storey, isnull(shown) ? storey : shown, !isnull(shown) || info[1] != "h")
+	var/hidden
+	if(below && AM.storey < storey && !storey_shares(AM, storey))
+		hidden = AM.invisibility <= STOREY_INVISIBILITY && AM.plane != LIGHTING_PLANE && !tilt_shows(AM.loc, AM.storey)
+	else
+		hidden = storey_hidden_from(AM, storey, isnull(shown) || below ? storey : shown, !isnull(shown) || info[1] != "h")
 	if(lowers && !storey_shares(AM, storey) && storey_outgrows_tile(AM))
 		var/list/under = storey_picture_turfs(AM)
 		if(!hidden || storey_peeks_out(AM, storey, tiles, under))
@@ -930,7 +953,6 @@ SUBSYSTEM_DEF(storey_views)
 		if(MC_TICK_CHECK)
 			return
 
-#undef STOREY_DARK_ALPHA
 #undef STOREY_NEAR_ALPHA
 #undef STOREY_BESIDE_ALPHA
 #undef STOREY_OPEN_ALPHA

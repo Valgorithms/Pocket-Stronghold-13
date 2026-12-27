@@ -45,8 +45,26 @@
 /datum/core_hooks/ps13/limb_active_quarters()
 	var/mask = 0
 	for(var/client/C as anything in GLOB.clients)
+		if(C.free_view && !C.free_view.fv_flat() && (C.free_view.person_bearing() % 90))
+			continue // shown from between two quarters
 		mask |= C.free_view ? map_turn_angle2dir(C.free_view.quarter) : C.dir
-	return mask
+	if(ps13_discord_limbs_watched())
+		mask |= NORTH // the browser page follows the first rig
+	return mask || (length(GLOB.clients) ? LIMB_QUARTERS_NONE : NORTH)
+
+// A person's own picture is named for what blocks the glow behind them (EMISSIVE_BLOCK_UNIQUE). A turned view takes
+// them over all the same: the core knows any picture with a name for one that something else draws already.
+/datum/core_hooks/ps13/creature_depth_fits(mob/M)
+	if(QDELETED(M) || M.creature_depth_hidden || M.render_target != ref(M))
+		return ..()
+	if(!isturf(M.loc) || M.plane != GAME_PLANE || !M.icon)
+		return FALSE
+	return abs(M.layer - creature_depth_band(M.layer)) <= CREATURE_DEPTH_BAND
+
+/datum/core_hooks/ps13/creature_depth_on_hid(mob/M, is_hidden)
+	if(!is_hidden && M.em_block)
+		M.render_target = ref(M)
+	M.limbs_to_picture()
 
 /datum/core_hooks/ps13/creature_depth_turned(client/C)
 	return C && (C.dir != NORTH || C.free_view_turned())
@@ -156,9 +174,6 @@
 		if(!want || !want[M])
 			creatures -= M
 
-/datum/free_view/ps13/fv_storey_of(atom/A)
-	return storey_of(A)
-
 /datum/free_view/ps13/fv_is_inside_area(area/A)
 	return istype(A) && !istype(A, /area/surface) && !istype(A, /area/fortress/surface)
 
@@ -188,7 +203,8 @@
 		return TRUE
 	if(!isobj(A))
 		return FALSE
-	if(isitem(A) || istype(A, /obj/effect/decal) || istype(A, /obj/structure/storey))
+	// Items stand as in Civ13: a thing that lies in the ground's picture is lifted onto no table and no upper floor.
+	if(istype(A, /obj/effect/decal) || istype(A, /obj/structure/storey))
 		return FALSE
 	var/atom/movable/AM = A
 	if(AM.layer <= LOW_OBJ_LAYER || AM.bound_width > 32 || AM.bound_height > 32)
@@ -198,6 +214,9 @@
 /datum/free_view/ps13/fv_wall_beside(turf/T, s)
 	if(!T)
 		return null
+	var/datum/storey_view/SV = under_ground()
+	if(SV)
+		s += SV.base
 	for(var/way in free_view_cardinals())
 		var/turf/N = get_step(T, way)
 		if(!N)
@@ -209,9 +228,14 @@
 		var/obj/structure/storey/wall/W = storey_wall_at(N, s)
 		if(W)
 			return W
+		if(SV && !storey_dug(N, s))
+			return storey_rock_wall()
 	return null
 
 /datum/free_view/ps13/fv_tile_parts(turf/T)
+	var/datum/storey_view/SV = T && under_ground()
+	if(SV)
+		return under_parts(T, SV) // storey_tilt.dm
 	if(GLOB.storey_lazy_pending && T)
 		storey_lazy_ensure_sky(T)
 	var/list/walls = list()
@@ -248,6 +272,9 @@
 /datum/free_view/ps13/fv_tile_light(turf/T)
 	if(!T)
 		return "#ffffff"
+	var/datum/storey_view/SV = under_ground()
+	if(SV)
+		return under_light(T, SV)
 	if(!T.lighting_object)
 		var/area/our_area = T.loc
 		if(our_area?.static_lighting && our_area.base_lighting_alpha < 255)
@@ -285,7 +312,7 @@
 /datum/free_view/ps13/fv_tile_has_lighting(turf/T)
 	if(!T)
 		return FALSE
-	if(T.lighting_object)
+	if(T.lighting_object || under_ground())
 		return TRUE
 	var/area/our_area = T.loc
 	return !!(our_area?.static_lighting && our_area.base_lighting_alpha < 255)
@@ -293,6 +320,8 @@
 /datum/free_view/ps13/fv_solid_shape(atom/A)
 	if(istype(A, /obj/structure/table))
 		return TILT_SHAPE_TABLE
+	if(istype(A, /obj/structure/chair/log))
+		return 0 // a log on its side, which has no seat and back
 	if(istype(A, /obj/structure/chair))
 		return TILT_SHAPE_CHAIR
 	if(istype(A, /obj/structure/bed) || istype(A, /obj/structure/closet))

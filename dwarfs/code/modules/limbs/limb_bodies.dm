@@ -86,7 +86,7 @@
 /datum/core_hooks/ps13/limb_joints(mob/living/carbon/human/H)
 	/// Kind of joints = the one copy of it everybody of that kind shares.
 	var/static/list/kept = list()
-	var/kind = H?.dna?.species?.limb_joints_type
+	var/kind = istype(H) ? H.dna?.species?.limb_joints_type : null // a turned view asks about beasts as well
 	if(!kind)
 		return null
 	if(!kept[kind])

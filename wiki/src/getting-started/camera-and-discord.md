@@ -15,6 +15,8 @@ Use these verbs in the **OOC** tab to control the camera:
 | **Turn View Right** | Rotates the camera 45 degrees clockwise. |
 | **Reset View North** | Squares the camera back to north. |
 
+Under the surface the rock round a hall stands up as walls, and those between you and the hall are cut low so that you can see in. Through a shaft or a stairwell you see the storey below, with its floor, its people and the staircase that leads down to it.
+
 Clicks on tiles, doors, furniture and creatures are remapped automatically while the view is tilted or rotated, so you can mine, build, fight and open containers normally from any angle.
 
 > **Tip:** If a corridor or staircase feels hard to read from one angle, turn the view 45 degrees left or right to look around walls and pillars, then use **Reset View North** whenever you want standard orientation back.
