@@ -1395,14 +1395,19 @@
 			return round(clamp(LM.cached_multiplicative_slowdown, 0.5, 10), 0.1)
 	return 0
 
-/datum/discord_activity/ps13/proc/dark_app_index(datum/discord_watch/ps13/W, datum/discord_appearance_table/D, alpha)
-	var/akey = "[alpha]"
+/datum/discord_activity/ps13/proc/dark_app_index(datum/discord_watch/ps13/W, datum/discord_appearance_table/D, list/corners)
+	// In 16 steps, so that a carried lantern doesn't send a new picture for every shade.
+	var/list/steps = list()
+	for(var/corner in corners)
+		steps += round(corner, 17)
+	if(!steps[1] && !steps[2] && !steps[3] && !steps[4])
+		return 0
+	var/akey = steps.Join(" ")
 	var/cached = W.storey_dark_apps[akey]
 	if(cached)
 		return cached
-	var/image/dark_img = image('icons/effects/alphacolors.dmi', null, "white")
-	dark_img.color = "#000000"
-	dark_img.alpha = alpha
+	var/image/dark_img = image(null, null)
+	storey_draw_dark(dark_img, steps)
 	dark_img.plane = ABOVE_GAME_PLANE
 	dark_img.layer = PS13_DISCORD_DARK_LAYER
 	dark_img.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
@@ -1532,8 +1537,8 @@
 						visible_rigs[id_key] = MO.limb_rig
 				var/glide = atom_glide_ds(W, AM, M)
 				row += list(obj_app, AM.step_x || 0, AM.step_y || 0, tid, glide)
-			if(sinfo && sinfo[2] > 0 && PW)
-				var/dark_app = dark_app_index(PW, D, sinfo[2])
+			if(sinfo && PW)
+				var/dark_app = dark_app_index(PW, D, sinfo[5])
 				if(dark_app)
 					row += list(dark_app, 0, 0, 0, 0)
 			view_cells[T] = row

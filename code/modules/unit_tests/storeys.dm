@@ -548,6 +548,40 @@
 	TEST_ASSERT(!torch.on, "the torch goes out")
 	TEST_ASSERT_EQUAL(length(storey_lights_near(A, -1, 5)), dark, "a torch put out lights nothing")
 
+/// Light below ground blends from tile to tile: tiles beside each other agree on the corners they share.
+/datum/unit_test/storey_blended_light
+
+/datum/unit_test/storey_blended_light/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/list/row = list(A)
+	for(var/i in 1 to 4)
+		row += get_step(row[i], EAST)
+		TEST_ASSERT(row[i + 1], "test floor too small")
+	for(var/turf/T as anything in row)
+		allocate(/obj/structure/storey/dug, T, -1)
+	var/list/light = storey_light_map(A, -1, 2)
+	for(var/i in 1 to 3)
+		var/list/here = light[row[i]]
+		var/list/next = light[row[i + 1]]
+		TEST_ASSERT(here && next, "the light reaches tile [i + 1], if only at its corners")
+		TEST_ASSERT(here[2] == next[1] && here[4] == next[3], "tiles [i] and [i + 1] have the same light where they meet")
+		TEST_ASSERT(here[2] < here[1] || i == 1, "the light falls off over tile [i]")
+	var/list/last = light[row[4]]
+	TEST_ASSERT(last[1] > 0 && !last[2], "the light fades out over the first tile past its reach")
+	TEST_ASSERT(!light[row[5]], "and is gone behind it")
+
+	allocate(/obj/structure/storey/wall, row[2], -1)
+	light = storey_light_map(A, -1, 2)
+	var/list/wall = light[row[2]]
+	TEST_ASSERT(wall[1] > 0 && wall[2] > 0, "a wall is lit from edge to edge")
+	TEST_ASSERT(!light[row[3]], "no light leaks past a wall")
+
+	var/image/D = image(null, A)
+	storey_draw_dark(D, list(40, 40, 40, 40))
+	TEST_ASSERT(D.alpha == 40 && !islist(D.color), "even darkness is one flat shade")
+	storey_draw_dark(D, list(40, 80, 40, 80))
+	TEST_ASSERT(islist(D.color), "uneven darkness is blended")
+
 /// A beast is larger than its tile. Under the viewer's storey it is drawn beneath the floors of that storey.
 /datum/unit_test/storey_large_things_below
 

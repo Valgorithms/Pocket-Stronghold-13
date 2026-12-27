@@ -11,8 +11,8 @@
  *   in GLOB.storey_lights instead. Carried lights (torches, lanterns) are in GLOB.carried_lights.
  * - Each client off the surface gets a /datum/storey_view: per tile, an override image with
  *   the storey's own ground (dug floor, rock face, wall, stairs) in place of the surface turf,
- *   blank override images on things of other storeys, and a darkness image whose alpha comes
- *   from the storey's own lights. Sight runs through the storey (dug rock, no walls), not
+ *   blank override images on things of other storeys, and a darkness image that blends between
+ *   the storey's own light at the tile's four corners, as the surface's light does. Sight runs through the storey (dug rock, no walls), not
  *   through the surface turfs, which a viewer off the surface sees past (SEE_TURFS etc.).
  *
  * Storeys are meant to look as z-levels did:
@@ -32,8 +32,10 @@
 
 /// Darkness of a storey tile with no light at all.
 #define STOREY_DARK_ALPHA 255
-/// Darkness cap on the viewer's own tile and the tiles beside it, so they can find their feet.
-#define STOREY_NEAR_ALPHA 215
+/// Darkness cap at the corners of the viewer's own tile, so they can find their feet.
+#define STOREY_NEAR_ALPHA 205
+/// The same at the outer corners of the tiles beside it.
+#define STOREY_BESIDE_ALPHA 230
 /// Darkness laid over open air on a storey over the surface (the surface below shows through).
 #define STOREY_OPEN_ALPHA 110
 /// Layer of the darkness images on ABOVE_GAME_PLANE.
@@ -221,6 +223,8 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	var/list/ground_keys = alist()
 	/// Darkness images: turf -> image.
 	var/list/dark = alist()
+	/// The corners each darkness image shows now: turf -> list (storey_darkness()).
+	var/list/dark_shown = alist()
 	/// Blank override images on things of other storeys: movable -> image.
 	var/list/blanks = alist()
 	/// Pictures of large things under this storey, drawn beneath its floors: movable -> image.
@@ -256,6 +260,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	ground = null
 	ground_keys = null
 	dark = null
+	dark_shown = null
 	blanks = null
 	lowered = null
 	lowered_looks = null
@@ -317,7 +322,8 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		if(seen[i])
 			.[turfs[i]] = TRUE
 
-/// How the tiles around center look from storey s: turf -> list(key, darkness alpha, ground pieces, shown storey).
+/// How the tiles around center look from storey s: turf -> list(key, darkness alpha, ground pieces, shown storey, corners).
+/// The darkness alpha is that of the middle of the tile; corners is a list of its four (storey_darkness()).
 /// key is "h" for a tile out of sight, "r" for undug rock in sight, "o" where the surface itself
 /// shows (open air with no storey under it), "v" for a void with nothing under it at all, and
 /// otherwise names the storey and the pieces drawn there.
@@ -335,9 +341,10 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	var/list/seen = storey_seen_turfs(center, s, rx, ry)
 	var/rock = STOREY_IS_ROCK(s)
 	var/list/lit = rock ? storey_lit_turfs(lights, s) : null
+	var/list/unseen = list(STOREY_DARK_ALPHA, STOREY_DARK_ALPHA, STOREY_DARK_ALPHA, STOREY_DARK_ALPHA)
 	for(var/turf/T as anything in block(low, high))
 		if(!seen[T])
-			.[T] = list("h", STOREY_DARK_ALPHA, null, null)
+			.[T] = list("h", STOREY_DARK_ALPHA, null, null, unseen)
 			continue
 		var/list/pieces
 		var/key
@@ -365,32 +372,98 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 				key = "[drawn]:"
 				for(var/obj/structure/storey/P as anything in pieces)
 					key += "[REF(P)][storey_joined_state(P)][P.name][P.engraved][islist(P.materials) ? REF(P.materials) : P.materials];" // a floor laid on it is the same piece with a new look
-		var/alpha = storey_darkness(T, center, s, shown, lit)
-		.[T] = list(key, alpha, pieces, shown)
+		var/list/corners = storey_darkness(T, center, s, shown, lit)
+		.[T] = list(key, storey_middle_darkness(T, center, s, shown, lit), pieces, shown, corners)
 
-/// How dark T is to someone on storey s at center, 0 to 255. shown is the storey that shows there, and
-/// lit the light on it (storey_lit_turfs()), or null over the surface, where the sky lights it.
+/// How dark the corners of T are to someone on storey s at center, 0 to 255 each: list(southwest, southeast,
+/// northwest, northeast). shown is the storey that shows there, and lit the light on it (storey_lit_turfs()),
+/// or null over the surface, where the sky lights it.
 /proc/storey_darkness(turf/T, turf/center, s, shown, list/lit)
+	var/least = shown != s ? STOREY_OPEN_ALPHA : 0
+	if(!lit)
+		return list(least, least, least, least)
+	var/list/light = lit[T]
+	var/dx = T.x - center.x
+	var/dy = T.y - center.y
+	var/near = abs(dx) <= 2 && abs(dy) <= 2
+	if(!light && !near)
+		var/static/list/unlit = list(STOREY_DARK_ALPHA, STOREY_DARK_ALPHA, STOREY_DARK_ALPHA, STOREY_DARK_ALPHA)
+		return unlit // shared: nobody writes to what this returns
+	if(light)
+		. = list(
+			round(STOREY_DARK_ALPHA * (1 - min(light[1], 1))),
+			round(STOREY_DARK_ALPHA * (1 - min(light[2], 1))),
+			round(STOREY_DARK_ALPHA * (1 - min(light[3], 1))),
+			round(STOREY_DARK_ALPHA * (1 - min(light[4], 1)))
+		)
+	else
+		. = list(STOREY_DARK_ALPHA, STOREY_DARK_ALPHA, STOREY_DARK_ALPHA, STOREY_DARK_ALPHA)
+	if(near)
+		for(var/i in 1 to 4)
+			var/off = max(abs(dx + ((i % 2) ? -0.5 : 0.5)), abs(dy + (i <= 2 ? -0.5 : 0.5)))
+			if(off < 1)
+				.[i] = min(.[i], STOREY_NEAR_ALPHA)
+			else if(off < 2)
+				.[i] = min(.[i], STOREY_BESIDE_ALPHA)
+	if(least)
+		for(var/i in 1 to 4)
+			.[i] = max(.[i], least)
+
+/// How dark the middle of T is, by the same arguments.
+/proc/storey_middle_darkness(turf/T, turf/center, s, shown, list/lit)
 	. = 0
 	if(lit)
-		. = round(STOREY_DARK_ALPHA * (1 - clamp(lit[T], 0, 1)))
+		var/list/light = lit[T]
+		. = round(STOREY_DARK_ALPHA * (1 - (light ? min(light[5], 1) : 0)))
 		if(get_dist(center, T) <= 1)
 			. = min(., STOREY_NEAR_ALPHA)
 	if(shown != s)
 		. = max(., STOREY_OPEN_ALPHA)
 
-/// How bright lights (from storey_lights_near()) make the tiles of storey s: turf -> 0 to 1 and over.
+/// Makes image D darken a tile by its corners (storey_darkness()), blended from one to the next.
+/// The picture is the one surface light uses: each of its channels is how near a pixel is to one corner.
+/proc/storey_draw_dark(image/D, list/corners)
+	var/even = corners[1]
+	if(corners[2] == even && corners[3] == even && corners[4] == even)
+		D.icon = 'icons/effects/alphacolors.dmi'
+		D.icon_state = "white"
+		D.color = "#000000"
+		D.alpha = even
+		return
+	D.icon = LIGHTING_ICON
+	D.icon_state = ""
+	D.alpha = 255
+	D.color = list(
+		0, 0, 0, corners[1] / 255,
+		0, 0, 0, corners[2] / 255,
+		0, 0, 0, corners[3] / 255,
+		0, 0, 0, corners[4] / 255,
+		0, 0, 0, 0
+	)
+
+/// How bright lights (from storey_lights_near()) make the tiles of storey s: turf -> list of the light
+/// at its southwest, southeast, northwest and northeast corner and in its middle, 0 to 1 and over.
 /proc/storey_lit_turfs(list/lights, s)
 	. = alist()
 	for(var/list/light as anything in lights)
 		var/power = light[3]
 		var/list/map = storey_light_map(light[1], s, light[2])
-		for(var/turf/T, share in map)
-			var/lum = power * share
-			if(lum > .[T])
-				.[T] = lum
+		for(var/turf/T, shares in map)
+			var/list/share = shares
+			var/list/lum = .[T]
+			if(!lum)
+				.[T] = list(power * share[1], power * share[2], power * share[3], power * share[4], power * share[5])
+				continue
+			lum[1] = max(lum[1], power * share[1])
+			lum[2] = max(lum[2], power * share[2])
+			lum[3] = max(lum[3], power * share[3])
+			lum[4] = max(lum[4], power * share[4])
+			lum[5] = max(lum[5], power * share[5])
 
-/// The tiles of storey s a light of the given range at center falls on: turf -> share of its power.
+/// The tiles of storey s a light of the given range at center falls on: turf -> list of the share of its
+/// power at the southwest, southeast, northwest and northeast corner and in the middle.
+/// A tile the light doesn't reach is in it with the corners it shares with lit open ground, so that the
+/// light fades out over it. What blocks the sight is lit whole and passes nothing on to what is behind it.
 /// Kept in GLOB.storey_light_maps until something that blocks the sight changes.
 /proc/storey_light_map(turf/center, s, range)
 	var/key = "[REF(center)] [s] [range]"
@@ -399,15 +472,52 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		return
 	. = alist()
 	var/list/clear = alist()
-	var/reach = CEILING(range, 1)
-	for(var/turf/T as anything in block(locate(max(1, center.x - reach), max(1, center.y - reach), center.z), locate(min(world.maxx, center.x + reach), min(world.maxy, center.y + reach), center.z)))
-		var/dx = center.x - T.x
-		var/dy = center.y - T.y
+	var/reach = CEILING(range, 1) + 1
+	var/x0 = max(1, center.x - reach)
+	var/y0 = max(1, center.y - reach)
+	var/x1 = min(world.maxx, center.x + reach)
+	var/y1 = min(world.maxy, center.y + reach)
+	var/rows = y1 - y0 + 2
+	// The share at each corner between the tiles, column by column, where it is on lit open ground.
+	var/list/corners = new /list((x1 - x0 + 2) * rows)
+	var/list/dark = list()
+	for(var/turf/T as anything in block(locate(x0, y0, center.z), locate(x1, y1, center.z)))
+		var/dx = T.x - center.x
+		var/dy = T.y - center.y
 		var/d2 = dx * dx + dy * dy
 		if(d2 > range * range || (d2 && !storey_line_clear(center, T, s, clear)))
+			dark += T
 			continue
-		.[T] = 1 - sqrt(d2) / (range + 1)
+		var/list/shares = list(
+			storey_corner_share(dx - 0.5, dy - 0.5, range),
+			storey_corner_share(dx + 0.5, dy - 0.5, range),
+			storey_corner_share(dx - 0.5, dy + 0.5, range),
+			storey_corner_share(dx + 0.5, dy + 0.5, range),
+			1 - sqrt(d2) / (range + 1)
+		)
+		.[T] = shares
+		if(d2)
+			var/ok = clear[T]
+			if(isnull(ok))
+				ok = storey_see_through(T, s)
+				clear[T] = ok
+			if(!ok)
+				continue
+		var/at = (T.x - x0) * rows + T.y - y0 + 1
+		corners[at] = shares[1]
+		corners[at + rows] = shares[2]
+		corners[at + 1] = shares[3]
+		corners[at + rows + 1] = shares[4]
+	for(var/turf/T as anything in dark)
+		var/at = (T.x - x0) * rows + T.y - y0 + 1
+		if(corners[at] || corners[at + rows] || corners[at + 1] || corners[at + rows + 1])
+			.[T] = list(corners[at] || 0, corners[at + rows] || 0, corners[at + 1] || 0, corners[at + rows + 1] || 0, 0)
 	GLOB.storey_light_maps[key] = .
+
+/// The share of its power a light of the given range has at a corner dx, dy from the middle of its tile.
+/// Half a tile is taken off the way there, so that the light's own tile is nearly as bright as the light.
+/proc/storey_corner_share(dx, dy, range)
+	return clamp(1 - (sqrt(dx * dx + dy * dy) - 0.5) / (range + 1), 0, 1)
 
 /// TRUE when nothing on storey s blocks the line from A to B (the ends themselves may be solid).
 /proc/storey_line_clear(turf/A, turf/B, s, list/clear)
@@ -464,6 +574,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 			ground -= T
 			ground_keys -= T
 			dark -= T
+			dark_shown -= T
 	for(var/turf/T as anything in tiles)
 		var/list/info = tiles[T]
 		var/image/G = ground[T]
@@ -480,13 +591,13 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 			ground[T] = G
 			add += G
 		if(!D)
-			D = image('icons/effects/alphacolors.dmi', T, "white")
-			D.color = "#000000"
+			D = image(null, T)
 			D.plane = ABOVE_GAME_PLANE
 			D.layer = STOREY_DARK_LAYER
 			D.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 			D.appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
 			dark[T] = D
+			dark_shown -= T
 			add += D
 		if(ground_keys[T] != info[1])
 			ground_keys[T] = info[1]
@@ -494,8 +605,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		var/ground_plane = lowers && info[4] != s && !surface ? STOREY_BELOW_GROUND_PLANE : FLOOR_PLANE
 		if(G.plane != ground_plane)
 			G.plane = ground_plane
-		if(D.alpha != info[2])
-			D.alpha = info[2]
+		draw_dark(T, D, info[5])
 
 	for(var/atom/movable/AM as anything in blanks)
 		if(!hide[AM] || QDELETED(AM))
@@ -525,12 +635,16 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		var/list/info = tiles[T]
 		if(info[1] == "h")
 			continue
-		var/alpha = storey_darkness(T, center, storey, info[4], lit)
-		if(info[2] == alpha)
-			continue
-		info[2] = alpha
-		var/image/D = dark[T]
-		D.alpha = alpha
+		info[2] = storey_middle_darkness(T, center, storey, info[4], lit)
+		info[5] = storey_darkness(T, center, storey, info[4], lit)
+		draw_dark(T, dark[T], info[5])
+
+/// Darkens T by its corners, when they are not what D, its darkness image, shows already.
+/datum/storey_view/proc/draw_dark(turf/T, image/D, list/corners)
+	if(dark_shown[T] ~= corners)
+		return
+	dark_shown[T] = corners
+	storey_draw_dark(D, corners)
 
 /// Adds AM, on a tile in view described by info, to the things to hide or to lower, if it is either.
 /datum/storey_view/proc/sort_thing(atom/movable/AM, list/info, list/hide, list/low)
@@ -818,6 +932,7 @@ SUBSYSTEM_DEF(storey_views)
 
 #undef STOREY_DARK_ALPHA
 #undef STOREY_NEAR_ALPHA
+#undef STOREY_BESIDE_ALPHA
 #undef STOREY_OPEN_ALPHA
 #undef STOREY_DARK_LAYER
 #undef STOREY_LIGHT_REACH
