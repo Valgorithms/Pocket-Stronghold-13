@@ -97,9 +97,6 @@
 			worn += list(item)
 	if(length(worn))
 		record["items"] = worn
-	if(src == GLOB.fortress && isturf(GLOB.deep_breach_turf))
-		var/turf/breach = GLOB.deep_breach_turf
-		record["deep_breach"] = list("x" = breach.x, "y" = breach.y, "z" = breach.z, "storey" = GLOB.deep_breach_storey)
 	return record
 
 /// Makes the dwarf in record, dressed and in place. Returns it, or null when

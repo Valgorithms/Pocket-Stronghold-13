@@ -5,6 +5,7 @@
 	var/root = "data/test_fortress_mode_audit/"
 	var/old_role
 	var/datum/embark_site/old_site
+	var/datum/fortress_store/old_store
 	var/token_path = "config/fortress-link-token.txt"
 	var/old_token
 	var/had_token = FALSE
@@ -95,7 +96,23 @@
 	TEST_ASSERT(!loaded.leader_only, "reclaim resets leader_only")
 	TEST_ASSERT(loaded.last_seen(discord_banned) > 0, "reclaim notes new owner seen")
 
+	// 4. Clientless browser/Discord Activity new_player can join a running fortress without !client blocking or runtimes.
+	fdel(token_path)
+	old_store = GLOB.fortress_store
+	GLOB.fortress_store = reloaded
+	loaded.state = FORTRESS_STATE_RUNNING
+	loaded.slot = 2002
+	loaded.open_to_all = TRUE
+	var/mob/dead/new_player/browser_np = allocate(/mob/dead/new_player)
+	browser_np.ckey = "browserplayer"
+	browser_np.fortress_join(loaded)
+	TEST_ASSERT("browserplayer" in loaded.members, "clientless new_player with valid ckey joins running fortress without runtime")
+	GLOB.fortress_store = old_store
+	old_store = null
+
 /datum/unit_test/fortress_mode_lobby_audit/Destroy()
+	if(old_store)
+		GLOB.fortress_store = old_store
 	if(!isnull(old_role))
 		CONFIG_SET(string/fortress_role, old_role)
 	if(old_site)

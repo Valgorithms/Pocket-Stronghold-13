@@ -92,7 +92,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 /mob/dead/new_player/proc/fortress_request_notice(datum/fortress_record/record, key)
 	set waitfor = FALSE
 	var/answer = tgui_alert(src, "[key] asks to join [record.name].", "Join request", list("Approve", "Reject", "Later"), 5 MINUTES)
-	if(QDELETED(src) || !client || record.deleted || record.owner != ckey || !(key in record.requests))
+	if(QDELETED(src) || !ckey || record.deleted || record.owner != ckey || !(key in record.requests))
 		return
 	if(answer == "Approve" || answer == "Reject")
 		var/approve = answer == "Approve"
@@ -176,7 +176,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		to_chat(src, span_notice("Everyone in the lobby is already in a party."))
 		return
 	var/key = tgui_input_list(src, "Invite whom?", "Invite a player", sort_list(candidates))
-	if(!key || QDELETED(src) || !client || QDELETED(party) || party.leader != ckey || length(party.members) >= FORTRESS_PARTY_LIMIT || fortress_party_of(key))
+	if(!key || QDELETED(src) || !ckey || QDELETED(party) || party.leader != ckey || length(party.members) >= FORTRESS_PARTY_LIMIT || fortress_party_of(key))
 		return
 	party.invites[key] = world.time + FORTRESS_INVITE_TIMEOUT
 	to_chat(src, span_notice("You invited [key]."))
@@ -188,7 +188,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 /mob/dead/new_player/proc/fortress_invite_notice(datum/fortress_party/party)
 	set waitfor = FALSE
 	var/answer = tgui_alert(src, "[party.leader] invites you to their party.", "Party invite", list("Accept", "Decline"), FORTRESS_INVITE_TIMEOUT)
-	if(QDELETED(src) || !client || QDELETED(party) || !party.invite_open(ckey))
+	if(QDELETED(src) || !ckey || QDELETED(party) || !party.invite_open(ckey))
 		return
 	party.invites -= ckey
 	if(answer != "Accept")
@@ -208,7 +208,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(!party || party.leader != ckey)
 		return
 	var/key = tgui_input_list(src, "Remove whom from the party?", "Party", party.members - ckey)
-	if(!key || QDELETED(src) || !client || QDELETED(party) || party.leader != ckey || !(key in party.members))
+	if(!key || QDELETED(src) || !ckey || QDELETED(party) || party.leader != ckey || !(key in party.members))
 		return
 	party.remove(key)
 	party.tell("[key] was removed from the party.")
@@ -221,7 +221,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(!party || party.leader != ckey)
 		return
 	var/key = tgui_input_list(src, "Who should lead?", "Party", party.members - ckey)
-	if(!key || QDELETED(src) || !client || QDELETED(party) || party.leader != ckey || !(key in party.members))
+	if(!key || QDELETED(src) || !ckey || QDELETED(party) || party.leader != ckey || !(key in party.members))
 		return
 	party.leader = key
 	party.tell("[key] now leads the party.")
@@ -295,7 +295,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		to_chat(src, span_warning(first_refusal))
 		return
 	var/raw_name = tgui_input_text(src, "Name the fortress (2 to 32 letters, digits, spaces, ' and -).", "Embark", fortress_world.site_name(), 32, encode = FALSE)
-	if(isnull(raw_name) || QDELETED(src) || !client)
+	if(isnull(raw_name) || QDELETED(src) || !ckey)
 		return
 	var/name = fortress_clean_name(raw_name)
 	if(!name)
@@ -304,10 +304,10 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	var/public = TRUE
 	if(GLOB.fortress_store.allow_private)
 		var/access = tgui_alert(src, "Who may join [name]?", "Embark", list("Anyone", "Only players I approve"))
-		if(!access || QDELETED(src) || !client)
+		if(!access || QDELETED(src) || !ckey)
 			return
 		public = access != "Only players I approve"
-	if(QDELETED(src) || !client)
+	if(QDELETED(src) || !ckey)
 		return
 	var/datum/embark_prep_view/prep = new(src, fortress_world, tile_x, tile_y, name, public)
 	prep.ui_interact(src)
@@ -391,7 +391,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	if(!record.admits(ckey))
 		if(tgui_alert(src, "[record.name] is private. Ask [record.owner] to let you in?", "Request access", list("Ask", "Cancel")) != "Ask")
 			return
-		if(QDELETED(src) || !client || record.deleted)
+		if(QDELETED(src) || !ckey || record.deleted)
 			return
 		var/error = store.request_access(record, ckey)
 		if(error)
@@ -408,7 +408,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	fortress_join(record)
 
 /mob/dead/new_player/proc/fortress_join(datum/fortress_record/record)
-	if(QDELETED(src) || !client)
+	if(QDELETED(src) || !ckey)
 		return
 	var/datum/fortress_store/store = GLOB.fortress_store
 	if(record.deleted)
@@ -443,7 +443,8 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 	switch(record.state)
 		if(FORTRESS_STATE_RUNNING)
 			to_chat(src, span_boldnotice("Sending you to [html_encode(record.name)]."))
-			client << link(fortress_server_link(record.slot))
+			if(client)
+				client << link(fortress_server_link(record.slot))
 			return
 		if(FORTRESS_STATE_PARKED)
 			store.wake(record)

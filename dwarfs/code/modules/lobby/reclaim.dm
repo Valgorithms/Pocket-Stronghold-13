@@ -117,7 +117,7 @@
 		return FALSE
 	if(tgui_alert(src, "Set out to reclaim [record.name]? Your party becomes its new dwarves, among the ruins and the dead of the old fortress.", "Reclaim", list("Reclaim", "Cancel")) != "Reclaim")
 		return FALSE
-	if(QDELETED(src) || !client || record.deleted || !store.is_fallen(record))
+	if(QDELETED(src) || !ckey || record.deleted || !store.is_fallen(record))
 		return FALSE
 	if(record.state == FORTRESS_STATE_RUNNING || record.state == FORTRESS_STATE_LOADING)
 		to_chat(src, span_warning("[html_encode(record.name)] is still running. Try again once it has been put away."))
