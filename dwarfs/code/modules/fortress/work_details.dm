@@ -159,7 +159,7 @@
 	if(!istype(H) || !(labor in fortress_labors()))
 		return FALSE
 	// A player's dwarf is theirs: an order never takes work away from the player.
-	if(H.client)
+	if(H.client || ps13_discord_mob_played(H))
 		return TRUE
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(!fort)

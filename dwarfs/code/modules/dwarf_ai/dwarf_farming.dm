@@ -70,11 +70,57 @@
 	if(dwarf_farm_carried_seeds(H, empty_plot))
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_sow, empty_plot)
 		return TRUE
-	for(var/obj/item/growable/seeds/seeds in oview(DWARF_FARM_SIGHT, H))
-		if(isturf(seeds.loc) && same_storey(H, seeds) && !controller.has_failed(seeds) && dwarf_farm_seeds_fit(seeds, empty_plot))
-			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, seeds)
-			return TRUE
+	for(var/atom/movable/AM in oview(DWARF_FARM_SIGHT, H))
+		if(!same_storey(H, AM))
+			continue
+		if(istype(AM, /obj/item/growable/seeds))
+			if(isturf(AM.loc) && !controller.has_failed(AM) && dwarf_farm_seeds_fit(AM, empty_plot))
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, AM)
+				return TRUE
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
+			for(var/obj/item/growable/seeds/seeds in AM.contents)
+				if(!controller.has_failed(seeds) && dwarf_farm_seeds_fit(seeds, empty_plot))
+					controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, seeds)
+					return TRUE
 	return FALSE
+
+/// Finds a ripe wild edible plant nearby on H's storey for emergency or autonomous foraging.
+/proc/dwarf_ai_find_wild_food(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/best
+	var/best_dist = INFINITY
+	for(var/obj/structure/plant/garden/wild in range(DWARF_FARM_SIGHT, H))
+		if(QDELETED(wild) || wild.dead || !wild.harvestable || !same_storey(H, wild) || controller.has_failed(wild))
+			continue
+		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(wild), storey_of(wild)))
+			continue
+		var/dist = get_dist(H, wild)
+		if(dist < best_dist)
+			best_dist = dist
+			best = wild
+	return best
+
+/// Autonomous foraging when local food reserves are low and ripe wild crops exist nearby.
+/proc/dwarf_ai_forage(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/food_seen = 0
+	for(var/atom/movable/AM in range(DWARF_FARM_SIGHT, H))
+		if(!same_storey(H, AM))
+			continue
+		if(istype(AM, /obj/item/food))
+			var/obj/item/food/F = AM
+			if(!F.rotten)
+				food_seen++
+		else if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
+			for(var/obj/item/food/F in AM.contents)
+				if(!F.rotten)
+					food_seen++
+		if(food_seen >= 6)
+			return FALSE
+	var/obj/structure/plant/wild = dwarf_ai_find_wild_food(H, controller)
+	if(!wild)
+		return FALSE
+	controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_harvest, wild)
+	return TRUE
 
 /datum/ai_behavior/dwarf_need/farm_clear/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/plot)
 	var/obj/structure/plant/crop = dwarf_farm_crop(plot)

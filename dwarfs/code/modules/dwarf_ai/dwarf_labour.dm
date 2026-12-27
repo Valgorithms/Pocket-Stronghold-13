@@ -17,6 +17,9 @@
 
 #define BB_DWARF_WORK_STOREY "dwarf_work_storey"
 #define BB_DWARF_BUSY_UNTIL "dwarf_busy_until"
+#define DWARF_TOOL_SIGHT 18
+#define DWARF_AUTO_WOOD_SIGHT 14
+#define DWARF_AUTO_WOOD_CAP 8
 
 /obj/effect/designation
 	name = "designation"
@@ -206,16 +209,30 @@
 			return I
 	return null
 
-/// A loose tool for behaviour lying in sight on H's storey, or null.
+/// A loose or crated tool for behaviour lying in sight on H's storey, or null.
 /proc/dwarf_ai_loose_tool(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, behaviour)
 	var/best_dist = INFINITY
-	for(var/obj/item/I in oview(12, H))
-		if(I.tool_behaviour != behaviour || I.anchored || !isturf(I.loc) || !same_storey(H, I) || controller.has_failed(I))
+	for(var/atom/movable/AM in oview(DWARF_TOOL_SIGHT, H))
+		if(!same_storey(H, AM))
 			continue
-		var/dist = get_dist(H, I)
-		if(dist < best_dist)
-			best_dist = dist
-			. = I
+		if(isitem(AM))
+			var/obj/item/I = AM
+			if(I.tool_behaviour != behaviour || I.anchored || !isturf(I.loc) || controller.has_failed(I))
+				continue
+			var/dist = get_dist(H, I)
+			if(dist < best_dist)
+				best_dist = dist
+				. = I
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
+			var/dist = get_dist(H, AM)
+			if(dist >= best_dist)
+				continue
+			for(var/obj/item/inner in AM.contents)
+				if(inner.tool_behaviour == behaviour && !inner.anchored && !controller.has_failed(inner))
+					best_dist = dist
+					. = inner
+					break
 
 /// The nearest open designation on H's level and storey, as list(key, turf, storey, kind), or null.
 /proc/dwarf_ai_designation(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -270,11 +287,58 @@
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/chop, designation_tree_at(job[2], job[3]))
 	return TRUE
 
+/// Autonomous woodcutting when no designations/orders exist and local timber is low.
+/proc/dwarf_ai_auto_chop(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	if(!H || storey_of(H) != 0)
+		return FALSE
+	var/wood_count = 0
+	var/obj/structure/plant/tree/best_tree
+	var/best_dist = INFINITY
+	for(var/atom/movable/AM in range(DWARF_AUTO_WOOD_SIGHT, H))
+		if(!same_storey(H, AM))
+			continue
+		if(istype(AM, /obj/item/log))
+			wood_count++
+			continue
+		if(istype(AM, /obj/item/stack/sheet/planks))
+			var/obj/item/stack/sheet/planks/P = AM
+			wood_count += P.amount
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
+			for(var/obj/item/inner in AM.contents)
+				if(istype(inner, /obj/item/log))
+					wood_count++
+				else if(istype(inner, /obj/item/stack/sheet/planks))
+					var/obj/item/stack/sheet/planks/P = inner
+					wood_count += P.amount
+			continue
+		if(istype(AM, /obj/structure/plant/tree))
+			var/obj/structure/plant/tree/tree = AM
+			if(controller.has_failed(tree))
+				continue
+			if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(tree), 0))
+				continue
+			var/dist = get_dist(H, tree)
+			if(dist < best_dist)
+				best_dist = dist
+				best_tree = tree
+	if(wood_count >= DWARF_AUTO_WOOD_CAP || !best_tree)
+		return FALSE
+	if(!dwarf_ai_tool(H, TOOL_AXE))
+		var/obj/item/axe = dwarf_ai_loose_tool(H, controller, TOOL_AXE)
+		if(!axe)
+			return FALSE
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, axe)
+		return TRUE
+	controller.blackboard[BB_DWARF_WORK_STOREY] = 0
+	controller.queue_behavior(/datum/ai_behavior/dwarf_need/chop, best_tree)
+	return TRUE
+
 /datum/ai_behavior/dwarf_need/fetch_tool/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/tool)
-	return isturf(tool.loc) && same_storey(H, tool) && !controller.has_failed(tool)
+	return dwarf_ai_item_accessible(H, controller, tool)
 
 /datum/ai_behavior/dwarf_need/fetch_tool/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/tool)
-	return H.put_in_hands(tool)
+	return dwarf_ai_take_item(H, tool, controller)
 
 /datum/ai_behavior/dwarf_need/dig/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T)
 	return designation_rock_at(T, controller.blackboard[BB_DWARF_WORK_STOREY])
@@ -298,7 +362,7 @@
 	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(dwarf_ai_chop), H, controller, tree, axe)
 	return TRUE
 
-/// Puts tool in H's active hand. Returns TRUE when it is there.
+/// Puts tool in H's active hand, stowing an unneeded item first when both hands are full. Returns TRUE when it is there.
 /proc/dwarf_ai_wield(mob/living/carbon/human/H, obj/item/tool)
 	if(tool in H.held_items)
 		if(H.get_active_held_item() != tool)
@@ -306,9 +370,10 @@
 		return H.get_active_held_item() == tool
 	if(H.get_active_held_item() && !H.get_inactive_held_item())
 		H.swap_hand()
-	var/obj/item/in_way = H.get_active_held_item()
-	if(in_way && !H.dropItemToGround(in_way))
+	if(H.get_active_held_item() && !dwarf_ai_free_hand(H, tool, H.ai_controller))
 		return FALSE
+	if(H.get_active_held_item() && !H.get_inactive_held_item())
+		H.swap_hand()
 	// Off the belt or the back first, or it would be in both places.
 	if(tool.loc == H && !H.temporarilyRemoveItemFromInventory(tool, TRUE))
 		return FALSE
@@ -338,3 +403,6 @@
 #undef DESIGNATE_MAX_SIDE
 #undef BB_DWARF_WORK_STOREY
 #undef BB_DWARF_BUSY_UNTIL
+#undef DWARF_TOOL_SIGHT
+#undef DWARF_AUTO_WOOD_SIGHT
+#undef DWARF_AUTO_WOOD_CAP

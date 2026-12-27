@@ -126,19 +126,36 @@
 			best_dist = dist
 			. = workshop
 
-/// The nearest thing of type lying in sight on H's storey, or carried by H, or null.
+/// The nearest thing of type held by H, stowed in H's belt/back storage, lying in sight on H's storey, or inside an accessible crate, or null.
 /proc/dwarf_craft_find_part(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, type)
 	for(var/obj/item/I in H.held_items)
-		if(istype(I, type))
+		if(istype(I, type) && !controller.has_failed(I))
+			return I
+	for(var/obj/item/I as anything in dwarf_ai_stowed_items(H))
+		if(istype(I, type) && !controller.has_failed(I))
 			return I
 	var/best_dist = INFINITY
-	for(var/obj/item/I in oview(DWARF_CRAFT_SIGHT, H))
-		if(!istype(I, type) || I.anchored || !isturf(I.loc) || !same_storey(H, I) || controller.has_failed(I))
+	for(var/atom/movable/AM in oview(DWARF_CRAFT_SIGHT, H))
+		if(!same_storey(H, AM))
 			continue
-		var/dist = get_dist(H, I)
-		if(dist < best_dist)
-			best_dist = dist
-			. = I
+		if(isitem(AM))
+			var/obj/item/I = AM
+			if(!istype(I, type) || I.anchored || !isturf(I.loc) || controller.has_failed(I))
+				continue
+			var/dist = get_dist(H, I)
+			if(dist < best_dist)
+				best_dist = dist
+				. = I
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
+			var/dist = get_dist(H, AM)
+			if(dist >= best_dist)
+				continue
+			for(var/obj/item/inner in AM.contents)
+				if(istype(inner, type) && !inner.anchored && !controller.has_failed(inner))
+					best_dist = dist
+					. = inner
+					break
 
 /// Chooses mood or workshop work for H. Returns TRUE when it queued something.
 /proc/dwarf_ai_craft(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -151,6 +168,65 @@
 	var/datum/job_order/order = dwarf_make_order(H, controller)
 	if(order && dwarf_ai_make(H, controller, order.make_path, order))
 		return TRUE
+	return FALSE
+
+/// Autonomous survival upkeep crafting when no explicit orders exist and a basic tool is missing locally.
+/// Never touches gems or artifacts; only crafts up to 1 missing pickaxe, axe, or builder hammer.
+/proc/dwarf_ai_survival_craft(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	if(!H || !can_work_labor(H, FORTRESS_LABOR_WORKSHOP))
+		return FALSE
+	var/static/list/basic_tools = list(
+		/obj/item/pickaxe = TOOL_PICKAXE,
+		/obj/item/axe = TOOL_AXE,
+		/obj/item/builder_hammer = TOOL_BUILDER_HAMMER,
+	)
+	var/list/failed_tools = controller.blackboard["dwarf_auto_craft_failed"]
+	if(!islist(failed_tools))
+		failed_tools = list()
+		controller.blackboard["dwarf_auto_craft_failed"] = failed_tools
+	for(var/tool_path in basic_tools)
+		var/fail_until = failed_tools[tool_path]
+		if(fail_until && world.time < fail_until)
+			continue
+		var/behaviour = basic_tools[tool_path]
+		if(dwarf_ai_tool(H, behaviour) || dwarf_ai_loose_tool(H, controller, behaviour))
+			continue
+		var/recipe = dwarf_craft_recipe_for(tool_path)
+		if(!recipe)
+			failed_tools[tool_path] = world.time + 1 MINUTES
+			continue
+		var/obj/structure/crafter/workshop = dwarf_craft_workshop(H, controller, recipe)
+		if(!workshop || (workshop.selected_recipe && workshop.selected_recipe.type != recipe))
+			continue
+		if(workshop.selected_recipe && workshop.check_ready())
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/craft_assemble, workshop)
+			return TRUE
+		var/list/reqs = workshop.selected_recipe ? workshop.selected_recipe.reqs : dwarf_craft_recipe_reqs(recipe)
+		var/found_step = FALSE
+		var/missing_mat = FALSE
+		for(var/type in reqs)
+			if(ispath(type, /obj/item/stack/ore/gem) || ispath(type, /obj/item/stack/sheet/mineral/gem))
+				missing_mat = TRUE
+				break
+			var/missing = reqs[type] - workshop.type_amount(type)
+			if(missing <= 0)
+				continue
+			var/obj/item/part = dwarf_craft_find_part(H, controller, type)
+			if(!part)
+				missing_mat = TRUE
+				break
+			if((part in H.held_items) || dwarf_ai_is_stowed(H, part))
+				controller.blackboard["dwarf_craft_recipe"] = recipe
+				controller.blackboard["dwarf_craft_item"] = WEAKREF(part)
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/craft_add, workshop)
+			else
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, part)
+			found_step = TRUE
+			break
+		if(found_step)
+			return TRUE
+		if(missing_mat)
+			failed_tools[tool_path] = world.time + 1 MINUTES
 	return FALSE
 
 /// H's workshop order: the one it holds, else an open one it now claims. An order
@@ -201,8 +277,9 @@
 		if(!part)
 			controller.note_failed(job)
 			return FALSE
-		if(part in H.held_items)
+		if((part in H.held_items) || dwarf_ai_is_stowed(H, part))
 			controller.blackboard["dwarf_craft_recipe"] = recipe
+			controller.blackboard["dwarf_craft_item"] = WEAKREF(part)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/craft_add, workshop)
 		else
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, part)
@@ -241,7 +318,13 @@
 					continue
 				var/obj/item/part = dwarf_craft_find_part(H, controller, path)
 				if(part)
-					controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, part)
+					if(dwarf_ai_is_stowed(H, part))
+						dwarf_ai_withdraw_stowed(H, part, controller)
+						controller.queue_behavior(/datum/ai_behavior/dwarf_need/mood_work, workshop)
+					else if(part in H.held_items)
+						controller.queue_behavior(/datum/ai_behavior/dwarf_need/mood_work, workshop)
+					else
+						controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, part)
 					return TRUE
 			return FALSE
 	controller.queue_behavior(/datum/ai_behavior/dwarf_need/mood_work, workshop)
@@ -254,6 +337,11 @@
 
 /datum/ai_behavior/dwarf_need/craft_add/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
 	var/recipe = controller.blackboard["dwarf_craft_recipe"]
+	var/datum/weakref/item_ref = controller.blackboard["dwarf_craft_item"]
+	controller.blackboard["dwarf_craft_item"] = null
+	var/obj/item/stowed = item_ref?.resolve()
+	if(stowed && dwarf_ai_is_stowed(H, stowed))
+		dwarf_ai_withdraw_stowed(H, stowed, controller)
 	if(!workshop.selected_recipe)
 		workshop.selected_recipe = new recipe(workshop)
 	var/added = FALSE
