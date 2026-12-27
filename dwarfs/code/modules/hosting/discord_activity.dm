@@ -17,6 +17,7 @@
 
 #define PS13_DISCORD_LOBBY_WINDOW "ps13_fortress_lobby"
 #define PS13_DISCORD_LIMBS_WINDOW 50
+#define PS13_DISCORD_TRANSFER_TTL (30 SECONDS)
 #define PS13_DISCORD_DARK_LAYER 100
 #define PS13_DISCORD_DWARF_MASKS "dwarfs/icons/effects/limb_masks_dwarf.dmi"
 #define PS13_DISCORD_GOBLIN_MASKS "dwarfs/icons/effects/limb_masks_goblin.dmi"
@@ -149,8 +150,13 @@
 
 /datum/discord_watch/ps13/start_over()
 	..()
-	storey_ground_apps = list()
-	storey_dark_apps = list()
+	cells = alist()
+	mob_tiles = alist()
+	names_told = alist()
+	turf_names_told = alist()
+	atom_to_id = alist()
+	storey_ground_apps = alist()
+	storey_dark_apps = alist()
 	last_storey = 0
 	limbs_over()
 	limb_masks_sent = FALSE
@@ -166,10 +172,10 @@
 		next_ambience = world.time + rand(A.min_ambience_cooldown || 30 SECONDS, A.max_ambience_cooldown || 90 SECONDS)
 
 /datum/discord_watch/ps13/proc/limbs_over()
-	limb_tracks = list()
+	limb_tracks = alist()
 	limb_held = list()
 	limb_rows = list()
-	limbs_told = list()
+	limbs_told = alist()
 
 /datum/discord_watch/ps13/proc/limb_track(what, joint = null)
 	var/key = "[REF(what)][joint]"
@@ -976,6 +982,8 @@
 	var/tmp/limb_serial = 0
 	/// Discord IDs that explicitly chose "Return to Lobby" on a fortress slot (discord_id -> TRUE).
 	var/tmp/list/returned_to_lobby = null
+	/// Short-lived lobby->slot transfers so waking retries re-emit elsewhere (discord_id -> list(dest, expires_at)).
+	var/tmp/list/pending_transfers = null
 	/// Scratch image reused for off-surface storey ground serialization.
 	var/tmp/image/scratch_ground = null
 
@@ -989,6 +997,7 @@
 	)
 	LAZYINITLIST(watches)
 	LAZYINITLIST(returned_to_lobby)
+	LAZYINITLIST(pending_transfers)
 
 /datum/discord_activity/ps13/new_appearance_table()
 	var/datum/discord_appearance_table/ps13/T = new
@@ -1180,6 +1189,23 @@
 
 	// Fortress Mode Lobby: always provide a lobby actor (or DreamSeeker mob if already logged in).
 	if(fortress_lobby())
+		if(want_transfer)
+			pending_transfers -= discord_id
+		else if(pending_transfers && (discord_id in pending_transfers))
+			var/list/pt = pending_transfers[discord_id]
+			if(islist(pt) && length(pt) >= 2 && world.time <= pt[2])
+				var/dest_port = pt[1]
+				var/still_valid = TRUE
+				var/datum/fortress_store/st = GLOB.fortress_store
+				if(st && islist(st.records))
+					for(var/rid in st.records)
+						var/datum/fortress_record/r = st.records[rid]
+						if(r && "[r.slot]" == dest_port && (r.deleted || r.stopping() || r.update_down || r.state == FORTRESS_STATE_PARKED))
+							still_valid = FALSE
+							break
+				if(still_valid)
+					fail("elsewhere", dest_port)
+			pending_transfers -= discord_id
 		var/mob/CM = linked ? find_client_mob(linked) : null
 		if(CM)
 			return CM
@@ -1223,6 +1249,9 @@
 	if(istype(PW) && istext(PW.transfer_to) && length(PW.transfer_to))
 		var/dest = PW.transfer_to
 		PW.transfer_to = null
+		if(fortress_lobby())
+			LAZYINITLIST(pending_transfers)
+			pending_transfers[PW.discord_id] = list(dest, world.time + PS13_DISCORD_TRANSFER_TTL)
 		on_watch_reaped(PW)
 		watches -= PW.discord_id
 		fail("elsewhere", dest)
@@ -1233,6 +1262,8 @@
 		else if(rec.state == FORTRESS_STATE_RUNNING && rec.slot && !rec.stopping() && !rec.update_down)
 			var/slot_port = "[rec.slot]"
 			PW.waiting_fortress_id = null
+			LAZYINITLIST(pending_transfers)
+			pending_transfers[PW.discord_id] = list(slot_port, world.time + PS13_DISCORD_TRANSFER_TTL)
 			on_watch_reaped(PW)
 			watches -= PW.discord_id
 			fail("elsewhere", slot_port)
@@ -1257,8 +1288,15 @@
 			W.busy = TRUE
 			fortress_world_ensure()
 			if(istype(PW) && PW.account_key)
-				GLOB.fortress_store?.note_seen_everywhere(PW.account_key)
-				GLOB.fortress_store?.check_leaders()
+				var/datum/fortress_store/store = GLOB.fortress_store
+				store?.note_seen_everywhere(PW.account_key)
+				store?.check_leaders()
+				if((!req || !req["transfer"]) && store && islist(store.records) && !PW.waiting_fortress_id)
+					for(var/rid in store.records)
+						var/datum/fortress_record/wrec = store.records[rid]
+						if(wrec && !wrec.deleted && wrec.state != FORTRESS_STATE_PARKED && (PW.account_key in wrec.waiting))
+							PW.waiting_fortress_id = wrec.id
+							break
 			open_lobby_window(PW)
 			W.push_line(span_boldnotice("Welcome to the Pocket Stronghold 13 Fortress Lobby. Pick a fortress, open the World Map, or form a party to strike the earth!"))
 		return
@@ -1411,14 +1449,15 @@
 	if(s)
 		see = max(see, STOREY_INVISIBILITY)
 
+	var/storey_changed = FALSE
 	if(PW && PW.last_storey != s)
+		storey_changed = TRUE
 		PW.last_storey = s
 		W.whole = TRUE
 		W.next_whole = 0
-		W.cells = list()
 
 	if(W.names_z != z || W.turf_names_told.len > 2000)
-		W.turf_names_told = list()
+		W.turf_names_told = alist()
 		W.new_turf_names = list()
 		W.names_z = z
 
@@ -1433,12 +1472,12 @@
 	if(center && s && GLOB.storey_pieces_count)
 		storey_tiles = storey_view_tiles(center, s, view_radius, view_radius, storey_lights_near(center, s, view_radius))
 
-	var/list/tiles = (storey_tiles || force_whole_scan(W, M, center)) ? null : W.lively_tiles(M, center, see, view_radius)
+	var/list/tiles = (storey_tiles || storey_changed || force_whole_scan(W, M, center)) ? null : W.lively_tiles(M, center, see, view_radius)
 	W.whole = !tiles
-	var/list/numbers = W.near || list()
-	var/list/next_near = W.whole ? list() : numbers
-	var/list/view_cells = list()
-	var/list/new_mob_tiles = list()
+	var/list/numbers = W.near || alist()
+	var/list/next_near = W.whole ? alist() : numbers
+	var/list/view_cells = alist()
+	var/list/new_mob_tiles = alist()
 	var/list/visible_rigs = list()
 
 	if(center)
@@ -1521,7 +1560,7 @@
 	var/list/new_cells = list()
 	var/list/old_cells = W.cells
 	for(var/turf/T as anything in view_cells)
-		if(!(view_cells[T] ~= old_cells[T]))
+		if(storey_changed || !(view_cells[T] ~= old_cells[T]))
 			new_cells += list(view_cells[T])
 			if(W.whole && !new_mob_tiles[T])
 				W.next_whole = 0
@@ -1544,8 +1583,8 @@
 	else if(W.playing)
 		W.busy = FALSE
 		var/list/screen_rows = list()
-		var/list/next_hud = list()
-		var/list/old_hud = W.near_hud || list()
+		var/list/next_hud = alist()
+		var/list/old_hud = W.near_hud || alist()
 		W.hud_things = list()
 		for(var/atom/movable/S as anything in collect_hud_objects(W, M))
 			if(!S || !S.screen_loc || S.invisibility > see)
@@ -1578,7 +1617,7 @@
 			changed = TRUE
 			out["limbs"] = lnews
 			if(length(PW.limb_rows))
-				out["limb_tracks"] = PW.limb_rows
+				out["tracks"] = PW.limb_rows
 				PW.limb_rows = list()
 			if(!PW.limb_masks_sent)
 				PW.limb_masks_sent = TRUE
@@ -1918,9 +1957,9 @@
 	. = list("examinate" = "Examine", "pointed" = "Point To")
 	if(!isturf(A))
 		var/atom/movable/AM = A
-		if(A != M && isturf(A.loc) && !AM.anchored && M.Adjacent(A))
+		if(A != M && isturf(A.loc) && !AM.anchored && same_storey(M, A) && M.Adjacent(A))
 			.["pulled"] = "Pull"
-		if(A != M && M.Adjacent(A))
+		if(A != M && within_reach(M, A, 1) && M.Adjacent(A))
 			.["interact"] = "Interact / Use"
 
 /datum/discord_activity/ps13/session_commands(datum/discord_watch/W, mob/M)
@@ -2131,7 +2170,7 @@
 				return TRUE
 			var/turf/T = get_turf(M)
 			if(T && L)
-				for(var/obj/structure/chair/CH in storey_contents(T, storey_of(L)))
+				for(var/obj/structure/chair/CH in storey_contents(T, L))
 					CH.MouseDrop(L, T, T, "mapwindow.map", "mapwindow.map", "left=1")
 					return TRUE
 			return FALSE
@@ -2139,7 +2178,7 @@
 			if(M.stat == CONSCIOUS)
 				var/turf/front = get_step(M, M.dir)
 				if(front)
-					var/mob/living/target = locate(/mob/living) in storey_contents(front, storey_of(M))
+					var/mob/living/target = locate(/mob/living) in storey_contents(front, M)
 					var/atom/hit = target || front
 					hit.Click(front, "mapwindow.map", "left=1;button=left;icon-x=16;icon-y=16")
 					return TRUE
@@ -2242,13 +2281,13 @@
 				return TRUE
 		if("pulled")
 			var/mob/living/L = isliving(M) ? M : null
-			if(L && ismovable(target) && target != M && M.Adjacent(target))
+			if(L && ismovable(target) && target != M && same_storey(M, target) && M.Adjacent(target))
 				L.pulled(target)
 				return TRUE
 		if("interact")
-			if(target && get_dist(M, target) <= 1)
-				target.ui_interact(M)
-				target.attack_hand(M)
+			if(target && within_reach(M, target, 1) && M.Adjacent(target))
+				if(!target.attack_hand(M))
+					target.ui_interact(M)
 				return TRUE
 	return ..()
 
@@ -2469,7 +2508,7 @@
 			return TRUE
 		if("request")
 			var/datum/fortress_record/rec = store?.get(params["id"])
-			if(rec && !rec.admits(key))
+			if(rec && !rec.deleted && !store.is_fallen(rec) && !rec.admits(key))
 				var/err = store.request_access(rec, key)
 				if(err)
 					to_chat(NP, span_warning(err))
@@ -2541,7 +2580,7 @@
 		if(!M || QDELETED(M))
 			continue
 		var/turf/there = get_turf(M)
-		if(there && there.z == here.z && get_dist(here, there) <= range_tiles)
+		if(there && there.z == here.z && get_dist(here, there) <= range_tiles && same_storey(target, M))
 			return TRUE
 	return FALSE
 
@@ -2840,7 +2879,8 @@
 	var/datum/discord_watch/W = ps13_discord_watch_for_mob(B.user)
 	if(!W)
 		return FALSE
-	var/owner_ref = B.ref ? REF(B.ref.resolve()) : null
+	var/datum/resolved = B.ref?.resolve()
+	var/owner_ref = resolved ? REF(resolved) : null
 	var/w = B.width || 520
 	var/h = B.height || 440
 	var/html = "<!DOCTYPE html><html><head><meta charset='utf-8'><title>[html_encode(B.title || B.window_id)]</title>"
@@ -2915,6 +2955,7 @@
 
 #undef PS13_DISCORD_LOBBY_WINDOW
 #undef PS13_DISCORD_LIMBS_WINDOW
+#undef PS13_DISCORD_TRANSFER_TTL
 #undef PS13_DISCORD_DARK_LAYER
 #undef PS13_DISCORD_DWARF_MASKS
 #undef PS13_DISCORD_GOBLIN_MASKS

@@ -79,14 +79,27 @@
 	var/datum/fortress_world/old_world = GLOB.fortress_world
 	var/list/old_watches = DA.watches ? DA.watches.Copy() : list()
 	var/list/old_returned = DA.returned_to_lobby ? DA.returned_to_lobby.Copy() : list()
+	var/list/old_pending = DA.pending_transfers ? DA.pending_transfers.Copy() : list()
+	var/old_limbs_until = DA.limbs_watched_until
 	DA.watches = list()
 	DA.returned_to_lobby = list()
+	DA.pending_transfers = list()
 
 	var/fail_msg = null
 	try
 		fail_msg = check_lobby_flow(DA, api, watch_tok)
+		for(var/did in DA.watches.Copy())
+			var/datum/discord_watch/LW = DA.watches[did]
+			if(LW)
+				DA.on_watch_reaped(LW)
+			DA.watches -= did
 		if(!fail_msg)
 			fail_msg = check_fortress_flow(DA, api, watch_tok)
+			for(var/did in DA.watches.Copy())
+				var/datum/discord_watch/FW = DA.watches[did]
+				if(FW)
+					DA.on_watch_reaped(FW)
+				DA.watches -= did
 		if(!fail_msg)
 			fail_msg = check_storey_tgui_limbs(DA, api, watch_tok)
 	catch(var/exception/E)
@@ -100,6 +113,8 @@
 		DA.watches -= did
 	DA.watches = old_watches
 	DA.returned_to_lobby = old_returned
+	DA.pending_transfers = old_pending
+	DA.limbs_watched_until = old_limbs_until
 	CONFIG_SET(string/fortress_role, old_role)
 	GLOB.embark_site = old_site
 	GLOB.fortress = old_fort
@@ -264,6 +279,22 @@
 		qdel(test_world)
 		return "running fortress handoff should fail with elsewhere 2002 (got [json_encode(redirect)])"
 
+	// Waking retry regression: fresh lobby watch without transfer re-emits elsewhere 2002.
+	var/list/retry_redirect = call_api(api, "web", token, "discord_watch", list("discord" = did))
+	if(retry_redirect["ok"] || retry_redirect["error"] != "elsewhere" || retry_redirect["detail"] != "2002")
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "waking retry on lobby should preserve pending transfer elsewhere 2002 (got [json_encode(retry_redirect)])"
+
+	// Return to Lobby (transfer: 1 on lobby) clears pending_transfers and opens Lobby cleanly.
+	var/list/back_to_lobby = watch_frame(api, token, list("discord" = did, "transfer" = 1))
+	if(!back_to_lobby["ok"] || !back_to_lobby["frame"]?["playing"])
+		qdel(rec)
+		qdel(test_store)
+		qdel(test_world)
+		return "transfer:1 back to lobby should clear pending transfer and enter lobby (got [json_encode(back_to_lobby)])"
+
 	qdel(rec)
 	qdel(test_store)
 	qdel(test_world)
@@ -408,6 +439,11 @@
 	GLOB.fortress = test_fort
 
 	var/turf/T = run_loc_floor_bottom_left
+	var/turf/step_east = get_step(T, EAST)
+	// Create real dug rock-storey cells so GLOB.storey_pieces_count > 0 exercises full storey sight & reach.
+	allocate(/obj/structure/storey/dug, T, -1)
+	if(step_east)
+		allocate(/obj/structure/storey/dug, step_east, -1)
 	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human, T)
 	dwarf.set_species(/datum/species/dwarf)
 	dwarf.real_name = "Urist Deep"
@@ -436,7 +472,9 @@
 		qdel(test_fort)
 		return "surface frame must include Surface Ingot and hide Cavern Ingot (got [surf_names])"
 
-	// Move dwarf to rock storey -1 and verify storey frame switches cleanly.
+	// Move dwarf to rock storey -1 and step 1 tile east to verify storey redraw + scrolled-out gone eviction.
+	if(step_east)
+		dwarf.forceMove(step_east)
 	dwarf.set_storey(-1)
 	var/list/w_deep = watch_frame(api, token, list("discord" = did, "watch" = watch_id))
 	if(!w_deep["ok"])
@@ -446,10 +484,25 @@
 	if(f_deep["storey"] != -1)
 		qdel(test_fort)
 		return "rock-storey frame must report storey=-1 (got [f_deep["storey"]])"
+	if(step_east && (!islist(f_deep["gone"]) || !length(f_deep["gone"])))
+		qdel(test_fort)
+		return "stepping + changing storey must evict scrolled-out tiles in gone"
 	var/deep_names = json_encode(f_deep["names"])
 	if(!findtext(deep_names, "Cavern Ingot"))
 		qdel(test_fort)
 		return "rock-storey frame must include Cavern Ingot (got [deep_names])"
+	// Cross-storey interaction & limb visibility isolation.
+	var/mob/living/carbon/human/surface_mob = allocate(/mob/living/carbon/human, T)
+	surface_mob.set_species(/datum/species/dwarf)
+	if(ps13_discord_mob_seen(surface_mob, 14))
+		qdel(test_fort)
+		return "ps13_discord_mob_seen must return FALSE for a mob on a different storey"
+	var/datum/discord_watch/ps13/DW = DA.watches[did]
+	if(DA.handle_verb(DW, dwarf, list("verb" = "interact", "id" = DW.menu_id(surface_mob))))
+		qdel(test_fort)
+		return "cross-storey interact verb must be refused"
+	if(step_east)
+		dwarf.forceMove(T)
 
 	// Open _FortressOverview virtual TGUI and close it cleanly.
 	dwarf.set_storey(0)
@@ -491,16 +544,17 @@
 		qdel(rig)
 		qdel(test_fort)
 		return "is_blocked_atom() must NOT hide a mob with an active limb_rig even when alpha == 0"
+	rig.place_piece(rig.pieces["torso"], "torso", matrix())
 	var/list/w_limb = watch_frame(api, token, list("discord" = did, "watch" = watch_id))
 	if(!w_limb["ok"])
 		qdel(rig)
 		qdel(test_fort)
 		return "watch frame with active limb_rig failed"
 	var/list/f_limb = w_limb["frame"]
-	if(!islist(f_limb["limbs"]) || f_limb["limb_masks"] != "dwarfs/icons/effects/limb_masks_dwarf.dmi" || !islist(f_limb["mask_sets"]))
+	if(!islist(f_limb["limbs"]) || !islist(f_limb["tracks"]) || !length(f_limb["tracks"]) || f_limb["limb_masks"] != "dwarfs/icons/effects/limb_masks_dwarf.dmi" || !islist(f_limb["mask_sets"]))
 		qdel(rig)
 		qdel(test_fort)
-		return "frame with active limb_rig must emit limbs, limb_masks, and mask_sets (got [json_encode(f_limb["mask_sets"])])"
+		return "frame with active limb_rig must emit limbs, tracks, limb_masks, and mask_sets (got tracks=[json_encode(f_limb["tracks"])])"
 	qdel(rig)
 
 	// Modal prompt (tgui_alert) submits and returns chosen button.
