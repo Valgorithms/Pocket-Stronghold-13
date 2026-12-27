@@ -444,7 +444,7 @@
     {
       "id": "dwarf-life",
       "title": "Dwarves with personality, needs and friends",
-      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt with splints, soap, surgery and wooden limbs. Food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun.",
+      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt with splints, soap, surgery and wooden limbs. They fish in ponds and caves and shear sheep for wool. Food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun.",
       "status": "completed",
       "evidence": [
         {
@@ -505,6 +505,12 @@
           "repository": "Valgorithms/Pocket-Stronghold-13",
           "number": 223,
           "label": "Splints, surgery and wooden limbs",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 237,
+          "label": "Fishing, sheep and wool",
           "state": "merged"
         }
       ],
@@ -568,7 +574,12 @@
       "status": "completed",
       "wiki": "getting-started/worlds.html",
       "evidence": [
-        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 148, "label": "World Designer and world history", "state": "merged"}
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 148,
+          "label": "World Designer and world history",
+          "state": "merged"
+        }
       ]
     },
     {
@@ -578,10 +589,30 @@
       "status": "completed",
       "wiki": "getting-started/adventure.html",
       "evidence": [
-        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 149, "label": "Adventurers, parties, travel, quests and trade", "state": "merged"},
-        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 187, "label": "Living towns, lairs with a sleeping beast, and kobold caves", "state": "merged"},
-        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 188, "label": "Ruins, camps, road ambushes, and fights where everybody takes a foe of their own", "state": "merged"},
-        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 189, "label": "Necromancers' towers and goblin fortresses with prisoners to free", "state": "merged"}
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 149,
+          "label": "Adventurers, parties, travel, quests and trade",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 187,
+          "label": "Living towns, lairs with a sleeping beast, and kobold caves",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 188,
+          "label": "Ruins, camps, road ambushes, and fights where everybody takes a foe of their own",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 189,
+          "label": "Necromancers' towers and goblin fortresses with prisoners to free",
+          "state": "merged"
+        }
       ]
     }
   ]
