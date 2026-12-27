@@ -452,7 +452,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	var/list/hide = alist()
 	var/list/low = alist()
 	for(var/turf/T as anything in tiles)
-		for(var/atom/movable/AM as anything in T)
+		for(var/atom/movable/AM as anything in T) // any storey
 			sort_thing(AM, tiles[T], hide, low)
 
 	var/list/add = list()
