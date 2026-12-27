@@ -333,6 +333,9 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 		var/url = ps13_wiki_url("", page)
 		if(user.client && url)
 			user.client << link(url)
+		else if(url)
+			var/datum/discord_watch/browser = ps13_discord_watch_for_mob(user)
+			browser?.open_link(url)
 		return TRUE
 	if(!fort)
 		return FALSE

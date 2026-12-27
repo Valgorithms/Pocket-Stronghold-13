@@ -1302,6 +1302,9 @@ GLOBAL_DATUM_INIT(dummySave, /savefile, new("tmp/dummySave.sav")) //Cache of ico
 
 	I = icon(I, icon_state, dir, frame, moving)
 
+	if(ismob(target) && ps13_discord_watch_for_mob(target)) // in the browser no file can be sent ahead
+		return "data:image/png;base64,[icon2base64(I)]"
+
 	key = "[generate_asset_name(I)].png"
 	if(!SSassets.cache[key])
 		SSassets.transport.register_asset(key, I)
