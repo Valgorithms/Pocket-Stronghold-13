@@ -166,7 +166,7 @@
 	for(var/datum/stockpile/S as anything in stockpiles)
 		if(S.kind == FORTRESS_TOMB)
 			check_tomb(S)
-		else if(S.owner_name && stockpile_is_room(S.kind))
+		else if(S.owner_name && stockpile_is_room(S.kind) && !is_away(S.owner_key))
 			var/mob/living/carbon/human/owner = living[S.owner_key]
 			if(owner?.real_name != S.owner_name)
 				S.set_owner(null)

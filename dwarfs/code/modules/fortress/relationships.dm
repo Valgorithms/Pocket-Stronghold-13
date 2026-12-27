@@ -191,10 +191,14 @@
 		return
 	if(!(dead in GLOB.dwarf_list) || !dead.real_name)
 		return
+	grieve_for(dead.real_name)
+
+/// Those close to the dwarf called name grieve.
+/datum/fortress_state/proc/grieve_for(name)
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H == dead || H.stat == DEAD)
+		if(H.real_name == name || H.stat == DEAD)
 			continue
-		var/words = relationship_words(H.real_name, dead.real_name)
+		var/words = relationship_words(H.real_name, name)
 		var/event_type
 		switch(words)
 			if("spouse")
@@ -206,7 +210,7 @@
 			if("grudge")
 				event_type = /datum/mood_event/grief/grudge
 		if(event_type)
-			SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "grief_[dead.real_name]", event_type, null, null, dead.real_name, words)
+			SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "grief_[name]", event_type, null, null, name, words)
 
 /// Marries two dwarves. Returns TRUE, or a reason they cannot.
 /datum/fortress_state/proc/can_marry(mob/living/carbon/human/A, mob/living/carbon/human/B)

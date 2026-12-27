@@ -29,7 +29,7 @@
 
 /// Every half minute: a fortress with no living dwarf left has fallen.
 /datum/fortress_state/proc/check_fallen()
-	if(fallen || !embarked)
+	if(fallen || !embarked || dwarves_away())
 		return
 	var/dead = 0
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
