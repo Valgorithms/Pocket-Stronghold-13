@@ -20,6 +20,7 @@
 - [Burrows and Alerts](fortress/burrows-alerts.md)
 - [Job Board and Work Orders](fortress/job-board.md)
 - [Work Details and the Dwarf AI](fortress/work-details.md)
+- [Making Things](fortress/making-things.md)
 - [Stockpiles, Taverns and Temples](fortress/stockpiles.md)
 - [Seasons and Food](fortress/seasons-food.md)
 - [Storeys: Caves and Hills](fortress/storeys.md)

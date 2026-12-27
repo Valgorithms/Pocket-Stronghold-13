@@ -129,6 +129,7 @@
 #include "home_civ.dm"
 #include "host_lifecycle.dm"
 #include "lobby_screen.dm"
+#include "making_windows.dm"
 #include "emoting.dm"
 #include "fortress_mechanics.dm"
 #include "keybinding_init.dm"

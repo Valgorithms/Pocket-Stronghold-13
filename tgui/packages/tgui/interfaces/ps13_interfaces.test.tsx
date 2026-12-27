@@ -3,7 +3,9 @@
  */
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { _Anvil as Anvil, fieldsOf, landsWell, markAt } from './_Anvil';
 import { _BuilderHammer as BuilderHammer } from './_BuilderHammer';
+import { _Cookbook as Cookbook } from './_Cookbook';
 import { _DwarfAltar as DwarfAltar } from './_DwarfAltar';
 import { _EmoteMenu as EmoteMenu } from './_EmoteMenu';
 import { NoblesPage } from './_Fortress/Nobles';
@@ -18,7 +20,10 @@ import { SettingsPage } from './_PlayerMenu/Settings';
 import { TradePage } from './_PlayerMenu/Trade';
 import { _Sign as Sign } from './_Sign';
 import { _SkillPanel as SkillPanel } from './_SkillPanel';
+import { _Stack as StackWindow, howMany } from './_Stack';
 import { _TradeDepot as TradeDepot } from './_TradeDepot';
+import { _Workshop as Workshop } from './_Workshop';
+import { groupsOf } from './common/dwarf/Catalogue';
 
 const mockAct = jest.fn();
 let mockData: Record<string, any> = {};
@@ -77,6 +82,7 @@ jest.mock(
       Dropdown: divWrap('div'),
       Icon: divWrap('span'),
       Input: divWrap('div'),
+      KeyListener: () => null,
       LabeledList,
       NoticeBox: divWrap('div'),
       NumberInput: divWrap('div'),
@@ -107,30 +113,161 @@ describe('PS13 TGUI interfaces', () => {
     mockLocalState = {};
   });
 
-  it('renders _BuilderHammer safely with empty and populated data', () => {
-    expect(() => renderToStaticMarkup(<BuilderHammer />)).not.toThrow();
+  const need = (id: string, amount: number) => ({
+    id,
+    name: id,
+    amount,
+    picture: 'AAAA',
+  });
 
+  it('groups a catalogue in the order given and keeps unnamed groups', () => {
+    const things = ['b', 'a', 'x', 'b'].map((group, i) => ({
+      id: `${i}`,
+      name: 'thing',
+      group,
+      picture: '',
+    }));
+    expect(groupsOf(things, ['a', 'b', 'c'])).toEqual(['a', 'b', 'x']);
+  });
+
+  it('shows what the building hammer builds and what the chosen one takes', () => {
+    expect(() => renderToStaticMarkup(<BuilderHammer />)).not.toThrow();
     mockData = {
       blueprints: [
         {
-          name: 'construction',
-          blueprints: [
-            {
-              name: 'wall',
-              desc: 'a wall',
-              icon: 'wall.png',
-              path: '/obj/structure/blueprint/wall',
-              reqs: [{ name: 'stone', amount: 4, icon: 'stone.png' }],
-            },
-          ],
+          id: 'wall',
+          name: 'wall',
+          group: 'construction',
+          picture: 'AAAA',
+          wide: 1,
+          high: 1,
+          needs: [need('stone', 4)],
+        },
+        {
+          id: 'depot',
+          name: 'trade depot',
+          group: 'construction',
+          picture: 'AAAA',
+          wide: 5,
+          high: 5,
+          needs: [],
         },
       ],
+      chosen: 'wall',
     };
-    mockLocalState = { tabIndex: 0, bpIndex: 0 };
     const html = renderToStaticMarkup(<BuilderHammer />);
-    expect(html).toContain('Construction');
     expect(html).toContain('Wall');
-    expect(html).toContain('x4');
+    expect(html).toContain('Trade depot');
+    expect(html).toContain('Stone');
+    expect(html).toContain('Build this');
+  });
+
+  it('counts what lies on a workshop table', () => {
+    expect(() => renderToStaticMarkup(<Workshop />)).not.toThrow();
+    mockData = {
+      recipes: [
+        {
+          id: 'dagger',
+          name: 'dagger',
+          text: 'Small and sharp.',
+          picture: 'AAAA',
+          makes: 1,
+          needs: [need('blade', 1), need('leather', 2)],
+        },
+      ],
+      chosen: 'dagger',
+      have: { blade: 1 },
+      begun: true,
+      ready: false,
+      busy: false,
+    };
+    let html = renderToStaticMarkup(<Workshop />);
+    expect(html).toContain('1 of 1');
+    expect(html).toContain('0 of 2');
+    expect(html).toContain('Take everything back');
+    expect(html).not.toContain('Put it together');
+    mockData = { ...mockData, have: { blade: 1, leather: 2 }, ready: true };
+    html = renderToStaticMarkup(<Workshop />);
+    expect(html).toContain('Put it together');
+  });
+
+  it('runs the anvil mark to and fro and tells good blows from bad ones', () => {
+    expect(markAt(0, 100)).toBe(0);
+    expect(markAt(3, 100)).toBe(300);
+    expect(markAt(4, 100)).toBe(200);
+    expect(markAt(6, 100)).toBe(0);
+    expect(fieldsOf(20)).toEqual([50, 230]);
+    expect(landsWell(60, 20)).toBe(true);
+    expect(landsWell(240, 20)).toBe(true);
+    expect(landsWell(80, 20)).toBe(false);
+    expect(landsWell(150, 20)).toBe(false);
+  });
+
+  it('leads the smith from the choice to the finished piece', () => {
+    expect(() => renderToStaticMarkup(<Anvil />)).not.toThrow();
+    const recipe = (id: string) => ({
+      id,
+      name: id,
+      group: 'weapons',
+      picture: 'AAAA',
+      makes: '1',
+    });
+    const common = {
+      recipes: [recipe('dagger'), recipe('steel ingot')],
+      metal: 'copper',
+      heat: 300,
+      hottest: 350,
+      why_not: null,
+    };
+    mockData = { ...common, fitting: ['dagger'] };
+    let html = renderToStaticMarkup(<Anvil />);
+    expect(html).toContain('Dagger');
+    expect(html).not.toContain('Steel ingot');
+    mockData = {
+      ...common,
+      thing: 'dagger',
+      blows: 3,
+      needed: 11,
+      grade: 1,
+      misses_left: 1,
+      speed: 120,
+      field: 20,
+    };
+    html = renderToStaticMarkup(<Anvil />);
+    expect(html).toContain('Strike (Space)');
+    expect(html).toContain('One more bad blow breaks the ingot.');
+    mockData = { ...mockData, blows: 11 };
+    html = renderToStaticMarkup(<Anvil />);
+    expect(html).toContain('Go on for finer work');
+    expect(html).not.toContain('Strike (Space)');
+  });
+
+  it('offers only as many as a stack is enough for', () => {
+    expect(howMany(0)).toEqual([]);
+    expect(howMany(1)).toEqual([1]);
+    expect(howMany(7)).toEqual([1, 5, 7]);
+    expect(howMany(10)).toEqual([1, 5, 10]);
+    expect(() => renderToStaticMarkup(<StackWindow />)).not.toThrow();
+  });
+
+  it('says how many dishes a cook has still to learn', () => {
+    expect(() => renderToStaticMarkup(<Cookbook />)).not.toThrow();
+    mockData = {
+      dishes: [
+        {
+          id: 'salad',
+          name: 'salad',
+          group: 'Bowl',
+          picture: 'AAAA',
+          needs: [need('carrot', 1)],
+          skill: 1,
+        },
+      ],
+      unknown: 4,
+    };
+    const html = renderToStaticMarkup(<Cookbook />);
+    expect(html).toContain('Salad');
+    expect(html).toContain('4 more dishes');
   });
 
   it('renders _DwarfAltar safely with empty and populated data', () => {
