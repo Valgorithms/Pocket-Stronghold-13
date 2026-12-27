@@ -5,6 +5,7 @@
 - fall_dust: the dust a trunk raises along its length, soft and gone in a second.
 - build_dust: a low puff to both sides of something set down on the middle tile.
 - dig_dust: the puff and the chips where the rock of the middle tile breaks.
+- clods: what a shovel turns over in a compost bin on the middle tile, in greys, so that the game can colour it. Loops.
 - fire_breath: flames out of a dragon's jaws, one way for each way it faces. They come from the
   place MOUTHS has, and only once it has drawn breath (dragon_breath in 112x80.dmi).
 
@@ -35,7 +36,9 @@ LEAVES = {
 DUST = ((168, 152, 126), (146, 130, 106))
 ROCK_DUST = ((150, 144, 138), (128, 122, 118))
 CHIPS = ((122, 118, 116), (96, 92, 92), (150, 146, 142))
-LEAF_FRAMES, DUST_FRAMES, PUFF_FRAMES = 14, 9, 8
+LEAF_FRAMES, DUST_FRAMES, PUFF_FRAMES, CLOD_FRAMES = 14, 9, 8, 10
+# How far above the bottom of the tile the front boards of a compost bin end.
+COMPOST = 18
 # Fire from the hottest to where it goes out, each from that much heat on, and the smoke it leaves.
 FIRE = ((1.25, (255, 232, 160, 245)), (0.8, (250, 184, 84, 240)), (0.48, (230, 126, 54, 235)), (0.26, (184, 78, 46, 215)))
 SMOKE = (112, 100, 96)
@@ -125,6 +128,22 @@ def dig_dust(seed):
         yield image
 
 
+def clods(seed):
+    """Lumps that hop up out of the bin and fall back in, one after the other."""
+    rng = random.Random(seed)
+    lumps = [(rng.uniform(39, 56), rng.uniform(-2.5, 2.5), rng.uniform(5, 9), i * CLOD_FRAMES / 9, rng.choice((150, 185, 215)), rng.random() < 0.6) for i in range(9)]
+    for number in range(CLOD_FRAMES):
+        image = Image.new("RGBA", (SIZE, SIZE))
+        for x, aside, high, start, light, big in lumps:
+            share = ((number - start) % CLOD_FRAMES) / 6
+            if share > 1:
+                continue
+            for ox, oy in ((0, 0), (1, 0), (0, 1), (1, 1)) if big else ((0, 0), (1, 0)):
+                shade = light if oy else light * 3 // 4
+                image.putpixel((round(x + aside * share) + ox, SIZE - 1 - round(COMPOST + high * 4 * share * (1 - share)) - oy), (shade, shade, shade, 255))
+        yield image
+
+
 def fire_breath(facing, seed):
     """Flames that roll out of the jaws, swell on their way and end as smoke."""
     rng = random.Random(seed)
@@ -173,17 +192,20 @@ def main():
         state = sheet.state(name, loop=1)
         for image in frames:
             state.frame(image, delay=1.2)
+    state = sheet.state("clods")
+    for image in clods(3):
+        state.frame(image, delay=1)
     state = sheet.state("fire_breath", dirs=4, loop=1)
     for south, north, east in zip(*(fire_breath(facing, 21) for facing in ("south", "north", "east"))):
         state.frames += [south, north, east, ImageOps.mirror(east)]
         state.delays.append(1)
     sheet.to_file(OUTPUT)
     if args.preview:
-        page = Image.new("RGB", (BREATH_FRAMES * SIZE, 9 * SIZE), (70, 92, 60))
+        page = Image.new("RGB", (BREATH_FRAMES * SIZE, 10 * SIZE), (70, 92, 60))
         for y in range(3):
             for x, frame in enumerate(state.frames[y::4]):
-                page.paste(frame, (x * SIZE, (6 + y) * SIZE), frame)
-        for y, state in enumerate(sheet.states[:6]):
+                page.paste(frame, (x * SIZE, (7 + y) * SIZE), frame)
+        for y, state in enumerate(sheet.states[:7]):
             for x, frame in enumerate(state.frames):
                 page.paste(frame, (x * SIZE, y * SIZE), frame)
         page.save(args.preview)

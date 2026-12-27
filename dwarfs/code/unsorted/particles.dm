@@ -42,6 +42,12 @@
 /particles/smoke/campfire/brewery
 	position = generator("box", list(-6, 14), list(6, 17))
 
+/// The warmth of rotting leaves, thin and slow.
+/particles/smoke/campfire/steam
+	color = "#e4eae880"
+	velocity = generator("box", list(-0.15, 0.4), list(0.15, 0.7))
+	position = generator("box", list(-9, 3), list(9, 8))
+
 /// Smoke rises off this thing: amount puffs a tick, none for 0. Things that never burned have no
 /// particles of their own.
 /atom/movable/proc/give_off_smoke(kind, amount)

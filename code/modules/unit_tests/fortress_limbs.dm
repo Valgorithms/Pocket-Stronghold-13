@@ -463,6 +463,27 @@
 	rig.settle()
 	TEST_ASSERT(rig.cut_up, "And take over when it ends")
 
+/// A tool carried head down works head first.
+/datum/unit_test/fortress_limbs/tools/Run()
+	for(var/tool in list(/obj/item/shovel, /obj/item/axe, /obj/item/pickaxe))
+		for(var/way in list(EAST, WEST))
+			var/mob/living/carbon/human/H = seen_person(run_loc_floor_bottom_left, /datum/species/dwarf)
+			H.setDir(way)
+			var/hand = way == EAST ? RIGHT_HANDS : LEFT_HANDS // the near one
+			var/s = way == EAST ? "r" : "l"
+			H.put_in_hand(allocate(tool, H.loc), hand)
+			H.swap_hand(hand)
+			TEST_ASSERT(H.limb_work_for("dig", 5 SECONDS, way == WEST), "Somebody with [tool] can dig")
+			var/obj/effect/limb_rig/rig = H.limb_rig
+			var/list/hold = rig.holds["[s]"]
+			TEST_ASSERT(hold, "And has hold of it")
+			// In the pictures seen from the near side the head lies ahead of the hand and below it.
+			var/ahead = way == EAST ? 1 : -1
+			var/matrix/M = rig.held_pointed(s, hold, list(0, 0), 0, 1, 0, 1)
+			var/list/head = limb_put(M, hold[1] + 4 * ahead, hold[2] - 3)
+			TEST_ASSERT(head[1] * ahead > 3, "[tool] pointed ahead has its head there, not [head[1] * ahead]")
+			qdel(H)
+
 /// A creature that only does what the test has it do, which the game takes to be watched by a player.
 /datum/unit_test/fortress_limbs/proc/seen_beast(turf/T, path)
 	var/mob/living/simple_animal/beast = allocate(path, T)
