@@ -171,7 +171,7 @@
 	return state
 
 // The load is one of the things that hang on the kobold, which nobody sees while its limbs move.
-/mob/living/simple_animal/hostile/retaliate/kobold/lair/limb_look()
+/mob/living/simple_animal/hostile/retaliate/kobold/limb_look()
 	var/datum/limb_state/state = ..()
 	if(state && load)
 		var/mutable_appearance/picture = new(load)

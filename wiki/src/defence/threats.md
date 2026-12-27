@@ -1,6 +1,6 @@
 # Raids, Sieges and Beasts
 
-What attacks a fortress, from goblin raids and sieges of the dead to megabeasts, forgotten beasts, fire and ghosts.
+What attacks a fortress, from raids and sieges to thieves, snatchers, werebeasts, vampires, megabeasts, fire and ghosts.
 
 Who attacks a fortress depends on where it stands on the world map. Threat timers count from the fortress's own age in play time, and the pause between two attacks is saved with the fortress. Waking a saved fortress neither skips a pause nor starts it again.
 
@@ -19,6 +19,42 @@ A civilization you are at war with marches on the fortress once a year once it i
 ## How sieges end
 
 No caravan arrives while the fortress is under attack. Once half the attackers have fallen, or after twenty minutes, the rest retreat to the map edge. The chronicle records how it ended.
+
+## Hidden enemies
+
+Thieves, snatchers and ambushes come in from the map edge unseen. Nobody is told that they are there. A dwarf who is awake may notice one within seven tiles on the same storey, with nothing in the way, and always does within two. Tame animals within five tiles notice them too. Once somebody has noticed one, everybody can see it.
+
+Doors do not stop thieves and snatchers. A lock takes them a few seconds to pick.
+
+### Kobold thieves
+
+Where kobolds live in raid range, up to three at a time come for something valuable that lies about the fortress. A thief that is spotted runs for the map edge with what it has. Kill it and it drops it. Kobolds that have stolen a lot come in a band now and then and attack.
+
+### Goblin snatchers
+
+A goblin with a sack looks for a dwarf who is asleep, puts them in the sack and carries them off. It takes only dwarves nobody plays or has played, and only from fortresses of eight or more. When the goblin drops the sack or dies, the dwarf climbs out. A dwarf who was carried off may escape and come home after an hour or more.
+
+### Ambushes
+
+A band of goblins creeps up on the nearest dwarf. When one goblin is spotted, all of them attack, and it goes on like a raid.
+
+## Werebeasts
+
+The moon is full for three minutes once a season. A stranger may come then in the shape of a **werebear**, which kills what it sees and breaks down doors. Walls hold it. When the moon wanes it turns back and runs away.
+
+- A bite that draws blood may pass on the curse. Examining a dwarf shows such a bite. There is no cure.
+- A cursed dwarf turns into a werebear at every full moon and back afterwards. Both ways heal all wounds and grow back lost limbs.
+- You stay in charge of your own dwarf as a werebear, and are warned two minutes ahead. A dwarf nobody plays attacks everybody. Chain them up or wall them in before the full moon.
+- Most metals do a werebear half the harm. One of silver, copper, bronze or iron does it four times as much, and it howls when that one strikes it. The metal differs from curse to curse.
+- Killing a werebear kills the dwarf. It does not count as murder.
+
+## Vampires
+
+One of a band of migrants may be a vampire once the fortress is an hour old and has ten dwarves. It works like everybody else, but never eats, drinks or sleeps. Every twenty minutes or so it drinks the blood of somebody asleep when nobody awake is in sight. Your own dwarf can be bitten while asleep, but a vampire is never a player's dwarf.
+
+The victim wakes pale and weak, with two small marks on the neck, and recovers. Somebody who is still weak from blood loss may die of it.
+
+There are three ways to find a vampire: somebody sees it drink, which opens a case against it; you notice who never sleeps or eats; or it confesses when it is questioned (see [Justice](justice.md)). Sleeping in company keeps it away.
 
 ## Megabeasts
 

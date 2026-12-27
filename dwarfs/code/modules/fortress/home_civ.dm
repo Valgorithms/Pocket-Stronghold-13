@@ -158,6 +158,7 @@
 			H.fortress_reserved = reserved.Copy()
 			H.fortress_reserved_until = world.time + HOME_MIGRANT_RESERVE
 		. += H
+	maybe_hide_vampire(.)
 	var/arrived = length(.)
 	if(home)
 		home["population"] = max(home["population"] - arrived, 0)

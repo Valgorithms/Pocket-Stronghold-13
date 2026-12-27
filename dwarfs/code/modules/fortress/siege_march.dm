@@ -20,6 +20,7 @@
 /// What breaking through a thing costs a way, in tiles walked.
 #define SIEGE_MARCH_BREAK 12
 #define SIEGE_MARCH_DOOR 3
+#define SIEGE_MARCH_LOCK 10
 
 /// Who an attack makes for: the nearest living dwarf on attacker's level, the awake first. Null when there is none.
 /proc/siege_march_prey(atom/attacker)
@@ -71,10 +72,12 @@
 	for(var/obj/O in T)
 		if(!O.density || (GLOB.storey_pieces_count && !storey_shares(O, storey)) || O.CanPass(walker, get_dir(T, walker)))
 			continue
-		if(istype(O, /obj/structure/mineral_door) && iscarbon(walker))
+		if(istype(O, /obj/structure/mineral_door) && (iscarbon(walker) || walker.picks_locks))
 			var/datum/component/lock/lock = O.GetComponent(/datum/component/lock)
 			if(lock?.locked)
-				return 0
+				if(!walker.picks_locks)
+					return 0
+				. = max(., SIEGE_MARCH_LOCK)
 			. = max(., SIEGE_MARCH_DOOR)
 		else if(isstructure(O) && smashes >= ENVIRONMENT_SMASH_STRUCTURES)
 			. = max(., SIEGE_MARCH_BREAK)
@@ -189,6 +192,8 @@
 	var/turf/fixed_goal
 	var/fixed_storey = 0
 	var/walking = FALSE
+	/// Set when it is sent elsewhere, which ends the leg it is on.
+	var/sent_elsewhere = FALSE
 	/// Ways looked for in vain since the last one found.
 	var/tries = 0
 	COOLDOWN_DECLARE(rest)
@@ -204,6 +209,16 @@
 	STOP_PROCESSING(SSprocessing, src)
 	fixed_goal = null
 	return ..()
+
+/// Sends the walker to storey of goal.
+/datum/component/siege_march/proc/send_to(turf/goal, goal_storey = 0)
+	if(fixed_goal == goal && fixed_storey == goal_storey)
+		return
+	fixed_goal = goal
+	fixed_storey = goal_storey
+	sent_elsewhere = TRUE
+	tries = 0
+	COOLDOWN_RESET(src, rest)
 
 /datum/component/siege_march/process(delta_time)
 	var/mob/living/walker = parent
@@ -250,6 +265,7 @@
 	if(walker.storey == goal_storey && get_dist(walker, goal) <= 1)
 		return
 	walking = TRUE
+	sent_elsewhere = FALSE
 	var/turf/leg = siege_march_leg(walker, goal, tries)
 	var/list/way = siege_find_way(walker, leg, leg == goal ? goal_storey : 0)
 	if(length(way))
@@ -265,7 +281,7 @@
 /datum/component/siege_march/proc/walk_way(list/way, mob/living/simple_animal/hostile/beast)
 	var/mob/living/walker = parent
 	var/blocked = 0
-	while(length(way) && !busy())
+	while(length(way) && !sent_elsewhere && !busy())
 		var/list/next = way[1]
 		// Cut a corner on one storey.
 		if(length(way) >= 2)
@@ -288,7 +304,11 @@
 					return
 				if(beast?.environment_smash)
 					beast.DestroyObjectsInDirection(heading)
-				else if(iscarbon(walker))
+				else if(iscarbon(walker) || walker.picks_locks)
+					if(walker.picks_locks)
+						skulker_pick_lock(walker, next[1], next[2])
+						if(QDELETED(src) || QDELETED(walker))
+							return
 					dwarf_ai_open_doors(walker, next[1])
 				sleep(1 SECONDS)
 				continue
@@ -308,3 +328,4 @@
 #undef SIEGE_MARCH_REST
 #undef SIEGE_MARCH_BREAK
 #undef SIEGE_MARCH_DOOR
+#undef SIEGE_MARCH_LOCK

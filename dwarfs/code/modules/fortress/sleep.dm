@@ -128,10 +128,12 @@ GLOBAL_LIST_EMPTY(sleeping_beds)
 	asleep_since = 0
 	asleep_held = null
 	UnregisterSignal(src, COMSIG_MOB_APPLY_DAMAGE)
-	if(QDELETED(src) || stat == DEAD)
+	if(QDELETED(src) || stat == DEAD || snatched)
 		return
 	if(needs_sleep())
 		rest_from_sleep(slept, buckled)
+	if(fang_marks_until > world.time && !fang_marks_felt)
+		wake_from_bite()
 	if(!client && istype(ai_controller, /datum/ai_controller/dwarf) && istype(buckled, /obj/structure/bed))
 		buckled.unbuckle_mob(src)
 	for(var/datum/weakref/ref as anything in held)

@@ -46,6 +46,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 		. += "[parse_zone(zone)]: missing"
 	if(H.blood_volume < BLOOD_VOLUME_SAFE)
 		. += "lost a lot of blood"
+	. += hidden_threat_marks(H)
 
 // ---- bandages -------------------------------------------------------------------
 
