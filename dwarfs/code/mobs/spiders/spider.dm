@@ -100,23 +100,23 @@
 	for(var/turf/T in view(2, src))
 		if(QDELETED(src) || stat == DEAD)
 			if(!QDELETED(src))
-				walk_to(src, 0)
+				stop_walking()
 			return
 		if(target)
 			stop_automated_movement = FALSE
 			return
 		if(isgroundlessturf(T) || !storey_walkable(T, own_storey))
 			continue
-		walk_to(src, T, 0, move_to_delay)
+		set_off_to(T, 0, move_to_delay)
 		sleep(max(1, get_dist(src, T) * move_to_delay * max(speed, 1)))
 		if(QDELETED(src) || stat == DEAD)
 			if(!QDELETED(src))
-				walk_to(src, 0)
+				stop_walking()
 			return
 		lay_web.Activate()
 		sleep(1 SECONDS)
 	if(!QDELETED(src))
-		walk_to(src, 0)
+		stop_walking()
 		nested = TRUE
 		stop_automated_movement = FALSE
 

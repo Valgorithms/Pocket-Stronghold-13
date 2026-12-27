@@ -166,6 +166,10 @@ multiple modular subtrees with behaviors
 			ProcessBehavior(action_delta_time, current_behavior)
 			return
 
+///Somebody swapped places with the pawn: that was its step, and the next one comes no sooner than after any other.
+/datum/ai_controller/proc/took_step()
+	COOLDOWN_START(src, movement_cooldown, movement_delay)
+
 ///Perform some dumb idle behavior.
 /datum/ai_controller/proc/PerformIdleBehavior(delta_time)
 	return

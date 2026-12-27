@@ -146,7 +146,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 				if(!(out in falling) && !out.is_blocked_turf() && !isopenspace(out))
 					escape += out
 			if(escape.len)
-				L.forceMove(pick(escape))
+				L.shoved_to(pick(escape))
 		T.PlaceOnTop(/turf/closed/mineral/stone)
 
 /// Called by /turf/closed/mineral/gets_drilled() before the rock is removed:
@@ -321,7 +321,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 				if(QDELETED(AM) || AM.loc != T || AM.storey != storey)
 					continue
 			if(length(escape))
-				AM.forceMove(pick(escape))
+				AM.shoved_to(pick(escape))
 		var/list/pieces = storey_pieces_on(T, storey)
 		for(var/obj/structure/storey/P as anything in pieces?.Copy())
 			if(P.storey != storey || istype(P, /obj/structure/storey/stairs) || istype(P, /obj/structure/storey/ladder))

@@ -14,6 +14,11 @@ PROCESSING_SUBSYSTEM_DEF(ai_movement)
 	SetupAIMovementInstances()
 	return ..()
 
+/// How long it is from one step to the next for somebody who rests delay in between: they are looked at only once every
+/// wait, and step the first time that delay has passed. A step glides for as long, or they stand still before the next.
+/datum/controller/subsystem/processing/ai_movement/proc/step_time(delay)
+	return (round(delay / wait) + 1) * wait
+
 /datum/controller/subsystem/processing/ai_movement/proc/SetupAIMovementInstances()
 	movement_types = list()
 	for(var/key as anything in subtypesof(/datum/ai_movement))

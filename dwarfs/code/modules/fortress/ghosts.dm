@@ -118,7 +118,7 @@
 	var/turf/next = get_step(src, pick(GLOB.cardinals))
 	if(next && (storey ? storey_walkable(next, storey) : !isclosedturf(next)))
 		var/haunted = storey
-		forceMove(next)
+		shoved_to(next, 1 SECONDS)
 		set_storey(haunted)
 	for(var/mob/living/carbon/human/H in viewers(GHOST_SCARE_RANGE, src))
 		if(H.stat != CONSCIOUS || !(H in GLOB.dwarf_list) || !same_storey(src, H))

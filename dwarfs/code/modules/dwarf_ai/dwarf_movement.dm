@@ -300,6 +300,7 @@
 		if(storey_of(movable_pawn) == target_storey && get_dist(movable_pawn, target) <= minimum_distance)
 			continue
 
+		dwarf_ai_rejoin_way(controller)
 		if(length(controller.movement_path))
 			var/next_entry = controller.movement_path[1]
 			if(islist(next_entry))
@@ -327,7 +328,7 @@
 						continue // the way round may begin with a ladder
 				dwarf_ai_open_doors(movable_pawn, next_step, step_storey)
 				var/turf/left = movable_pawn.loc
-				movable_pawn.Move(next_step, get_dir(movable_pawn, next_step), DELAY_TO_GLIDE_SIZE(controller.movement_delay))
+				movable_pawn.Move(next_step, get_dir(movable_pawn, next_step), DELAY_TO_GLIDE_SIZE(SSai_movement.step_time(controller.movement_delay)))
 				if(get_turf(movable_pawn) == next_step)
 					controller.movement_path.Cut(1, 2)
 					dwarf_ai_shut_gate(controller, left)
@@ -355,6 +356,20 @@
 			controller.CancelActions()
 		if(TICK_CHECK)
 			return
+
+/// Whoever was pushed, or swapped places with somebody, goes on from the tile they are on now, or looks for a new way
+/// at once when they are no longer beside theirs.
+/proc/dwarf_ai_rejoin_way(datum/ai_controller/controller)
+	var/list/way = controller.movement_path
+	if(!length(way) || islist(way[1]))
+		return
+	var/turf/here = get_turf(controller.pawn)
+	if(way[1] == here)
+		way.Cut(1, 2)
+	else if(get_dist(here, way[1]) > 1)
+		controller.movement_path = null
+		controller.pathing_attempts = max(0, controller.pathing_attempts - 1)
+		controller.repath_cooldown = 0
 
 /// TRUE when somebody stands on T, on storey, whom mover should walk round: they are at work
 /// there, or they won't swap places.
