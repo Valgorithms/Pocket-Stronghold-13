@@ -26,6 +26,9 @@
 	if(owner.next_move > world.time)
 		return
 
+	if(goblin_try_ranged_attack(owner, target))
+		return
+
 	var/obj/item/W = owner.get_active_held_item()
 	//occasionally re-check cause who knows if we somehow get a weapon
 	if((controller.blackboard[BB_HAS_WEAPONS] || prob(20)) || !W)
@@ -36,9 +39,9 @@
 		for(var/obj/item/I in possible_items)
 			if(!I)
 				continue
-			var/dps = (I.force / I.melee_cd) * 10
+			var/dps = (I.force / max(I.melee_cd, 1)) * 10
 			if(dps > best_dps)
-				best_dps = I.force
+				best_dps = dps
 				W = I
 
 		if(W && !owner.is_holding(W))
@@ -69,6 +72,62 @@
 			W.melee_attack_chain(owner, target)
 		else
 			owner.UnarmedAttack(target, null)
+
+/// Fires a carried bow or crossbow at target when at range 2..8 with a clear line of fire on the same storey.
+/proc/goblin_try_ranged_attack(mob/living/carbon/human/owner, mob/living/target)
+	if(!istype(owner) || owner.stat != CONSCIOUS || !target || QDELETED(target) || !same_storey(owner, target))
+		return FALSE
+	var/dist = get_dist(owner, target)
+	if(dist < 2 || dist > 8)
+		return FALSE
+	var/obj/item/gun/G
+	for(var/obj/item/gun/held in owner.held_items)
+		if(istype(held, /obj/item/gun/bow) || istype(held, /obj/item/gun/crossbow))
+			G = held
+			break
+	if(!G)
+		for(var/obj/item/gun/worn in owner.get_equipped_items(TRUE))
+			if(istype(worn, /obj/item/gun/bow) || istype(worn, /obj/item/gun/crossbow))
+				G = worn
+				break
+	if(!G)
+		return FALSE
+	var/wanted_caliber = istype(G, /obj/item/gun/bow) ? CALIBER_ARROW : CALIBER_CROSSBOW
+	var/obj/item/ammo_casing/ammo
+	if(!G.chambered)
+		for(var/obj/item/ammo_casing/AC in owner.GetAllContents())
+			if(AC.caliber == wanted_caliber)
+				ammo = AC
+				break
+		if(!ammo)
+			return FALSE
+	var/turf/from_t = get_turf(owner)
+	var/turf/to_t = get_turf(target)
+	if(!from_t || !to_t || from_t.z != to_t.z || !storey_line_clear(from_t, to_t, storey_of(owner), list()))
+		return FALSE
+	if(!(G in owner.held_items))
+		if(G.loc == owner && !owner.temporarilyRemoveItemFromInventory(G, force = TRUE))
+			return FALSE
+		if(!owner.put_in_active_hand(G))
+			return FALSE
+	else if(owner.get_active_held_item() != G)
+		owner.swap_hand()
+	if(!G.chambered && ammo)
+		if(ammo in owner.held_items)
+			owner.temporarilyRemoveItemFromInventory(ammo, force = TRUE)
+		ammo.forceMove(G)
+		G.chambered = ammo
+		G.update_appearance()
+	var/datum/component/two_handed/two_handed = G.GetComponent(/datum/component/two_handed)
+	if(two_handed && !HAS_TRAIT(G, TRAIT_WIELDED) && !owner.get_inactive_held_item())
+		G.attack_self(owner)
+	if(!G.chambered || !G.can_shoot())
+		return FALSE
+	owner.face_atom(target)
+	owner.a_intent = INTENT_HARM
+	owner.changeNext_move(CLICK_CD_RANGE)
+	INVOKE_ASYNC(G, TYPE_PROC_REF(/obj/item/gun, fire_gun), target, owner, FALSE)
+	return TRUE
 
 /// Marching itself is /datum/component/siege_march, which knows the ways between storeys.
 /datum/ai_behavior/move_to_fortress

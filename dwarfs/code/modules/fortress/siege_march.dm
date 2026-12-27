@@ -53,12 +53,80 @@
 			return T
 	return goal
 
+/// TRUE when walker is an armed goblin/war-siege raider able to batter down doors, gates, or fences.
+/proc/siege_raider_can_breach(mob/living/walker)
+	if(!istype(walker?.ai_controller, /datum/ai_controller/goblin))
+		return FALSE
+	var/mob/living/carbon/human/H = walker
+	if(!istype(H))
+		return TRUE
+	for(var/obj/item/I in H.held_items + list(H.l_store, H.r_store, H.s_store, H.back))
+		if(I && I.force >= 8)
+			return TRUE
+	return FALSE
+
+/// Batters a blocking door, gate, fence, or structure on T (or between walker and T) with walker's weapon.
+/proc/siege_batter_obstacle(mob/living/walker, turf/T, storey = 0)
+	if(!istype(walker) || !T || walker.next_move > world.time)
+		return FALSE
+	var/direction = get_dir(walker, T)
+	var/obj/target_obj
+	for(var/turf/there as anything in list(get_turf(walker), T))
+		if(!there)
+			continue
+		var/on_storey = there == T ? storey : storey_of(walker)
+		for(var/obj/structure/gate/G in there) // any storey: checked below
+			if(!G.open && (!GLOB.storey_pieces_count || G.storey == on_storey) && G.bars(direction, there == walker.loc))
+				target_obj = G
+				break
+		if(target_obj)
+			break
+		for(var/obj/structure/fence/F in there) // any storey: checked below
+			if((!GLOB.storey_pieces_count || F.storey == on_storey) && F.bars(direction, there == walker.loc))
+				target_obj = F
+				break
+		if(target_obj)
+			break
+	if(!target_obj)
+		for(var/obj/structure/S as anything in storey_contents_at_or_tile(T, storey))
+			if(S.density && !S.CanPass(walker, get_dir(T, walker)))
+				target_obj = S
+				break
+	if(!target_obj)
+		return FALSE
+	var/mob/living/carbon/human/H = walker
+	var/obj/item/W = istype(H) ? H.get_active_held_item() : null
+	if(istype(H) && !W)
+		for(var/obj/item/I in H.held_items + list(H.l_store, H.r_store, H.s_store, H.back))
+			if(I && I.force >= 8)
+				H.put_in_active_hand(I)
+				W = H.get_active_held_item()
+				break
+	walker.face_atom(target_obj)
+	walker.a_intent = INTENT_HARM
+	walker.changeNext_move(W ? W.melee_cd : CLICK_CD_MELEE)
+	if(W && istype(H))
+		H.limb_use(target_obj, W)
+	target_obj.take_damage(W ? max(W.force, 12) : 12, BRUTE, "melee", TRUE)
+	walker.visible_message(span_danger("[walker] batters [target_obj][W ? " with [W]" : ""]!"))
+	return TRUE
+
+/proc/storey_contents_at_or_tile(turf/T, storey = 0)
+	if(!T || !GLOB.storey_pieces_count)
+		return T
+	. = list()
+	STOREY_ENSURE(T, storey)
+	for(var/atom/movable/A as anything in T) // any storey: filtered to storey
+		if(A.storey == storey)
+			. += A
+
 /// What a step onto storey of T costs walker: 1 when it is open, more when something there has
 /// to be opened or broken, 0 when there is no way through.
 /proc/siege_step_cost(mob/living/walker, turf/T, storey)
 	. = 1
 	var/mob/living/simple_animal/hostile/beast = walker
 	var/smashes = istype(beast) ? beast.environment_smash : 0
+	var/raider_breaches = siege_raider_can_breach(walker)
 	if(!storey)
 		if(isopenspace(T) || islava(T) || istype(T, /turf/open/water))
 			return 0
@@ -69,14 +137,44 @@
 	else if(!storey_walkable(T, storey))
 		return 0
 	for(var/obj/O in T)
-		if(!O.density || (GLOB.storey_pieces_count && !storey_shares(O, storey)) || O.CanPass(walker, get_dir(T, walker)))
+		if(GLOB.storey_pieces_count && !storey_shares(O, storey))
+			continue
+		if(istype(O, /obj/structure/gate))
+			var/obj/structure/gate/G = O
+			if(!G.open)
+				var/datum/component/lock/glock = G.GetComponent(/datum/component/lock)
+				if(glock?.locked)
+					if(smashes >= ENVIRONMENT_SMASH_STRUCTURES || raider_breaches)
+						. = max(., SIEGE_MARCH_BREAK)
+					else
+						return 0
+				else if(iscarbon(walker))
+					. = max(., SIEGE_MARCH_DOOR)
+				else if(smashes >= ENVIRONMENT_SMASH_STRUCTURES)
+					. = max(., SIEGE_MARCH_BREAK)
+				else
+					return 0
+			continue
+		if(istype(O, /obj/structure/fence))
+			var/obj/structure/fence/F = O
+			if(walker && isturf(walker.loc) && get_dist(walker, T) == 1 && F.bars(get_dir(walker, T), FALSE))
+				if(smashes >= ENVIRONMENT_SMASH_STRUCTURES || raider_breaches)
+					. = max(., SIEGE_MARCH_BREAK)
+				else
+					return 0
+			continue
+		if(!O.density || O.CanPass(walker, get_dir(T, walker)))
 			continue
 		if(istype(O, /obj/structure/mineral_door) && iscarbon(walker))
 			var/datum/component/lock/lock = O.GetComponent(/datum/component/lock)
 			if(lock?.locked)
-				return 0
-			. = max(., SIEGE_MARCH_DOOR)
-		else if(isstructure(O) && smashes >= ENVIRONMENT_SMASH_STRUCTURES)
+				if(raider_breaches)
+					. = max(., SIEGE_MARCH_BREAK)
+				else
+					return 0
+			else
+				. = max(., SIEGE_MARCH_DOOR)
+		else if(isstructure(O) && (smashes >= ENVIRONMENT_SMASH_STRUCTURES || raider_breaches))
 			. = max(., SIEGE_MARCH_BREAK)
 		else
 			return 0
@@ -289,7 +387,9 @@
 				if(beast?.environment_smash)
 					beast.DestroyObjectsInDirection(heading)
 				else if(iscarbon(walker))
-					dwarf_ai_open_doors(walker, next[1])
+					dwarf_ai_open_doors(walker, next[1], next[2])
+					if(siege_raider_can_breach(walker))
+						siege_batter_obstacle(walker, next[1], next[2])
 				sleep(1 SECONDS)
 				continue
 		blocked = 0

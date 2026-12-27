@@ -120,7 +120,7 @@
 	tell_dwarves(span_notice(text))
 	return H
 
-/// The visitor performs for the dwarves in the tavern it stands in, if any.
+/// The visitor performs for the dwarves in the tavern it stands in, or mingles and shares travel news.
 /datum/fortress_state/proc/visitor_perform(mob/living/carbon/human/H)
 	if(H.stat != CONSCIOUS)
 		return FALSE
@@ -129,14 +129,55 @@
 		return FALSE
 	var/list/audience = tavern.dwarves_inside()
 	if(!length(audience))
+		visitor_mingle(H, tavern, FALSE)
 		return FALSE
 	var/kind = H.visitor_info["kind"]
+	if(kind == "dancer" && H.buckled)
+		H.buckled.unbuckle_mob(H)
 	H.visible_message(span_notice("[H] [visitor_kinds()[kind]]."))
 	visitor_show(H, kind)
 	for(var/mob/living/carbon/human/D as anything in audience)
 		SEND_SIGNAL(D, COMSIG_ADD_MOOD_EVENT, "tavern_performance", /datum/mood_event/tavern_performance, null, null, kind, tavern.name)
+		if(!D.client && D.stat == CONSCIOUS)
+			D.face_atom(H)
+			D.limb_aside(pick("cheer", "nod"))
+	if(prob(30))
+		visitor_mingle(H, tavern, TRUE)
 	maybe_trigger_visitor_intrigue(H, tavern)
 	return TRUE
+
+/// World rumor line a tavern visitor shares from their homeland or nearby lands.
+/datum/fortress_state/proc/visitor_rumor_text(mob/living/carbon/human/H)
+	var/origin = H.visitor_info?["civ"] || "distant lands"
+	if(length(civ_wars))
+		var/foe = pick(civ_wars)
+		return "[H] remarks on the fighting with [foe] along the roads from [origin]."
+	var/list/gob = fortress_nearest_neighbour("goblin")
+	if(gob && istext(gob["name"]))
+		return "[H] warns travelers to keep watch near [gob["name"]]."
+	if(length(artifacts))
+		return "[H] asks to hear the story behind [pick(artifacts)]."
+	return "[H] shares road news from [origin] over the tables."
+
+/// Seats or strolls the visitor within tavern and optionally shares a travel rumor.
+/datum/fortress_state/proc/visitor_mingle(mob/living/carbon/human/H, datum/stockpile/tavern, speak = FALSE)
+	var/s = storey_of(H)
+	if(speak)
+		H.visible_message(span_notice(visitor_rumor_text(H)))
+	if(!H.buckled && H.visitor_info?["kind"] != "dancer")
+		var/obj/structure/chair/chair = dwarf_ai_free_chair_at(get_turf(H), s)
+		if(chair)
+			chair.buckle_mob(H, check_loc = FALSE)
+			return
+	if(!H.buckled)
+		for(var/direction in shuffle(GLOB.cardinals))
+			var/turf/T = get_step(H, direction)
+			if(T && tavern.contains(T, s) && storey_floor_at(T, s) && !T.is_blocked_turf(TRUE, H, storey = s))
+				H.Move(T, direction)
+				var/obj/structure/chair/chair = H.visitor_info?["kind"] != "dancer" ? dwarf_ai_free_chair_at(T, s) : null
+				if(chair)
+					chair.buckle_mob(H, check_loc = FALSE)
+				break
 
 /// Occasionally turns a visiting performer into a scheming villain who tries to
 /// corrupt a local dwarf under an alias, feeding the justice & interrogation system.
@@ -227,6 +268,8 @@
 /// The visitor's stay is over: it sets off home.
 /datum/fortress_state/proc/visitor_leave(mob/living/carbon/human/H)
 	visitors -= H
+	if(H.buckled)
+		H.buckled.unbuckle_mob(H)
 	H.visible_message(span_notice("[H] waves goodbye and sets off for [H.visitor_info["civ"]]."))
 	for(var/obj/item/I in H.get_equipped_items(TRUE) + H.held_items)
 		qdel(I)
