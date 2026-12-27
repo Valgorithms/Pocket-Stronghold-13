@@ -56,6 +56,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 /// A slot came up: send the players waiting for it, and tell the online members.
 /proc/fortress_started(datum/fortress_record/record)
 	var/link = fortress_server_link(record.slot)
+	var/use_relay = fortress_relay_on()
 	var/list/waiting = record.waiting.Copy()
 	record.waiting.Cut()
 	for(var/key in waiting)
@@ -63,13 +64,14 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		if(!C || !isnewplayer(C.mob))
 			continue
 		to_chat(C, span_boldnotice("[html_encode(record.name)] is ready. Sending you there now."))
-		C << link(link)
+		fortress_send_player_async(C, record.slot)
 	for(var/key in record.members)
 		if(key in waiting)
 			continue
 		var/client/C = GLOB.directory[key]
 		if(C && isnewplayer(C.mob))
-			to_chat(C, span_notice("[html_encode(record.name)] is running. <a href='[link]'>Go there</a>"))
+			var/go_href = use_relay ? "byond://?src=[REF(C.mob)];fortress_go=[url_encode(record.id)]" : link
+			to_chat(C, span_notice("[html_encode(record.name)] is running. <a href='[go_href]'>Go there</a>"))
 
 /// Owners hear about join requests waiting for them when they reach the lobby.
 /mob/dead/new_player/proc/fortress_lobby_login()
@@ -444,7 +446,7 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		if(FORTRESS_STATE_RUNNING)
 			to_chat(src, span_boldnotice("Sending you to [html_encode(record.name)]."))
 			if(client)
-				client << link(fortress_server_link(record.slot))
+				fortress_send_player_async(client, record.slot)
 			return
 		if(FORTRESS_STATE_PARKED)
 			store.wake(record)
