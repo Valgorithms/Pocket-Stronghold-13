@@ -54,13 +54,25 @@
 	for(var/id in stock)
 		. += caravan_good_weight(id) * stock[id]
 
-/// TRUE when user may trade: the broker, or anyone while the fortress has no broker.
+/// TRUE when user may trade: the broker, anyone when there is no broker, or any player
+/// dwarf when the broker is an unplayed AI dwarf.
 /datum/fortress_state/proc/may_trade(mob/user)
 	if(!isliving(user) || user.stat != CONSCIOUS)
 		return FALSE
-	if(position_holder(FORTRESS_POSITION_BROKER))
-		return holds_position(user, FORTRESS_POSITION_BROKER)
+	var/mob/living/broker = position_holder(FORTRESS_POSITION_BROKER)
+	if(broker)
+		if(holds_position(user, FORTRESS_POSITION_BROKER))
+			return TRUE
+		return fortress_position_is_npc(broker)
 	return TRUE
+
+/// Effective appraisal skill level for a trade: uses the living AI broker's appraisal if higher.
+/datum/fortress_state/proc/effective_appraisal_level(mob/user)
+	var/level = user ? user.get_skill_level(/datum/skill/appraisal) : SKILL_LEVEL_NONE
+	var/mob/living/broker = position_holder(FORTRESS_POSITION_BROKER)
+	if(broker && fortress_position_is_npc(broker))
+		level = max(level, broker.get_skill_level(/datum/skill/appraisal))
+	return level
 
 /// Fortress goods the merchants could take: items on the depot's tiles and in
 /// crates there. Items holding other items must be emptied first.
@@ -115,7 +127,7 @@
 
 /// The profit the merchants want from user's deal, as a share of what they hand over.
 /datum/fortress_state/proc/trade_margin(mob/user)
-	var/level = user ? user.get_skill_level(/datum/skill/appraisal) : SKILL_LEVEL_NONE
+	var/level = effective_appraisal_level(user)
 	var/mood = caravan ? caravan.mood : 0
 	return clamp(TRADE_BASE_MARGIN - 0.02 * (level - 1) - 0.02 * mood, 0, TRADE_ALWAYS_MARGIN)
 

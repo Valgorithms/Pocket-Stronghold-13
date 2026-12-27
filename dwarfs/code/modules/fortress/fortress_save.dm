@@ -393,6 +393,10 @@
 	if(!old_key || !new_key || old_key == new_key)
 		return
 	rekey_squad_member(old_key, new_key)
+	for(var/id in positions)
+		var/datum/fortress_position/P = positions[id]
+		if(P.holder_key == old_key)
+			P.holder_key = new_key
 	for(var/id in burrows)
 		var/datum/burrow/B = burrows[id]
 		if(old_key in B.members)

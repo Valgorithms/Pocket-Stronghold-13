@@ -43,8 +43,11 @@
 /datum/fortress_state/proc/is_commander(mob/M)
 	if(!M)
 		return FALSE
-	if(position_holder(FORTRESS_POSITION_COMMANDER))
-		return holds_position(M, FORTRESS_POSITION_COMMANDER)
+	var/mob/living/commander = position_holder(FORTRESS_POSITION_COMMANDER)
+	if(commander)
+		if(holds_position(M, FORTRESS_POSITION_COMMANDER))
+			return TRUE
+		return fortress_position_is_npc(commander) && is_leader(M)
 	return is_leader(M)
 
 /datum/fortress_state/proc/max_squads()

@@ -137,6 +137,7 @@
 #include "serverdata.dm"
 #include "serving_tray.dm"
 #include "siunit.dm"
+#include "npc_positions.dm"
 #include "spawn_humans.dm"
 #include "spawn_mobs.dm"
 #include "species_whitelists.dm"

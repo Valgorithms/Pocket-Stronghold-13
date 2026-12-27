@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { _BuilderHammer as BuilderHammer } from './_BuilderHammer';
 import { _DwarfAltar as DwarfAltar } from './_DwarfAltar';
 import { _EmoteMenu as EmoteMenu } from './_EmoteMenu';
+import { _FortressOverview as FortressOverview } from './_FortressOverview';
 import { _JobBoard as JobBoard } from './_JobBoard';
 import { _Sign as Sign } from './_Sign';
 import { _SkillPanel as SkillPanel } from './_SkillPanel';
@@ -238,5 +239,48 @@ describe('PS13 TGUI interfaces', () => {
     expect(renderToStaticMarkup(<JobBoard />)).toContain(
       'A hamlet of 5 dwarves',
     );
+  });
+
+  it('renders _FortressOverview safely with AI position holders', () => {
+    mockData = {
+      can_manage: true,
+      is_leader: true,
+      title: 'Hamlet',
+      title_rank: 2,
+      population: 6,
+      peak_population: 6,
+      created_wealth: 5500,
+      exported_wealth: 0,
+      trade_enabled: false,
+      artifacts: [],
+      next_title: null,
+      positions: [
+        {
+          key: 'broker',
+          id: 'Broker',
+          holder: 'Urist Helper',
+          holder_is_npc: true,
+          title_needed: 'Outpost',
+          unlocked: true,
+          appointable: true,
+          can_take_over: true,
+        },
+      ],
+      election_active: false,
+      mandates: [],
+      civilian_alert_active: false,
+      active_alert_burrow: null,
+      max_burrows: 8,
+      max_side: 30,
+      current_pos: { x: 10, y: 10, z: 1, storey: 0 },
+      dwarves: [
+        { key: 'u1', name: 'Urist Helper', squad: false, is_npc: true },
+      ],
+      burrows: [],
+      chronicle: [],
+    };
+    const html = renderToStaticMarkup(<FortressOverview />);
+    expect(html).toContain('Hamlet');
+    expect(html).toContain('Nobles &amp; Mandates');
   });
 });

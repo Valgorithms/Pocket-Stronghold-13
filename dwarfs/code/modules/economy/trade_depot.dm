@@ -88,7 +88,7 @@ GLOBAL_LIST_EMPTY(trade_depots)
 /obj/structure/trade_depot/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/datum/caravan/C = fort.caravan
-	var/level = user.get_skill_level(/datum/skill/appraisal)
+	var/level = fort.effective_appraisal_level(user)
 	var/list/data = list()
 	data["caravan"] = C ? C.civ_name : null
 	data["status"] = fort.caravan_words()
