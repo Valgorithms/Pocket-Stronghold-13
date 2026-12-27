@@ -35,6 +35,7 @@
 		else
 			var/turf/spot = dwarf_haul_spot(H, pile)
 			if(spot)
+				controller.blackboard["dwarf_target_storey"] = pile.storey
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_drop, spot)
 				return TRUE
 			// The stockpile is full: put it down here and stop.
@@ -59,16 +60,16 @@
 		var/datum/job_order/order = dwarf_haul_order(H, controller)
 		if(order)
 			pile = fort.stockpile_named(order.stockpile_name)
-			var/same_pile_storey = pile && (!GLOB.storey_pieces_count || pile.storey == storey_of(H))
-			var/obj/item/goods = same_pile_storey ? dwarf_haul_find(H, controller, pile) : null
+			var/pile_near = pile && (!GLOB.storey_pieces_count || abs(pile.storey - storey_of(H)) <= DWARF_AI_MAX_STOREY_DELTA)
+			var/obj/item/goods = pile_near ? dwarf_haul_find(H, controller, pile) : null
 			if(goods)
 				controller.blackboard[BB_DWARF_HAUL_PILE] = pile
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
 				return TRUE
-			// Nothing of its kind left in sight: done. If the stockpile is gone or on another storey, let go of the order.
+			// Nothing of its kind left in reach: done if on the stockpile's storey, else unclaim.
 			controller.blackboard[BB_DWARF_HAUL_ORDER] = null
 			if(order.claimant_key == fortress_member_key(H))
-				if(same_pile_storey)
+				if(pile && (!GLOB.storey_pieces_count || pile.storey == storey_of(H)))
 					fort.complete_order(order)
 				else
 					fort.unclaim_order(H, order)
@@ -138,6 +139,7 @@
 		if(QDELETED(carrying) || !(carrying in H.held_items))
 			controller.blackboard["dwarf_hub_item"] = null
 		else
+			controller.blackboard["dwarf_target_storey"] = storey_of(hub)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/hub_drop, drop_spot)
 			return TRUE
 	var/obj/item/best
@@ -243,6 +245,25 @@
 					best_dist = dist
 					. = inner
 					break
+	if(.)
+		return
+	best_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_HAUL_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, AM)
+		if(dist >= best_dist)
+			continue
+		if(isitem(AM))
+			var/obj/item/I = AM
+			if(!I.anchored && isturf(I.loc) && !controller.has_failed(I) && dwarf_ai_matches_blueprint_req(I, bp, req))
+				best_dist = dist
+				. = I
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
+			for(var/obj/item/inner in AM.contents)
+				if(!inner.anchored && !controller.has_failed(inner) && dwarf_ai_matches_blueprint_req(inner, bp, req))
+					best_dist = dist
+					. = inner
+					break
 
 /proc/dwarf_ai_matches_blueprint_req(obj/item/I, obj/structure/blueprint/bp, req)
 	if(QDELETED(I) || !istype(I))
@@ -315,7 +336,7 @@
 		if(order.kind != JOB_ORDER_KIND_HAUL || order.state != JOB_ORDER_OPEN)
 			continue
 		var/datum/stockpile/pile = fort.stockpile_named(order.stockpile_name)
-		if(GLOB.storey_pieces_count && pile && pile.storey != storey_of(H))
+		if(GLOB.storey_pieces_count && pile && abs(pile.storey - storey_of(H)) > DWARF_AI_MAX_STOREY_DELTA)
 			continue
 		if(fort.claim_order(H, order))
 			controller.blackboard[BB_DWARF_HAUL_ORDER] = order
@@ -376,20 +397,21 @@
 					. = goods
 					break
 
-/// The nearest stockpile (on the same level) that takes goods and has room, or null.
+/// The nearest stockpile (same storey preferred, connected storeys within DWARF_AI_MAX_STOREY_DELTA) that takes goods and has room, or null.
 /proc/dwarf_haul_pile_for(mob/living/carbon/human/H, obj/item/goods, list/spot_cache)
-	var/best_dist = INFINITY
+	var/best_score = INFINITY
 	for(var/datum/stockpile/S as anything in GLOB.fortress.stockpiles)
 		if(stockpile_is_zone(S.kind) || S.z != H.z || !S.takes(goods))
 			continue
-		if(GLOB.storey_pieces_count && S.storey != storey_of(H))
+		var/delta = GLOB.storey_pieces_count ? abs(S.storey - storey_of(H)) : 0
+		if(delta > DWARF_AI_MAX_STOREY_DELTA)
 			continue
 		var/turf/spot = dwarf_haul_spot(H, S, spot_cache)
-		if(!spot)
+		if(!spot || get_dist(H, spot) > DWARF_AI_PATH_RANGE)
 			continue
-		var/dist = get_dist(H, spot)
-		if(dist < best_dist)
-			best_dist = dist
+		var/score = get_dist(H, spot) + delta * 8
+		if(score < best_score)
+			best_score = score
 			. = S
 
 /// The stockpile tile nearest H with room for another thing, or null.
@@ -431,6 +453,14 @@
 		return FALSE
 	controller.blackboard[BB_DWARF_HAUL_ITEM] = goods
 	return TRUE
+
+/datum/ai_behavior/dwarf_need/haul_drop/setup(datum/ai_controller/controller, turf/spot)
+	. = ..()
+	if(!.)
+		return FALSE
+	var/datum/stockpile/pile = controller.blackboard[BB_DWARF_HAUL_PILE]
+	if(pile)
+		controller.blackboard["dwarf_target_storey"] = pile.storey
 
 /datum/ai_behavior/dwarf_need/haul_drop/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/spot)
 	var/obj/item/carried = controller.blackboard[BB_DWARF_HAUL_ITEM]

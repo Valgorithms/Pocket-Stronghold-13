@@ -143,6 +143,11 @@
 	if(!. || L.stat == DEAD || ps13_discord_mob_played(L))
 		return FALSE
 
+/datum/ai_controller/dwarf/in_engagement_range(atom/target, required_distance)
+	if(!pawn || !target)
+		return FALSE
+	return storey_of(pawn) == dwarf_ai_target_storey(src, target) && get_dist(pawn, target) <= required_distance
+
 /datum/ai_controller/dwarf/proc/update_movespeed(mob/living/L)
 	SIGNAL_HANDLER
 	movement_delay = max(0.3 SECONDS, L.cached_multiplicative_slowdown + 0.2 SECONDS)
@@ -313,22 +318,69 @@
 		return target.loc.loc
 	return target
 
-/// TRUE when crate C is an unlocked crate on H's storey that H may draw supplies from.
-/proc/dwarf_ai_crate_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/closet/crate/C)
-	if(QDELETED(C) || !isturf(C.loc) || !same_storey(H, C) || C.locked)
+/// TRUE when A and B sit on the same or a connected storey within max_delta.
+/proc/dwarf_ai_storey_near(atom/A, atom/B, max_delta = DWARF_AI_MAX_STOREY_DELTA)
+	if(!A || !B)
+		return FALSE
+	if(!GLOB.storey_pieces_count)
+		return storey_of(A) == storey_of(B)
+	return abs(storey_of(A) - storey_of(B)) <= max_delta
+
+/// Effective search distance weighting each storey climb/descent as 8 horizontal tiles.
+/proc/dwarf_ai_storey_dist(atom/A, atom/B)
+	return get_dist(A, B) + abs(storey_of(A) - storey_of(B)) * 8
+
+/// Movable supply candidates from fortress stockpiles/zones (including behind closed doors) and
+/// nearby connected storeys within sight_range, respecting H's active burrow.
+/proc/dwarf_ai_supply_candidates(mob/living/carbon/human/H, sight_range = DWARF_AI_SIGHT)
+	. = list()
+	if(!H || !isturf(H.loc))
+		return
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/seen = alist()
+	if(fort)
+		for(var/datum/stockpile/S as anything in fort.stockpiles)
+			if(S.z != H.z || (GLOB.storey_pieces_count && abs(S.storey - storey_of(H)) > DWARF_AI_MAX_STOREY_DELTA))
+				continue
+			for(var/turf/T as anything in S.turfs())
+				if(get_dist(H, T) > DWARF_AI_PATH_RANGE || !fort.burrow_allows_tile(H, T, S.storey))
+					continue
+				for(var/atom/movable/AM as anything in storey_contents_at(T, S.storey))
+					if(QDELETED(AM) || istype(AM, /obj/structure/storey) || seen[AM])
+						continue
+					seen[AM] = TRUE
+					. += AM
+	for(var/atom/movable/AM in range(sight_range, H))
+		if(QDELETED(AM) || istype(AM, /obj/structure/storey) || seen[AM] || !dwarf_ai_storey_near(H, AM))
+			continue
+		var/turf/T = get_turf(AM)
+		if(!T || (fort && !fort.burrow_allows_tile(H, T, storey_of(AM))))
+			continue
+		seen[AM] = TRUE
+		. += AM
+
+/// TRUE when crate C is an unlocked crate on H's storey (or a connected storey when allow_connected) that H may draw supplies from.
+/proc/dwarf_ai_crate_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/closet/crate/C, allow_connected = FALSE)
+	if(QDELETED(C) || !isturf(C.loc) || C.locked)
+		return FALSE
+	if(allow_connected ? !dwarf_ai_storey_near(H, C) : !same_storey(H, C))
 		return FALSE
 	if(controller?.has_failed(C))
 		return FALSE
+	if(allow_connected && GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, C.loc, storey_of(C)))
+		return FALSE
 	return C.opened || C.can_open(H)
 
-/// TRUE when item is either loose on a turf or inside an accessible crate on H's storey.
-/proc/dwarf_ai_item_accessible(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/I)
+/// TRUE when item is either loose on a turf or inside an accessible crate on H's storey (or connected storey when allow_connected).
+/proc/dwarf_ai_item_accessible(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/I, allow_connected = FALSE)
 	if(QDELETED(I) || !istype(I) || I.anchored || controller?.has_failed(I))
 		return FALSE
 	if(isturf(I.loc))
-		return same_storey(H, I)
+		if(allow_connected && GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, I.loc, storey_of(I)))
+			return FALSE
+		return allow_connected ? dwarf_ai_storey_near(H, I) : same_storey(H, I)
 	if(istype(I.loc, /obj/structure/closet/crate))
-		return dwarf_ai_crate_usable(H, controller, I.loc)
+		return dwarf_ai_crate_usable(H, controller, I.loc, allow_connected)
 	return FALSE
 
 /// Frees one hand on H without losing keep_item or a currently hauled item.
@@ -437,22 +489,32 @@
 		return FALSE
 	return H.put_in_hands(I)
 
-/// The closest usable fortress fire on H's storey to extinguish, or null.
+/// The closest usable fortress fire (same storey preferred, connected storeys fallback) to extinguish, or null.
 /proc/dwarf_ai_extinguish_fire(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	if(!length(GLOB.fortress_fires) || H.health < H.maxHealth * 0.5)
 		return FALSE
-	var/obj/effect/fortress_fire/best
-	var/best_dist = INFINITY
+	var/obj/effect/fortress_fire/best_same
+	var/best_same_dist = INFINITY
+	var/obj/effect/fortress_fire/best_conn
+	var/best_conn_score = INFINITY
 	for(var/obj/effect/fortress_fire/F as anything in GLOB.fortress_fires)
-		if(QDELETED(F) || !isturf(F.loc) || F.z != H.z || !same_storey(H, F) || controller.has_failed(F))
+		if(QDELETED(F) || !isturf(F.loc) || F.z != H.z || !dwarf_ai_storey_near(H, F) || controller.has_failed(F))
 			continue
 		var/dist = get_dist(H, F)
-		if(dist > DWARF_AI_FIRE_SIGHT || dist >= best_dist)
+		if(dist > DWARF_AI_FIRE_SIGHT)
 			continue
 		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, F.loc, storey_of(F)))
 			continue
-		best_dist = dist
-		best = F
+		if(same_storey(H, F))
+			if(dist < best_same_dist)
+				best_same_dist = dist
+				best_same = F
+		else if(!best_same)
+			var/score = dwarf_ai_storey_dist(H, F)
+			if(score < best_conn_score)
+				best_conn_score = score
+				best_conn = F
+	var/obj/effect/fortress_fire/best = best_same || best_conn
 	if(!best)
 		return FALSE
 	controller.queue_behavior(/datum/ai_behavior/dwarf_need/extinguish_fire, best)
@@ -546,14 +608,14 @@
 	var/obj/item/reagent_containers/container = thing
 	return container.is_drainable() && dwarf_ai_drink_quality(container.reagents) > 0
 
-/// TRUE when H may use thing for a need (held, stowed, loose on a turf, or inside an accessible crate).
+/// TRUE when H may use thing for a need (held, stowed, loose on a turf, or inside an accessible crate on a reachable storey).
 /proc/dwarf_ai_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/movable/thing)
 	if(QDELETED(thing) || controller.has_failed(thing))
 		return FALSE
 	if(isitem(thing))
-		if(!(thing in H.held_items) && !dwarf_ai_is_stowed(H, thing) && !dwarf_ai_item_accessible(H, controller, thing))
+		if(!(thing in H.held_items) && !dwarf_ai_is_stowed(H, thing) && !dwarf_ai_item_accessible(H, controller, thing, TRUE))
 			return FALSE
-	else if(!isturf(thing.loc) || !same_storey(H, thing))
+	else if(!isturf(thing.loc) || !dwarf_ai_storey_near(H, thing))
 		return FALSE
 	if(istype(thing, /obj/item/food) || istype(thing, /obj/item/growable))
 		return dwarf_ai_is_edible(thing)
@@ -569,7 +631,7 @@
 		return dwarf_ai_is_edible(thing)
 	return TRUE
 
-/// The closest usable thing of type H can see (loose first, or inside unlocked crates on H's storey), or null.
+/// The closest usable thing of type H can see (same storey first, then connected supply areas), or null.
 /proc/dwarf_ai_find(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, type)
 	var/best_dist = INFINITY
 	for(var/atom/movable/thing in oview(DWARF_AI_SIGHT, H))
@@ -590,9 +652,26 @@
 					best_dist = dist
 					. = inner
 					break
+	if(.)
+		return
+	best_dist = INFINITY
+	for(var/atom/movable/thing as anything in dwarf_ai_supply_candidates(H, DWARF_AI_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, thing)
+		if(dist >= best_dist)
+			continue
+		if(istype(thing, type) && dwarf_ai_usable(H, controller, thing))
+			best_dist = dist
+			. = thing
+			continue
+		if(istype(thing, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, thing, TRUE))
+			for(var/atom/movable/inner in thing.contents)
+				if(istype(inner, type) && dwarf_ai_usable(H, controller, inner))
+					best_dist = dist
+					. = inner
+					break
 
-/// The best fresh edible item H carries, sees on its storey, or finds in an unlocked crate.
-/// Prefers prepared food over raw crops, breaking ties by closest distance.
+/// The best fresh edible item H carries, sees on its storey, or finds in a stockpile or unlocked crate across connected storeys.
+/// Prefers prepared food over raw crops, breaking ties by closest storey-weighted distance.
 /proc/dwarf_ai_find_food(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	var/obj/item/best_cooked
 	var/best_cooked_dist = INFINITY
@@ -640,10 +719,36 @@
 				else if(dist < best_raw_dist)
 					best_raw_dist = dist
 					best_raw = inner
+	if(best_cooked || best_raw)
+		return best_cooked || best_raw
+	for(var/atom/movable/thing as anything in dwarf_ai_supply_candidates(H, DWARF_AI_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, thing)
+		if(isitem(thing) && dwarf_ai_is_edible(thing) && dwarf_ai_usable(H, controller, thing))
+			if(istype(thing, /obj/item/food))
+				if(dist < best_cooked_dist)
+					best_cooked_dist = dist
+					best_cooked = thing
+			else if(dist < best_raw_dist)
+				best_raw_dist = dist
+				best_raw = thing
+			continue
+		if(istype(thing, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, thing, TRUE))
+			if(dist >= best_cooked_dist && dist >= best_raw_dist)
+				continue
+			for(var/atom/movable/inner in thing.contents)
+				if(!isitem(inner) || !dwarf_ai_is_edible(inner) || !dwarf_ai_usable(H, controller, inner))
+					continue
+				if(istype(inner, /obj/item/food))
+					if(dist < best_cooked_dist)
+						best_cooked_dist = dist
+						best_cooked = inner
+				else if(dist < best_raw_dist)
+					best_raw_dist = dist
+					best_raw = inner
 	return best_cooked || best_raw
 
 /// The best drink source H can reach (alcohol preferred over water): held/stowed vessels,
-/// loose/crated vessels (drinks, flasks, waterskins, cups, flagons), barrels, or open water.
+/// loose/crated vessels (drinks, flasks, waterskins, cups, flagons), barrels, or open water across connected storeys.
 /proc/dwarf_ai_find_drink(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	var/atom/best_booze
 	var/best_booze_dist = INFINITY
@@ -729,6 +834,57 @@
 			if(dist < best_plain_dist)
 				best_plain_dist = dist
 				best_plain = D
+	if(best_plain)
+		return best_plain
+
+	for(var/atom/movable/thing as anything in dwarf_ai_supply_candidates(H, DWARF_AI_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, thing)
+		if(dwarf_ai_is_drink_vessel(thing) && dwarf_ai_usable(H, controller, thing))
+			var/obj/item/reagent_containers/C = thing
+			if(dwarf_ai_drink_quality(C.reagents) >= 2)
+				if(dist < best_booze_dist)
+					best_booze_dist = dist
+					best_booze = thing
+			else if(dist < best_plain_dist)
+				best_plain_dist = dist
+				best_plain = thing
+			continue
+		if(istype(thing, /obj/structure/barrel) && dwarf_ai_usable(H, controller, thing))
+			var/obj/structure/barrel/B = thing
+			if(dwarf_ai_drink_quality(B.reagents) >= 2)
+				if(dist < best_booze_dist)
+					best_booze_dist = dist
+					best_booze = thing
+			else if(dist < best_plain_dist)
+				best_plain_dist = dist
+				best_plain = thing
+			continue
+		if(istype(thing, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, thing, TRUE))
+			if(dist >= best_booze_dist && dist >= best_plain_dist)
+				continue
+			for(var/atom/movable/inner in thing.contents)
+				if(!dwarf_ai_is_drink_vessel(inner) || !dwarf_ai_usable(H, controller, inner))
+					continue
+				var/obj/item/reagent_containers/C = inner
+				if(dwarf_ai_drink_quality(C.reagents) >= 2)
+					if(dist < best_booze_dist)
+						best_booze_dist = dist
+						best_booze = inner
+				else if(dist < best_plain_dist)
+					best_plain_dist = dist
+					best_plain = inner
+	if(best_booze || best_plain)
+		return best_booze || best_plain
+	if(GLOB.storey_pieces_count && my_storey != 0 && abs(my_storey) <= DWARF_AI_MAX_STOREY_DELTA)
+		for(var/turf/open/water/W in range(DWARF_AI_SIGHT, H))
+			if(W.frozen || controller.has_failed(W))
+				continue
+			if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, W, 0))
+				continue
+			var/dist = get_dist(H, W) + abs(my_storey) * 8
+			if(dist < best_plain_dist)
+				best_plain_dist = dist
+				best_plain = W
 	return best_plain
 
 /// One step in a random direction (biased toward the embark hub when drifted far) onto ground the dwarf can stand on.
@@ -799,7 +955,7 @@
 	. = ..()
 	var/mob/living/carbon/human/H = controller.pawn
 	var/atom/reach = dwarf_ai_move_target(target)
-	if(QDELETED(target) || !usable(H, controller, target) || !H.Adjacent(reach))
+	if(QDELETED(target) || !usable(H, controller, target) || storey_of(H) != dwarf_ai_target_storey(controller, reach) || !H.Adjacent(reach))
 		finish_action(controller, FALSE)
 		return
 	finish_action(controller, use(H, controller, target))
@@ -875,7 +1031,7 @@
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/extinguish_fire/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/effect/fortress_fire/F)
-	return !QDELETED(F) && isturf(F.loc) && same_storey(H, F)
+	return !QDELETED(F) && isturf(F.loc) && dwarf_ai_storey_near(H, F)
 
 /datum/ai_behavior/dwarf_need/extinguish_fire/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/effect/fortress_fire/F)
 	if(QDELETED(F) || !isturf(F.loc) || !same_storey(H, F))
@@ -891,7 +1047,7 @@
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/rest/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
-	if(length(bed.buckled_mobs))
+	if(length(bed.buckled_mobs) || !same_storey(H, bed))
 		return FALSE
 	bed.buckle_mob(H, check_loc = FALSE)
 	return H.buckled == bed

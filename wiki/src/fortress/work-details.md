@@ -18,7 +18,7 @@ The AI runs unclaimed dwarves (unless the leader turns that off in the roster) a
 
 ### Cross-storey navigation and burrows
 
-AI dwarves use stairs and ladders to move between rock storeys, the surface and sky storeys when hauling, digging, farming, tending patients, following squad orders or visiting the tavern.
+AI dwarves use stairs and ladders to move between rock storeys, the surface and sky storeys when seeking food, drink, hospital beds, bedrooms, tools, squad gear, workshops, designations, hauling stockpiles, fires, patients, squad posts or the tavern, including supplies stored behind unlocked doors, and yield aside on narrow stairs and tunnels so traffic does not jam.
 
 When a fortress-wide **Civilian Alert** is active, non-squad civilian AI dwarves retreat into the alert burrow and restrict their work and wandering inside it until the alert is lifted. Squad soldiers ignore civilian alerts so they stay free to defend the fortress. See [Burrows, Alerts and the Fortress Overview](burrows-alerts.md).
 

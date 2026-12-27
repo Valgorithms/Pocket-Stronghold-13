@@ -162,3 +162,7 @@
 #define SURGERY_SET "set"
 #define SURGERY_CLEAN "clean"
 #define SURGERY_FIT "fit"
+
+// Cross-storey dwarf AI pathfinding bounds (dwarf_movement.dm).
+#define DWARF_AI_PATH_RANGE 40
+#define DWARF_AI_MAX_STOREY_DELTA 4

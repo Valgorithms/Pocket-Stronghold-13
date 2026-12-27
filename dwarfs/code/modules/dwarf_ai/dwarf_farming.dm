@@ -83,6 +83,26 @@
 				if(!controller.has_failed(seeds) && dwarf_farm_seeds_fit(seeds, empty_plot))
 					controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, seeds)
 					return TRUE
+	var/obj/item/growable/seeds/best_seeds
+	var/best_seed_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_FARM_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, AM)
+		if(dist >= best_seed_dist)
+			continue
+		if(istype(AM, /obj/item/growable/seeds))
+			if(isturf(AM.loc) && !controller.has_failed(AM) && dwarf_farm_seeds_fit(AM, empty_plot))
+				best_seed_dist = dist
+				best_seeds = AM
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
+			for(var/obj/item/growable/seeds/seeds in AM.contents)
+				if(!controller.has_failed(seeds) && dwarf_farm_seeds_fit(seeds, empty_plot))
+					best_seed_dist = dist
+					best_seeds = seeds
+					break
+	if(best_seeds)
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, best_seeds)
+		return TRUE
 	return FALSE
 
 /// Finds a ripe wild edible plant nearby on H's storey for emergency or autonomous foraging.

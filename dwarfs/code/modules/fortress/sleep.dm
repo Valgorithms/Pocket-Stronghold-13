@@ -251,6 +251,8 @@ GLOBAL_LIST_EMPTY(sleeping_beds)
 	return ..() && !length(bed.buckled_mobs)
 
 /datum/ai_behavior/dwarf_need/sleep_in_bed/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/bed)
+	if(!same_storey(H, bed))
+		return FALSE
 	bed.buckle_mob(H, check_loc = FALSE)
 	if(H.buckled != bed)
 		return FALSE

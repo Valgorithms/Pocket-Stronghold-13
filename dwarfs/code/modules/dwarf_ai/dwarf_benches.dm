@@ -10,18 +10,28 @@
 
 // ---- bench & supply lookups -----------------------------------------------------------
 
-/// Nearest structure of type on H's storey allowed by H's burrow, or null.
+/// Nearest structure of type (same storey preferred, connected storeys fallback) allowed by H's burrow, or null.
 /proc/dwarf_bench_find(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, type)
-	var/best_dist = INFINITY
+	var/best_same
+	var/best_same_dist = INFINITY
+	var/best_conn
+	var/best_conn_score = INFINITY
 	for(var/obj/structure/S in range(DWARF_BENCH_SIGHT, H))
-		if(!istype(S, type) || !same_storey(H, S) || controller.has_failed(S))
+		if(!istype(S, type) || !dwarf_ai_storey_near(H, S) || controller.has_failed(S))
 			continue
 		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(S), storey_of(S)))
 			continue
 		var/dist = get_dist(H, S)
-		if(dist < best_dist)
-			best_dist = dist
-			. = S
+		if(same_storey(H, S))
+			if(dist < best_same_dist)
+				best_same_dist = dist
+				best_same = S
+		else if(!best_same)
+			var/score = dwarf_ai_storey_dist(H, S)
+			if(score < best_conn_score)
+				best_conn_score = score
+				best_conn = S
+	return best_same || best_conn
 
 /// TRUE when I is safe, expendable fuel for a furnace/stove/brewery (coal, logs, planks, sticks).
 /proc/dwarf_bench_is_fuel(obj/item/I)
@@ -54,6 +64,25 @@
 			var/dist = get_dist(H, AM)
 			if(dist >= best_dist)
 				continue
+			for(var/obj/item/inner in AM.contents)
+				if(dwarf_bench_is_fuel(inner) && !inner.anchored && !controller.has_failed(inner))
+					best_dist = dist
+					. = inner
+					break
+	if(.)
+		return
+	best_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_BENCH_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, AM)
+		if(dist >= best_dist)
+			continue
+		if(isitem(AM))
+			var/obj/item/I = AM
+			if(dwarf_bench_is_fuel(I) && !I.anchored && isturf(I.loc) && !controller.has_failed(I))
+				best_dist = dist
+				. = I
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
 			for(var/obj/item/inner in AM.contents)
 				if(dwarf_bench_is_fuel(inner) && !inner.anchored && !controller.has_failed(inner))
 					best_dist = dist
@@ -127,6 +156,25 @@
 			var/dist = get_dist(H, AM)
 			if(dist >= best_dist)
 				continue
+			for(var/obj/item/inner in AM.contents)
+				if(istype(inner, container_type) && !inner.anchored && !controller.has_failed(inner) && inner.reagents?.has_reagent_subtype(reagent_type, min_vol))
+					best_dist = dist
+					. = inner
+					break
+	if(.)
+		return
+	best_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_BENCH_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, AM)
+		if(dist >= best_dist)
+			continue
+		if(istype(AM, container_type))
+			var/obj/item/I = AM
+			if(!I.anchored && isturf(I.loc) && !controller.has_failed(I) && I.reagents?.has_reagent_subtype(reagent_type, min_vol))
+				best_dist = dist
+				. = I
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
 			for(var/obj/item/inner in AM.contents)
 				if(istype(inner, container_type) && !inner.anchored && !controller.has_failed(inner) && inner.reagents?.has_reagent_subtype(reagent_type, min_vol))
 					best_dist = dist

@@ -131,7 +131,7 @@
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/lie_for_care/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/movable/place)
-	if(!same_storey(H, place))
+	if(!dwarf_ai_storey_near(H, place))
 		return FALSE
 	var/obj/structure/table/optable/wooden/table = place
 	if(istype(table))
@@ -139,6 +139,8 @@
 	return !length(place.buckled_mobs)
 
 /datum/ai_behavior/dwarf_need/lie_for_care/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/movable/place)
+	if(!same_storey(H, place))
+		return FALSE
 	if(istype(place, /obj/structure/bed))
 		place.buckle_mob(H, check_loc = FALSE)
 		if(H.buckled != place)

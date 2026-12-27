@@ -174,11 +174,16 @@ GLOBAL_LIST_INIT(storey_floor_turfs, alist())
 /proc/storey_contents(turf/T, atom/who)
 	if(!T || !GLOB.storey_pieces_count)
 		return T
+	return storey_contents_at(T, storey_of(who))
+
+/// Returns what is on T on storey, for a for-in loop over a tile: T itself while the world has no storeys.
+/proc/storey_contents_at(turf/T, storey = 0)
+	if(!T || !GLOB.storey_pieces_count)
+		return T
 	. = list()
-	var/own = storey_of(who)
-	STOREY_ENSURE(T, own)
-	for(var/atom/movable/A as anything in T)
-		if(A.storey == own)
+	STOREY_ENSURE(T, storey)
+	for(var/atom/movable/A as anything in T) // any storey: filtered to storey
+		if(A.storey == storey)
 			. += A
 
 /// TRUE when A and B are on storeys that do not touch: different storeys of a tile are out of reach of each other.
