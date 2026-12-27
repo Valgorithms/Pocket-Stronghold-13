@@ -74,7 +74,8 @@
 /// Everything that can be ordered on the Workshop Orders board: crafter recipes,
 /// brewing, cooking, milling, butchering, weaving, tanning, smelting, and smithing.
 /datum/fortress_state/proc/workshop_order_choices()
-	var/list/choices = mandate_choices().Copy()
+	var/list/base_choices = mandate_choices()
+	var/list/choices = base_choices.Copy()
 	choices["Brew: beer (brewery)"] = /datum/reagent/consumable/ethanol/beer
 	choices["Brew: wine (press & demijohn)"] = /datum/reagent/consumable/ethanol/wine
 	choices["Mill: flour (quern)"] = /datum/reagent/flour
