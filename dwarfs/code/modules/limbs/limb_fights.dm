@@ -50,6 +50,7 @@
 /mob/living/carbon/human/proc/limb_blow_at(atom/target, visual_effect_icon)
 	if(!target || target == src)
 		return FALSE
+	rise_from_ground(TRUE)
 	if(get_turf(target) != loc)
 		setDir(get_cardinal_dir(src, target)) // they look at what they strike
 	var/obj/item/weapon = get_active_held_item()
@@ -73,6 +74,7 @@
 
 /// Brings up a shield, a weapon or a bare arm against a blow.
 /mob/living/carbon/human/proc/limb_guard()
+	rise_from_ground(TRUE)
 	for(var/s in list("r", "l"))
 		if(istype(limb_held(s), /obj/item/shield))
 			return limb_act("shield up", s == "l")
@@ -85,6 +87,7 @@
 	var/obj/effect/limb_rig/person/R = limb_rig
 	if(!attacker || (istype(R) && R.acting))
 		return FALSE
+	rise_from_ground(TRUE)
 	var/way = limb_facing(dir)
 	var/from = get_dir(src, attacker)
 	if(way & (EAST|WEST))

@@ -1991,6 +1991,7 @@
 		"fortress_overview" = "Fortress Overview",
 		"fortress_craft" = "Personal Crafting",
 		"fortress_emotes" = "Emotes",
+		"fortress_ground" = "Sit on the Ground",
 		"fortress_climb" = "Climb Nearby Ladder",
 	)
 	if(fortress_slot_world())
@@ -2241,6 +2242,10 @@
 				for(var/atom/movable/screen/emote_button/EB in M.hud_used.infodisplay)
 					EB.ui_interact(M)
 					return TRUE
+		if("fortress_ground")
+			if(!fortress_lobby() && ishuman(M))
+				_discord_ground_async(W, M)
+				return TRUE
 		if("fortress_climb")
 			if(!fortress_lobby() && isliving(M))
 				var/turf/here = get_turf(M)
@@ -2333,6 +2338,17 @@
 		return
 	var/sender = ps13_discord_account_key_for(M) || M.real_name || M.name
 	to_chat(world, "<span class='ooc'><span class='prefix'>OOC:</span> <EM>[html_encode(sender)]:</EM> <span class='message'>[msg]</span></span>")
+
+/// Asks a browser player how to rest on the ground (limb_floor.dm).
+/datum/discord_activity/ps13/proc/_discord_ground_async(datum/discord_watch/W, mob/living/carbon/human/H)
+	set waitfor = FALSE
+	var/list/choices = H.ground_rest_choices()
+	if(!length(choices))
+		return
+	var/choice = W.answer_prompt("How do you want to rest?", "Sit on the Ground", null, "anything", choices, TRUE)
+	if(!istext(choice) || !(choice in choices) || !W.playing || QDELETED(H))
+		return
+	H.ground_rest_chosen(choice)
 
 /datum/discord_activity/ps13/proc/_discord_looc_async(datum/discord_watch/W, mob/M)
 	set waitfor = FALSE
