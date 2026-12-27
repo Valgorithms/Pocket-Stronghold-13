@@ -364,7 +364,7 @@ def cat(top, legs, tail, back_tail, front, reach, lift, head, face):
             puppet.cut(name, *held, leave=30)
         if what == 'look':
             box, neck = head
-            puppet.cut('head', box, leave=99)
+            puppet.cut('head', box, stay=[(box[0], box[3] - 1, neck[0] + 1, box[3])])
             return [puppet.healed(order + ('head',), {'head': turn(angle, *neck, dy=dy)}) for angle, dy in GLANCES]
         if what != 'walk':
             return [puppet.frame(order, {'tail': fan(root, tip, -dy)}) for dy in flick]
@@ -387,7 +387,7 @@ def cat(top, legs, tail, back_tail, front, reach, lift, head, face):
         puppet.cut('left', *front[1], leave=30)
         frames = []
         if what == 'look':
-            puppet.cut('head', face, leave=99)
+            puppet.cut('head', face, stay=[(face[0] + 2, face[3], face[2] - 2, face[3])])
             return [puppet.healed(names + ('head',), {'head': slide(dx)}) for dx in (0, 1, 1, 1, 0, -1, -1, 0)]
         if what != 'walk':
             for dy in flick:

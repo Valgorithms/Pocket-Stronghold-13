@@ -95,6 +95,9 @@
 	TEST_ASSERT_EQUAL(ware?.icon_state, bar.icon_state, "What is bought should come from the seller")
 	TEST_ASSERT_EQUAL(ware.plane, GAME_PLANE, "In the world, also when it was in a hand")
 	TEST_ASSERT(!buyer.limb_trade(buyer, bar), "Nobody trades with themselves")
+	bar.set_storey(-1)
+	var/obj/effect/temp_visual/carried_off/below = show_passed(handed_look("purse"), bar, buyer)
+	TEST_ASSERT_EQUAL(below?.invisibility, STOREY_INVISIBILITY, "What changes hands under the surface isn't seen from it")
 
 	// Water into a pot, grain into the brewery.
 	var/obj/item/reagent_containers/glass/bucket/bucket = allocate(/obj/item/reagent_containers/glass/bucket, base)

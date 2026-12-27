@@ -115,6 +115,7 @@
 	fortress_wake_dwarf(archer)
 	archer.set_stat(CONSCIOUS)
 	made += archer
+	GLOB.dwarf_list -= archer // or its own mind may take over while it draws, and run from the trolls
 	archer.drop_all_held_items()
 	var/obj/item/gun/bow/bow = allocate(/obj/item/gun/bow, archer)
 	TEST_ASSERT(archer.put_in_active_hand(bow), "archer holds bow in active hand")

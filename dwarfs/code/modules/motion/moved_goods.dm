@@ -35,7 +35,9 @@
 	if(!look || !here || !there || here.z != there.z || here == there)
 		return
 	var/obj/effect/temp_visual/carried_off/picture = storey_new(/obj/effect/temp_visual/carried_off, here, storey_of(from))
+	var/hidden = picture.invisibility // the look brings its own, and off the surface the storey hides the picture
 	picture.appearance = look
+	picture.invisibility = hidden
 	picture.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	picture.plane = GAME_PLANE
 	picture.layer = ABOVE_MOB_LAYER
