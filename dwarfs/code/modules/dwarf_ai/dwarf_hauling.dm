@@ -125,7 +125,7 @@
 		return FALSE
 	var/turf/drop_spot
 	for(var/turf/T in orange(2, hub_turf))
-		if(!isopenturf(T) || T.is_blocked_turf(TRUE, storey = storey_of(H)))
+		if(!storey_walkable(T, storey_of(H)) || T.is_blocked_turf(TRUE, storey = storey_of(H)))
 			continue
 		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, T, storey_of(H)))
 			continue
@@ -198,7 +198,7 @@
 		if(!mat)
 			controller.note_failed(best)
 			return FALSE
-		if((mat in H.held_items) || mat.loc == H)
+		if((mat in H.held_items) || dwarf_ai_is_stowed(H, mat))
 			controller.blackboard["dwarf_blueprint_item"] = WEAKREF(mat)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_add, best)
 		else
@@ -213,13 +213,13 @@
 	controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_build, best)
 	return TRUE
 
-/// Finds a material carried by H, loose on turf, or inside an accessible crate that satisfies bp's req.
+/// Finds a material held by H, stowed in belt/back storage, loose on turf, or inside an accessible crate that satisfies bp's req.
 /proc/dwarf_ai_find_blueprint_mat(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp, req)
 	for(var/obj/item/I in H.held_items)
-		if(dwarf_ai_matches_blueprint_req(I, bp, req))
+		if(!controller.has_failed(I) && dwarf_ai_matches_blueprint_req(I, bp, req))
 			return I
-	for(var/obj/item/I in H.GetAllContents())
-		if(dwarf_ai_matches_blueprint_req(I, bp, req))
+	for(var/obj/item/I as anything in dwarf_ai_stowed_items(H))
+		if(!controller.has_failed(I) && dwarf_ai_matches_blueprint_req(I, bp, req))
 			return I
 	var/best_dist = INFINITY
 	for(var/atom/movable/AM in range(DWARF_HAUL_SIGHT, H))
@@ -268,7 +268,10 @@
 				break
 	if(QDELETED(I))
 		return FALSE
-	if(!dwarf_ai_wield(H, I))
+	if(dwarf_ai_is_stowed(H, I))
+		if(!dwarf_ai_withdraw_stowed(H, I, controller))
+			return FALSE
+	else if(!dwarf_ai_wield(H, I))
 		return FALSE
 	H.limb_use(bp, I)
 	var/before = bp.get_amount(I)
@@ -449,6 +452,7 @@
 	controller.blackboard[BB_DWARF_HAUL_PILE] = null
 	controller.blackboard["dwarf_hub_item"] = null
 	controller.blackboard["dwarf_blueprint_item"] = null
+	controller.blackboard["dwarf_craft_item"] = null
 	var/datum/job_order/order = controller.blackboard[BB_DWARF_HAUL_ORDER]
 	controller.blackboard[BB_DWARF_HAUL_ORDER] = null
 	controller.release_make_order()

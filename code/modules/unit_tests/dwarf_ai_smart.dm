@@ -216,6 +216,33 @@
 	QDEL_NULL(watch)
 	fort.set_civilian_alert(dwarf, FALSE, null)
 
+	// 10. Stowed item in satchel is withdrawn cleanly for blueprint & crafting (never stuck in fetch_tool loop),
+	// and survival crafting never hijacks a workshop running a different selected_recipe.
+	var/obj/item/old_back = dwarf.get_item_by_slot(ITEM_SLOT_BACK)
+	if(old_back)
+		dwarf.dropItemToGround(old_back)
+	var/obj/item/storage/satchel/bag = allocate(/obj/item/storage/satchel, base)
+	TEST_ASSERT(dwarf.equip_to_slot_if_possible(bag, ITEM_SLOT_BACK, disable_warning = TRUE, bypass_equip_delay_self = TRUE), "satchel equips to back slot")
+	dwarf.drop_all_held_items()
+	var/obj/structure/blueprint/job_board/bp2 = allocate(/obj/structure/blueprint/job_board, locate(base.x + 1, base.y + 2, base.z))
+	var/obj/item/stack/sheet/planks/stowed_planks = new /obj/item/stack/sheet/planks(bag, 2)
+	TEST_ASSERT(dwarf_ai_is_stowed(dwarf, stowed_planks), "planks are stowed inside satchel")
+	var/obj/item/found_bp_mat = dwarf_ai_find_blueprint_mat(dwarf, controller, bp2, /obj/item/stack/sheet/planks)
+	TEST_ASSERT_EQUAL(found_bp_mat, stowed_planks, "blueprint finds stowed planks in backpack")
+	plan(controller)
+	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_need/blueprint_add) in controller.current_behaviors, "stowed planks queue blueprint_add, not fetch_tool")
+	var/datum/ai_behavior/dwarf_need/blueprint_add/badd2 = GET_AI_BEHAVIOR(/datum/ai_behavior/dwarf_need/blueprint_add)
+	TEST_ASSERT(badd2.use(dwarf, controller, bp2), "blueprint_add withdraws stowed planks and adds them")
+	controller.CancelActions()
+	qdel(bp2)
+
+	var/obj/structure/crafter/workbench/wb = allocate(/obj/structure/crafter/workbench, locate(base.x + 2, base.y + 2, base.z))
+	wb.selected_recipe = new /datum/crafter_recipe/workbench_recipe/shovel(wb)
+	wb.ready = TRUE
+	dwarf.drop_all_held_items()
+	TEST_ASSERT(!dwarf_ai_survival_craft(dwarf, controller), "survival craft does not hijack a workshop running a different selected_recipe")
+	qdel(wb)
+
 /datum/unit_test/dwarf_ai_smart/proc/plan(datum/ai_controller/dwarf/controller)
 	controller.blackboard["dwarf_failed"] = list()
 	controller.blackboard["dwarf_next_think"] = 0

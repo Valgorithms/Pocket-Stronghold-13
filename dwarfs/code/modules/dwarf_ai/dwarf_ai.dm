@@ -340,12 +340,55 @@
 			return TRUE
 	return FALSE
 
-/// Picks up item from a turf or unlocked crate into H's hands, freeing a hand if both are full.
+/// Returns items stored inside H's belt or back storage containers (never worn clothes/armor).
+/proc/dwarf_ai_stowed_items(mob/living/carbon/human/H)
+	. = list()
+	if(!H)
+		return
+	for(var/slot in list(ITEM_SLOT_BELT, ITEM_SLOT_BACK))
+		var/obj/item/container = H.get_item_by_slot(slot)
+		if(!container || !SEND_SIGNAL(container, COMSIG_CONTAINS_STORAGE))
+			continue
+		for(var/obj/item/inner in container.contents)
+			. += inner
+
+/// TRUE when I is stowed inside H's belt or back storage container.
+/proc/dwarf_ai_is_stowed(mob/living/carbon/human/H, obj/item/I)
+	if(!H || QDELETED(I) || !istype(I))
+		return FALSE
+	for(var/slot in list(ITEM_SLOT_BELT, ITEM_SLOT_BACK))
+		var/obj/item/container = H.get_item_by_slot(slot)
+		if(container && I.loc == container && SEND_SIGNAL(container, COMSIG_CONTAINS_STORAGE))
+			return TRUE
+	return FALSE
+
+/// Withdraws a stowed item from H's belt or back storage container into H's hands.
+/proc/dwarf_ai_withdraw_stowed(mob/living/carbon/human/H, obj/item/I, datum/ai_controller/dwarf/controller = null)
+	if(QDELETED(H) || QDELETED(I) || !dwarf_ai_is_stowed(H, I))
+		return FALSE
+	if(!dwarf_ai_free_hand(H, I, controller))
+		return FALSE
+	var/obj/item/container = I.loc
+	var/turf/drop = get_turf(H)
+	if(!drop)
+		return FALSE
+	if(!SEND_SIGNAL(container, COMSIG_TRY_STORAGE_TAKE, I, drop))
+		var/datum/component/storage/STR = container.GetComponent(/datum/component/storage)
+		if(STR)
+			STR.remove_from_storage(I, drop)
+	if(QDELETED(I) || I.loc == container)
+		return FALSE
+	I.set_storey(storey_of(H))
+	return H.put_in_hands(I)
+
+/// Picks up item from a turf, unlocked crate, or worn belt/back storage into H's hands, freeing a hand if both are full.
 /proc/dwarf_ai_take_item(mob/living/carbon/human/H, obj/item/I, datum/ai_controller/dwarf/controller = null)
 	if(QDELETED(H) || QDELETED(I) || !istype(I))
 		return FALSE
 	if(I in H.held_items)
 		return TRUE
+	if(dwarf_ai_is_stowed(H, I))
+		return dwarf_ai_withdraw_stowed(H, I, controller)
 	if(I.loc == H)
 		return dwarf_ai_wield(H, I)
 	if(istype(I.loc, /obj/structure/closet/crate))
