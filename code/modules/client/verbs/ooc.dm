@@ -431,7 +431,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 			winset(src, "mainwindow.split", "splitter=[pct]")
 
 /client/verb/fix_stat_panel()
-	set name = "Fix THIS Panel"
+	set name = "Fix-Stat-Panel"
 	set hidden = TRUE
 
 	init_verbs()

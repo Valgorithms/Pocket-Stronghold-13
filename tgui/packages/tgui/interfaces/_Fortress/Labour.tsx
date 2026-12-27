@@ -10,7 +10,7 @@ import {
 } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
-import { Chip, Nothing } from '../common/dwarf/parts';
+import { Chip, Nothing, sentence } from '../common/dwarf/parts';
 
 type Named = {
   id: string;
@@ -107,7 +107,7 @@ const WhoDoesWhat = () => {
           <tr>
             <th>Dwarf</th>
             {labors.map((labor) => (
-              <th key={labor.id}>{SHORT[labor.id] || labor.id}</th>
+              <th key={labor.id}>{SHORT[labor.id] || sentence(labor.id)}</th>
             ))}
           </tr>
         </thead>
@@ -207,7 +207,7 @@ const Group = (props: { detail: WorkDetail }) => {
               act('toggle_labor', { name: detail.name, labor: labor.id })
             }
           >
-            {SHORT[labor.id] || labor.id}
+            {SHORT[labor.id] || sentence(labor.id)}
           </Button>
         ))}
       </Box>

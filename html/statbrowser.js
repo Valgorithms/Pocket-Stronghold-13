@@ -45,7 +45,7 @@ var tab_names = {
 	"IC": "Character",
 	"OOC": "Game",
 	"Obj": "Nearby",
-	"MC": "Server",
+	"MC": "Load",
 };
 
 // Any BYOND commands that could result in the client's focus changing go through this
@@ -369,7 +369,7 @@ function draw_status_lines(parts, class_name) {
 		if (split > 0 && split < 30) {
 			var name = document.createElement("span");
 			name.className = "status-name";
-			name.textContent = part.substring(0, split);
+			name.textContent = part.charAt(0).toUpperCase() + part.substring(1, split);
 			row.appendChild(name);
 			part = part.substring(split + 2);
 		}

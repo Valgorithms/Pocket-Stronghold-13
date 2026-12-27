@@ -64,6 +64,7 @@
 			client.update_special_keybinds()
 		if("open")
 			set_speaking(payload?["channel"] in list("Say", "Whisper", "Me"))
+			place()
 		if("speaking")
 			set_speaking(payload?["visible"] ? TRUE : FALSE)
 		if("entry")

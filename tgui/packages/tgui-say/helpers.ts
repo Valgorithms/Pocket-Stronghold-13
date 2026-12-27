@@ -11,20 +11,26 @@ function sizeFor(lines: number): string {
 /** Makes the bar as high as its text. */
 export function windowSet(lines: number): void {
   const size = sizeFor(lines);
-  Byond.winset('tgui_say.browser', { size });
-  Byond.winset('tgui_say', { size });
+  Byond.winset({ 'tgui_say.browser.size': size, 'tgui_say.size': size });
 }
 
-/** Shows the bar and tells the game what it is for. */
+/**
+ * Shows the bar and tells the game what it is for. All of it goes in one call,
+ * so that the keys reach the bar as soon as it shows.
+ */
 export function windowOpen(channel: Channel): void {
-  windowSet(1);
-  Byond.winset('tgui_say', { 'is-visible': true });
+  const size = sizeFor(1);
+  Byond.winset({
+    'tgui_say.browser.size': size,
+    'tgui_say.size': size,
+    'tgui_say.is-visible': true,
+    'tgui_say.browser.focus': true,
+  });
   Byond.sendMessage('open', { channel });
 }
 
 /** Hides the bar and gives the keys back to the map. */
 export function windowClose(): void {
-  Byond.winset('tgui_say', { 'is-visible': false });
-  Byond.winset('map', { focus: true });
+  Byond.winset({ 'tgui_say.is-visible': false, 'map.focus': true });
   Byond.sendMessage('close');
 }

@@ -51,7 +51,7 @@ img {
 }
 
 .menu-wrap {
-	flex-wrap: wrap-reverse;
+	flex-wrap: wrap;
 }
 
 #menu.tabs-classic {

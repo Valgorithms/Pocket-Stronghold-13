@@ -35,6 +35,8 @@ cp -r tgui/public/* $1/tgui/public/
 cp -r tgui/packages/tgfont/dist/* $1/tgui/packages/tgfont/dist/
 cp -r tgui/packages/tgfont/static/* $1/tgui/packages/tgfont/static/
 cp -r html/font-awesome/* $1/html/font-awesome/
+# The panel with the commands is read from disk while the game runs
+cp html/statbrowser.html html/statbrowser.js html/statbrowser.css $1/html/
 
 #remove .dm files from _maps
 
