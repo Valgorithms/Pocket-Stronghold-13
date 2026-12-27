@@ -41,6 +41,8 @@
 			dwarf_haul_drop_where_standing(H, controller)
 			return FALSE
 
+	if(dwarf_ai_traps(H, controller))
+		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_craft(H, controller))
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_labour(H, controller))

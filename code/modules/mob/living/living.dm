@@ -62,6 +62,7 @@
 					span_userdanger("You fly into [T] violently!"))
 	adjustBruteLoss((levels * 5) ** 1.5)
 	fall_injury(levels)
+	fall_on_spikes(T)
 	Knockdown(levels * 50)
 
 //Generic Bump(). Override MobBump() and ObjBump() instead of this.

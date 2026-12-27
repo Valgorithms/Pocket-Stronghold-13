@@ -84,6 +84,7 @@
     <ul>
       <li><a href="defence/squads.html">Squads</a></li>
       <li><a href="defence/threats.html">Raids &amp; Beasts</a></li>
+      <li><a href="defence/siege-engines.html">Ballistas &amp; Catapults</a></li>
       <li><a href="defence/justice.html">Justice &amp; Plots</a></li>
     </ul>
   </section>

@@ -67,6 +67,7 @@
 		"hammer" = list("Hammer", /datum/skill/melee/hammer),
 		"shield" = list("Shield", /datum/skill/melee/shield),
 		"crossbow" = list("Crossbow", /datum/skill/ranged/crossbow),
+		"siege_engines" = list("Siege engines", /datum/skill/siege_engines),
 		"appraisal" = list("Appraisal", /datum/skill/appraisal),
 		"medicine" = list("Medicine", /datum/skill/medicine))
 	return skills

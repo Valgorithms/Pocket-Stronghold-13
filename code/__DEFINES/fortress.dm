@@ -123,6 +123,11 @@
 #define VAMPIRE_TRAIT "vampire"
 #define SNATCHED_TRAIT "snatched"
 
+// Standing orders of a siege engine (siege_engines.dm).
+#define SIEGE_ORDER_IDLE 0
+#define SIEGE_ORDER_LOADED 1
+#define SIEGE_ORDER_FIRE 2
+
 // Work details (work_details.dm), after Dwarf Fortress's labors: who may do what.
 // A skill is how well a dwarf does a job; a labor is whether it may do it at all.
 #define FORTRESS_LABOR_WORKSHOP "workshop"
@@ -131,6 +136,7 @@
 #define FORTRESS_LABOR_HAUL "haul"
 #define FORTRESS_LABOR_TIDY "tidy"
 #define FORTRESS_LABOR_SOCIALISE "socialise"
+#define FORTRESS_LABOR_DEFENCE "defence"
 
 /// A detail's mode, as DF assigns work details.
 #define WORK_DETAIL_ONLY "only"
