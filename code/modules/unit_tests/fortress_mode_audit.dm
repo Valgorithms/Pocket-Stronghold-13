@@ -9,6 +9,11 @@
 	var/token_path = "config/fortress-link-token.txt"
 	var/old_token
 	var/had_token = FALSE
+	var/relay_token_path = "cfg/relay-token.txt"
+	var/old_relay_token
+	var/had_relay_token = FALSE
+	var/old_relay_addr
+	var/old_relay_ctrl
 
 /datum/unit_test/fortress_mode_lobby_audit/Run()
 	// 1. Account key normalization & Discord d:<id> support end-to-end.
@@ -110,11 +115,39 @@
 	GLOB.fortress_store = old_store
 	old_store = null
 
+	// 5. Fortress relay routing configuration & helper validation.
+	old_relay_addr = CONFIG_GET(string/fortress_relay_address)
+	old_relay_ctrl = CONFIG_GET(string/fortress_relay_control)
+	if(fexists(relay_token_path))
+		had_relay_token = TRUE
+		old_relay_token = file2text(relay_token_path)
+	fdel(relay_token_path)
+	TEST_ASSERT(!fortress_relay_on(), "relay is off without token and config")
+	TEST_ASSERT(fortress_relay_hex("0123456789abcdef0123456789abcdef"), "32-char lowercase hex token validates")
+	TEST_ASSERT(!fortress_relay_hex("short"), "short token rejected")
+	TEST_ASSERT(!fortress_relay_hex("0123456789ABCDEF0123456789ABCDEF"), "uppercase hex rejected")
+	TEST_ASSERT_EQUAL(fortress_relay_route_ip("192.168.1.5", "203.0.113.10"), "203.0.113.10", "LAN private IP maps to internet_address")
+	TEST_ASSERT_EQUAL(fortress_relay_route_ip("127.0.0.1", "203.0.113.10"), "127.0.0.1", "loopback stays loopback for relay sticky lookup")
+	TEST_ASSERT_EQUAL(fortress_relay_route_ip("198.51.100.4", "203.0.113.10"), "198.51.100.4", "public IP stays unchanged")
+	text2file("0123456789abcdef0123456789abcdef\n", relay_token_path)
+	CONFIG_SET(string/fortress_relay_address, "play.valzargaming.com:1717")
+	CONFIG_SET(string/fortress_relay_control, "203.0.113.5:1718")
+	TEST_ASSERT(!fortress_relay_on(), "non-loopback relay control port is rejected")
+	CONFIG_SET(string/fortress_relay_control, "127.0.0.1:1718")
+	TEST_ASSERT(fortress_relay_on(), "valid loopback control + relay address + hex token enables relay")
+
 /datum/unit_test/fortress_mode_lobby_audit/Destroy()
 	if(old_store)
 		GLOB.fortress_store = old_store
 	if(!isnull(old_role))
 		CONFIG_SET(string/fortress_role, old_role)
+	if(!isnull(old_relay_addr))
+		CONFIG_SET(string/fortress_relay_address, old_relay_addr)
+	if(!isnull(old_relay_ctrl))
+		CONFIG_SET(string/fortress_relay_control, old_relay_ctrl)
+	fdel(relay_token_path)
+	if(had_relay_token)
+		text2file(old_relay_token, relay_token_path)
 	if(old_site)
 		GLOB.embark_site = old_site
 	fdel(token_path)

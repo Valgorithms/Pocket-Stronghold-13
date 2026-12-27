@@ -57,6 +57,12 @@
 		var/datum/poll_question/poll = locate(href_list["votepollref"]) in GLOB.polls
 		vote_on_poll_handler(poll, href_list)
 
+	if(href_list["fortress_go"] && fortress_lobby())
+		var/datum/fortress_record/rec = GLOB.fortress_store?.get(href_list["fortress_go"])
+		if(rec)
+			fortress_join(rec)
+		return
+
 /mob/dead/new_player/proc/Try_Latejion()
 	var/answer = tgui_alert(src, "Confirm Migrate", "Migrate", list("Yes", "No"))
 

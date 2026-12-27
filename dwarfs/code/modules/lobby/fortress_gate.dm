@@ -25,7 +25,7 @@
 	if(!C)
 		return
 	if(port)
-		C << link(fortress_server_link(port))
+		fortress_send_player(C, port)
 	else
 		qdel(C)
 
