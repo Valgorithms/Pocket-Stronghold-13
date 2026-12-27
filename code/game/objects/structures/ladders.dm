@@ -75,6 +75,7 @@
 /obj/structure/ladder/proc/travel(going_up, mob/user, is_ghost, obj/structure/ladder/ladder)
 	if(!is_ghost)
 		ladder.add_fingerprint(user)
+		user.limb_work_as("climb")
 		if(!do_after(user, travel_time, target = src))
 			return
 		show_fluff_message(going_up, user)

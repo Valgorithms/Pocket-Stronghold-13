@@ -192,6 +192,7 @@
 					skills_space = " quickly"
 				carried_mob.visible_message(span_notice("[user] begins to[skills_space] place [carried_mob] onto [src]...") ,
 					span_userdanger("[user] begins to[skills_space] place [carried_mob] onto [src]..."))
+				user.limb_work_as("lift")
 				if(do_after(user, tableplace_delay, target = carried_mob))
 					user.unbuckle_mob(carried_mob)
 					tableplace(user, carried_mob)

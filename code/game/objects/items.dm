@@ -481,6 +481,8 @@ GLOBAL_LIST_INIT(world_items, alist())
 			playsound(src, equip_sound, EQUIP_SOUND_VOLUME, TRUE, ignore_walls = FALSE)
 		else if(slot == ITEM_SLOT_HANDS)
 			playsound(src, pickup_sound, PICKUP_SOUND_VOLUME, ignore_walls = FALSE)
+	if(!initial && slot != ITEM_SLOT_HANDS)
+		user.limb_dressed(slot)
 	user.update_equipment_speed_mods()
 
 ///sometimes we only want to grant the item's action if it's equipped in a specific slot.

@@ -225,6 +225,7 @@
 			buckle_time = O.breakouttime
 		visible_message(span_warning("[capitalize(src.name)] attempts to unbuckle [p_them()]self!") , \
 					span_notice("You attempt to unbuckle yourself..."))
+		limb_work_as("struggle")
 		if(do_after(src, buckle_time, target = src, timed_action_flags = IGNORE_HELD_ITEM))
 			if(!buckled)
 				return
@@ -279,6 +280,7 @@
 	if(!cuff_break)
 		visible_message(span_warning("[capitalize(src.name)] attempts to remove [I]!"))
 		to_chat(src, span_notice("You attempt to remove [I]..."))
+		limb_work_as("struggle")
 		if(do_after(src, I.breakouttime, target = src, timed_action_flags = IGNORE_HELD_ITEM))
 			if(prob(breakoutchance))
 				. = clear_cuffs(I, cuff_break)
@@ -292,6 +294,7 @@
 		breakoutchance = 100 - 100 * (100-breakoutchance/100)**2 //equivalent to the chance of breaking the cuff in 2 tries or less. because fancy maths	// see https://www.desmos.com/calculator/gdlyhnente
 		visible_message(span_warning("[capitalize(src.name)] attempts to break [I]!"))
 		to_chat(src, span_notice("You attempt to break [I]..."))
+		limb_work_as("struggle")
 		if(do_after(src, 1 SECONDS, target = src, timed_action_flags = IGNORE_HELD_ITEM))
 			if(prob(breakoutchance))
 				. = clear_cuffs(I, cuff_break)

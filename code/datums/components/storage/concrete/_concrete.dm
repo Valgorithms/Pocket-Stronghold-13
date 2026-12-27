@@ -173,6 +173,7 @@
 	refresh_mob_views()
 	I.mouse_opacity = MOUSE_OPACITY_OPAQUE //So you can click on the area around the item to equip it, instead of having to pixel hunt
 	if(M)
+		M.limb_reach_into(parent)
 		if(M.client && M.active_storage != src)
 			M.client.screen -= I
 		if(M.observers && M.observers.len)

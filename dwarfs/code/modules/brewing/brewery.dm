@@ -73,6 +73,7 @@
 		to_chat(user, span_warning("Cannot open [src] while it's working."))
 		return
 	open = !open
+	user.limb_lid(src, "open door")
 	update_appearance()
 	to_chat(user, span_notice("You [open?"open":"close"] [src]."))
 	playsound(src, 'dwarfs/sounds/structures/toggle_open.ogg', 50, TRUE)

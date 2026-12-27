@@ -144,6 +144,7 @@
 	if(L.stat != DEAD)
 		return ..()
 	to_chat(user, span_notice("You start moving [L] into [src]..."))
+	user.limb_work_as("lift")
 	if(do_after(user, 5 SECONDS, L))
 		if(SEND_SIGNAL(L, COMSIG_ATOM_COMPOSTED, src, user) == COMPONENT_BLOCK_COMPOSTING)
 			return

@@ -39,6 +39,7 @@
 	if(!CanReach(user))
 		return
 	open = !open
+	user.limb_lid(src)
 	reagents.flags = open ? OPENCONTAINER : NONE
 	to_chat(user, span_notice("You [open? "open" : "close"] \the [src]."))
 	update_appearance()

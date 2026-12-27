@@ -59,6 +59,7 @@
 	var/mob/living/carbon/human/H = src_location
 	H.face_atom(over)
 	to_chat(H, span_notice("You start lifting \the [over]."))
+	H.limb_work_as("lift")
 	if(!do_after(H, lift_delay, over))
 		return
 	if(!H.put_in_active_hand(item))

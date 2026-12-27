@@ -40,6 +40,7 @@
 	if(user.client)
 		if(!charged)
 			to_chat(user, "You begin to harvest [src] with the power of weather...")
+			user.limb_work_as("pray")
 			if(do_after(user, 5 SECONDS, user) && !QDELETED(src) && !QDELETED(user) && loc == user)
 				charged = TRUE
 		else
@@ -192,6 +193,7 @@
 			if(storey_walkable(T, own_storey))
 				turfs += T
 	if(length(turfs))
+		user.limb_work_as("pray")
 		if(do_after(user, 10 SECONDS, user) && !QDELETED(src) && !QDELETED(user) && loc == user && user.stat < SOFT_CRIT)
 			own_storey = storey_of(user)
 			var/raised = 0
@@ -221,6 +223,7 @@
 		return
 	conjuring = TRUE
 	to_chat(user, span_revenwarning("You begin to harvest bits of life essence of your undead!"))
+	user.limb_work_as("pray")
 	if(do_after(user, 7 SECONDS, user) && !QDELETED(src) && !QDELETED(user) && loc == user)
 		for(var/mob/living/simple_animal/hostile/undead/undead in controlled.Copy())
 			if(QDELETED(undead))
@@ -239,6 +242,7 @@
 		return FALSE
 	if(user.stat <= SOFT_CRIT && user.health >= (user.maxHealth / 2))
 		conjuring = TRUE
+		user.limb_work_as("pray")
 		var/fed = do_after(user, 1 SECONDS, user)
 		if(QDELETED(src))
 			return FALSE

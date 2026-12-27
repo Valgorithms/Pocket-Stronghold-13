@@ -155,6 +155,7 @@
 		return
 	to_chat(user, span_notice("You look into [src]..."))
 	GLOB.adventure?.spring_ambush(user)
+	user.limb_work_as("search")
 	if(!do_after(user, 3 SECONDS, src) || QDELETED(src) || QDELETED(user) || !(locate(/obj/item) in src))
 		return
 	user.visible_message(span_notice("[user] pulls the last goods out of [src]."), span_notice("You pull the last goods out of [src]."))

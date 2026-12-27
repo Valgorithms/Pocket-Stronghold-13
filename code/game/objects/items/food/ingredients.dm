@@ -94,6 +94,7 @@
 		to_chat(user, span_warning("Cannot make an empty sausage!"))
 		return
 	to_chat(user, span_notice("You start tying up \the [src]..."))
+	user.limb_work_as("sew")
 	if(!do_after(user, 10 SECONDS, src))
 		return
 	var/datum/cooking_recipe/R = find_recipe(subtypesof(/datum/cooking_recipe/sausage), contents, failed_recipe=/datum/cooking_recipe/ruined_sausage)

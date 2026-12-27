@@ -78,6 +78,7 @@
 	playsound(src, 'sound/weapons/genhit.ogg', 25, TRUE)
 	add_fingerprint(user)
 	if(isopenspace(turf_one))
+		user.limb_work_as("climb")
 		if(do_after(user, 2 SECONDS * user.get_skill_modifier(/datum/skill/climbing, SKILL_SPEED_MODIFIER), target = src))
 			if(isopenturf(turf_two))
 				user.forceMove(turf_two)

@@ -175,6 +175,7 @@ GLOBAL_LIST_EMPTY(memorial_slabs)
 		COOLDOWN_START(controller, movement_cooldown, MEMORIAL_STOP)
 		H.face_atom(slab)
 		H.visible_message(span_notice("[H] stops at [slab] for a moment."))
+		H.limb_act("bow head")
 		return
 
 #undef MEMORIAL_STOP

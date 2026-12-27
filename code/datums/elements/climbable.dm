@@ -67,6 +67,7 @@
 		adjusted_climb_stun *= 0.8
 	adjusted_climb_time *= user.get_skill_modifier(/datum/skill/climbing, SKILL_SPEED_MODIFIER)
 	LAZYADDASSOCLIST(current_climbers, climbed_thing, user)
+	user.limb_work_as("climb")
 	if(do_after(user, adjusted_climb_time, climbed_thing))
 		if(QDELETED(climbed_thing)) //Checking if structure has been destroyed
 			return

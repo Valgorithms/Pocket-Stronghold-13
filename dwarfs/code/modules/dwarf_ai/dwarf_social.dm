@@ -66,6 +66,7 @@
 		if(other != H && relationship_dwarf(other) && same_storey(H, other))
 			if(fort.fortress_chat(H, other))
 				H.visible_message(span_notice("[H] talks with [other]."), ignored_mobs = list(H, other))
+				H.limbs_chat(other)
 			break
 	return FALSE
 
@@ -80,6 +81,7 @@
 		if(istext(result))
 			return FALSE
 		H.visible_message(span_notice("[H] bows [H.p_their()] head in prayer."))
+		H.limb_work_for("pray", 4 SECONDS)
 		return TRUE
 	if(!fort.location_at(T, storey_of(H), FORTRESS_TAVERN))
 		return FALSE
