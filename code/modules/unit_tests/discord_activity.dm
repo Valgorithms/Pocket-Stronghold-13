@@ -329,7 +329,7 @@
 		qdel(test_fort)
 		return "fortress slot without transfer/new and no dwarf should return absent (got [json_encode(absent)])"
 
-	// Create an unclaimed sleeping embark dwarf so transfer:1 claims and wakes it.
+	// Create an unclaimed sleeping embark dwarf so transfer:1 claims, wakes, and rekeys it.
 	var/turf/T = run_loc_floor_bottom_left
 	var/mob/living/carbon/human/embark_dwarf = allocate(/mob/living/carbon/human, T)
 	embark_dwarf.set_species(/datum/species/dwarf)
@@ -337,6 +337,8 @@
 	embark_dwarf.real_name = "Urist Browser"
 	embark_dwarf.name = "Urist Browser"
 	fortress_put_to_sleep(embark_dwarf)
+	var/old_member_key = fortress_member_key(embark_dwarf)
+	test_fort.work_overrides[old_member_key] = list("mine" = TRUE)
 
 	var/list/entered = watch_frame(api, token, list("discord" = did, "transfer" = 1))
 	if(!entered["ok"])
@@ -353,6 +355,10 @@
 		qdel(test_site)
 		qdel(test_fort)
 		return "transfer:1 should assign fortress_owner and wake dwarf"
+	if(!islist(test_fort.work_overrides["d:[did]"]) || (old_member_key in test_fort.work_overrides))
+		qdel(test_site)
+		qdel(test_fort)
+		return "claiming an unclaimed dwarf must rekey fortress records via rekey_fortress_member()"
 
 	// Dwarf AI must NOT hijack or sleep an actively played browser dwarf.
 	if(fortress_dwarf_free(embark_dwarf) || dwarf_ai_take(embark_dwarf))

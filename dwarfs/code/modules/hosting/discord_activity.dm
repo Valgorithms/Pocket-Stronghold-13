@@ -659,6 +659,8 @@
 /mob/dead/new_player/discord/fortress_reclaim(datum/fortress_record/record)
 	var/key = account_key()
 	var/datum/fortress_store/store = GLOB.fortress_store
+	if(!record || record.deleted)
+		return FALSE
 	var/datum/fortress_party/party = fortress_party_of(key)
 	if(party && party.leader != key)
 		to_chat(src, span_warning("Only the party leader can set out to reclaim a fortress."))
@@ -676,6 +678,9 @@
 	if(tgui_alert(src, "Set out to reclaim [record.name]? Your party becomes its new dwarves, among the ruins and the dead of the old fortress.", "Reclaim", list("Reclaim", "Cancel")) != "Reclaim")
 		return FALSE
 	if(QDELETED(src) || !record || record.deleted || !store.is_fallen(record))
+		return FALSE
+	if(record.state == FORTRESS_STATE_RUNNING || record.state == FORTRESS_STATE_LOADING)
+		to_chat(src, span_warning("[html_encode(record.name)] is still running. Try again once it has been put away."))
 		return FALSE
 	party = fortress_party_of(key)
 	if(party && party.leader != key)
@@ -703,7 +708,7 @@
 	set waitfor = FALSE
 	var/my_key = account_key()
 	var/answer = tgui_alert(src, "[key] asks to join [record.name].", "Join request", list("Approve", "Reject", "Later"), 5 MINUTES)
-	if(QDELETED(src) || !(key in record.requests))
+	if(QDELETED(src) || !record || record.deleted || record.owner != my_key || !(key in record.requests))
 		return
 	if(answer == "Approve" || answer == "Reject")
 		var/approve = answer == "Approve"
@@ -880,8 +885,7 @@
 	var/datum/fortress_record/record = selected_record()
 	if(!record)
 		return FALSE
-	var/raw_key = trim("[params["key"]]")
-	var/key = is_discord_account_key(raw_key) ? raw_key : ckey(raw_key)
+	var/key = normalize_fortress_account_key("[params["key"]]")
 	switch(action)
 		if("join")
 			INVOKE_ASYNC(viewer, TYPE_PROC_REF(/mob/dead/new_player, fortress_join), record)
@@ -942,8 +946,8 @@
 	var/raw = tgui_input_text(viewer, "Invite whom to [record.name]? Type their ckey or d:<DiscordID>.", "Invite a player", "", 32, encode = FALSE)
 	if(!raw || QDELETED(src) || QDELETED(viewer) || !can_manage(record))
 		return
-	var/key = is_discord_account_key(trim(raw)) ? trim(raw) : ckey(raw)
-	if(!is_valid_fortress_account_key(key))
+	var/key = normalize_fortress_account_key(raw)
+	if(!key)
 		to_chat(viewer, span_warning("That account key is not valid."))
 		return
 	var/error = GLOB.fortress_store.invite(record, key, my_key)
@@ -1151,7 +1155,7 @@
 		var/old_key = fortress_member_key(unclaimed)
 		unclaimed.fortress_owner = account_key
 		unclaimed.fortress_reserved = null
-		GLOB.fortress?.rekey_squad_member(old_key, account_key)
+		GLOB.fortress?.rekey_fortress_member(old_key, account_key)
 		wake_for_browser(unclaimed, discord_id, account_key)
 		return unclaimed
 	// 3. Spawn a fresh migrant dwarf at the embark site / map edge
@@ -1470,6 +1474,8 @@
 
 	var/list/storey_tiles = null
 	if(center && s && GLOB.storey_pieces_count)
+		if(GLOB.storey_lazy_pending)
+			storey_lazy_ensure_rect(x1, y1, x2, y2, z, s)
 		storey_tiles = storey_view_tiles(center, s, view_radius, view_radius, storey_lights_near(center, s, view_radius))
 
 	var/list/tiles = (storey_tiles || storey_changed || force_whole_scan(W, M, center)) ? null : W.lively_tiles(M, center, see, view_radius)
@@ -1899,6 +1905,8 @@
 	var/see = s ? max(M.see_invisible, STOREY_INVISIBILITY) : M.see_invisible
 	var/list/candidates = list()
 	if(T && (!target || isturf(target) || isturf(target.loc)))
+		if(s)
+			STOREY_ENSURE(T, s)
 		if(target && !isturf(target) && !storey_hidden_from(target, s, s, TRUE))
 			candidates += target
 		for(var/atom/movable/AM in T.contents) // any storey: filtered by storey_hidden_from() below
