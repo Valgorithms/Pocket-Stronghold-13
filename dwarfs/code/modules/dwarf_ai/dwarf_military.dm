@@ -8,6 +8,7 @@
 // - Then it walks to the order's spot and stands there until the order is cleared,
 //   leaving only to fight, eat or drink. On patrol the spot moves on (squads.dm).
 // - Ordered to kill, it follows the enemy wherever it goes and fights it before any other.
+// - Sent on a mission, it goes to the map edge and leaves with the others (missions.dm).
 // - Ordered to train, it practises in the barracks (dwarf_training.dm).
 // With no order the squad's dwarves go about their usual work.
 
@@ -30,6 +31,8 @@
 	if(!S || S.order == SQUAD_ORDER_NONE || !S.order_turf())
 		return null
 	if(H.health < H.maxHealth * DWARF_SOLDIER_HURT)
+		return null
+	if(S.order == SQUAD_ORDER_MISSION && GLOB.fortress.mission_stays_home(H))
 		return null
 	return S
 

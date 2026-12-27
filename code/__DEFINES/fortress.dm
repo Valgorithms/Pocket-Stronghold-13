@@ -176,6 +176,7 @@
 #define SQUAD_ORDER_TRAIN "train"
 #define SQUAD_ORDER_PATROL "patrol"
 #define SQUAD_ORDER_KILL "kill"
+#define SQUAD_ORDER_MISSION "mission"
 
 /// How many "flame1".. states icons/effects/fire.dmi has: the same flame, each at its own pace.
 #define FIRE_FLAME_STATES 5

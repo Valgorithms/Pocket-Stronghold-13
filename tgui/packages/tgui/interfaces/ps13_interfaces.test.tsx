@@ -823,4 +823,65 @@ describe('PS13 TGUI interfaces', () => {
     expect(outsider).not.toContain('Patrol');
     expect(outsider).toContain('No orders.');
   });
+
+  it('shows where the squads can be sent and who is away', () => {
+    mockData = {
+      squads: [
+        {
+          id: '1',
+          name: 'Axe Guard',
+          members: [],
+          uniform: [],
+          order: 'none',
+          where: null,
+          patrol: 0,
+          target: null,
+          mine: false,
+          can_order: true,
+          mission: {
+            on_mission: false,
+            going: 3,
+            watch_odds: { Gorehold: 'weaker than the squad' },
+            garrison_odds: { Gorehold: 'stronger than the squad' },
+          },
+        },
+      ],
+      commander: true,
+      commander_name: 'Urist',
+      max_squads: 2,
+      max_members: 10,
+      free: [],
+      missions: [
+        {
+          squad: 'The Spears',
+          site: 'Dimhole',
+          kind: 'raid',
+          state: 'outbound',
+          names: ['Urist Awaybeard'],
+          minutes: 12,
+        },
+      ],
+      mission_reports: [{ title: 'An older raid', lines: ['They won.'] }],
+      mission_sites: [
+        {
+          name: 'Gorehold',
+          about: 'dark fortress of The Vile Hordes',
+          race: 'goblin',
+          minutes: 5,
+          guards: 13,
+          hostile: true,
+          quiet: false,
+          kinds: [{ kind: 'rescue', about: 'Creep in.', refusal: null }],
+          captives: ['Urist Taken'],
+          goods: ['Oathsong'],
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(<SquadsPage />);
+    expect(html).toContain('On the way to Dimhole, home in about 12 minutes');
+    expect(html).toContain('The watch is weaker than the squad');
+    expect(html).toContain('Held there: Urist Taken.');
+    expect(html).toContain('Free captives');
+    expect(html).toContain('An older raid');
+  });
 });

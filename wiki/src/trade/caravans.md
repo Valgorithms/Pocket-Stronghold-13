@@ -30,4 +30,4 @@ The line above the wagons' bar says what the merchants think of the deal: they w
 
 ## Tribute
 
-On the **Other peoples** page the leader can demand **tribute** from a foreign partner, once a year each. The civilization weighs your strength (armed dwarves, uniformed soldiers counting double, and your title) against its own. If you are stronger it sends its goods as tribute every year, though it grows bitter and in the end breaks off ties. If you are weaker it refuses and is insulted. The leader can release a tributary, which mends relations.
+On the **Other peoples** page the leader can demand **tribute** from a foreign partner, once a year each. The civilization weighs your strength (armed dwarves, uniformed soldiers counting double, and your title) against its own. If you are stronger it sends its goods as tribute every year, though it grows bitter and in the end breaks off ties. If you are weaker it refuses and is insulted. The leader can release a tributary, which mends relations. A squad can carry the demand to them too, or to goblins (see [Missions](../defence/squads.md#missions)).

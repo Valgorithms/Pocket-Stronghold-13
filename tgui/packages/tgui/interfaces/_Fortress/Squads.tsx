@@ -10,6 +10,11 @@ import {
 
 import { useBackend } from '../../backend';
 import { Chip, Line, Nothing, plural, sentence } from '../common/dwarf/parts';
+import {
+  type MissionData,
+  type SquadMission,
+  SquadMissions,
+} from '../common/SquadMissions';
 
 type Member = {
   key: string;
@@ -30,6 +35,7 @@ type Squad = {
   target: string | null;
   mine: boolean;
   can_order: boolean;
+  mission?: SquadMission | null;
 };
 
 type Named = {
@@ -37,7 +43,7 @@ type Named = {
   ref: string;
 };
 
-type Data = {
+type Data = MissionData & {
   squads: Squad[];
   commander: boolean;
   commander_name: string | null;
@@ -54,6 +60,7 @@ const ORDER_WORDS: Record<string, string> = {
   train: 'Train',
   patrol: 'Patrol',
   kill: 'Kill',
+  mission: 'Gather for a mission',
 };
 
 const orderText = (squad: Squad) =>
@@ -308,6 +315,7 @@ export const SquadsPage = () => {
           </Box>
         </Section>
       )}
+      <SquadMissions data={data} squads={squads} act={act} />
     </>
   );
 };
