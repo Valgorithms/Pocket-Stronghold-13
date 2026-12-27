@@ -45,6 +45,27 @@
 	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "fortress_slot", "id" = "a1b2c3d4", "state" = "running", "port" = "4100", "extra" = "1"), "127.0.0.1:5000"))
 	TEST_ASSERT_EQUAL(reply["error"], "malformed_request", "fortress_slot takes no extra fields")
 
+	var/datum/region_directory/ps13/rd = new
+	var/list/rd_cfg = list(
+		"group" = "fortress",
+		"region" = "lobby",
+		"regions" = list(
+			list("id" = "lobby", "name" = "Fortress Lobby", "kind" = "PS13_LOBBY", "address" = "127.0.0.1:2001"),
+			list("id" = "fort1", "name" = "Fortress 1", "kind" = "PS13_FORT", "address" = "127.0.0.1:2002"),
+			list("id" = "round1", "name" = "Classic", "kind" = "PS13_ROUND", "address" = "127.0.0.1:1981"),
+		),
+	)
+	TEST_ASSERT(rd.configure(rd_cfg), "PS13 region_directory accepts PS13_LOBBY, PS13_FORT and PS13_ROUND")
+	TEST_ASSERT_EQUAL(rd.group, "fortress", "PS13 region_directory group")
+	TEST_ASSERT_EQUAL(rd.region, "lobby", "PS13 region_directory region")
+	var/datum/region_directory/old_rd = region_directory_instance
+	region_directory_instance = rd
+	var/list/topic_reply = region_directory_topic(list("peers" = "1"))
+	region_directory_instance = old_rd
+	TEST_ASSERT_EQUAL(topic_reply["group"], "fortress", "region_directory_topic reports group")
+	TEST_ASSERT_EQUAL(topic_reply["region"], "lobby", "region_directory_topic reports region")
+	TEST_ASSERT(islist(topic_reply["peers"]) && ("fort1" in topic_reply["peers"]), "region_directory_topic reports peers")
+
 /datum/unit_test/host_lifecycle/Destroy()
 	host_countdown().clear()
 	fdel("config/lifecycle-token.txt")
