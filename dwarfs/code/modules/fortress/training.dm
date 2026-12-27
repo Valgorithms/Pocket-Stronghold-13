@@ -133,6 +133,10 @@
 		return FALSE
 	return practise(skill, TRAINING_XP_SPAR, max(SKILL_LEVEL_EXPERT, other.get_skill_level(skill)))
 
+/// Whether this dwarf, played by nobody, works instead of training with its squad.
+/mob/living/carbon/human/proc/too_busy_to_spar()
+	return istype(ai_controller, /datum/ai_controller/dwarf) && dwarf_ai_on_duty(src)?.order != SQUAD_ORDER_TRAIN
+
 /mob/living/carbon/human/verb/fortress_spar()
 	set name = "Spar"
 	set category = "IC"
@@ -152,20 +156,17 @@
 	var/list/partners = list()
 	for(var/mob/living/carbon/human/H as anything in barracks.dwarves_inside())
 		if(H != src && H.can_spar() && !H.spar_opponent())
-			partners[avoid_assoc_duplicate_keys(H.real_name, partners)] = H
+			partners += list(pick_line(H, H.real_name, H.too_busy_to_spar() ? "Has other things to do until its squad trains." : null, icon = "user"))
 	if(!length(partners))
 		to_chat(src, span_warning("Nobody here is free to spar with you."))
 		return
-	var/pick = tgui_input_list(src, "Spar with whom?", "Spar", partners)
-	var/mob/living/carbon/human/other = partners[pick]
-	if(!pick || QDELETED(src) || QDELETED(other))
+	var/mob/living/carbon/human/other = pick_one(src, "Spar", "With whom do you spar?", partners)
+	if(QDELETED(src) || QDELETED(other))
 		return
-	if(istype(other.ai_controller, /datum/ai_controller/dwarf))
-		var/datum/squad/S = dwarf_ai_on_duty(other)
-		if(S?.order != SQUAD_ORDER_TRAIN)
-			to_chat(src, span_warning("[other] has other things to do. Its squad would have to be ordered to train."))
-			return
-	else if(tgui_alert(other, "[real_name] wants to spar with you. Neither of you will be hurt.", "Spar", list("Spar", "No"), 20 SECONDS) != "Spar")
+	if(other.too_busy_to_spar())
+		to_chat(src, span_warning("[other] has other things to do. Its squad would have to be ordered to train."))
+		return
+	if(!istype(other.ai_controller, /datum/ai_controller/dwarf) && tgui_alert(other, "[real_name] wants to spar with you. Neither of you will be hurt.", "Spar", list("Spar", "No"), 20 SECONDS) != "Spar")
 		to_chat(src, span_warning("[other] doesn't want to spar now."))
 		return
 	if(QDELETED(src) || QDELETED(other))

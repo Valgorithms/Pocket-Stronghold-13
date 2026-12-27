@@ -140,12 +140,13 @@
 /obj/structure/mechanism/proc/tie_cord(obj/item/stack/sheet/string/S, mob/living/user)
 	var/turf/here = get_turf(src)
 	var/list/choices = list()
+	/// Turfs whose cord is cut when picked. On the others a new one is tied.
 	var/list/cuts = list()
 	for(var/turf/T as anything in link_turfs())
 		var/atom/A = mechanism_actuator_on(T, storey)
-		var/label = "Cut the cord to [A ? A.name : "nothing"] ([mechanism_offset_words(src, T)])"
-		choices[label] = T
-		cuts += label
+		choices += list(pick_line(T, "Cut the cord to [A ? "the [A.name]" : "nothing"]", "[capitalize(mechanism_offset_words(src, T))].",
+			A && thing_picture(A.type, A.materials), "cut"))
+		cuts += T
 	if(links.len < MECHANISM_MAX_LINKS)
 		var/list/seen_turfs = list()
 		for(var/atom/movable/A as anything in reachable_actuators())
@@ -155,16 +156,15 @@
 			if("[T.x - here.x],[T.y - here.y]" in links)
 				continue
 			seen_turfs[T] = TRUE
-			choices["Tie a cord to [A.name] ([mechanism_offset_words(src, T)])"] = T
+			choices += list(pick_line(T, "Tie a cord to the [A.name]", "[capitalize(mechanism_offset_words(src, T))].", thing_picture(A.type, A.materials), "link"))
 	if(!choices.len)
 		to_chat(user, span_warning("There is no door, fence gate or stone-fall trap within [MECHANISM_LINK_RANGE] tiles of [src]."))
 		return
-	var/choice = tgui_input_list(user, "Tie or cut which cord on [src]?", "Cords", choices)
-	var/turf/target = choice ? choices[choice] : null
+	var/turf/target = pick_one(user, "Cords", "Which cord do you tie or cut?", choices)
 	if(!target || QDELETED(src) || QDELETED(user) || QDELETED(S) || !user.Adjacent(src) || !same_storey(user, src))
 		return
 	var/entry = "[target.x - here.x],[target.y - here.y]"
-	if(choice in cuts)
+	if(target in cuts)
 		if(!(entry in links))
 			to_chat(user, span_warning("That cord on [src] is already gone."))
 			return

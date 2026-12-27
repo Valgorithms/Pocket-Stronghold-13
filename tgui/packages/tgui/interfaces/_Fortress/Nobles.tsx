@@ -1,4 +1,4 @@
-import { Button, Dropdown, NoticeBox, Section } from 'tgui-core/components';
+import { Box, Button, Dropdown, Section } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
 import { Chip, Line, Meter, Nothing } from '../common/dwarf/parts';
@@ -28,7 +28,13 @@ type Data = {
   dwarves: (DwarfRef & { is_npc?: boolean })[];
   positions: Position[];
   mandates: Mandate[];
-  election_active: boolean;
+  election: {
+    candidates: { key: string; name: string; is_npc: boolean }[];
+    /** Whom the one who looks votes for. */
+    mine: string | null;
+    time_left: string;
+  } | null;
+  can_mandate: boolean;
 };
 
 /** What each position is for, for someone who has never held one. */
@@ -105,15 +111,58 @@ const PositionLine = (props: { position: Position }) => {
   );
 };
 
+const Election = () => {
+  const { act, data } = useBackend<Data>();
+  const { election } = data;
+  if (!election) {
+    return null;
+  }
+  return (
+    <Section title="Who should be mayor?">
+      <Box mb={1}>
+        {election.time_left} left. You can change your vote until then.
+      </Box>
+      {election.candidates.map(({ key, name, is_npc }) => (
+        <Line
+          key={key}
+          icon="user"
+          name={
+            <>
+              {name}
+              {!is_npc && <Chip tone="quiet">player</Chip>}
+            </>
+          }
+          buttons={
+            <Button
+              icon={key === election.mine ? 'check' : 'vote-yea'}
+              selected={key === election.mine}
+              onClick={() => act('vote', { key })}
+            >
+              {key === election.mine ? 'Your vote' : 'Vote'}
+            </Button>
+          }
+        />
+      ))}
+    </Section>
+  );
+};
+
 export const NoblesPage = () => {
-  const { data } = useBackend<Data>();
-  const { positions = [], mandates = [], election_active } = data;
+  const { act, data } = useBackend<Data>();
+  const { positions = [], mandates = [], can_mandate } = data;
   return (
     <>
-      {!!election_active && (
-        <NoticeBox info>The dwarves are electing a mayor.</NoticeBox>
-      )}
-      <Section title="Mandates">
+      <Election />
+      <Section
+        title="Mandates"
+        buttons={
+          !!can_mandate && (
+            <Button icon="scroll" onClick={() => act('mandate')}>
+              Issue a mandate
+            </Button>
+          )
+        }
+      >
         {mandates.length === 0 && (
           <Nothing>The nobles want nothing made.</Nothing>
         )}

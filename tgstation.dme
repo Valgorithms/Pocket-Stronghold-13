@@ -1471,6 +1471,7 @@
 #include "dwarfs\code\modules\mapgen\mapgen.dm"
 #include "dwarfs\code\modules\making\anvil_window.dm"
 #include "dwarfs\code\modules\making\cookbook.dm"
+#include "dwarfs\code\modules\making\pick_window.dm"
 #include "dwarfs\code\modules\making\pictures.dm"
 #include "dwarfs\code\modules\making\workshop_window.dm"
 #include "dwarfs\code\modules\mechanisms\bridges_cages.dm"

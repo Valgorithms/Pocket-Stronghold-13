@@ -15,6 +15,7 @@ import { OrdersPage } from './_Fortress/Orders';
 import { OverviewPage } from './_Fortress/Overview';
 import { SquadsPage } from './_Fortress/Squads';
 import { _JobBoard as JobBoard } from './_JobBoard';
+import { _Pick as Pick, heightFor } from './_Pick';
 import { wholeColour } from './_PlayerMenu/Colours';
 import { keyName, KeysPage, pressed } from './_PlayerMenu/Keys';
 import { beardName, LooksPage } from './_PlayerMenu/Looks';
@@ -271,6 +272,47 @@ describe('PS13 TGUI interfaces', () => {
     const html = renderToStaticMarkup(<Cookbook />);
     expect(html).toContain('Salad');
     expect(html).toContain('4 more dishes');
+  });
+
+  it('gives a few answers a number key and many a search line', () => {
+    const line = (name: string) => ({
+      name,
+      text: null,
+      picture: null,
+      icon: 'link',
+    });
+    mockData = {
+      question: 'What will you carve?',
+      lines: [line('an engraving'), line('an arrow slit')],
+    };
+    const few = renderToStaticMarkup(<Pick />);
+    expect(few).toContain('What will you carve?');
+    expect(few).toMatch(/An arrow slit.*Answer__key">2</);
+
+    mockData.lines = Array.from({ length: 10 }, (_, i) => line(`tune ${i}`));
+    const many = renderToStaticMarkup(<Pick />);
+    expect(many).toContain('Tune 9');
+    expect(many).not.toContain('Answer__key');
+    expect(heightFor(2)).toBeLessThan(heightFor(5));
+    expect(heightFor(200)).toBe(600);
+  });
+
+  it('lets everybody vote for a mayor and only the mayor issue mandates', () => {
+    mockData = {
+      positions: [],
+      mandates: [],
+      election: {
+        candidates: [
+          { key: 'a', name: 'Urist', is_npc: false },
+          { key: 'b', name: 'Doren', is_npc: true },
+        ],
+        mine: 'b',
+        time_left: '2 minutes',
+      },
+    };
+    const html = renderToStaticMarkup(<NoblesPage />);
+    expect(html).toMatch(/Urist.*player.*Vote.*Doren.*Your vote/);
+    expect(html).not.toContain('Issue a mandate');
   });
 
   it('shows the favor, the rituals and what the altar takes', () => {

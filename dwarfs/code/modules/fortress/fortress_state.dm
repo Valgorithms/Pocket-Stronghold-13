@@ -253,7 +253,8 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 			"can_take_over" = !!fort.can_take_over_position(user, id),
 		))
 	data["positions"] = pos_list
-	data["election_active"] = !!fort.election
+	data["election"] = fort.election_data(user)
+	data["can_mandate"] = !!fort.holds_position(user, FORTRESS_POSITION_MAYOR)
 
 	var/list/mandate_list = list()
 	for(var/datum/fortress_mandate/mandate as anything in fort.mandates)
@@ -335,6 +336,14 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 			if(!target)
 				return FALSE
 		return fort.appoint_position(user, pos_id, target)
+	if(action == "vote")
+		if(!fort.election || !istext(params["key"]))
+			return FALSE
+		var/datum/weakref/candidate = fort.election.candidates[params["key"]]
+		return fort.cast_vote(user, candidate?.resolve())
+	if(action == "mandate")
+		INVOKE_ASYNC(fort, TYPE_PROC_REF(/datum/fortress_state, ask_mandate), user)
+		return TRUE
 	if(!fort.can_manage_stockpiles(user))
 		return FALSE
 	switch(action)

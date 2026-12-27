@@ -33,7 +33,7 @@ type Data = HubData & {
     created_wealth: number;
     exported_wealth: number;
   } | null;
-  election_active: boolean;
+  election: { time_left: string } | null;
   civilian_alert_active: boolean;
   chronicle: ChronicleEntry[];
   first_steps?: { steps: FirstStep[]; done: number; total: number };
@@ -101,8 +101,10 @@ export const OverviewPage = () => {
           The alert is sounding: civilians are on their way to the burrow.
         </NoticeBox>
       )}
-      {!!data.election_active && (
-        <NoticeBox info>The dwarves are electing a mayor.</NoticeBox>
+      {!!data.election && (
+        <NoticeBox info>
+          The dwarves are electing a mayor. Vote on the Nobles page.
+        </NoticeBox>
       )}
       <Tiles>
         <Tile

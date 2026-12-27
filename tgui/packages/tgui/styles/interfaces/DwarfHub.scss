@@ -858,6 +858,49 @@
   color: var(--dwarf-ink-dim);
 }
 
+// A window with one question and its answers.
+.Question {
+  margin: 0.2rem 0 0.7rem;
+  color: var(--dwarf-brass-bright);
+  font-size: 1.2em;
+}
+
+.Answer {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3.7rem;
+  background-color: var(--dwarf-stone-card);
+
+  &:hover {
+    border-color: var(--dwarf-brass);
+  }
+}
+
+.Answer__picture {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  object-fit: contain;
+  color: var(--dwarf-brass-dim);
+  font-size: 1.4em;
+  image-rendering: pixelated;
+}
+
+.Answer__main {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.Answer__key {
+  flex: none;
+  color: var(--dwarf-ink-dim);
+}
+
 .Skills {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

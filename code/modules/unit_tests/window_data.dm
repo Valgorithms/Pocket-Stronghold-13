@@ -151,3 +151,47 @@
 	TEST_ASSERT(!findtext(SSvote.question, "<"), "the question has no tags")
 	SSvote.reset()
 	SSvote.started_time = started
+
+/// A question with pictures: the window knows only the numbers of the answers, and takes no number that isn't there.
+/datum/unit_test/pick_window/Run()
+	var/mob/living/carbon/human/dwarf = allocate(/mob/living/carbon/human)
+	usr = dwarf
+	var/datum/pick_window/window = new("Cords", "Which one?", list(
+		pick_line(dwarf, "the door", "2 north.", thing_picture(/obj/item/chisel)),
+		pick_line("second", "the gate", icon = "link")))
+	var/datum/tgui/ui = new(dwarf, window, "_Pick")
+	ui.status = UI_INTERACTIVE
+	var/list/shown = window.ui_static_data(dwarf)["lines"]
+	TEST_ASSERT_EQUAL(length(shown), 2, "both answers are shown")
+	TEST_ASSERT(shown[1]["picture"] && !("answer" in shown[1]), "a picture is sent, and what the answer stands for is not")
+	for(var/wrong in list(0, 3, 1.5, "x", null))
+		TEST_ASSERT(!window.ui_act("pick", list("number" = wrong), ui) && !window.done, "[wrong] is no answer")
+	TEST_ASSERT(window.ui_act("pick", list("number" = 1), ui), "the first answer can be picked")
+	TEST_ASSERT(window.done && window.answer == dwarf, "and is what comes back")
+	TEST_ASSERT(!window.ui_act("pick", list("number" = 2), ui), "one answer is enough")
+	qdel(window)
+	TEST_ASSERT(isnull(pick_one(dwarf, "Cords", "Which one?", list(pick_line(1, "one")))), "somebody nobody plays is not asked")
+
+/// The election on the Nobles page.
+/datum/unit_test/nobles_page_vote/Run()
+	var/datum/fortress_state/before = GLOB.fortress
+	var/datum/fortress_state/fort = new
+	GLOB.fortress = fort
+	var/list/list_before = GLOB.dwarf_list
+	var/mob/living/carbon/human/alice = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/bob = allocate(/mob/living/carbon/human)
+	GLOB.dwarf_list = list(alice, bob)
+	usr = alice
+	var/datum/fortress_overview_panel/panel = GLOB.fortress_overview_panel
+	var/datum/tgui/ui = new(alice, panel, "_Fortress")
+	ui.status = UI_INTERACTIVE
+	TEST_ASSERT(isnull(panel.ui_data(alice)["election"]), "no election runs yet")
+	fort.start_election()
+	var/list/shown = panel.ui_data(alice)["election"]
+	TEST_ASSERT_EQUAL(length(shown["candidates"]), 2, "every dwarf stands")
+	TEST_ASSERT(!panel.ui_act("vote", list("key" = "nobody"), ui), "a vote needs a candidate")
+	TEST_ASSERT(panel.ui_act("vote", list("key" = fortress_member_key(bob)), ui), "a vote counts")
+	TEST_ASSERT_EQUAL(panel.ui_data(alice)["election"]["mine"], fortress_member_key(bob), "and is shown as yours")
+	GLOB.dwarf_list = list_before
+	GLOB.fortress = before
+	qdel(fort)
