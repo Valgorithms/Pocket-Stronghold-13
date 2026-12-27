@@ -236,6 +236,28 @@
 	while(rig.mode == LIMBS_ROUTINE && world.time < deadline)
 		stoplag(1)
 	TEST_ASSERT(rig.mode == LIMBS_SITTING && rig.low, "Where they stay")
+	// The same with no limbs made yet, as when somebody comes near who had been away.
+	stoplag(12)
+	person.rise_from_ground(TRUE)
+	qdel(person.limb_rig)
+	person.ground_rest = "cross-legged"
+	TEST_ASSERT(person.limbs_play(instrument, "strings", 45, 1 SECONDS) && person.limb_rig?.low, "Fresh limbs play on the ground too")
+	person.ground_rest = null
+	qdel(person.limb_rig)
+	stoplag(12)
+	person.drop_all_held_items()
+	person.put_in_active_hand(allocate(/obj/item/pickaxe), TRUE)
+	TEST_ASSERT(person.rest_on_ground(), "They sit once more")
+	person.limb_work_quick(get_step(person, NORTH), 1)
+	TEST_ASSERT(!person.ground_rest, "One quick swing of a pick brings them up as well")
+	person.drop_all_held_items()
+	person.rest_on_ground()
+	var/watch = person.ground_rest_number
+	person.rise_from_ground(TRUE)
+	person.rest_on_ground()
+	TEST_ASSERT_EQUAL(person.ground_rest_number, watch + 1, "Sitting down again ends the watch before it")
+	stoplag(6)
+	rig = person.limb_rig
 	person.limb_work_as("mine")
 	number = person.limb_work_start(get_step(person, NORTH), 2 SECONDS)
 	TEST_ASSERT(number && !person.ground_rest && !rig.low, "Nobody mines sitting")

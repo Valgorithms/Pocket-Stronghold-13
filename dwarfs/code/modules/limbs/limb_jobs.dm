@@ -95,10 +95,16 @@
 	var/obj/item/tool = get_active_held_item()
 	switch(tool?.limb_work_with())
 		if("mine", "chop")
+			rise_from_ground(TRUE)
 			return limb_act_at(target, get_inactive_held_item() && !HAS_TRAIT(tool, TRAIT_WIELDED) ? "chop" : "chop both")
 		if("hammer")
+			rise_from_ground(TRUE)
 			return limb_act_at(target, "chop")
-	return target?.limb_work && limb_act_at(target, target.limb_work)
+	if(!target?.limb_work)
+		return FALSE
+	if(!works_on_ground(target.limb_work))
+		rise_from_ground(TRUE)
+	return limb_act_at(target, target.limb_work)
 
 /// Shows work that nothing waits for, a prayer say, for so long or until the next step.
 /mob/living/carbon/human/proc/limb_work_for(kind, time, left = FALSE)

@@ -15,6 +15,8 @@
 
 /// The way this person rests on the ground, one of limb_floor_ways(), or null.
 /mob/living/carbon/human/var/tmp/ground_rest = null
+/// The number of the ground_rest_watch() that goes on; an older one ends.
+/mob/living/carbon/human/var/tmp/ground_rest_number = 0
 
 /// Sits or lies down on the ground in the way of this name, or shifts to it from another. Returns TRUE when they do.
 /mob/living/carbon/human/proc/rest_on_ground(way = "cross-legged")
@@ -69,8 +71,9 @@
 /// Keeps somebody on the ground on limbs of their own while a player is near enough to see them.
 /mob/living/carbon/human/proc/ground_rest_watch()
 	set waitfor = FALSE
+	var/number = ++ground_rest_number
 	var/first = TRUE
-	while(ground_rest && !QDELETED(src))
+	while(ground_rest && number == ground_rest_number && !QDELETED(src))
 		if(!can_rest_on_ground())
 			rise_from_ground(TRUE)
 			return
