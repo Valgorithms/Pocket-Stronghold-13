@@ -86,6 +86,10 @@
 	var/channel = playsound(src, 'dwarfs/sounds/tools/quern/quern_mill_long.ogg', 70, TRUE)
 	user.limb_work_as("grind")
 	if(do_after(user, work_time, src) && !QDELETED(src) && !QDELETED(user) && !open)
+		var/flour_before = reagents.get_reagent_amount(/datum/reagent/flour)
+		var/datum/reagent/existing_flour = reagents.has_reagent_subtype(/datum/reagent/flour)
+		if(existing_flour)
+			flour_before = existing_flour.volume
 		if(contents.len)
 			var/obj/item/growable/G = contents[1]
 			SEND_SIGNAL(G, COMSIG_ITEM_GRINDED, src)
@@ -93,6 +97,9 @@
 			var/datum/reagent/grain/G = reagents.has_reagent_subtype(/datum/reagent/grain)
 			if(G)
 				SEND_SIGNAL(G, COMSIG_REAGENT_GRINDED, src)
+		var/datum/reagent/after_flour = reagents.has_reagent_subtype(/datum/reagent/flour)
+		if(after_flour && after_flour.volume > flour_before && GLOB.fortress)
+			GLOB.fortress.count_reagent_orders(after_flour.type, after_flour.volume - flour_before)
 		to_chat(user, span_notice("You finish working at [src]."))
 	else if(!QDELETED(src))
 		stop_sound_channel_nearby(src, channel)

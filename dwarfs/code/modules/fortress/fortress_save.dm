@@ -345,7 +345,7 @@
 			order.kind = JOB_ORDER_KIND_HAUL
 			order.stockpile_name = entry["stockpile"]
 		var/make_path = istext(entry["make_path"]) ? text2path(entry["make_path"]) : null
-		if(entry["kind"] == JOB_ORDER_KIND_MAKE && ispath(make_path, /obj) && isnum(entry["amount"]) && isnum(entry["made"]))
+		if(entry["kind"] == JOB_ORDER_KIND_MAKE && (ispath(make_path, /obj) || ispath(make_path, /datum/reagent)) && isnum(entry["amount"]) && isnum(entry["made"]))
 			order.kind = JOB_ORDER_KIND_MAKE
 			order.make_path = make_path
 			order.amount = entry["amount"]

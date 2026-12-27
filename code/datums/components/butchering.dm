@@ -100,7 +100,11 @@
 		if(amount_lower < 1 && amount_upper < 1)
 			continue
 		for(var/_i in 1 to rand(amount_lower, amount_upper))
-			results += new bones (T)
+			var/obj/dropped = new bones (T)
+			if(storey_of(meat))
+				dropped.set_storey(storey_of(meat))
+			results += dropped
+			GLOB.fortress?.count_workshop_orders(dropped)
 		meat.butcher_results.Remove(bones) //in case you want to, say, have it drop its results on gib
 
 	if(butcher)
