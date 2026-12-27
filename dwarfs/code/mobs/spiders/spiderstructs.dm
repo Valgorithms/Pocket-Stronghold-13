@@ -1,3 +1,6 @@
+/// How long before it hatches a cocoon starts to move.
+#define COCOON_SQUIRMS (10 SECONDS)
+
 /obj/structure/spider
 	name = "web"
 	icon = 'dwarfs/icons/structures/spider.dmi'
@@ -64,6 +67,7 @@
 			return TRUE
 		if(prob(50))
 			to_chat(mover, "<span class='danger'>You get stuck in \the [src] for a moment.</span>")
+			quiver(0.16)
 			return FALSE
 
 /obj/structure/spider/stickyweb/attack_hand(mob/user)
@@ -95,6 +99,7 @@
 /obj/structure/spider/cocoon/Initialize()
 	. = ..()
 	addtimer(CALLBACK(src, PROC_REF(hatch)), hatch_time)
+	addtimer(CALLBACK(src, PROC_REF(squirm)), max(hatch_time - COCOON_SQUIRMS, 0))
 	icon_state = "cocoon[rand(1,4)]"
 
 /obj/structure/spider/cocoon/Destroy()
@@ -106,6 +111,13 @@
 	prey = null
 	return ..()
 
+/// What is inside wants out.
+/obj/structure/spider/cocoon/proc/squirm()
+	animate(src, transform = lean_matrix(0.08), time = 3, loop = -1, easing = SINE_EASING)
+	animate(transform = lean_matrix(-0.05), time = 2, easing = SINE_EASING)
+	animate(transform = matrix(), time = 2, easing = SINE_EASING)
+	animate(transform = matrix(), time = 5)
+
 /obj/structure/spider/cocoon/proc/hatch()
 	if(!QDELETED(src) && child && isturf(loc))
 		storey_new(child, loc, storey_of(src))
@@ -113,3 +125,5 @@
 			prey.gib(TRUE, FALSE, FALSE, TRUE)
 		prey = null
 		qdel(src)
+
+#undef COCOON_SQUIRMS
