@@ -55,6 +55,7 @@ Things that move of themselves live in `dwarfs/code/modules/motion/`, their art 
 - Whoever walks glides until their next step, or they dart, stop or jump. A loop that takes steps gives `Move()` its own wait
   as `DELAY_TO_GLIDE_SIZE(wait)`. A creature goes with `set_off_to(goal, near, lag)` and `stop_walking()`, not `walk_to()` and
   `walk()`, or takes one step with `step_nearer()`. Lags are tenths of a second. Push things aside with `shoved_to(T)`.
+  `Entered()` comes when a step begins: whatever takes a walker off the map waits for the step to end, as the cage trap does.
 
 ## Storey maps
 

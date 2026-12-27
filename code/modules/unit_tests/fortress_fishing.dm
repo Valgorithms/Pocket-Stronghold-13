@@ -110,12 +110,13 @@
 	// The save keeps how many are left, and the biggest.
 	var/list/record = json_decode(json_encode(fort.fishing_save_record(list())))
 	var/season = fort.fishing_season
+	var/biggest = max(4, bitten.kilos)
 	fort.fishing_spots = list()
 	fort.biggest_fish = null
 	fort.fishing_load_record(record)
 	TEST_ASSERT_EQUAL(fort.fishing_season, season, "the season comes back")
 	TEST_ASSERT_EQUAL(fort.fishing_spot_at(pond, 0).left, 1, "with the fish that are left")
-	TEST_ASSERT_EQUAL(fort.biggest_fish?["kilos"], 4, "and the biggest catch")
+	TEST_ASSERT_EQUAL(fort.biggest_fish?["kilos"], biggest, "and the biggest catch")
 	fort.fishing_load_record(list())
 	TEST_ASSERT(!length(fort.fishing_spots) && !fort.biggest_fish, "an older save has none")
 

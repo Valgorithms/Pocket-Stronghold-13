@@ -134,7 +134,12 @@
 	fort.missions_load_record(record)
 	M = fort.missions[M.id]
 	TEST_ASSERT(M && length(M.party) == 1, "a squad away survives a save")
+	// Who loses the fight may not come home, and chance would decide it.
+	M.party[1]["hit"] = 100
+	M.party[1]["damage"] = 1000
+	M.party[1]["armour"] = 100
 	fort.resolve_mission(M)
+	TEST_ASSERT_EQUAL(length(M.party), 1, "whoever wins comes along home")
 	M.party[1]["hurt"] = 40
 	M.party[1] -= "fallen"
 	M.state = "inbound"
