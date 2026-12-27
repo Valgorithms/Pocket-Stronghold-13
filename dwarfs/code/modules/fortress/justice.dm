@@ -1,6 +1,6 @@
 // Justice (audit row "Justice"), after Dwarf Fortress's justice screen.
 //
-// Every dwarf can open Justice (IC tab) to see the fortress's cases and report a
+// Every dwarf can open Justice (Fortress tab) to see the fortress's cases and report a
 // crime: what happened, who did it and to whom. A dwarf killed by another dwarf opens
 // a murder case by itself, naming the killer, with the dwarves who saw it as
 // witnesses.
@@ -325,7 +325,7 @@
 		if(justice_guards[key])
 			return FALSE
 		justice_guards[key] = H.real_name
-		to_chat(H, span_boldnotice("You are now one of the fortress's guards. Question suspects in Justice (IC tab)."))
+		to_chat(H, span_boldnotice("You are now one of the fortress's guards. Question suspects in Justice (Fortress tab)."))
 		add_chronicle("[H.real_name] joined the fortress guard.")
 		return TRUE
 	if(!justice_guards[key])
@@ -661,9 +661,9 @@
 
 /mob/living/carbon/human/verb/fortress_justice()
 	set name = "Justice"
-	set category = "IC"
+	set category = "Fortress"
 	set desc = "See the fortress's cases and report a crime."
-	GLOB.justice_panel.ui_interact(src)
+	open_fortress_window(src, "justice")
 
 GLOBAL_DATUM_INIT(justice_panel, /datum/justice_panel, new)
 
@@ -673,13 +673,6 @@ GLOBAL_DATUM_INIT(justice_panel, /datum/justice_panel, new)
 
 /datum/justice_panel/ui_state(mob/user)
 	return GLOB.conscious_state
-
-/datum/justice_panel/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "_Justice", "Justice")
-		ui.open()
-		ui.set_autoupdate(TRUE)
 
 /datum/justice_panel/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress

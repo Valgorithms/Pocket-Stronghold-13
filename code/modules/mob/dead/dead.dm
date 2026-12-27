@@ -37,28 +37,28 @@ INITIALIZE_IMMEDIATE(/mob/dead)
 /mob/dead/get_status_tab_items()
 	. = ..()
 	. += ""
-	. += "Mode: [SSticker.hide_mode ? "SECRET" : "[capitalize(GLOB.master_mode)]"]"
+	. += "Mode: [SSticker.hide_mode ? "a secret" : "[capitalize(GLOB.master_mode)]"]"
 
 	if(SSticker.HasRoundStarted())
 		return
 
 	var/time_remaining = SSticker.GetTimeLeft()
 	if(time_remaining > 0)
-		. += "Timer: [round(time_remaining/10)]s"
+		. += "Starts in: [round(time_remaining/10)] s"
 	else if(time_remaining == -10)
-		. += "Timer: DELAYED"
+		. += "Starts in: held by the admins"
 	else
-		. += "Timer: SOON"
+		. += "Starts in: a moment"
 
 	var/tp = SSticker.totalPlayers
 
-	. += "Total: [tp]"
+	. += "Players: [tp]"
 	. += "Ready: [SSticker.totalPlayersReady]"
 
 /mob/dead/proc/server_hop()
 	set category = "OOC"
-	set name = "Server Hop!"
-	set desc= "Jump to the other server"
+	set name = "Server Hop"
+	set desc = "Go to another server."
 	if(notransform)
 		return
 	var/list/our_id = CONFIG_GET(string/cross_comms_name)
@@ -71,7 +71,7 @@ INITIALIZE_IMMEDIATE(/mob/dead)
 		if(1)
 			pick = csa[1]
 		else
-			pick = input(src, "Pick a server to jump to", "Server Hop") as null|anything in csa
+			pick = tgui_input_list(src, "Which server do you want to go to?", "Server Hop", csa)
 
 	if(!pick)
 		return

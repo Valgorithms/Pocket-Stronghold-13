@@ -1,18 +1,18 @@
 .greentext {
-	color: #90ee90;
+	color: #a3c46c;
 	font-weight: bold;
 }
 
 .greentext_alt {
-	color: green;
+	color: #a3c46c;
 }
 .redtext {
-	color: #ef2f3c;
+	color: #e58266;
 	font-weight: bold;
 }
 
 .bluetext {
-	color: #517fff;
+	color: #8fb0e0;
 	font-weight: bold;
 }
 
@@ -65,16 +65,17 @@ li {
 }
 
 .panel {
-	background-color: #121212;
+	background-color: #211d19;
 	padding: 10px;
-	border-radius: 8px;
+	border: 1px solid #2c2621;
+	border-radius: 2px;
 	margin-top: 8px;
 	margin-bottom: 8px;
 }
 
 body {
-	background-color: #050505;
-	color: #aaaaaa;
+	background-color: #171412;
+	color: #ece1d0;
 }
 
 .tooltip_container {
@@ -85,16 +86,16 @@ body {
 .tooltip_hover {
 	visibility: hidden;
 	position: absolute;
-	background-color: black;
+	background-color: #0f0d0b;
 	z-index: 1;
 	width: 220px;
 	font-size: 14px;
-    border-width: 4px;
+	border-width: 1px;
 	border-style: solid;
-	border-color: #272727;
-    background: #363636;
-    color: white;
-    top: 100%;
+	border-color: #6f502f;
+	background: #211d19;
+	color: #ece1d0;
+	top: 100%;
 	left: 30px;
 }
 

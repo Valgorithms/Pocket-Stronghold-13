@@ -2,7 +2,7 @@
 
 How to raise squads, give them orders, train them and send them out on missions.
 
-**Squads** (IC tab) shows the fortress's squads and your orders.
+The **Squads** page of the [Fortress window](../fortress/fortress-window.md) shows the fortress's squads and your orders.
 
 The **militia commander** (appointed by the leader; the leader commands while nobody holds it) raises squads: one per title rank, up to ten dwarves each. The commander names a squad, picks its members and captain, and sets its **uniform** from what the commander is wearing.
 
@@ -16,7 +16,7 @@ The commander or a squad's captain gives orders:
 - **Patrol**: walk a route round and round. Stand on each spot and press **Add this spot**, two to eight times, then press **Patrol**. The squad gathers at each spot before it goes on, but waits at most 15 seconds for stragglers.
 - **Kill**: pick an enemy you can see. The squad hunts it down, wherever it goes, and the order ends when the enemy is down.
 
-Members get an arrow on screen pointing at the spot or the enemy until the order is cleared, and the Squads window shows how far away it is.
+Members get an arrow on screen pointing at the spot or the enemy until the order is cleared, and the Squads page shows how far away it is.
 
 AI dwarves in a squad follow orders like players: they pick up loose uniform pieces and a weapon, travel across storeys via stairs and ladders to reach their station, hold it, and fight any enemy they see instead of running. A badly hurt soldier still retreats to a hospital bed.
 
@@ -25,11 +25,11 @@ AI dwarves in a squad follow orders like players: they pick up loose uniform pie
 
 ## Training
 
-The leader or the manager marks out a **barracks** in **Stockpiles** (IC tab), like any other zone. The builder's hammer makes what goes in it, under Decoration: a **training dummy** from 3 planks and 1 cloth, and an **archery target** from 2 planks and 2 cloth.
+The leader or the manager marks out a **barracks** on the [Plan](../fortress/fortress-window.md#the-plan), like any other zone. The builder's hammer makes what goes in it, under Decoration: a **training dummy** from 3 planks and 1 cloth, and an **archery target** from 2 planks and 2 cloth.
 
 | Practice | How | Teaches up to |
 | --- | --- | --- |
-| Sparring | Stand in a barracks, use **Spar** (IC tab) and pick somebody else there, then strike each other | Expert, or your partner's level if that is higher |
+| Sparring | Stand in a barracks, use **Spar** (Character tab) and pick somebody else there, then strike each other | Expert, or your partner's level if that is higher |
 | Archery target | Shoot it from at least two tiles away, then pick your arrows up again | Expert |
 | Training dummy | Strike it with your weapon, or on harm intent with your fists | Competent |
 
@@ -44,7 +44,7 @@ Beds in a barracks are left to the squads: AI dwarves outside them sleep elsewhe
 
 ## Missions
 
-The militia commander can send a squad to a site on the world map. Pick the squad and what it should do under **Missions** in the Squads window.
+The militia commander can send a squad to a site on the world map. Pick the squad and what it should do under **Send a squad out** on the Squads page.
 
 | Mission | What the squad does | Where |
 | --- | --- | --- |

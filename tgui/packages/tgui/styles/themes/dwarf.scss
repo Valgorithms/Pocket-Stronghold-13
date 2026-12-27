@@ -1,21 +1,200 @@
 /**
- * Dwarf TGUI Theme
+ * Dwarf TGUI Theme: dark stone, timber and brass, after the title screen.
+ * Every window uses it unless it asks for another theme (layouts/Layout.tsx), and
+ * so does the chat. Its heading font is declared where each bundle loads this file.
  * SPDX-License-Identifier: MIT
  */
 
 .theme-dwarf:root {
-  // Base: #492c15 darkened, as the old sass theme scaled it.
-  --color-base: hsl(26, 55%, 10%);
-  --color-primary: hsl(26, 48%, 24%);
-  --titlebar-background: hsl(26, 55%, 14%);
+  // Stone, from the deepest to a lifted row
+  --dwarf-stone-deep: hsl(30, 14%, 5%);
+  --dwarf-stone: hsl(30, 14%, 8%);
+  --dwarf-stone-card: hsl(30, 14%, 11.5%);
+  --dwarf-stone-row: hsl(30, 14%, 15%);
+  --dwarf-stone-edge: hsl(30, 16%, 21%);
+  // Timber, for the title bar, the menu and buttons
+  --dwarf-timber-deep: hsl(25, 42%, 9%);
+  --dwarf-timber: hsl(26, 42%, 14%);
+  --dwarf-timber-light: hsl(28, 42%, 21%);
+  --dwarf-timber-edge: hsl(30, 40%, 31%);
+  // Brass, for headings and whatever is chosen
+  --dwarf-brass-dim: hsl(37, 46%, 38%);
+  --dwarf-brass: hsl(39, 66%, 56%);
+  --dwarf-brass-bright: hsl(42, 92%, 74%);
+  // Parchment, for text
+  --dwarf-ink: hsl(37, 42%, 87%);
+  --dwarf-ink-dim: hsl(35, 17%, 63%);
+  --dwarf-heading-font: 'RetroVille', Verdana, sans-serif;
 
-  // Components
-  --button-background-default: hsl(26, 48%, 24%);
-  --button-color-transparent: hsla(0, 0%, 100%, 0.5);
-  --progress-bar-fill: hsl(44, 100%, 66%);
-  --progress-bar-background: hsla(0, 0%, 0%, 0.4);
+  --color-base: var(--dwarf-stone);
+  --color-section: var(--dwarf-stone-card);
+  --color-primary: hsl(33, 45%, 30%);
+  --color-label: var(--dwarf-ink-dim);
+  --color-text: var(--dwarf-ink);
+  --color-border: hsla(37, 40%, 80%, 0.12);
+  --color-border-primary: var(--dwarf-stone-edge);
+  --color-border-secondary: var(--dwarf-brass);
+  --color-scrollbar-thumb: var(--dwarf-timber-edge);
+  --color-action: hsl(35, 40%, 55%);
+  --color-good: hsl(88, 42%, 47%);
+  --color-average: hsl(36, 85%, 54%);
+  --color-bad: hsl(9, 62%, 54%);
+  --color-green: hsl(92, 36%, 36%);
+  --color-red: hsl(9, 55%, 42%);
+  --color-yellow: hsl(42, 80%, 58%);
+  --color-blue: hsl(205, 34%, 42%);
+  --color-hyperlink: hsl(40, 85%, 70%);
+  --color-hyperlink-visited: hsl(35, 45%, 66%);
+  --candystripe-odd: transparent;
+
+  --titlebar-background: var(--dwarf-timber);
+  --titlebar-text: var(--dwarf-brass-bright);
+  --titlebar-shadow-core: var(--dwarf-brass-dim);
+  --titlebar-shadow-color: hsla(0, 0%, 0%, 0.6);
+
+  --button-color: var(--dwarf-ink);
+  --button-background-default: hsl(28, 40%, 24%);
+  --button-background-selected: hsl(38, 58%, 40%);
+  --button-background-caution: hsl(38, 70%, 40%);
+  --button-background-danger: hsl(9, 55%, 38%);
+  --button-color-transparent: hsl(37, 30%, 78%);
+  --button-border-radius: 2px;
+  --button-disabled-opacity: 0.45;
+  --input-background: var(--dwarf-stone-deep);
+  --input-border-color: var(--dwarf-stone-edge);
+  --input-border-color-focus: var(--dwarf-brass);
+  --dropdown-menu-background: hsl(30, 14%, 9%);
+  --dropdown-menu-border: 1px solid var(--dwarf-timber-edge);
+  --dropdown-menu-border-radius: 2px;
+  --dropdown-menu-blur: none;
+  --modal-background: var(--dwarf-stone-card);
+  --notice-box-stripes: transparent;
+  --notice-box-background: hsl(37, 46%, 45%);
+  --notice-box-color: var(--dwarf-ink);
+  --progress-bar-fill: hsl(36, 58%, 36%);
+  --progress-bar-background: var(--dwarf-stone-deep);
+  --section-title-color: var(--dwarf-brass);
+  --section-separator-color: var(--dwarf-stone-edge);
+  --section-separator-thickness: 1px;
+  --tabs-container-background: transparent;
+  --tab-color: var(--dwarf-ink-dim);
+  --tab-color-selected: var(--dwarf-brass-bright);
+  --tab-background-hover: hsla(37, 40%, 80%, 0.06);
+  --tab-background-selected: hsla(39, 66%, 56%, 0.12);
+  --tooltip-background: var(--dwarf-timber-deep);
+  --tooltip-blur: none;
+  --tooltip-border-radius: 2px;
 
   .Layout__content {
-    background-image: url('../assets/bg-dwarf.svg');
+    background-image: none;
+  }
+
+  .Window {
+    background-image: linear-gradient(
+      to bottom,
+      hsl(30, 14%, 10%) 0%,
+      var(--dwarf-stone) 30%,
+      hsl(30, 14%, 6.5%) 100%
+    );
+  }
+
+  .TitleBar {
+    background-image: linear-gradient(
+      to bottom,
+      var(--dwarf-timber-light) 0%,
+      var(--dwarf-timber) 100%
+    );
+  }
+
+  .TitleBar__title {
+    font-family: var(--dwarf-heading-font);
+    font-size: 1.334rem;
+    line-height: 1;
+  }
+
+  .Section {
+    border: 1px solid var(--dwarf-stone-edge);
+    border-radius: 3px;
+  }
+
+  // A section in a section is a part of the card, not another card.
+  .Section .Section {
+    border: none;
+  }
+
+  // Rows of a list are told apart by a thin line, never by bands of colour.
+  .candystripe {
+    border-bottom: 1px solid var(--dwarf-stone-edge);
+  }
+
+  // A long title wraps beside its buttons instead of running under them.
+  .Section__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.6rem;
+  }
+
+  .Section__buttons {
+    position: static;
+    margin: 0;
+  }
+
+  .Section__titleText {
+    flex: 1 1 8rem;
+    font-family: var(--dwarf-heading-font);
+    font-size: 1.334em;
+    font-weight: normal;
+  }
+
+  .Section .Section .Section__titleText {
+    font-family: inherit;
+    font-size: 1em;
+    font-weight: bold;
+  }
+
+  .NoticeBox {
+    padding: 0.5em 0.75em;
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1.4;
+    color: var(--dwarf-ink);
+    background-image: none;
+    background-color: hsl(from var(--noticebox-background) h calc(s * 0.6) 14);
+    border-left: 3px solid var(--noticebox-background);
+    border-radius: 2px;
+  }
+
+  .Button:not(.Button--color--transparent) {
+    box-shadow: inset 0 0 0 1px
+      hsl(from var(--button-background) h s calc(l + 11));
+  }
+
+  .Button--selected:not(.Button--color--transparent) {
+    color: hsl(30, 30%, 8%);
+    --button-color: hsl(30, 30%, 8%);
+    --color: hsl(39, 62%, 58%) !important;
+  }
+
+  .ProgressBar {
+    border: 1px solid var(--dwarf-stone-edge);
+  }
+
+  .ProgressBar__content {
+    text-shadow: 0 1px 1px hsla(0, 0%, 0%, 0.8);
+  }
+
+  .Input,
+  .TextArea,
+  .NumberInput {
+    border-radius: 2px;
+  }
+
+  .Tooltip {
+    border: 1px solid var(--dwarf-timber-edge);
+  }
+
+  .Dimmer {
+    background-color: hsla(30, 14%, 4%, 0.8);
   }
 }

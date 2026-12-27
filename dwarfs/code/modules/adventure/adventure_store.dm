@@ -171,23 +171,19 @@
 		if(error)
 			log_world("ERROR: fortress store: ended adventure [record.id]: [error]")
 		for(var/key in members)
-			var/client/C = GLOB.directory[key]
-			if(C)
-				to_chat(C, span_boldnotice("[html_encode(record.name)] is over. The world remembers it; the World Map tells its deeds."), type = MESSAGE_TYPE_STORY)
+			tell_account(key, span_boldnotice("[html_encode(record.name)] is over. The world remembers it, and the World page of the Fortress Menu tells its deeds."), MESSAGE_TYPE_STORY)
 		return
 	save(record)
 	if(record.on_the_road())
 		adventure_ask_leader(record)
 
-/// Opens the travel map for whoever leads, if they are in the lobby.
+/// Asks whoever leads for the next place, if they are in the lobby.
 /datum/fortress_store/proc/adventure_ask_leader(datum/fortress_record/record)
+	var/list/players = lobby_players()
 	for(var/key in list(record.owner) + record.members)
-		if(!record.adventure_may_lead(key))
-			continue
-		var/client/C = GLOB.directory[key]
-		if(C && isnewplayer(C.mob))
-			var/mob/dead/new_player/player = C.mob
-			player.adventure_map(record)
+		var/mob/dead/new_player/player = players[key]
+		if(player && record.adventure_may_lead(key))
+			player.fortress_menu_notice("adventure", "[record.name] is on the road. Pick where the party goes next.")
 			return
 
 /// Why the party can't go to (x, y), or null. distance is road_distances() from where it is.
@@ -233,9 +229,11 @@
 	adventure_move_saves(record, x, y, occupied(current)["[current.tile(x, y)]"])
 	record.adventure_fill_party()
 	adventure_set_place(record, current, x, y)
+	var/list/players = lobby_players()
 	for(var/key in record.members)
-		if(GLOB.directory[key])
-			record.waiting |= key
+		if(GLOB.directory[key] || players[key])
+			record.wait_for(key)
+			tell_account(key, span_boldnotice("The party sets out for [html_encode(record.adventure["place"]["name"])]. You'll be sent there when it is ready."), MESSAGE_TYPE_STORY)
 	wake(record)
 	return null
 
@@ -284,7 +282,7 @@
 		return "Your adventurer's story ended at [record.adventure["place"]["name"]]. The one you made since joins when the party sets out."
 	record.adventure_fill_party()
 	save(record)
-	return "The party is on the road. You'll be sent along when [record.owner] picks the next place."
+	return "The party is on the road. You'll be sent along when [shown_account(record.owner)] picks the next place."
 
 /// TRUE when key's adventurer died or settled down in the place the party is in.
 /datum/fortress_record/proc/adventure_lost(key)

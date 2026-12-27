@@ -110,13 +110,6 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 			hsrc = holder
 		if("usr")
 			hsrc = mob
-		if("prefs")
-			if (inprefs)
-				return
-			inprefs = TRUE
-			. = prefs.process_link(usr,href_list)
-			inprefs = FALSE
-			return
 		if("vars")
 			return view_var_Topic(href,href_list,hsrc)
 
@@ -346,14 +339,14 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		inline_html = file("html/statbrowser.html"),
 		inline_js = file("html/statbrowser.js"),
 		inline_css = file("html/statbrowser.css"),
-		assets = list(
-			get_asset_datum(/datum/asset/spritesheet_batched/statpanel_icons)
-		)
 	)
 	addtimer(CALLBACK(src, PROC_REF(check_panel_loaded)), 30 SECONDS)
 
 	// Initialize tgui panel
 	tgui_panel.initialize()
+
+	speech_bar = new(src)
+	speech_bar.initialize()
 
 	if(alert_mob_dupe_login)
 		spawn()
@@ -512,10 +505,6 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		if (!stealth_admin)
 			deadchat_broadcast(" disconnected.", "<b>[mob][mob.get_realname_string()]</b>", follow_target = mob, turf_target = get_turf(mob), message_type = DEADCHAT_LOGIN_LOGOUT, admin_only=!announce_join)
 
-	if(isnewplayer(mob))
-		SSloadouts.update_counter(prefs.loadout, null)
-		SSloadouts.update_panel()
-
 	discord_voice().detach(src)
 #ifdef CORE_HAS_ASSETS
 	ps13_asset_on_disconnect(src)
@@ -550,7 +539,8 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 
 			webhook_send_asay("Server", "[cheesy_message]")
 			//send2adminchat("Server", "[cheesy_message] (No admins online)")
-	QDEL_LIST_ASSOC_VAL(char_render_holders)
+	QDEL_NULL(player_menu)
+	QDEL_NULL(speech_bar)
 	if(movingmob != null)
 		movingmob.client_mobs_in_contents -= mob
 		UNSETEMPTY(movingmob.client_mobs_in_contents)
@@ -1035,11 +1025,11 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 				if("South")
 					movement_keys[key] = SOUTH
 				if("Say")
-					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=.say")
+					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=[speech_command("Say", ".say")]")
 				if("OOC")
-					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=ooc")
-				if("Me")
-					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=me")
+					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=[speech_command("OOC", "ooc")]")
+				if("Emote")
+					winset(src, "default-[REF(key)]", "parent=default;name=[key];command=[speech_command("Me", "me")]")
 
 /client/proc/change_view(new_size, forced = FALSE)
 	if (isnull(new_size))
@@ -1070,26 +1060,6 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 /client/proc/AnnouncePR(announcement)
 	if(prefs && prefs.chat_toggles & CHAT_PULLR)
 		to_chat(src, announcement)
-
-/client/proc/show_character_previews(mutable_appearance/MA)
-	var/pos = 0
-	for(var/D in GLOB.cardinals)
-		pos++
-		var/atom/movable/screen/O = LAZYACCESS(char_render_holders, "[D]")
-		if(!O)
-			O = new
-			LAZYSET(char_render_holders, "[D]", O)
-			screen |= O
-		O.appearance = MA
-		O.dir = D
-		O.screen_loc = "character_preview_map:0,[pos]"
-
-/client/proc/clear_character_previews()
-	for(var/index in char_render_holders)
-		var/atom/movable/screen/S = char_render_holders[index]
-		screen -= S
-		qdel(S)
-	char_render_holders = null
 
 ///Redirect proc that makes it easier to call the unlock achievement proc. Achievement type is the typepath to the award, user is the mob getting the award, and value is an optional variable used for leaderboard value increments
 /client/proc/give_award(achievement_type, mob/user, value = 1)
@@ -1135,7 +1105,7 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 /client/proc/check_panel_loaded()
 	if(stat_panel.is_ready())
 		return
-	to_chat(src, span_userdanger("Statpanel failed to load, click <a href='byond://?src=[REF(src)];reload_statbrowser=1'>here</a> to reload the panel "))
+	to_chat(src, span_userdanger("The panel with the commands did not load. <a href='byond://?src=[REF(src)];reload_statbrowser=1'>Load it again</a>"))
 
 /**
  * Initializes dropdown menus on client
@@ -1233,7 +1203,7 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 
 /client/verb/toggle_fullscreen()
 	set name = "Toggle Fullscreen"
-	set category = "OOC"
+	set category = "View"
 
 	fullscreen = !fullscreen
 

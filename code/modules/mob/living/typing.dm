@@ -21,8 +21,10 @@ GLOBAL_DATUM_INIT(human_typing_indicator, /mutable_appearance, mutable_appearanc
 	set hidden = 1
 	set instant = 1
 
+	if(client?.speech_bar?.open("Say"))
+		return
 	create_typing_indicator()
-	var/message = input("", pick("Hey, listen...", "We will say...", "I want to say...", "Wanna say...", "Listen carefully...")) as text|null
+	var/message = input("", "What do you want to say?") as text|null
 	remove_typing_indicator()
 	if(message)
 		say_verb(message)

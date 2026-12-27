@@ -1,19 +1,14 @@
 // Dwarf AI phase 3: designations, digging and felling.
 //
 // After Dwarf Fortress's designations: the leader or the manager (anyone while the
-// fortress has no living leader) marks rock to dig out and trees to fell with the
-// Designate verb. Marked tiles show a tint with a pickaxe or an axe on it. A dwarf the AI runs works the nearest
+// fortress has no living leader) marks rock to dig out and trees to fell on
+// the Plan of the Fortress window (plan_page.dm). Marked tiles show a tint with a pickaxe or an axe on it. A dwarf the AI runs works the nearest
 // designation on its own storey, before hauling: it takes a pick (or an axe) it
 // carries, or fetches one lying in sight, walks next to the work and does it the way
 // a player would, until the rock is dug or the tree is down. Players can dig or fell
 // marked tiles themselves; a designation clears once its work is done.
 //
 // Designations are saved with the fortress.
-
-#define DESIGNATE_DIG "dig"
-#define DESIGNATE_CHOP "chop"
-#define DESIGNATE_MAX 400
-#define DESIGNATE_MAX_SIDE 20
 
 #define BB_DWARF_WORK_STOREY "dwarf_work_storey"
 #define BB_DWARF_BUSY_UNTIL "dwarf_busy_until"
@@ -142,60 +137,21 @@
 			designations[key] = saved[key]
 			designation_spots[key] = spot
 
-/mob/living/carbon/human/verb/fortress_designate()
-	set name = "Designate"
-	set category = "IC"
-	set desc = "Mark rock to dig out and trees to fell. Dwarves nobody is playing do the work."
-	var/datum/fortress_state/fort = GLOB.fortress
-	if(!fort.can_designate(src))
-		to_chat(src, span_warning("Only the fortress's leader or manager marks out work."))
-		return
-	var/choice = tgui_input_list(src, "Designate", "Designate", list("Dig out rock ahead", "Fell trees around me", "Clear marks around me"))
-	if(!choice || !fort.can_designate(src))
-		return
-	var/storey = storey_of(src)
-	var/turf/here = get_turf(src)
-	switch(choice)
-		if("Dig out rock ahead")
-			var/length = tgui_input_number(src, "How far ahead, from the tile in front of you?", "Dig out rock", 5, DESIGNATE_MAX_SIDE, 1)
-			var/width = tgui_input_number(src, "How wide, from that tile to your right?", "Dig out rock", 1, DESIGNATE_MAX_SIDE, 1)
-			if(!length || !width || !fort.can_designate(src))
-				return
-			var/ahead = (dir in GLOB.cardinals) ? dir : NORTH
-			var/right = turn(ahead, -90)
-			var/marked = 0
-			for(var/i in 1 to length)
-				for(var/j in 0 to width - 1)
-					var/turf/T = locate(here.x + dx_of(ahead) * i + dx_of(right) * j, here.y + dy_of(ahead) * i + dy_of(right) * j, here.z)
-					if(T && fort.designate(T, storey, DESIGNATE_DIG))
-						marked++
-			to_chat(src, marked ? span_notice("You mark [marked] tile\s of rock for digging.") : span_warning("There is no rock there to mark."))
-		if("Fell trees around me")
-			var/radius = tgui_input_number(src, "Fell the trees within how many tiles?", "Fell trees", 5, 10, 1)
-			if(!radius || !fort.can_designate(src))
-				return
-			var/marked = 0
-			for(var/obj/structure/plant/tree/tree in range(radius, here))
-				if(storey_of(tree) == storey && fort.designate(get_turf(tree), storey, DESIGNATE_CHOP))
-					marked++
-			to_chat(src, marked ? span_notice("You mark [marked] tree\s for felling.") : span_warning("There are no trees there to mark."))
-		if("Clear marks around me")
-			var/radius = tgui_input_number(src, "Clear the marks within how many tiles?", "Clear marks", 5, 20, 0)
-			if(isnull(radius) || !fort.can_designate(src))
-				return
-			var/cleared = 0
-			for(var/key in fort.designations.Copy())
-				var/list/spot = designation_spot(key)
-				if(spot && spot[2] == storey && get_dist(spot[1], here) <= radius)
-					fort.undesignate(key)
-					cleared++
-			to_chat(src, span_notice("You clear [cleared] mark\s."))
+/// Marks every tile of the box on storey that holds work of kind. Returns how many were marked.
+/datum/fortress_state/proc/designate_box(x1, y1, x2, y2, z, storey, kind)
+	. = 0
+	for(var/turf/T as anything in block(locate(x1, y1, z), locate(x2, y2, z)))
+		if(designate(T, storey, kind))
+			.++
 
-/proc/dx_of(direction)
-	return (direction & EAST) ? 1 : ((direction & WEST) ? -1 : 0)
-
-/proc/dy_of(direction)
-	return (direction & NORTH) ? 1 : ((direction & SOUTH) ? -1 : 0)
+/// Takes the marks off every tile of the box on storey. Returns how many there were.
+/datum/fortress_state/proc/undesignate_box(x1, y1, x2, y2, z, storey)
+	. = 0
+	for(var/turf/T as anything in block(locate(x1, y1, z), locate(x2, y2, z)))
+		var/key = designation_key(T, storey)
+		if(designations[key])
+			undesignate(key)
+			.++
 
 // ---- the AI side ------------------------------------------------------------------------
 
@@ -397,10 +353,6 @@
 	if(!QDELETED(controller))
 		controller.blackboard[BB_DWARF_BUSY_UNTIL] = 0
 
-#undef DESIGNATE_DIG
-#undef DESIGNATE_CHOP
-#undef DESIGNATE_MAX
-#undef DESIGNATE_MAX_SIDE
 #undef BB_DWARF_WORK_STOREY
 #undef BB_DWARF_BUSY_UNTIL
 #undef DWARF_TOOL_SIGHT

@@ -127,8 +127,8 @@
 	TEST_ASSERT(isnull(store.shut_down(record)), "and is shut down instead")
 	TEST_ASSERT(!record.updating() && record.state == FORTRESS_STATE_PARKED, "which calls the update off")
 
-	// Only admins: a roster window with no admin behind it does nothing.
-	var/datum/fortress_roster_view/view = new(null)
+	// Only admins: a Fortress Menu with no admin behind it does nothing.
+	var/datum/fortress_menu/view = new(null)
 	TEST_ASSERT(!view.admin_act("shut_down", record), "shut down is refused to a non-admin")
 	TEST_ASSERT(!view.admin_act("update", record), "update is refused to a non-admin")
 	TEST_ASSERT(!view.admin_act("delete", record), "delete is refused to a non-admin")

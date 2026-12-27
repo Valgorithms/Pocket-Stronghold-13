@@ -18,7 +18,7 @@ Squads that fought on the map only, and tribute asked for at the depot, brought 
 | Demand one-time or yearly tribute | Goblins give once and keep still for a year. Civilizations use the depot's yearly rule |
 | Raiding somebody at peace may start a war | The same; an open attack always does |
 | Soldiers die, are captured or come home wounded | The same |
-| Mission reports | The last five, in the Squads window |
+| Mission reports | The last five, on the Squads page |
 
 ## What it changes
 

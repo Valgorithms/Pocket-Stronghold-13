@@ -25,6 +25,8 @@
 	controller.blackboard["dwarf_next_think"] = 0
 	controller.blackboard["dwarf_busy_until"] = 0
 	controller.blackboard["dwarf_social_at"] = world.time
+	// While the test sleeps, the AI subsystem may find nothing to plan and put planning off.
+	COOLDOWN_RESET(controller, failed_planning_cooldown)
 	controller.SelectBehaviors(1)
 	return controller
 

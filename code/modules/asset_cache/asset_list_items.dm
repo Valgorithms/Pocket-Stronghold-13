@@ -61,14 +61,6 @@
 	)
 	parents = list("changelog.html" = 'html/changelog.html')
 
-
-/datum/asset/spritesheet_batched/statpanel_icons
-	name = "statpanel"
-
-/datum/asset/spritesheet_batched/statpanel_icons/create_spritesheets()
-	for(var/icon_state in icon_states('icons/ui_icons/statpanel_tabs.dmi'))
-		insert_icon("tabicon-[icon_state]", uni_icon('icons/ui_icons/statpanel_tabs.dmi', icon_state))
-
 /datum/asset/simple/jquery
 	legacy = TRUE
 	assets = list(

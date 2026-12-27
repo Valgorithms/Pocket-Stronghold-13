@@ -57,15 +57,3 @@
 	hardcore_survival_score = hardcore_survival_score ** 1.2 //30 points would be about 60 score
 	if(is_latejoiner)//prevent them from cheatintg
 		hardcore_survival_score = 0
-
-/datum/preferences/proc/update_preview_icon()
-
-	// Set up the dummy for its photoshoot
-	var/mob/living/carbon/human/dummy/mannequin = generate_or_wait_for_human_dummy(DUMMY_HUMAN_SLOT_PREFERENCES)
-	copy_to(mannequin, 1, TRUE, TRUE)
-	mannequin.add_overlay(mutable_appearance('dwarfs/icons/turf/floors.dmi', "tiles_stone", -FLOAT_LAYER))
-
-	COMPILE_OVERLAYS(mannequin)
-	mannequin.appearance_flags &= ~KEEP_TOGETHER
-	parent.show_character_previews(new /mutable_appearance(mannequin))
-	unset_busy_human_dummy(DUMMY_HUMAN_SLOT_PREFERENCES)

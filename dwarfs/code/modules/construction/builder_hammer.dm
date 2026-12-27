@@ -21,52 +21,40 @@
 /obj/item/builder_hammer/proc/buildable_blueprints()
 	return subtypesof(/obj/structure/blueprint) - /obj/structure/blueprint/large - /obj/structure/blueprint/floor
 
-/obj/item/builder_hammer/proc/generate_blueprints(user)
-	var/list/buildable = buildable_blueprints()
-	var/list/blueprints = list()
-	var/list/cats = list()
-	//init categories
-	for(var/s in buildable)
-		var/obj/structure/blueprint/S = s
-		var/category = initial(S.cat)
-		if(!cats[category])
-			cats[category] = list()
-	//build recipes data for categories
-	for(var/s in buildable)
-		var/obj/structure/blueprint/S = new s
-		var/atom/original
-		if(ispath(S.display_structure, /turf))
-			original = new S.display_structure(locate(world.maxx, world.maxy, world.maxz))
-		else
-			original = new S.display_structure
-		var/category = S.cat
-		var/list/blueprint = list()
-		var/list/resources = S.build_ui_resources(user)
-		blueprint["name"] = initial(original.name)
-		blueprint["desc"] = initial(original.desc)
-		blueprint["icon"] = icon2path(original.get_material_icon(initial(original.icon), initial(original.icon_state)), user)
-		blueprint["path"] = S.type
-		blueprint["reqs"] = resources
-		cats[category]+=list(blueprint)
-		qdel(S)
-		if(!isturf(original))
-			qdel(original)
-		//add all categories to blueprints
-	for(var/cat in cats)
-		blueprints += list(list("name"=cat, "blueprints"=cats[cat]))
+/// Everything that can be built, as the window shows it.
+/obj/item/builder_hammer/proc/blueprints_data()
+	RETURN_TYPE(/list)
+	var/static/list/blueprints
+	if(blueprints)
+		return blueprints
+	blueprints = list()
+	for(var/path in buildable_blueprints())
+		var/obj/structure/blueprint/plan = new path
+		var/atom/built = plan.display_structure
+		blueprints += list(list(
+			"id" = "[path]",
+			"name" = initial(built.name),
+			"text" = initial(built.desc),
+			"group" = plan.cat,
+			"picture" = thing_picture(built),
+			"wide" = plan.x_size,
+			"high" = plan.y_size,
+			"needs" = plan.needs_data(),
+		))
+		qdel(plan)
 	return blueprints
 
 /obj/item/builder_hammer/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "_BuilderHammer")
+		ui = new(user, src, "_BuilderHammer", "Building")
 		ui.open()
 
 /obj/item/builder_hammer/ui_static_data(mob/user)
-	var/list/data = list()
-	var/list/blueprints = generate_blueprints(user)
-	data["blueprints"] = blueprints
-	return data
+	return list("blueprints" = blueprints_data())
+
+/obj/item/builder_hammer/ui_data(mob/user)
+	return list("chosen" = selected_blueprint ? "[selected_blueprint]" : null)
 
 /obj/item/builder_hammer/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
@@ -78,8 +66,8 @@
 	if(!ispath(path, /obj/structure/blueprint) || !(path in buildable_blueprints()))
 		return FALSE
 	var/obj/structure/blueprint/B = path
-	to_chat(usr, span_notice("Selected [initial(B.name)] for building."))
 	selected_blueprint = B
+	to_chat(usr, span_notice("Click the ground with your hammer to mark out \a [initial(B.name)]."))
 	ui?.close()
 	return TRUE
 
@@ -91,7 +79,7 @@
 		if(isopenspace(O) && !storey_locate_at(/obj/structure/lattice, O, own_storey))
 			return
 		if(!selected_blueprint)
-			to_chat(user, span_warning("[src] doesn't have a blueprint selected!"))
+			to_chat(user, span_warning("Use your hammer in your hand first to choose what to build."))
 			return
 		var/x_end = O.x + initial(selected_blueprint.x_size) - 1
 		var/y_end = O.y + initial(selected_blueprint.y_size) - 1

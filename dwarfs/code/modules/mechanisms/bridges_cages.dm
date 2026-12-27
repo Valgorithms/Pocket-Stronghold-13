@@ -305,13 +305,13 @@
 	if(.)
 		return
 	if(captive)
-		var/list/choices = list("Release")
+		var/list/choices = list(pick_line("release", "Let it out", "It comes out beside the cage.", icon = "door-open"))
 		if(isanimal(captive) && !captive.client)
-			choices += "Tame"
-		var/choice = tgui_input_list(user, "What do you do with [captive]?", "Cage trap", choices)
+			choices += list(pick_line("tame", "Tame it", "Then it belongs to the fortress.", icon = "hand-holding-heart"))
+		var/choice = pick_one(user, "Cage trap", "What do you do with [captive]?", choices)
 		if(!choice || QDELETED(src) || QDELETED(user) || !captive || !user.Adjacent(src) || !same_storey(user, src))
 			return TRUE
-		if(choice == "Tame")
+		if(choice == "tame")
 			tame(user)
 		else
 			user.visible_message(span_warning("[user] opens [src] and lets [captive] out!"))

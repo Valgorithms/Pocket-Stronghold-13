@@ -1,8 +1,8 @@
 // Animal husbandry (Fortress Mode), after Dwarf Fortress's pastures and war animals.
 //
-// - Pastures: a stockpile of kind FORTRESS_PASTURE (Stockpiles, IC tab). Animals
-//   (Animals, IC tab: "Pasture the animals near me") stay in their pasture: one
-//   that strays is walked back. Goats and chickens on grass in their pasture graze
+// - Pastures: a stockpile of kind FORTRESS_PASTURE, marked out on the Fortress window's
+//   Plan. Animals sent there on its Animals page stay in their pasture: one that strays
+//   is walked back. Goats and chickens on grass in their pasture graze
 //   and are fed, so they breed and lay without hand feeding.
 // - Companions: a dwarf can have a tame animal (bred here, or tamed from a cage trap)
 //   follow them, and tell it to stay. Tame hostile animals fight for the fortress.
@@ -122,62 +122,105 @@
 		var/mob/living/simple_animal/chicken/C = A
 		C.food += 20
 
-// ---- companions -----------------------------------------------------------------
+// ---- the page in the Fortress window --------------------------------------------
+
+/// TRUE when user is close enough to A to drive it or call it.
+/proc/husbandry_near(mob/user, mob/living/simple_animal/A)
+	return husbandry_keeps(A) && A.z == user.z && get_dist(A, user) <= ANIMAL_NEAR_RANGE && same_storey(A, user)
+
+/// The name of the dwarf A follows, or null.
+/proc/animal_followed_name(mob/living/simple_animal/A)
+	var/mob/living/dwarf = A.follow_key ? GLOB.fortress.dwarf_by_key(A.follow_key) : null
+	return dwarf?.real_name
+
+/datum/fortress_page/animals
+	id = "animals"
+
+/datum/fortress_page/animals/page_data(datum/fortress_window/window, mob/living/user)
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/key = fortress_member_key(user)
+	var/list/near = list()
+	var/list/following = list()
+	for(var/mob/living/simple_animal/A in GLOB.mob_living_list)
+		var/beside = husbandry_near(user, A)
+		if(!beside && (A.stat == DEAD || A.follow_key != key))
+			continue
+		var/list/entry = list(
+			"ref" = REF(A),
+			"name" = A.name,
+			"tame" = !!A.tame,
+			"near" = beside,
+			"pasture" = A.pasture_name,
+			"follows" = animal_followed_name(A),
+			"mine" = A.follow_key == key,
+			"where" = squad_direction_text(user, get_turf(A), storey_of(A)),
+		)
+		if(A.follow_key == key)
+			following += list(entry)
+		else
+			near += list(entry)
+	var/list/pastures = list()
+	for(var/datum/stockpile/S as anything in fort.stockpiles)
+		if(S.kind != FORTRESS_PASTURE)
+			continue
+		var/list/held = fort.pasture_animal_counts(S)
+		var/list/counts = list()
+		for(var/kind in held)
+			counts += list(list("kind" = kind, "count" = held[kind]))
+		pastures += list(list(
+			"name" = S.name,
+			"holds" = counts,
+			"where" = squad_direction_text(user, locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z), S.storey),
+		))
+	return list("near" = near, "following" = following, "pastures" = pastures)
+
+/datum/fortress_page/animals/page_act(datum/fortress_window/window, mob/living/carbon/human/user, action, list/params, datum/tgui/ui, datum/ui_state/state)
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(action == "pasture_all")
+		var/datum/stockpile/pasture = istext(params["pasture"]) ? fort.pasture_named(params["pasture"]) : null
+		if(params["pasture"] && !pasture)
+			return FALSE
+		var/count = fort.pasture_animals_near(user, pasture)
+		if(!count)
+			window.tell(user, "No animals near you will go.", FALSE)
+			return FALSE
+		window.tell(user, pasture ? "You drive [count] animal\s to the [pasture.name] pasture." : "[count] animal\s may roam.")
+		return TRUE
+	var/mob/living/simple_animal/A = istext(params["ref"]) ? (locate(params["ref"]) in GLOB.mob_living_list) : null
+	if(!istype(A))
+		return FALSE
+	switch(action)
+		if("animal_stay") // called from afar too, as nobody else can tell it to
+			if(A.follow_key != fortress_member_key(user))
+				return FALSE
+			animal_stop_following(A)
+			window.tell(user, "[A] stays where it is.")
+			return TRUE
+		if("animal_follow")
+			if(!A.tame || !husbandry_near(user, A))
+				return FALSE
+			A.follow_key = fortress_member_key(user)
+			A.pasture_name = null
+			fort.animal_follow(A)
+			window.tell(user, "[A] follows you now.")
+			return TRUE
+		if("animal_pasture")
+			if(!husbandry_near(user, A))
+				return FALSE
+			var/datum/stockpile/pasture = istext(params["pasture"]) ? fort.pasture_named(params["pasture"]) : null
+			if(params["pasture"] && !pasture)
+				return FALSE
+			animal_stop_following(A)
+			A.pasture_name = pasture?.name
+			window.tell(user, pasture ? "You drive [A] to the [pasture.name] pasture." : "[A] may roam.")
+			return TRUE
+	return FALSE
 
 /mob/living/carbon/human/verb/fortress_animals()
 	set name = "Animals"
-	set category = "IC"
+	set category = "Fortress"
 	set desc = "Keep the animals near you in a pasture, or have a tame one follow you."
-	var/datum/fortress_state/fort = GLOB.fortress
-	var/choice = tgui_input_list(src, "Animals", "Animals", list("Pasture the animals near me", "Let the animals near me roam", "Have a tame animal follow me", "Tell my animals to stay"))
-	switch(choice)
-		if("Pasture the animals near me")
-			var/list/pastures = list()
-			for(var/datum/stockpile/S as anything in fort.stockpiles)
-				if(S.kind == FORTRESS_PASTURE)
-					pastures[S.name] = S
-			if(!length(pastures))
-				to_chat(src, span_warning("The fortress has no pasture. Mark one out in Stockpiles."))
-				return
-			var/name = tgui_input_list(src, "Which pasture?", "Animals", pastures)
-			if(!name || QDELETED(src) || stat != CONSCIOUS)
-				return
-			var/datum/stockpile/target = fort.pasture_named(name)
-			if(!target)
-				return
-			var/count = fort.pasture_animals_near(src, target)
-			to_chat(src, count ? span_notice("You drive [count] animal\s to the [name] pasture.") : span_warning("No animals near you will go."))
-		if("Let the animals near me roam")
-			if(QDELETED(src) || stat != CONSCIOUS)
-				return
-			var/count = fort.pasture_animals_near(src, null)
-			to_chat(src, span_notice("[count] animal\s may roam."))
-		if("Have a tame animal follow me")
-			var/list/choices = list()
-			for(var/mob/living/simple_animal/A in range(ANIMAL_NEAR_RANGE, src))
-				if(A.tame && husbandry_keeps(A) && same_storey(A, src))
-					choices["[A.name] ([REF(A)])"] = A
-			if(!length(choices))
-				to_chat(src, span_warning("No tame animal is near you."))
-				return
-			var/pick = tgui_input_list(src, "Which animal?", "Animals", choices)
-			var/mob/living/simple_animal/A = choices[pick]
-			if(QDELETED(src) || stat != CONSCIOUS || QDELETED(A) || !A.tame || !husbandry_keeps(A) || z != A.z || get_dist(A, src) > ANIMAL_NEAR_RANGE || !same_storey(A, src))
-				return
-			A.follow_key = fortress_member_key(src)
-			A.pasture_name = null
-			fort.animal_follow(A)
-			to_chat(src, span_notice("[A] follows you now."))
-		if("Tell my animals to stay")
-			if(QDELETED(src) || stat != CONSCIOUS)
-				return
-			var/key = fortress_member_key(src)
-			var/count = 0
-			for(var/mob/living/simple_animal/A in GLOB.mob_living_list)
-				if(A.follow_key == key)
-					animal_stop_following(A)
-					count++
-			to_chat(src, span_notice("[count] animal\s stay where they are."))
+	open_fortress_window(src, "animals")
 
 #undef PASTURE_GRAZE_TIME
 #undef ANIMAL_NEAR_RANGE

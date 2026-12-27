@@ -185,6 +185,11 @@
 	// Remove the cache, since it's invalid if we get to this point.
 	fdel("[ASSET_CROSS_ROUND_SMART_CACHE_DIRECTORY]/spritesheet_cache.[name].json")
 
+	// On a new server rust-g makes this folder with the first sheet. Another sheet that starts at the
+	// same moment takes it for made and can't be saved, so it is made before any of them.
+	if(!fexists("data/spritesheets/"))
+		rustg_file_write("", "data/spritesheets/.made")
+
 	var/do_cache = CONFIG_GET(flag/smart_cache_assets) || force_cache
 	var/data_out
 	if(yield || !isnull(job_id))

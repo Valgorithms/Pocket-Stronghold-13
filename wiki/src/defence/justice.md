@@ -1,6 +1,6 @@
 # Justice
 
-**Justice** (IC tab) shows the fortress's cases and lets any dwarf report a crime: what happened, who did it and to whom. A dwarf killed by another dwarf opens a murder case by itself, naming the killer, with the dwarves who saw it as witnesses.
+The **Justice** page of the [Fortress window](../fortress/fortress-window.md) shows the fortress's cases and lets any dwarf report a crime: what happened, who did it and to whom. A dwarf killed by another dwarf opens a murder case by itself, naming the killer, with the dwarves who saw it as witnesses.
 
 ## Judging
 
