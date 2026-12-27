@@ -361,6 +361,8 @@ SUBSYSTEM_DEF(free_view)
 
 /datum/controller/subsystem/free_view/fire(resumed)
 	if(free_view_straights)
+		for(var/datum/free_view/ps13/V in free_view_straights.Copy())
+			V.storey_look()
 		free_view_straight_tick()
 	creature_depth_update()
 
@@ -370,6 +372,28 @@ SUBSYSTEM_DEF(free_view)
 	QDEL_NULL(free_view)
 	QDEL_NULL(map_turn_made)
 	creature_depth_clear()
+
+/// Takes down what draws a turned view and the storeys, before this client's screen and images are emptied for another
+/// body. Returns how the view was turned, for free_view_take_up(), or null for a plain one.
+/client/proc/free_view_put_down()
+	if(free_view)
+		. = list(view_squash != 1, free_view.goal)
+	free_view_cleanup()
+	view_squash = 1
+	var/datum/storey_view/SV = SSstorey_views.views[src]
+	if(SV)
+		SSstorey_views.views -= src
+		qdel(SV)
+
+/// Turns the view in the new body the way it was in the last one, and draws the storey it is on.
+/client/proc/free_view_take_up(list/turned)
+	storey_view_update(src)
+	if(!turned)
+		return
+	if(turned[1])
+		free_view_tilt(TRUE)
+	var/datum/free_view/V = turned[2] ? free_view_get() : null
+	V?.turn_to(turned[2])
 
 /client/verb/toggle_tilted_view()
 	set name = "Toggle 2.5D Tilted View"
