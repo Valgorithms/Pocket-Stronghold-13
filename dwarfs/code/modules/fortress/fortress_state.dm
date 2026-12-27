@@ -56,6 +56,7 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(H.stat != DEAD)
 			.++
+	. += dwarves_away()
 
 /// The host's scale for every title need, in percent.
 /datum/fortress_state/proc/title_scale()
@@ -192,6 +193,7 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_dwarf_ai()
 	fort.check_siege()
 	fort.check_captives()
+	fort.check_missions()
 	fort.check_werebeasts()
 	fort.check_stockpiles()
 	fort.tick_work_orders()

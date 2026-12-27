@@ -12,6 +12,7 @@
 // - Patrol: walk the squad's route, up to SQUAD_MAX_PATROL spots marked out by standing on
 //   them, round and round. The squad moves on once its members have gathered at a spot.
 // - Kill: hunt down one enemy the one giving the order can see. The order ends with it.
+// The commander can also send a squad to a site on the world map (missions.dm).
 // Members get an arrow on their screen pointing at the spot until the order is
 // cleared, and the Squads window (IC tab) shows how far it is.
 //
@@ -260,7 +261,7 @@
 /// Shows or clears a member's arrow to the squad's order.
 /datum/fortress_state/proc/update_order_alert(mob/living/M, datum/squad/S)
 	var/turf/T = S.order_turf()
-	if(!T || S.order == SQUAD_ORDER_NONE)
+	if(!T || S.order == SQUAD_ORDER_NONE || (S.order == SQUAD_ORDER_MISSION && mission_stays_home(M)))
 		M.clear_alert("squad_order")
 		return
 	var/atom/movable/screen/alert/kingsense/squad/A = M.throw_alert("squad_order", /atom/movable/screen/alert/kingsense/squad)
@@ -295,7 +296,7 @@
 
 /// Looks after an order that changes by itself, until the squad has another.
 /datum/fortress_state/proc/watch_order(datum/squad/S)
-	if(S.ticking || !(S.order in list(SQUAD_ORDER_TRAIN, SQUAD_ORDER_PATROL, SQUAD_ORDER_KILL)))
+	if(S.ticking || !(S.order in list(SQUAD_ORDER_TRAIN, SQUAD_ORDER_PATROL, SQUAD_ORDER_KILL, SQUAD_ORDER_MISSION)))
 		return
 	S.ticking = TRUE
 	addtimer(CALLBACK(src, PROC_REF(tick_order), S), SQUAD_ORDER_TICK)
@@ -314,6 +315,8 @@
 			tick_patrol(S)
 		if(SQUAD_ORDER_KILL)
 			tick_kill(S)
+		if(SQUAD_ORDER_MISSION)
+			tick_gathering(S)
 	watch_order(S)
 
 /// The barracks an order to train is about, or null.
@@ -430,7 +433,7 @@
 		var/list/patrol = list()
 		for(var/list/spot in S.patrol)
 			patrol += list(spot.Copy())
-		squad_records += list(list("id" = S.id, "name" = S.name, "captain_key" = S.captain_key, "members" = S.members.Copy(), "uniform" = uniform, "order" = S.order == SQUAD_ORDER_KILL ? SQUAD_ORDER_NONE : S.order, "order_spot" = S.order_spot ? S.order_spot.Copy() : null, "order_storey" = S.order_storey, "patrol" = patrol, "patrol_at" = S.patrol_at))
+		squad_records += list(list("id" = S.id, "name" = S.name, "captain_key" = S.captain_key, "members" = S.members.Copy(), "uniform" = uniform, "order" = (S.order in list(SQUAD_ORDER_KILL, SQUAD_ORDER_MISSION)) ? SQUAD_ORDER_NONE : S.order, "order_spot" = S.order_spot ? S.order_spot.Copy() : null, "order_storey" = S.order_storey, "patrol" = patrol, "patrol_at" = S.patrol_at))
 	record["squads"] = squad_records
 	record["next_squad_id"] = next_squad_id
 	return record
@@ -520,8 +523,10 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 			"patrol" = length(S.patrol),
 			"target" = S.order == SQUAD_ORDER_KILL ? "[S.kill_target?.resolve()]" : null,
 			"mine" = S == mine,
+			"mission" = commander ? fort.squad_mission_data(S) : null,
 			"can_order" = fort.can_order_squad(user, S)))
 	data["squads"] = squad_data
+	data += fort.missions_data(user)
 	data["commander"] = commander
 	var/mob/holder = fort.position_holder(FORTRESS_POSITION_COMMANDER)
 	data["commander_name"] = holder ? holder.real_name : null
@@ -580,6 +585,8 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 			return fort.add_patrol_spot(user, S)
 		if("patrol_clear")
 			return fort.clear_patrol(user, S)
+		if("mission")
+			return !!fort.send_mission(user, S, "[params["site"]]", "[params["kind"]]")
 
 #undef SQUAD_MAX_MEMBERS
 #undef SQUAD_MAX_NAME

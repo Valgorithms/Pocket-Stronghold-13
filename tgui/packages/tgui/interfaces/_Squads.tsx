@@ -12,6 +12,11 @@ import {
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import {
+  type MissionData,
+  type SquadMission,
+  SquadMissions,
+} from './common/SquadMissions';
 
 type Member = {
   key: string;
@@ -32,6 +37,7 @@ type Squad = {
   target: string | null;
   mine: boolean;
   can_order: boolean;
+  mission?: SquadMission | null;
 };
 
 type FreeDwarf = {
@@ -44,7 +50,7 @@ type Target = {
   ref: string;
 };
 
-type Data = {
+type Data = MissionData & {
   squads: Squad[];
   commander: boolean;
   commander_name: string | null;
@@ -311,6 +317,7 @@ export const _Squads = () => {
         {squads.map((squad) => (
           <SquadView key={squad.id} squad={squad} />
         ))}
+        <SquadMissions data={data} squads={squads} act={act} />
       </Window.Content>
     </Window>
   );

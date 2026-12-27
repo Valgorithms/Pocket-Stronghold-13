@@ -28,11 +28,11 @@ Doors do not stop thieves and snatchers. A lock takes them a few seconds to pick
 
 ### Kobold thieves
 
-Where kobolds live in raid range, up to three at a time come for something valuable that lies about the fortress. A thief that is spotted runs for the map edge with what it has. Kill it and it drops it. Kobolds that have stolen a lot come in a band now and then and attack.
+Where kobolds live in raid range, up to three at a time come for something valuable that lies about the fortress. A thief that is spotted runs for the map edge with what it has. Kill it and it drops it. Kobolds that have stolen a lot come in a band now and then and attack. A [squad](squads.md#missions) can fetch back what they took.
 
 ### Goblin snatchers
 
-A goblin with a sack looks for a dwarf who is asleep, puts them in the sack and carries them off. It takes only dwarves nobody plays or has played, and only from fortresses of eight or more. When the goblin drops the sack or dies, the dwarf climbs out. A dwarf who was carried off may escape and come home after an hour or more.
+A goblin with a sack looks for a dwarf who is asleep, puts them in the sack and carries them off. It takes only dwarves nobody plays or has played, and only from fortresses of eight or more. When the goblin drops the sack or dies, the dwarf climbs out. A dwarf who was carried off may escape and come home after an hour or more, or a [squad](squads.md#missions) can go and free them.
 
 ### Ambushes
 
