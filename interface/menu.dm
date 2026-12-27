@@ -63,13 +63,13 @@ GLOBAL_LIST_EMPTY(menulist)
 		return
 	M.Set_checked(src, verbpath)
 
-// /datum/verbs/menu/help
-// 	name = "Help"
+/datum/verbs/menu/help
+	name = "Help"
 
-// /datum/verbs/menu/help/verb/wiki()
-// 	set name = "Wiki"
-// 	set desc = "Wiki"
-// 	usr.client.wiki()
+/datum/verbs/menu/help/verb/wiki()
+	set name = "Wiki"
+	set desc = "Open the Pocket Stronghold 13 player wiki"
+	usr.client?.wiki("")
 
 // /datum/verbs/menu/help/verb/discord()
 // 	set name = "Discord"

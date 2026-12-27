@@ -42,6 +42,8 @@ You can talk, eat, drink, read and play an instrument there. Walking, fighting a
 
 ## First things to do
 
+Open **First Steps** (IC tab) or the **First Steps** tab of **Fortress Overview** for an in-game checklist (shelter, food, drink, beds, workshop and defence) that ticks itself off as your fortress takes shape, with direct links to this wiki. You can also open the wiki at any time from **Help -> Wiki** in the top menu bar or the **wiki** command in the **OOC** tab.
+
 1. Unload the wagon and mark out [stockpiles](../fortress/stockpiles.md) for food, drink and tools.
 2. Dig into the rock for shelter. Caves lie in storeys under the surface; see [Storeys](../fortress/storeys.md).
 3. Plant an underground farm, which grows all year, and brew drink: dwarves heal only by drinking or in a [hospital](../dwarf/health.md).
