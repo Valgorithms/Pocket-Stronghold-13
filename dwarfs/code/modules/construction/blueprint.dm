@@ -252,35 +252,23 @@
 			to_chat(user, span_warning("[src] is missing materials to be built!"))
 			return FALSE
 
-/obj/structure/blueprint/proc/build_ui_resources(mob/user)
-	. = list() // list of lists where each list is a resource data
+/// What it takes to build, as the building hammer's window shows it.
+/obj/structure/blueprint/proc/needs_data()
+	. = list()
 	for(var/req in reqs)
-		var/amt = reqs[req]
-		var/obj/O
-		var/req_name = get_req_name(req)
+		var/kind = req
 		if(islist(req))
-			var/list/lreq = req
-			var/_type = get_default_part(lreq[1])
-			O = new _type
+			var/list/either = req
+			kind = get_default_part(either[1])
 		else if(istext(req))
-			var/_type = get_default_part(req)
-			O = new _type
-		else
-			O = new req
-		var/icon/I = icon(O.icon, O.icon_state)
-		var/datum/material/M
-		if(req in req_materials)
-			M = get_material(req_materials[req])
-		if(O.materials && !M)
-			I = O.get_material_icon(O.icon, O.icon_state)
-		else if(M)
-			req_name = "[M.name] [req_name]"
-			O.apply_material(M.type)
-			I = O.icon
-		var/icon_path = icon2path(I, user)
-		var/list/resource = list("name"=req_name,"amount"=amt,"icon"=icon_path)
-		qdel(O)
-		. += list(resource)
+			kind = get_default_part(req)
+		var/metal = (req in req_materials) ? req_materials[req] : null
+		. += list(list(
+			"id" = "[length(.)]",
+			"name" = metal ? "[get_material_name(metal)] [get_req_name(req)]" : get_req_name(req),
+			"amount" = reqs[req],
+			"picture" = thing_picture(kind, metal),
+		))
 
 /// Additional stuff happens here when structure has just been built
 /obj/structure/blueprint/proc/on_built(obj/structure/res)
@@ -516,11 +504,8 @@
 		to_chat(user, span_warning("You can't build [src] from [I]."))
 		return FALSE
 
-/obj/structure/blueprint/floor/wooden/build_ui_resources(mob/user)
-	var/obj/O = /obj/item/stack/sheet/planks
-	var/icon/I = apply_palettes(icon(initial(O.icon), initial(O.icon_state)), initial(O.materials))
-	var/icon_path = icon2path(I, user)
-	return list(list("name"="Any Wood Material","amount"=material_required,"icon"=icon_path))
+/obj/structure/blueprint/floor/wooden/needs_data()
+	return list(list("id" = "0", "name" = "any wood", "amount" = material_required, "picture" = thing_picture(/obj/item/stack/sheet/planks)))
 
 /obj/structure/blueprint/floor/wooden/req_examine()
 	. = list()
@@ -555,11 +540,8 @@
 /obj/structure/blueprint/floor/get_req_amount(type)
 	return material_required
 
-/obj/structure/blueprint/floor/build_ui_resources(mob/user)
-	var/obj/O = /obj/item/stack/sheet/stone
-	var/icon/I = create_material_icon(O, /obj/item/stack/sheet/stone::icon, /obj/item/stack/sheet/stone::icon_state, /obj/item/stack/sheet/stone::materials)
-	var/icon_path = icon2path(I, user)
-	return list(list("name"="Any Stony Material","amount"=material_required,"icon"=icon_path))
+/obj/structure/blueprint/floor/needs_data()
+	return list(list("id" = "0", "name" = "any stone", "amount" = material_required, "picture" = thing_picture(/obj/item/stack/sheet/stone)))
 
 /obj/structure/blueprint/floor/req_examine()
 	. = ..()
@@ -609,11 +591,8 @@
 /obj/structure/blueprint/wall/get_req_amount(obj/item/O)
 	return material_required
 
-/obj/structure/blueprint/wall/build_ui_resources(mob/user)
-	var/obj/O = /obj/item/stack/sheet/stone
-	var/icon/I = create_material_icon(O, /obj/item/stack/sheet/stone::icon, /obj/item/stack/sheet/stone::icon_state, /obj/item/stack/sheet/stone::materials)
-	var/icon_path = icon2path(I, user)
-	return list(list("name"="Any Valid Material","amount"=material_required,"icon"=icon_path))
+/obj/structure/blueprint/wall/needs_data()
+	return list(list("id" = "0", "name" = "anything a wall can be made of", "amount" = material_required, "picture" = thing_picture(/obj/item/stack/sheet/stone)))
 
 /obj/structure/blueprint/wall/get_target_structure()
 	var/datum/material/M = get_material(material_type)

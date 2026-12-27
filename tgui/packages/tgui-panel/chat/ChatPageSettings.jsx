@@ -33,9 +33,8 @@ export const ChatPageSettings = (props) => {
         {!page.isMain && (
           <Stack.Item>
             <Button
-              color="blue"
               icon="angles-left"
-              tooltip="Reorder tab to the left"
+              tooltip="Move this tab to the left"
               onClick={() =>
                 dispatch(
                   moveChatPageLeft({
@@ -63,9 +62,8 @@ export const ChatPageSettings = (props) => {
         {!page.isMain && (
           <Stack.Item ml={0.5}>
             <Button
-              color="blue"
               icon="angles-right"
-              tooltip="Reorder tab to the right"
+              tooltip="Move this tab to the right"
               onClick={() =>
                 dispatch(
                   moveChatPageRight({
@@ -80,7 +78,7 @@ export const ChatPageSettings = (props) => {
           <Button.Checkbox
             checked={page.hideUnreadCount}
             icon={page.hideUnreadCount ? 'bell-slash' : 'bell'}
-            tooltip="Disables unread counter"
+            tooltip="Don't count what you have not read"
             onClick={() =>
               dispatch(
                 updateChatPage({
@@ -96,7 +94,6 @@ export const ChatPageSettings = (props) => {
         {!page.isMain && (
           <Stack.Item>
             <Button
-              color="red"
               icon="times"
               onClick={() =>
                 dispatch(
@@ -112,13 +109,14 @@ export const ChatPageSettings = (props) => {
         )}
       </Stack>
       <Divider />
-      <Section title="Messages to display" level={2}>
+      <Section title="What this tab shows" level={2}>
         {MESSAGE_TYPES.filter(
           (typeDef) => !typeDef.important && !typeDef.admin,
         ).map((typeDef) => (
           <Button.Checkbox
             key={typeDef.type}
             checked={page.acceptedTypes[typeDef.type]}
+            tooltip={typeDef.description}
             onClick={() =>
               dispatch(
                 toggleAcceptedType({
@@ -131,7 +129,7 @@ export const ChatPageSettings = (props) => {
             {typeDef.name}
           </Button.Checkbox>
         ))}
-        <Collapsible mt={1} color="transparent" title="Admin stuff">
+        <Collapsible mt={1} color="transparent" title="For admins">
           {MESSAGE_TYPES.filter(
             (typeDef) => !typeDef.important && typeDef.admin,
           ).map((typeDef) => (

@@ -8,8 +8,8 @@
 /datum/keybinding/living/resist
 	hotkey_keys = list("B")
 	name = "Resist"
-	full_name = "Resist"
-	description = "Break free of your current state. Handcuffed? on fire? Resist!"
+	full_name = "Break free"
+	description = "From a grip, bonds or a cage. Also puts out the fire when you burn."
 	keybind_signal = COMSIG_KB_LIVING_RESIST_DOWN
 
 /datum/keybinding/living/resist/down(client/user)
@@ -23,8 +23,8 @@
 /datum/keybinding/living/look_up
 	hotkey_keys = list("L")
 	name = "look up"
-	full_name = "Look Up"
-	description = "Look up at the next z-level. Only works if directly below open space."
+	full_name = "Look up a level, while held"
+	description = "Works under the open sky or a hole."
 	keybind_signal = COMSIG_KB_LIVING_LOOKUP_DOWN
 
 /datum/keybinding/living/look_up/down(client/user)
@@ -43,8 +43,8 @@
 /datum/keybinding/living/look_down
 	hotkey_keys = list(";")
 	name = "look down"
-	full_name = "Look Down"
-	description = "Look down at the previous z-level. Only works if directly above open space."
+	full_name = "Look down a level, while held"
+	description = "Works beside a hole or an edge."
 	keybind_signal = COMSIG_KB_LIVING_LOOKDOWN_DOWN
 
 /datum/keybinding/living/look_down/down(client/user)
@@ -63,8 +63,7 @@
 /datum/keybinding/living/rest
 	hotkey_keys = list("U")
 	name = "rest"
-	full_name = "Rest"
-	description = "Lay down, or get up."
+	full_name = "Lie down or get up"
 	keybind_signal = COMSIG_KB_LIVING_REST_DOWN
 
 /datum/keybinding/living/rest/down(client/user)

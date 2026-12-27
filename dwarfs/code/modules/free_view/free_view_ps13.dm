@@ -400,24 +400,24 @@ SUBSYSTEM_DEF(free_view)
 
 /client/verb/toggle_tilted_view()
 	set name = "Toggle 2.5D Tilted View"
-	set category = "OOC"
+	set category = "View"
 	free_view_tilt(view_squash == 1)
 
 /client/verb/turn_view_left()
 	set name = "Turn View Left"
-	set category = "OOC"
+	set category = "View"
 	var/datum/free_view/V = free_view_get()
 	if(V)
 		V.turn_by(-45)
 
 /client/verb/turn_view_right()
 	set name = "Turn View Right"
-	set category = "OOC"
+	set category = "View"
 	var/datum/free_view/V = free_view_get()
 	if(V)
 		V.turn_by(45)
 
 /client/verb/square_view()
 	set name = "Reset View North"
-	set category = "OOC"
+	set category = "View"
 	free_view_square()

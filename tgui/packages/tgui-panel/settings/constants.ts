@@ -12,15 +12,15 @@ export const SETTINGS_TABS = [
 
   {
     id: 'textHighlight',
-    name: 'Text Highlights',
+    name: 'Highlights',
   },
   {
     id: 'chatPage',
-    name: 'Chat Tabs',
+    name: 'Chat tabs',
   },
   {
     id: 'statPanel',
-    name: 'Stat Panel',
+    name: 'Side panel',
   },
 ];
 

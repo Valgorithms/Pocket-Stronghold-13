@@ -215,29 +215,8 @@
 	TEST_ASSERT_EQUAL(tailor_cloth.calculate_res_grade(dwarf), 1, "tailor minigame handles empty points cleanly")
 	qdel(tailor_cloth)
 
-	// 6. TGUI DM input safety: skill_pref, skill_panel, emote_button, sign.
+	// 6. TGUI DM input safety: skill_panel, emote_button, sign.
 	var/old_usr = usr
-	var/datum/preferences/prefs = new(null)
-	prefs.skills = list()
-	prefs.skill_points = 3
-	prefs.skill_points_per_skill = 2
-	var/datum/skill_pref/sp = new(prefs, dwarf)
-	var/datum/tgui/sp_ui = new(dwarf, sp, "_SkillPrefs")
-	sp_ui.process_status()
-	usr = dwarf
-	TEST_ASSERT(!sp.ui_act("add", list("path" = "/obj/item/pickaxe"), sp_ui, sp.ui_state(dwarf)), "skill_pref rejects non-skill path")
-	TEST_ASSERT(!sp.ui_act("add", list("path" = "/datum/skill/melee"), sp_ui, sp.ui_state(dwarf)), "skill_pref rejects base melee category")
-	TEST_ASSERT(!sp.ui_act("add", list("path" = null), sp_ui, sp.ui_state(dwarf)), "skill_pref rejects null path")
-	TEST_ASSERT(sp.ui_act("add", list("path" = "/datum/skill/mining"), sp_ui, sp.ui_state(dwarf)), "skill_pref accepts obtainable mining skill")
-	TEST_ASSERT_EQUAL(prefs.skills[/datum/skill/mining], 1, "mining skill incremented")
-	TEST_ASSERT_EQUAL(prefs.skill_points, 2, "skill points decremented")
-	var/mob/living/carbon/human/stranger = allocate(/mob/living/carbon/human, base)
-	usr = stranger
-	TEST_ASSERT(!sp.ui_act("add", list("path" = "/datum/skill/mining"), sp_ui, sp.ui_state(stranger)), "skill_pref rejects actions from another mob")
-	qdel(sp_ui)
-	qdel(sp)
-	qdel(prefs)
-
 	// skill_panel exposes top-level playername and removes skill by type key cleanly.
 	dwarf.adjust_experience(/datum/skill/mining, 10)
 	var/datum/skill_panel/panel = new(dwarf, dwarf)

@@ -1,5 +1,3 @@
-#define MAX_INGOT_TEMP 350
-
 /obj/item/ingot
 	name = "ingot"
 	desc = "Can be forged into something."
@@ -118,7 +116,7 @@
 /obj/item/ingot/proc/get_temperature_color()
 	if(!heattemp)
 		return null
-	var/ratio = heattemp / 350
+	var/ratio = heattemp / MAX_INGOT_TEMP
 	var/list/new_color = list(
 		1+0.5*ratio,   0.1*ratio,   0,      0,
 		0.5*ratio,   1-0.4*ratio,   0,    0,

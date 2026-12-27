@@ -149,7 +149,7 @@ SUBSYSTEM_DEF(vote)
 /datum/controller/subsystem/vote/proc/submit_vote(vote)
 	if(!mode)
 		return FALSE
-	if(CONFIG_GET(flag/no_dead_vote) && usr.stat == DEAD && !usr.client.holder)
+	if(!usr.ckey || (CONFIG_GET(flag/no_dead_vote) && usr.stat == DEAD && !usr.client?.holder))
 		return FALSE
 	if(!vote || vote < 1 || vote > choices.len)
 		return FALSE
@@ -162,7 +162,8 @@ SUBSYSTEM_DEF(vote)
 	choices[choices[vote]]++
 	return vote
 
-/datum/controller/subsystem/vote/proc/initiate_vote(vote_type, initiator_key)
+/// asked and options are the question and the answers of an admin's own vote.
+/datum/controller/subsystem/vote/proc/initiate_vote(vote_type, initiator_key, asked, list/options)
 	//Server is still intializing.
 	if(!Master.current_runlevel)
 		to_chat(usr, span_warning("Cannot start vote, server is not done initializing."))
@@ -210,14 +211,18 @@ SUBSYSTEM_DEF(vote)
 				question = "Switch this server to [game_choices[1]]?"
 				choices.Add(game_choices)
 			if("custom")
-				question = stripped_input(usr,"What are we voting for?")
-				if(!question)
+				if(!istext(asked) || !islist(options))
 					return FALSE
-				for(var/i=1,i<=10,i++)
-					var/option = capitalize(stripped_input(usr,"Please enter an option or hit cancel to finish"))
-					if(!option || mode || !usr.client)
-						break
-					choices.Add(option)
+				var/list/answers = list()
+				for(var/option in options)
+					var/answer = istext(option) && capitalize(trim(strip_html_simple(option, MAX_NAME_LEN * 2)))
+					if(answer && length(answers) < 10)
+						answers |= answer
+				asked = trim(strip_html_simple(asked, MAX_MESSAGE_LEN))
+				if(!asked || length(answers) < 2)
+					return FALSE
+				question = asked
+				choices.Add(answers)
 			else
 				return FALSE
 		mode = vote_type
@@ -253,11 +258,11 @@ SUBSYSTEM_DEF(vote)
 
 /datum/controller/subsystem/vote/ui_interact(mob/user, datum/tgui/ui)
 	// Tracks who is voting
-	if(!(user.client?.ckey in voting))
-		voting += user.client?.ckey
+	if(user.ckey)
+		voting |= user.ckey
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "_Vote")
+		ui = new(user, src, "_Vote", "Votes")
 		ui.open()
 
 /datum/controller/subsystem/vote/ui_data(mob/user)
@@ -269,7 +274,7 @@ SUBSYSTEM_DEF(vote)
 		"lower_admin" = !!user.client?.holder,
 		"mode" = mode,
 		"question" = question,
-		"selected_choice" = choice_by_ckey[user.client?.ckey],
+		"selected_choice" = user.ckey ? choice_by_ckey[user.ckey] : null,
 		"time_remaining" = time_remaining,
 		"upper_admin" = check_rights_for(user.client, R_ADMIN),
 		"voting" = list(),
@@ -286,45 +291,43 @@ SUBSYSTEM_DEF(vote)
 
 	return data
 
-/datum/controller/subsystem/vote/ui_act(action, params)
+/datum/controller/subsystem/vote/ui_act(action, list/params)
 	. = ..()
 	if(.)
 		return
 
-	var/upper_admin = FALSE
-	if(usr.client.holder)
-		if(check_rights_for(usr.client, R_ADMIN))
-			upper_admin = TRUE
+	var/lower_admin = !!usr.client?.holder // somebody in the browser has no client
+	var/upper_admin = lower_admin && check_rights_for(usr.client, R_ADMIN)
 
 	switch(action)
 		if("cancel")
-			if(usr.client.holder)
+			if(lower_admin)
 				usr.log_message("[key_name_admin(usr)] cancelled a vote.", LOG_ADMIN)
 				message_admins("[key_name_admin(usr)] has cancelled the current vote.")
 				reset()
 		if("toggle_restart")
-			if(usr.client.holder && upper_admin)
+			if(upper_admin)
 				CONFIG_SET(flag/allow_vote_restart, !CONFIG_GET(flag/allow_vote_restart))
 		if("toggle_gamemode")
-			if(usr.client.holder && upper_admin)
+			if(upper_admin)
 				CONFIG_SET(flag/allow_vote_mode, !CONFIG_GET(flag/allow_vote_mode))
 		if("toggle_map")
-			if(usr.client.holder && upper_admin)
+			if(upper_admin)
 				CONFIG_SET(flag/allow_vote_map, !CONFIG_GET(flag/allow_vote_map))
 		if("restart")
-			if(CONFIG_GET(flag/allow_vote_restart) || usr.client.holder)
+			if(CONFIG_GET(flag/allow_vote_restart) || lower_admin)
 				initiate_vote("restart",usr.key)
 		if("gamemode")
-			if(CONFIG_GET(flag/allow_vote_mode) || usr.client.holder)
+			if(CONFIG_GET(flag/allow_vote_mode) || lower_admin)
 				initiate_vote("gamemode",usr.key)
 		if("map")
-			if(CONFIG_GET(flag/allow_vote_map) || usr.client.holder)
+			if(CONFIG_GET(flag/allow_vote_map) || lower_admin)
 				initiate_vote("map",usr.key)
 		if("custom")
-			if(usr.client.holder)
-				initiate_vote("custom",usr.key)
+			if(lower_admin)
+				initiate_vote("custom", usr.key, params["question"], params["options"])
 		if("vote")
-			submit_vote(round(text2num(params["index"])))
+			submit_vote(round(text2num("[params["index"]]") || 0))
 	return TRUE
 
 /datum/controller/subsystem/vote/proc/remove_action_buttons()
@@ -336,7 +339,7 @@ SUBSYSTEM_DEF(vote)
 	generated_actions = list()
 
 /datum/controller/subsystem/vote/ui_close(mob/user, datum/tgui/tgui)
-	voting -= user.client?.ckey
+	voting -= user.ckey
 
 /datum/action/vote
 	name = "Vote!"

@@ -421,8 +421,8 @@ or shoot a gun to move around via Newton's 3rd Law of Motion."
 
 /// Gives the player the option to succumb while in critical condition
 /atom/movable/screen/alert/succumb
-	name = "Succumb"
-	desc = "Shuffle off this mortal coil."
+	name = "Let go"
+	desc = "You are dying. Click to stop holding on."
 	icon_state = "succumb"
 
 /atom/movable/screen/alert/succumb/Click()
@@ -430,7 +430,9 @@ or shoot a gun to move around via Newton's 3rd Law of Motion."
 		return
 
 	var/mob/living/living_owner = owner
-	var/last_whisper = input("Do you have any last words?", "Final Words") as null | text
+	if(!istype(living_owner) || usr != living_owner)
+		return
+	var/last_whisper = tgui_input_text(living_owner, "What are your last words? Leave this empty to go in silence.", "Let Go", max_length = MAX_MESSAGE_LEN, encode = FALSE)
 	if(!owner)
 		return
 	if (isnull(last_whisper) || !CAN_SUCCUMB(living_owner))

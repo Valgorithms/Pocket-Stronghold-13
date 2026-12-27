@@ -1,15 +1,9 @@
 import { useState } from 'react';
-import {
-  Box,
-  Button,
-  Collapsible,
-  Dropdown,
-  NoticeBox,
-  Section,
-  Stack,
-} from 'tgui-core/components';
+import { Box, Button, Dropdown, Section } from 'tgui-core/components';
 
-/** What the commander's window knows of a squad's chances (missions.dm). */
+import { Chip, Line, plural, sentence } from './dwarf/parts';
+
+/** What the commander's page knows of a squad's chances (missions.dm). */
 export type SquadMission = {
   on_mission: boolean;
   going: number;
@@ -57,73 +51,109 @@ type MissionSquad = {
   mission?: SquadMission | null;
 };
 
-const KIND_NAMES: Record<string, string> = {
-  raid: 'Raid',
-  attack: 'Attack',
-  rescue: 'Free captives',
-  recover: 'Recover treasure',
-  tribute: 'Demand tribute',
+type Kinds = Record<string, { name: string; icon: string }>;
+
+const KINDS: Kinds = {
+  raid: { name: 'Raid', icon: 'mask' },
+  attack: { name: 'Attack', icon: 'fist-raised' },
+  rescue: { name: 'Free captives', icon: 'lock-open' },
+  recover: { name: 'Recover treasure', icon: 'gem' },
+  tribute: { name: 'Demand tribute', icon: 'coins' },
 };
 
 const awayText = (mission: Away) =>
   mission.state === 'gathering'
     ? `gathering at the map edge for ${mission.site}`
-    : `${mission.state === 'outbound' ? 'on the way to' : 'on the way home from'} ${mission.site}, home in about ${mission.minutes} minutes`;
+    : `${mission.state === 'outbound' ? 'on the way to' : 'on the way home from'} ${mission.site}, home in about ${plural(mission.minutes || 0, 'minute')}`;
 
 const SiteView = (props: {
   site: Site;
-  squad?: MissionSquad;
+  squad: MissionSquad;
   act: (action: string, payload?: object) => void;
 }) => {
   const { site, squad, act } = props;
-  const ready = !!squad?.mission?.going && !squad.mission.on_mission;
+  const { mission } = squad;
+  const ready = !!mission?.going && !mission.on_mission;
   return (
-    <Box mb={2}>
-      <Box bold color={site.hostile ? 'bad' : 'good'}>
-        {site.name}
-      </Box>
-      <Box>
-        {site.about}, {site.minutes} minutes away.{' '}
-        {site.hostile
-          ? 'An enemy.'
-          : 'At peace with the fortress. An attack means war, and so may a raid that is seen.'}
-        {!!site.quiet && ' It attacks nobody for now.'}
-      </Box>
-      <Box>
-        About {site.guards} guards.
-        {ready &&
-          ` The watch is ${squad.mission?.watch_odds[site.name]}. The garrison is ${squad.mission?.garrison_odds[site.name]}.`}
-      </Box>
+    <Line
+      icon="map-marked-alt"
+      name={
+        <>
+          {site.name}
+          <Chip tone={site.hostile ? 'bad' : 'good'}>
+            {site.hostile ? 'enemy' : 'at peace'}
+          </Chip>
+          {!!site.quiet && <Chip tone="quiet">attacks nobody for now</Chip>}
+        </>
+      }
+      text={
+        <>
+          {sentence(site.about)}, {plural(site.minutes, 'minute')} away. About{' '}
+          {plural(site.guards, 'guard')}.
+          {ready &&
+            ` The watch is ${mission.watch_odds[site.name]}. The garrison is ${mission.garrison_odds[site.name]}.`}
+          {!site.hostile &&
+            ' An attack means war, and so may a raid that is seen.'}
+        </>
+      }
+    >
       {site.captives.length > 0 && (
         <Box>Held there: {site.captives.join(', ')}.</Box>
       )}
       {site.goods.length > 0 && (
         <Box>To be had there: {site.goods.join(', ')}.</Box>
       )}
-      <Stack mt={0.5} wrap>
+      <Box className="Choices" mt={0.5}>
         {site.kinds.map((kind) => (
-          <Stack.Item key={kind.kind}>
-            <Button.Confirm
-              disabled={!ready || !!kind.refusal}
-              tooltip={kind.refusal || kind.about}
-              onClick={() =>
-                act('mission', {
-                  id: squad?.id,
-                  site: site.name,
-                  kind: kind.kind,
-                })
-              }
-            >
-              {KIND_NAMES[kind.kind] || kind.kind}
-            </Button.Confirm>
-          </Stack.Item>
+          <Button.Confirm
+            key={kind.kind}
+            icon={KINDS[kind.kind]?.icon}
+            confirmContent="Send them?"
+            disabled={!ready || !!kind.refusal}
+            tooltip={kind.refusal || kind.about}
+            onClick={() =>
+              act('mission', {
+                id: squad.id,
+                site: site.name,
+                kind: kind.kind,
+              })
+            }
+          >
+            {KINDS[kind.kind]?.name || sentence(kind.kind)}
+          </Button.Confirm>
         ))}
-      </Stack>
-    </Box>
+      </Box>
+    </Line>
   );
 };
 
-/** The missions part of the Squads window: who is away, where to send whom, and what came of it. */
+const ReportView = (props: { title: string; lines: string[] }) => {
+  const { title, lines } = props;
+  const [open, setOpen] = useState(false);
+  return (
+    <Line
+      icon="scroll"
+      name={title}
+      buttons={
+        <Button
+          icon={open ? 'chevron-up' : 'chevron-down'}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? 'Close' : 'Read'}
+        </Button>
+      }
+    >
+      {open &&
+        lines.map((line, index) => (
+          <Box key={`${index} ${line}`} mt={0.5}>
+            {line}
+          </Box>
+        ))}
+    </Line>
+  );
+};
+
+/** The missions part of the Squads page: who is away, where to send whom, and what came of it. */
 export const SquadMissions = (props: {
   data: MissionData;
   squads: MissionSquad[];
@@ -132,51 +162,58 @@ export const SquadMissions = (props: {
   const { data, squads, act } = props;
   const { missions = [], mission_reports = [], mission_sites = [] } = data;
   const [chosen, setChosen] = useState('');
-  const free = squads.filter((squad) => squad.mission && !squad.mission.on_mission);
+  const free = squads.filter(
+    (squad) => squad.mission && !squad.mission.on_mission,
+  );
   const squad = free.find((entry) => entry.id === chosen) || free[0];
-  if (!missions.length && !mission_reports.length && !mission_sites.length) {
-    return null;
-  }
   return (
-    <Section title="Missions">
-      {missions.map((mission) => (
-        <NoticeBox info key={`${mission.squad} ${mission.site}`}>
-          {mission.squad}: {awayText(mission)}.
-          {mission.names.length > 0 && ` Away: ${mission.names.join(', ')}.`}
-        </NoticeBox>
-      ))}
+    <>
+      {missions.length > 0 && (
+        <Section title="Away on a mission">
+          {missions.map((mission) => (
+            <Line
+              key={`${mission.squad} ${mission.site}`}
+              icon={KINDS[mission.kind]?.icon || 'flag'}
+              name={`${mission.squad}: ${KINDS[mission.kind]?.name || sentence(mission.kind)}`}
+              text={`${sentence(awayText(mission))}.${mission.names.length > 0 ? ` Away: ${mission.names.join(', ')}.` : ''}`}
+            />
+          ))}
+        </Section>
+      )}
       {mission_sites.length > 0 && !!squad && (
-        <>
-          <Stack align="center" mb={1}>
-            <Stack.Item>Send</Stack.Item>
-            <Stack.Item>
-              <Dropdown
-                selected={squad.name}
-                options={free.map((entry) => ({
-                  displayText: entry.name,
-                  value: entry.id,
-                }))}
-                onSelected={(value) => setChosen(value)}
-              />
-            </Stack.Item>
-            <Stack.Item grow color="label">
+        <Section title="Send a squad out">
+          <Box className="Form" mb={1}>
+            <Dropdown
+              width="16rem"
+              selected={squad.name}
+              options={free.map((entry) => ({
+                displayText: entry.name,
+                value: entry.id,
+              }))}
+              onSelected={setChosen}
+            />
+            <Box className="Form__grow" color="label">
               {squad.mission?.going
                 ? `${squad.mission.going} can go. They may be hurt, taken or killed.`
                 : "Nobody in it can go. Players' dwarves, the wounded and holders of a position stay home."}
-            </Stack.Item>
-          </Stack>
+            </Box>
+          </Box>
           {mission_sites.map((site) => (
             <SiteView key={site.name} site={site} squad={squad} act={act} />
           ))}
-        </>
+        </Section>
       )}
-      {mission_reports.map((report, index) => (
-        <Collapsible key={`${index} ${report.title}`} title={report.title}>
-          {report.lines.map((line) => (
-            <Box key={line}>{line}</Box>
+      {mission_reports.length > 0 && (
+        <Section title="What the squads told">
+          {mission_reports.map((report, index) => (
+            <ReportView
+              key={`${index} ${report.title}`}
+              title={report.title}
+              lines={report.lines}
+            />
           ))}
-        </Collapsible>
-      ))}
-    </Section>
+        </Section>
+      )}
+    </>
   );
 };

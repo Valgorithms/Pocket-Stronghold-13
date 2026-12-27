@@ -4,8 +4,9 @@
 // stockpile's colour. Stockpiles do not move goods themselves; they let the fortress
 // count what it has and send dwarves to tidy up:
 //
-// - Stockpiles (IC tab) shows what lies in each stockpile, kind by kind, counting
-//   stacks by amount and what is in crates and bags on its tiles.
+// - Stocks, in the Fortress window, shows what lies in each stockpile, kind by kind,
+//   counting stacks by amount and what is in crates and bags on its tiles. New ones are
+//   marked out on the window's Plan (plan_page.dm).
 // - Post hauling orders puts one job board order per stockpile whose kind of goods
 //   lies about outside every stockpile, at least STOCKPILE_HAUL_MIN of them.
 //
@@ -17,10 +18,9 @@
 // Stockpiles are saved with the fortress and drawn again when it loads. On a storey
 // map a stockpile lies on one storey (the marker's), and only counts goods there.
 
-#define STOCKPILE_MAX_SIDE 10
-#define STOCKPILE_MAX_COUNT 20
 #define STOCKPILE_HAUL_MIN 5
-#define STOCKPILE_ANYTHING "anything"
+/// How long the Stocks page keeps what it counted.
+#define STOCKPILE_COUNT_KEPT (10 SECONDS)
 
 /datum/stockpile
 	var/name
@@ -250,110 +250,105 @@
 		else
 			loose -= S.kind
 
-/// The stocks report, as HTML.
-/datum/fortress_state/proc/stocks_report()
-	var/list/lines = list("<h2>Stockpiles</h2>")
-	if(!length(stockpiles))
-		lines += "<p>The fortress has no stockpiles yet.</p>"
-	var/list/totals = list()
+/// Every stockpile, zone and room as the Fortress window shows it to user.
+/datum/fortress_state/proc/zones_ui_data(mob/user)
+	. = list()
 	for(var/datum/stockpile/S as anything in stockpiles)
-		if(S.kind == FORTRESS_TAVERN || S.kind == FORTRESS_TEMPLE || S.kind == FORTRESS_BARRACKS || stockpile_is_room(S.kind))
-			lines += "<p><b>[html_encode(S.name)]</b> ([stockpile_is_room(S.kind) ? S.room_words() : location_words(S)], [S.x2 - S.x1 + 1]x[S.y2 - S.y1 + 1] at [S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""])</p>"
-			continue
-		var/list/counts = S.kind == FORTRESS_PASTURE ? pasture_animal_counts(S) : S.count()
-		var/list/parts = list()
-		for(var/kind in counts)
-			parts += "[counts[kind]] [kind]"
-			if(S.kind != FORTRESS_PASTURE)
-				totals[kind] = (totals[kind] || 0) + counts[kind]
-		lines += "<p><b>[html_encode(S.name)]</b> ([S.kind], [S.x2 - S.x1 + 1]x[S.y2 - S.y1 + 1] at [S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""]): [length(parts) ? english_list(parts) : "empty"]</p>"
-	if(length(totals))
-		var/list/parts = list()
-		for(var/kind in totals)
-			parts += "[totals[kind]] [kind]"
-		lines += "<p><b>In all stockpiles:</b> [english_list(parts)]</p>"
-	return jointext(lines, "")
+		var/room = stockpile_is_room(S.kind)
+		var/list/holds = list()
+		var/words
+		if(S.kind == FORTRESS_PASTURE)
+			holds = pasture_animal_counts(S)
+		else if(stockpile_is_zone(S.kind))
+			words = room ? S.room_words() : location_words(S)
+		else
+			holds = S.count()
+		var/list/counts = list()
+		for(var/kind in holds)
+			counts += list(list("kind" = kind, "count" = holds[kind]))
+		. += list(list(
+			"id" = REF(S),
+			"name" = S.name,
+			"kind" = S.kind,
+			"goods" = !stockpile_is_zone(S.kind),
+			"room" = room,
+			"color" = S.tint(),
+			"width" = S.x2 - S.x1 + 1,
+			"height" = S.y2 - S.y1 + 1,
+			"where" = user ? squad_direction_text(user, locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z), S.storey) : null,
+			"holds" = counts,
+			"words" = words,
+			"owner" = S.owner_name,
+			"occupied" = !!S.occupied,
+		))
+
+/// The living dwarves as list(key, name), for picking one in a window.
+/datum/fortress_state/proc/dwarves_ui_data()
+	. = list()
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.stat != DEAD)
+			. += list(list("key" = fortress_member_key(H), "name" = H.real_name))
+
+/datum/fortress_page/stocks
+	id = "stocks"
+
+/datum/fortress_page/stocks/page_data(datum/fortress_window/window, mob/living/user)
+	var/datum/fortress_state/fort = GLOB.fortress
+	return list(
+		"zones" = window.kept_data("zones", STOCKPILE_COUNT_KEPT) || window.keep_data("zones", fort.zones_ui_data(user)),
+		"dwarves" = fort.dwarves_ui_data(),
+		"max_zones" = STOCKPILE_MAX_COUNT,
+		"zone_count" = fort.count_zones(FALSE),
+	)
+
+/datum/fortress_page/stocks/page_act(datum/fortress_window/window, mob/living/carbon/human/user, action, list/params, datum/tgui/ui, datum/ui_state/state)
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort.can_manage_stockpiles(user))
+		return FALSE
+	if(action == "haul")
+		INVOKE_ASYNC(src, PROC_REF(post_hauling), window, user)
+		return TRUE
+	var/datum/stockpile/S = istext(params["id"]) ? (locate(params["id"]) in fort.stockpiles) : null
+	if(!S)
+		return FALSE
+	switch(action)
+		if("remove_zone")
+			if(S.occupied)
+				window.tell(user, "[S.owner_name] rests in the [S.name].", FALSE)
+				return FALSE
+			window.tell(user, "The [S.name] is no more.")
+			fort.remove_stockpile(S)
+			return TRUE
+		if("assign_room")
+			if(!stockpile_is_room(S.kind) || S.occupied)
+				return FALSE
+			var/mob/living/carbon/human/owner
+			if(params["key"])
+				owner = fort.dwarf_by_key(params["key"])
+				if(!owner)
+					return FALSE
+			if(!fort.assign_room(S, owner))
+				window.tell(user, "The [S.name] can't be given to them now.", FALSE)
+				return FALSE
+			window.tell(user, "The [S.name] now belongs to [S.owner_name || "nobody"].")
+			return TRUE
+	return FALSE
+
+/// Looks over everything that lies about, which can take a moment, and posts the hauling orders for it.
+/datum/fortress_page/stocks/proc/post_hauling(datum/fortress_window/window, mob/living/carbon/human/user)
+	var/posted = GLOB.fortress.post_hauling_orders(user)
+	if(QDELETED(window) || QDELETED(user))
+		return
+	if(posted)
+		window.tell(user, "You post [posted] hauling order\s on the job board.")
+	else
+		window.tell(user, "Nothing needs hauling, or the job board is full.", FALSE)
 
 /mob/living/carbon/human/verb/fortress_stockpiles()
 	set name = "Stockpiles"
-	set category = "IC"
-	set desc = "See what the fortress has in its stockpiles, mark out new ones and post hauling orders."
-	var/datum/fortress_state/fort = GLOB.fortress
-	var/list/choices = list("See the stocks")
-	if(fort.can_manage_stockpiles(src))
-		choices += list("Mark out a stockpile here", "Remove the stockpile here", "Post hauling orders", "Assign the room here")
-	var/choice = tgui_input_list(src, "Stockpiles", "Stockpiles", choices)
-	if(QDELETED(src))
-		return
-	switch(choice)
-		if("See the stocks")
-			var/datum/browser/popup = new(src, "fortress_stocks", "Stocks", 500, 500)
-			popup.set_content(fort.stocks_report())
-			popup.open()
-		if("Mark out a stockpile here")
-			if(!fort.can_manage_stockpiles(src))
-				return
-			var/turf/T = get_turf(src)
-			if(!T || fort.stockpile_at(T, storey_of(src)))
-				to_chat(src, span_warning("Stand where the stockpile's south-west corner should be, outside any other stockpile."))
-				return
-			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories() + list(FORTRESS_PASTURE, FORTRESS_TAVERN, FORTRESS_TEMPLE, FORTRESS_BARRACKS, FORTRESS_BEDROOM, FORTRESS_OFFICE, FORTRESS_TOMB))
-			if(!kind || QDELETED(src) || !fort.can_manage_stockpiles(src))
-				return
-			var/width = tgui_input_number(src, "How wide (east from here)?", "New stockpile", 3, STOCKPILE_MAX_SIDE, 1)
-			var/height = tgui_input_number(src, "How deep (north from here)?", "New stockpile", 3, STOCKPILE_MAX_SIDE, 1)
-			if(!width || !height || QDELETED(src) || !fort.can_manage_stockpiles(src))
-				return
-			var/name = tgui_input_text(src, "Name it.", "New stockpile", capitalize(kind), 32)
-			if(isnull(name) || QDELETED(src) || stat != CONSCIOUS || !fort.can_manage_stockpiles(src))
-				return
-			T = get_turf(src)
-			if(!T)
-				return
-			var/result = fort.add_stockpile(name, kind, T.x, T.y, T.z, width, height, storey_of(src))
-			if(istext(result))
-				to_chat(src, span_warning(result))
-				return
-			var/datum/stockpile/S = result
-			to_chat(src, span_notice("You mark out the [S.name] stockpile."))
-		if("Remove the stockpile here")
-			if(!fort.can_manage_stockpiles(src))
-				return
-			var/datum/stockpile/S = fort.stockpile_at(get_turf(src), storey_of(src))
-			if(!S)
-				to_chat(src, span_warning("You are not standing in a stockpile."))
-				return
-			to_chat(src, span_notice("The [S.name] stockpile is no more."))
-			fort.remove_stockpile(S)
-		if("Assign the room here")
-			var/datum/stockpile/S = fort.stockpile_at(get_turf(src), storey_of(src))
-			if(!fort.can_manage_stockpiles(src))
-				return
-			if(!S || !stockpile_is_room(S.kind))
-				to_chat(src, span_warning("Stand in a bedroom, an office or a tomb."))
-				return
-			if(S.occupied)
-				to_chat(src, span_warning("[S.owner_name] rests here."))
-				return
-			var/list/dwarves = list("Nobody" = null)
-			for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-				if(H.stat != DEAD)
-					dwarves[avoid_assoc_duplicate_keys(H.real_name, dwarves)] = H
-			var/pick = tgui_input_list(src, "Whose [S.kind] is the [S.name]? Now: [S.owner_name || "nobody"].", "Assign a room", dwarves)
-			if(!pick || QDELETED(src) || stat != CONSCIOUS || QDELETED(S) || !fort.can_manage_stockpiles(src))
-				return
-			if(fort.assign_room(S, dwarves[pick]))
-				to_chat(src, span_notice("The [S.name] now belongs to [S.owner_name || "nobody"]."))
-			else
-				to_chat(src, span_warning("The [S.name] can't be given to them now."))
-		if("Post hauling orders")
-			if(!fort.can_manage_stockpiles(src))
-				return
-			to_chat(src, span_notice("You look over what lies about the fortress..."))
-			var/posted = fort.post_hauling_orders(src)
-			to_chat(src, posted ? span_notice("You post [posted] hauling order\s on the job board.") : span_notice("Nothing needs hauling, or the job board is full."))
+	set category = "Fortress"
+	set desc = "See what the fortress has in its stockpiles, who owns which room, and post hauling orders."
+	open_fortress_window(src, "stocks")
 
-#undef STOCKPILE_MAX_SIDE
-#undef STOCKPILE_MAX_COUNT
 #undef STOCKPILE_HAUL_MIN
-#undef STOCKPILE_ANYTHING
+#undef STOCKPILE_COUNT_KEPT

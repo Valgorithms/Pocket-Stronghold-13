@@ -4,8 +4,16 @@
  * @license MIT
  */
 
-export const THEMES = ['light', 'dark', 'dwarf'];
+export const THEMES = ['dwarf', 'dark', 'light'] as const;
 
+/** What the settings call each theme. */
+export const THEME_NAMES: Record<(typeof THEMES)[number], string> = {
+  dwarf: 'Dwarven',
+  dark: 'Dark',
+  light: 'Light',
+};
+
+// DWARF is also what interface/skin.dmf starts with.
 const COLORS = {
   DARK: {
     BG_BASE: '#212020',
@@ -20,10 +28,10 @@ const COLORS = {
     TEXT: '#000000',
   },
   DWARF: {
-    BG_BASE: '#392414',
-    BG_SECOND: '#2a1a0f',
-    BUTTON: '#5b3920',
-    TEXT: '#bc8435',
+    BG_BASE: '#171412',
+    BG_SECOND: '#0f0d0b',
+    BUTTON: '#563c25',
+    TEXT: '#ece1d0',
   },
 };
 

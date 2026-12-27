@@ -124,7 +124,7 @@
 	// Tombs and saving.
 	var/datum/stockpile/tomb = fort.add_stockpile("Vault", FORTRESS_TOMB, base.x, base.y + 1, base.z, 1, 1)
 	fort.assign_room(tomb, dwarf)
-	TEST_ASSERT(findtext(fort.stocks_report(), "Urist Drowsy"), "the stocks report names a room's owner")
+	TEST_ASSERT(findtext(json_encode(fort.zones_ui_data()), "\"owner\":\"Urist Drowsy\""), "the Stocks page names a room's owner")
 	var/list/record = list()
 	fort.stockpiles_save_record(record)
 	loaded = new

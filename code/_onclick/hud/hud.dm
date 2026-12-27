@@ -6,6 +6,7 @@
 
 // The default UI style is the first one in the list
 GLOBAL_LIST_INIT(available_ui_styles, list(
+	"Dwarven" = 'icons/hud/screen_dwarf.dmi',
 	"Oxide" = 'icons/hud/screen_oxide.dmi',
 	"Cyberspess" = 'icons/hud/screen_cyberspess.dmi',
 	"Bassboosted" = 'icons/hud/screen_bassboosted.dmi',

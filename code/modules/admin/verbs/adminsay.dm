@@ -34,5 +34,7 @@
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Asay") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/get_admin_say()
+	if(speech_bar?.open("Admin"))
+		return
 	var/msg = input(src, null, "asay \"text\"") as text|null
 	cmd_admin_say(msg)

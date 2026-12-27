@@ -1,115 +1,23 @@
-// The lobby's Adventure Mode menu and windows: the adventurer you play (tgui
-// "_AdventurerCreate") and the map an adventure begins and travels on (tgui
-// "_AdventureMap").
+// The Adventure page of the Fortress Menu: the adventurer you play, the adventures you are
+// on, and the map an adventure begins and travels on.
 
-/mob/dead/new_player/proc/adventure_menu()
-	if(!fortress_lobby() || !client)
-		return
-	var/datum/fortress_store/store = GLOB.fortress_store
-	var/datum/fortress_record/record = store.adventure_of(ckey)
-	var/list/options = list("Make your adventurer")
-	if(record)
-		options += record.on_the_road() ? "Pick where the party goes" : "Go to your adventure"
-		options += "End the adventure"
-	else
-		options += "Begin an adventure"
-	var/summary = record ? "[record.name]: [record.on_the_road() ? "on the road" : "in [record.adventure["place"]["name"]], [record.state_text()]"]." : "Walk the world as an adventurer, alone or with your party. To join somebody else's adventure, find it on the Fortress board."
-	var/choice = tgui_input_list(src, summary, "Adventure Mode", options)
-	if(!choice || QDELETED(src) || !client)
-		return
-	switch(choice)
-		if("Make your adventurer")
-			var/datum/adventurer_create/create = new(src)
-			create.ui_interact(src)
-		if("Begin an adventure")
-			var/datum/fortress_party/party = fortress_party_of(ckey)
-			if(party && party.leader != ckey)
-				to_chat(src, span_warning("Only the party leader can begin an adventure."))
-				return
-			adventure_map()
-		if("Pick where the party goes")
-			adventure_map(record)
-		if("Go to your adventure")
-			fortress_join(record)
-		if("End the adventure")
-			adventure_end(record)
-
-/mob/dead/new_player/proc/adventure_end(datum/fortress_record/record)
-	if(tgui_alert(src, "End [record.name]? Its party and everything they carry are gone for good. This can't be undone.", "End the adventure", list("End it", "Cancel")) != "End it")
-		return
-	if(QDELETED(src) || QDELETED(record) || record.owner != ckey)
-		return
-	var/error = record.home().delete(record)
-	to_chat(src, error ? span_warning(html_encode(error)) : span_notice("[html_encode(record.name)] is over."))
-
-/// Opens the travel map for record, or the one to begin a new adventure on.
-/mob/dead/new_player/proc/adventure_map(datum/fortress_record/record)
-	var/datum/fortress_world/current = fortress_world()
-	if(!current)
-		fortress_world_ensure()
-		to_chat(src, span_warning("The world is still being made. Try again in a moment."))
-		return
-	if(record && !current.holds(record))
-		to_chat(src, span_warning("The world [html_encode(record.name)] walked is gone. End the adventure from the Adventure Mode menu to begin another."))
-		return
-	var/datum/adventure_map/map = new(src, current, record)
-	map.ui_interact(src)
-
-// ---- the adventurer ------------------------------------------------------------------
-
-/datum/adventurer_create
-	var/mob/dead/new_player/viewer
+/// The adventurer somebody is making.
+/datum/adventurer_draft
+	var/key
 	var/list/sheet
 	var/saved = TRUE
 
-/datum/adventurer_create/New(mob/dead/new_player/viewer)
-	src.viewer = viewer
-	sheet = adventurer_sheet(viewer.ckey)
+/datum/adventurer_draft/New(key)
+	src.key = key
+	sheet = adventurer_sheet(key)
 
-/datum/adventurer_create/Destroy()
-	viewer = null
-	return ..()
-
-/datum/adventurer_create/ui_state(mob/user)
-	return GLOB.always_state
-
-/datum/adventurer_create/ui_status(mob/user, datum/ui_state/state)
-	return user == viewer && isnewplayer(user) ? UI_INTERACTIVE : UI_CLOSE
-
-/datum/adventurer_create/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui && !QDELETED(src))
-		ui = new(user, src, "_AdventurerCreate", "Your adventurer")
-		ui.open()
-
-/datum/adventurer_create/ui_close(mob/user)
-	qdel(src)
-
-/datum/adventurer_create/ui_static_data(mob/user)
-	var/list/skill_data = list()
-	var/list/skills = embark_skills()
-	for(var/id in skills)
-		skill_data += list(list("id" = id, "name" = skills[id][1]))
-	var/list/costs = list()
-	for(var/level in SKILL_LEVEL_NONE to EMBARK_MAX_SKILL)
-		costs += embark_skill_cost(level)
-	var/list/background_data = list()
-	var/list/backgrounds = adventurer_backgrounds()
-	for(var/id in backgrounds)
-		background_data += list(list("id" = id, "name" = backgrounds[id][1], "points" = backgrounds[id][2], "about" = backgrounds[id][3]))
-	return list(
-		"skills" = skill_data,
-		"skill_levels" = list("None", "Novice", "Adequate", "Competent", "Proficient"),
-		"skill_costs" = costs,
-		"races" = adventurer_races(),
-		"backgrounds" = background_data)
-
-/datum/adventurer_create/ui_data(mob/user)
+/datum/adventurer_draft/proc/shown()
 	var/list/trades = list()
 	for(var/profession in embark_professions())
 		trades += list(list("id" = profession, "name" = adventurer_trade_name(profession, sheet["race"])))
 	return list(
 		"name" = sheet["name"],
+		"text" = adventurer_sheet_text(adventurer_sheet(key)),
 		"race" = sheet["race"],
 		"gender" = sheet["gender"],
 		"background" = sheet["background"],
@@ -117,143 +25,100 @@
 		"known" = sheet["skills"],
 		"trades" = trades,
 		"left" = adventurer_points_left(sheet),
-		"saved" = saved)
+		"saved" = saved,
+	)
 
-/datum/adventurer_create/ui_act(action, list/params)
-	. = ..()
-	if(.)
-		return
-	var/value = params["value"]
-	switch(action)
+/// Changes one part of the adventurer. Returns null, or why not.
+/datum/adventurer_draft/proc/change(part, value, skill)
+	switch(part)
 		if("name")
 			var/name = fortress_clean_name("[value]")
 			if(!name && length(trim("[value]")))
-				to_chat(viewer, span_warning("A name has 2 to 32 letters, digits, spaces, ' and -."))
-				return FALSE
+				return FORTRESS_NAME_RULE
 			sheet["name"] = name || ""
 		if("race")
 			if(!(value in adventurer_races()))
-				return FALSE
+				return "Nobody of that people takes the road."
 			sheet["race"] = value
 		if("gender")
 			if(!(value in list("male", "female")))
-				return FALSE
+				return "An adventurer is male or female."
 			sheet["gender"] = value
 		if("background")
 			if(!(value in adventurer_backgrounds()))
-				return FALSE
+				return "There is no such background."
 			sheet["background"] = value
 			if(adventurer_points_left(sheet) < 0)
 				sheet["skills"] = list()
 		if("profession")
 			if(!(value in embark_professions()))
-				return FALSE
+				return "There is no such trade."
 			sheet["profession"] = value
 		if("skill")
-			var/id = params["skill"]
-			var/level = text2num("[value]")
-			if(!(id in embark_skills()) || !isnum(level))
-				return FALSE
-			level = clamp(round(level), SKILL_LEVEL_NONE, EMBARK_MAX_SKILL)
-			var/list/skills = sheet["skills"]
-			if(adventurer_points_left(sheet) - embark_skill_cost(level) + embark_skill_cost(skills[id] || SKILL_LEVEL_NONE) < 0)
-				to_chat(viewer, span_warning("Not enough points."))
-				return FALSE
-			if(level == SKILL_LEVEL_NONE)
-				skills -= id
-			else
-				skills[id] = level
-		if("save")
-			var/list/clean = adventurer_check_sheet(sheet)
-			if(!islist(clean))
-				to_chat(viewer, span_warning("That adventurer can't set out: [clean]."))
-				return FALSE
-			adventurer_save_sheet(viewer.ckey, clean)
-			saved = TRUE
-			to_chat(viewer, span_notice("[html_encode(adventurer_sheet_text(clean))], is ready for the road."))
-			return TRUE
+			var/error = embark_set_skill(sheet["skills"], skill, value, adventurer_points_left(sheet))
+			if(error)
+				return error
 		else
-			return FALSE
+			return "An adventurer has no such thing."
 	saved = FALSE
-	return TRUE
+	return null
 
-// ---- the map -------------------------------------------------------------------------
+/// Keeps the adventurer for the next adventure. Returns null, or why not.
+/datum/adventurer_draft/proc/keep()
+	var/list/clean = adventurer_check_sheet(sheet)
+	if(!islist(clean))
+		return "That adventurer can't set out: [clean]."
+	adventurer_save_sheet(key, clean)
+	saved = TRUE
+	return null
 
+/// The map of one adventure on the road, or the one a new adventure begins on.
 /datum/adventure_map
-	var/mob/dead/new_player/viewer
-	var/datum/fortress_world/world_shown
+	parent_type = /datum/world_map_view
 	/// The travelling adventure, or null when a new one begins here.
 	var/datum/fortress_record/record
-	var/selected_x
-	var/selected_y
+	/// Which visit of it this map was made after.
+	var/visit
 	/// Tiles of road from where the party is.
 	var/list/distance
 
-/datum/adventure_map/New(mob/dead/new_player/viewer, datum/fortress_world/world_shown, datum/fortress_record/record)
-	src.viewer = viewer
-	src.world_shown = world_shown
+/datum/adventure_map/New(datum/fortress_world/world_shown, datum/fortress_record/record)
+	..()
 	src.record = record
 	if(record)
+		visit = record.adventure["visit"]
 		distance = world_shown.road_distances(world_shown.tile(record.tile[1], record.tile[2]))
 
 /datum/adventure_map/Destroy()
-	viewer = null
-	world_shown = null
 	record = null
 	return ..()
 
-/datum/adventure_map/ui_state(mob/user)
-	return GLOB.always_state
-
-/datum/adventure_map/ui_status(mob/user, datum/ui_state/state)
-	if(user != viewer || !isnewplayer(user) || world_shown != fortress_world())
-		return UI_CLOSE
-	if(record && (!record.on_the_road() || !record.adventure_may_lead(user.ckey)))
-		return UI_CLOSE
-	return UI_INTERACTIVE
-
-/datum/adventure_map/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui && !QDELETED(src))
-		ui = new(user, src, "_AdventureMap", record ? "[record.name]: where to?" : "Begin an adventure")
-		ui.open()
-
-/datum/adventure_map/ui_close(mob/user)
-	qdel(src)
-
-/datum/adventure_map/ui_static_data(mob/user)
-	return world_shown.map_data()
-
-/datum/adventure_map/ui_data(mob/user)
-	var/datum/fortress_store/store = GLOB.fortress_store
-	var/list/fortresses = list()
-	var/list/occupied = store.occupied(world_shown)
-	for(var/key in occupied)
-		var/datum/fortress_record/fortress = occupied[key]
-		fortresses += list(list("x" = fortress.tile[1], "y" = fortress.tile[2], "name" = fortress.name, "owner" = fortress.owner, "state" = fortress.state_text()))
+/datum/adventure_map/proc/shown()
+	var/list/occupied = GLOB.fortress_store.occupied(world_shown)
 	var/list/quests = list()
-	if(record)
-		for(var/list/quest in record.adventure["quests"])
-			if(quest["state"] == "paid")
-				continue
-			var/done = quest["state"] == "done"
-			quests += list(list("text" = quest["text"], "done" = done, "place" = done ? quest["home"] : quest["place"],
-				"x" = done ? quest["home_x"] : quest["x"], "y" = done ? quest["home_y"] : quest["y"]))
+	for(var/list/quest in record?.adventure["quests"])
+		if(quest["state"] == "paid")
+			continue
+		var/done = quest["state"] == "done"
+		quests += list(list("text" = quest["text"], "done" = done, "place" = done ? quest["home"] : quest["place"],
+			"x" = done ? quest["home_x"] : quest["x"], "y" = done ? quest["home_y"] : quest["y"]))
 	return list(
-		"travelling" = record ? TRUE : FALSE,
+		"travelling" = record?.name,
 		"here" = record ? list("x" = record.tile[1], "y" = record.tile[2], "name" = record.adventure["place"]["name"]) : null,
 		"coin" = record ? record.adventure["coin"] : 0,
-		"fortresses" = fortresses,
+		"fortresses" = world_map_fortresses(occupied),
 		"quests" = quests,
-		"selected" = selected_x ? tile_panel(occupied) : null)
+		"selected" = selected_x ? place_panel(occupied) : null,
+	)
 
-/datum/adventure_map/proc/tile_panel(list/occupied)
+/// What the panel shows for the picked tile.
+/datum/adventure_map/proc/place_panel(list/occupied)
 	var/i = world_shown.tile(selected_x, selected_y)
 	var/list/site = world_shown.site_on(i)
 	var/datum/fortress_record/fortress = occupied["[i]"]
 	var/about
 	if(fortress)
-		about = "[fortress.name], [fortress.owner]'s fortress. You see it as it last slept, and nothing you do there reaches it."
+		about = "[fortress.name], [shown_account(fortress.owner)]'s fortress. You see it as it last slept, and nothing you do there reaches it."
 	else if(site)
 		var/list/place = world_shown.adventure_place(selected_x, selected_y)
 		about = capitalize(place["text"]) + "."
@@ -266,78 +131,127 @@
 		"description" = world_shown.describe(selected_x, selected_y),
 		"about" = about,
 		"days" = record && distance[i] ? adventure_days(distance[i]) : null,
-		"refusal" = refusal(i),
-		"told" = told)
+		"refusal" = refusal(),
+		"told" = told,
+	)
 
-/datum/adventure_map/proc/refusal(i)
+/// Why the party can't go to the picked tile, or null.
+/datum/adventure_map/proc/refusal()
 	if(record)
 		return GLOB.fortress_store.travel_refusal(record, world_shown, selected_x, selected_y, distance)
-	return world_shown.is_peaceful_settlement(world_shown.site_on(i)) ? null : "Adventures begin in a settlement at peace."
+	return world_shown.is_peaceful_settlement(world_shown.site_on(world_shown.tile(selected_x, selected_y))) ? null : "Adventures begin in a settlement at peace."
 
-/datum/adventure_map/ui_act(action, list/params)
-	. = ..()
-	if(.)
-		return
+/// The adventure on the road that waits for key to pick a place, or null.
+/datum/fortress_store/proc/adventure_waiting_on(key)
+	RETURN_TYPE(/datum/fortress_record)
+	var/datum/fortress_world/current = fortress_world()
+	for(var/id in records)
+		var/datum/fortress_record/record = records[id]
+		if(record.on_the_road() && record.is_member(key) && record.adventure_may_lead(key) && current?.holds(record))
+			return record
+	return null
+
+/// The map this player picks a place on now. Null while the world is made.
+/datum/fortress_menu/proc/adventure_map()
+	RETURN_TYPE(/datum/adventure_map)
+	var/datum/fortress_world/current = fortress_world()
+	if(!current)
+		fortress_world_ensure()
+		journey = null
+		return null
+	var/datum/fortress_record/road = GLOB.fortress_store.adventure_waiting_on(me())
+	if(journey?.world_shown != current || journey.record != road || journey.visit != road?.adventure["visit"])
+		journey = new(current, road)
+	return journey
+
+/datum/fortress_menu/proc/adventurer()
+	RETURN_TYPE(/datum/adventurer_draft)
+	if(!adventurer)
+		adventurer = new(me())
+	return adventurer
+
+/datum/fortress_menu_page/adventure
+	id = "adventure"
+
+/datum/fortress_menu_page/adventure/page_static_data(datum/fortress_menu/window, mob/user)
+	var/list/background_data = list()
+	var/list/backgrounds = adventurer_backgrounds()
+	for(var/id in backgrounds)
+		background_data += list(list("id" = id, "name" = backgrounds[id][1], "points" = backgrounds[id][2], "about" = backgrounds[id][3]))
+	return embark_skill_data() + list(
+		"map" = window.terrain(),
+		"races" = adventurer_races(),
+		"backgrounds" = background_data,
+	)
+
+/datum/fortress_menu_page/adventure/page_data(datum/fortress_menu/window, mob/dead/new_player/user)
+	window.check_terrain(user)
+	var/key = window.me()
+	var/datum/fortress_store/store = GLOB.fortress_store
+	var/datum/fortress_world/current = fortress_world()
+	var/list/mine = list()
+	for(var/id in store.records)
+		var/datum/fortress_record/record = store.records[id]
+		if(!record.adventure || !record.is_member(key))
+			continue
+		var/list/party = list()
+		for(var/member in record.adventure["party"])
+			party += shown_account(member)
+		mine += list(store.list_row(record, key) + list(
+			"party" = party,
+			"renown" = record.adventure["renown"],
+			"lost_world" = current && !current.holds(record),
+		))
+	return list(
+		"adventurer" = window.adventurer().shown(),
+		"adventures" = mine,
+		"journey" = window.adventure_map()?.shown(),
+		"begin_refusal" = user.adventure_refusal(),
+		"suggestion" = "[shown_account(key)]'s band",
+	)
+
+/datum/fortress_menu_page/adventure/page_act(datum/fortress_menu/window, mob/dead/new_player/user, action, list/params)
 	switch(action)
+		if("adventurer")
+			return window.report(user, window.adventurer().change(params["part"], params["value"], params["skill"]))
+		if("keep_adventurer")
+			var/datum/adventurer_draft/draft = window.adventurer()
+			return window.report(user, draft.keep(), "[adventurer_sheet_text(draft.sheet)], is ready for the road.")
 		if("select")
-			var/x = text2num("[params["x"]]")
-			var/y = text2num("[params["y"]]")
-			if(!isnum(x) || !isnum(y) || !world_shown.valid(round(x), round(y)))
+			return window.adventure_map()?.pick_tile(params)
+		if("begin")
+			var/datum/adventure_map/map = window.adventure_map()
+			if(!map || map.record || !map.selected_x)
 				return FALSE
-			selected_x = round(x)
-			selected_y = round(y)
-			return TRUE
-		if("go")
-			if(!selected_x || refusal(world_shown.tile(selected_x, selected_y)))
+			var/name = fortress_clean_name("[params["name"]]")
+			return window.report(user, name ? user.adventure_begin(name, map.world_shown, map.selected_x, map.selected_y) : FORTRESS_NAME_RULE)
+		if("travel")
+			var/datum/adventure_map/map = window.adventure_map()
+			if(!map?.record || !map.selected_x)
 				return FALSE
-			INVOKE_ASYNC(src, record ? PROC_REF(travel) : PROC_REF(begin))
-			return TRUE
-	return FALSE
+			return window.report(user, GLOB.fortress_store.adventure_travel(map.record, map.selected_x, map.selected_y))
+		if("end")
+			var/datum/fortress_record/record = GLOB.fortress_store.get(params["id"])
+			if(!record?.adventure || record.owner != window.me())
+				return FALSE
+			return window.report(user, record.home().delete(record), "[record.name] is over.")
+	return window.fortress_act(user, action, params)
 
-/datum/adventure_map/proc/travel()
-	var/error = GLOB.fortress_store.adventure_travel(record, selected_x, selected_y)
-	if(error)
-		to_chat(viewer, span_warning(html_encode(error)))
-		return
-	for(var/key in record.waiting)
-		var/client/C = GLOB.directory[key]
-		if(C)
-			to_chat(C, span_boldnotice("The party sets out for [html_encode(record.adventure["place"]["name"])]. You'll be sent there when it is ready."), type = MESSAGE_TYPE_STORY)
-	SStgui.close_uis(src)
+/// Why this player can't begin an adventure, or null.
+/mob/dead/new_player/proc/adventure_refusal()
+	. = leader_refusal()
+	if(!. && GLOB.fortress_store.adventure_of(account_key()))
+		return "You already lead an adventure. End it first."
 
-/datum/adventure_map/proc/begin()
-	var/x = selected_x
-	var/y = selected_y
-	var/mob/dead/new_player/player = viewer
-	var/datum/fortress_world/current = world_shown
-	var/name = fortress_clean_name(tgui_input_text(player, "Name your band (2 to 32 letters, digits, spaces, ' and -).", "Begin an adventure", "[player.ckey]'s band", 32, encode = FALSE))
-	if(QDELETED(player) || !player.client)
-		return
-	if(!name)
-		to_chat(player, span_warning("That name can't be used."))
-		return
-	if(player.adventure_begin(name, current, x, y) && !QDELETED(src))
-		SStgui.close_uis(src)
-
-/// Begins an adventure for the party (or a player alone). Returns the record, or null.
+/// Begins an adventure for the party (or a player alone). Returns null, or why not.
 /mob/dead/new_player/proc/adventure_begin(name, datum/fortress_world/current, x, y)
-	var/datum/fortress_party/party = fortress_party_of(ckey)
-	if(party && party.leader != ckey)
-		to_chat(src, span_warning("Only the party leader can begin an adventure."))
-		return null
+	var/refusal = adventure_refusal()
+	if(refusal)
+		return refusal
 	if(current != fortress_world())
-		to_chat(src, span_warning("The world changed while you were choosing. Pick a place again."))
-		return null
-	var/list/members = party ? party.members.Copy() : list(ckey)
-	var/datum/fortress_record/record = GLOB.fortress_store.create_adventure(name, ckey, members, current, x, y)
+		return "The world changed while you were choosing. Pick a place again."
+	var/datum/fortress_record/record = GLOB.fortress_store.create_adventure(name, account_key(), travellers(), current, x, y)
 	if(istext(record))
-		to_chat(src, span_warning(record))
-		return null
-	record.waiting |= members
-	var/message = "[html_encode(name)] sets out from [html_encode(record.adventure["place"]["name"])]. It is [record.state_text()]; you'll be sent there when it starts."
-	if(party)
-		party.tell(message)
-		qdel(party)
-	else
-		to_chat(src, span_notice(message))
-	return record
+		return record
+	set_out_for(record, "[name] sets out from [record.adventure["place"]["name"]]. It is [record.state_text()]. You'll be sent there when it starts.")
+	return null

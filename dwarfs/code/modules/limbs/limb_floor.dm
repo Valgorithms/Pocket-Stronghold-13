@@ -105,7 +105,11 @@
 	var/list/choices = ground_rest_choices()
 	if(!length(choices))
 		return
-	ground_rest_chosen(tgui_input_list(src, "How do you want to rest?", "Sit on the Ground", choices))
+	var/list/lines = list()
+	for(var/choice in choices)
+		var/does = limb_floor_ways()[lowertext(choice)]
+		lines += list(pick_line(choice, choice, does ? "[capitalize(does)]." : null, icon = does ? "chair" : "walking"))
+	ground_rest_chosen(pick_one(src, "Sit on the Ground", "How do you want to rest?", lines))
 
 /// The names a player picks from, or null with a word to them when they can't.
 /mob/living/carbon/human/proc/ground_rest_choices()

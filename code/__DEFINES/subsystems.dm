@@ -131,7 +131,6 @@
 #define INIT_ORDER_REAGENTS 		55 //HAS to be before mapping - mapping creates objects, which creates reagents, which relies on lists made in this subsystem
 #define INIT_ORDER_MATERIALS		53
 #define INIT_ORDER_PLANTS			52
-#define INIT_ORDER_LOADOUTS			51
 #define INIT_ORDER_MAPPING			50
 #define INIT_ORDER_EARLY_ASSETS		48
 #define INIT_ORDER_TIMETRACK		47

@@ -2,7 +2,7 @@
 // CivilizationBot's VoiceLobbies.php is the other end.
 //
 // PS13 keeps only its game-specific hooks here:
-// - Talk keybinding (Game Preferences > Keybindings, default V).
+// - Talk keybinding (Character and Settings > Keys, V unless changed).
 // - Per-world call name (voice_world_name()) so the lobby and each fortress slot get their own call.
 // - Minimum-age confirmation (civ13_age=1 on the join link), handled by core's age_from_topic().
 // - Consciousness/life checks for who can speak and hear.
@@ -193,8 +193,8 @@
 /datum/keybinding/client/communication/voice_talk
 	hotkey_keys = list("V")
 	name = "voice_talk"
-	full_name = "Voice Chat Talk"
-	description = "Hold to talk to nearby players in the launcher's voice chat."
+	full_name = "Talk by voice, while held"
+	description = "In the launcher's voice chat, to players near you."
 	keybind_signal = COMSIG_KB_CLIENT_VOICETALK_DOWN
 
 /datum/keybinding/client/communication/voice_talk/down(client/user)

@@ -278,7 +278,7 @@
 
 /obj/item/flashlight/fueled/candle
 	name = "candle"
-	desc = "cAndLE"
+	desc = "A tallow candle. Light it with anything that burns."
 	w_class = WEIGHT_CLASS_TINY
 	light_range = 3
 	icon_state = "candle"

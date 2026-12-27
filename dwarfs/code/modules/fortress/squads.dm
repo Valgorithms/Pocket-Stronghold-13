@@ -14,7 +14,7 @@
 // - Kill: hunt down one enemy the one giving the order can see. The order ends with it.
 // The commander can also send a squad to a site on the world map (missions.dm).
 // Members get an arrow on their screen pointing at the spot until the order is
-// cleared, and the Squads window (IC tab) shows how far it is.
+// cleared, and the Squads page (Fortress tab) shows how far it is.
 //
 // A member wearing every piece of the squad's uniform with a weapon in hand counts
 // double toward the fortress's strength when a civilization weighs a tribute demand.
@@ -127,7 +127,7 @@
 		to_chat(user, span_warning("[S.name] is full."))
 		return FALSE
 	S.members[fortress_member_key(M)] = M.real_name
-	to_chat(M, span_boldnotice("You have joined the squad [S.name]. Open Squads (IC tab) for its orders and uniform."))
+	to_chat(M, span_boldnotice("You have joined the squad [S.name]. Open Squads (Fortress tab) for its orders and uniform."))
 	update_order_alert(M, S)
 	return TRUE
 
@@ -248,7 +248,7 @@
 				to_chat(M, span_userdanger("[user.real_name] calls [S.name] to arms! Follow the arrow."))
 				M.playsound_local(get_turf(M), 'sound/misc/notice1.ogg', 50, FALSE)
 			if(SQUAD_ORDER_TRAIN)
-				to_chat(M, span_boldnotice("[user.real_name] orders [S.name] to train. Follow the arrow to the barracks, then use Spar (IC tab), a training dummy or an archery target."))
+				to_chat(M, span_boldnotice("[user.real_name] orders [S.name] to train. Follow the arrow to the barracks, then use Spar (Character tab), a training dummy or an archery target."))
 			if(SQUAD_ORDER_PATROL)
 				to_chat(M, span_boldnotice("[user.real_name] sends [S.name] on patrol. Follow the arrow from spot to spot."))
 			if(SQUAD_ORDER_KILL)
@@ -412,10 +412,10 @@
 	if(my_storey != target_storey)
 		var/diff = abs(target_storey - my_storey)
 		var/vertical = "[diff] storey[diff == 1 ? "" : "s"] [target_storey > my_storey ? "up" : "down"]"
-		return distance ? "[distance] tiles [dir2text(get_dir(here, T))], [vertical]" : vertical
+		return distance ? "[distance] tile[distance == 1 ? "" : "s"] [dir2text(get_dir(here, T))], [vertical]" : vertical
 	if(!distance)
 		return "here"
-	return "[distance] tiles [dir2text(get_dir(here, T))]"
+	return "[distance] tile[distance == 1 ? "" : "s"] [dir2text(get_dir(here, T))]"
 
 /atom/movable/screen/alert/kingsense/squad
 	name = "Squad orders"
@@ -479,9 +479,9 @@
 
 /mob/living/carbon/human/verb/fortress_squads()
 	set name = "Squads"
-	set category = "IC"
+	set category = "Fortress"
 	set desc = "See the fortress's squads and your orders."
-	GLOB.squads_panel.ui_interact(src)
+	open_fortress_window(src, "squads")
 
 GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 
@@ -489,13 +489,6 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 
 /datum/squads_panel/ui_state(mob/user)
 	return GLOB.conscious_state
-
-/datum/squads_panel/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "_Squads", "Squads")
-		ui.open()
-		ui.set_autoupdate(TRUE)
 
 /datum/squads_panel/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress

@@ -4,18 +4,16 @@
 // /datum/discord_watch/ps13, and /datum/discord_appearance_table/ps13).
 //
 // Supports:
-// - Fortress Mode Lobby (PS13_LOBBY): clientless /mob/dead/new_player/discord, HTML Fortress
-//   Lobby dashboard, party creation/invites/kicks/leadership, World Map (_WorldMap), Embark
-//   Prep (_EmbarkPrep), Fortress Roster (_FortressRoster), Chronicles, Reclaim, and automatic
+// - Fortress Mode Lobby (PS13_LOBBY): clientless /mob/dead/new_player/discord with the same
+//   Fortress Menu as everybody else (dwarfs/code/modules/lobby/fortress_menu.dm), and automatic
 //   elsewhere handoff to fortress slots when a fortress is running or wakes.
 // - Fortress Mode Slots (PS13_FORT) & standalone rounds: joining via transfer:1 / new:1 or
 //   reconnecting to an existing living dwarf, full storey-aware rendering (surface + rock/sky
 //   storeys with ground pieces and darkness overlays), clientless HUD & storage, virtual TGUI
-//   (_FortressOverview, _JobBoard, _TradeDepot, _Squads, _Justice, _WorkDetails, etc.), modal
+//   (_Fortress, _JobBoard, _TradeDepot, etc.), modal
 //   prompts (tgui_alert / tgui_input_*), classic /datum/browser windows, chat/say/emote/OOC/LOOC,
 //   sounds & area ambience, multi-species moving limbs, and Return to Lobby elsewhere handoff.
 
-#define PS13_DISCORD_LOBBY_WINDOW "ps13_fortress_lobby"
 #define PS13_DISCORD_LIMBS_WINDOW 50
 #define PS13_DISCORD_TRANSFER_TTL (30 SECONDS)
 #define PS13_DISCORD_DARK_LAYER 100
@@ -138,8 +136,6 @@
 	var/list/storey_ground_apps = null
 	/// Cached appearance IDs for off-surface darkness alpha values.
 	var/list/storey_dark_apps = null
-	/// Lobby HTML dashboard Topic() handler datum.
-	var/datum/ps13_discord_lobby_window/lobby_window = null
 	/// Moving limbs wire caches.
 	var/list/limb_tracks = null
 	var/list/limb_held = null
@@ -272,7 +268,7 @@
 	.["pieces"] = pieces
 
 // ---------------------------------------------------------------------------
-// Clientless Fortress Lobby actor and Lobby TGUI / Dashboard support
+// Clientless Fortress Lobby actor
 
 /mob/dead/new_player/discord
 	var/discord_id = null
@@ -284,716 +280,21 @@
 		return key
 	return "Discord player [copytext(key, -4)]"
 
-/// Asks user to pick one of the account keys by the names they are shown under. Returns the key.
-/proc/pick_account(mob/user, message, title, list/keys)
-	var/list/by_name = list()
-	for(var/key in sort_list(keys))
-		var/shown = shown_account(key)
-		var/name = shown
-		for(var/copy = 2, by_name[name], copy++) // two ids can end in the same digits
-			name = "[shown] ([copy])"
-		by_name[name] = key
-	var/picked = tgui_input_list(user, message, title, by_name)
-	return picked && by_name[picked]
-
-/mob/dead/new_player/discord/proc/account_key()
+/mob/dead/new_player/discord/account_key()
 	return discord_account_key || ckey || (discord_id ? "d:[discord_id]" : null)
 
 /mob/dead/new_player/discord/proc/discord_watch()
 	var/datum/discord_watch/ps13/W = ps13_discord_watch_for_mob(src)
 	return istype(W) ? W : null
 
-/mob/dead/new_player/discord/fortress_world_map()
-	var/datum/fortress_world/fw = fortress_world()
-	if(!fw)
-		fortress_world_ensure()
-		to_chat(src, span_warning("The world is still being made. Try again in a moment."))
-		return
-	var/datum/world_map_view/discord/view = new(src, fw)
-	view.ui_interact(src)
-
-/mob/dead/new_player/discord/fortress_roster(id)
-	var/datum/ps13_discord_roster_view/view = new(src)
-	view.selected = id
-	view.ui_interact(src)
-
-/mob/dead/new_player/discord/fortress_menu()
-	if(!fortress_lobby())
-		return
-	var/key = account_key()
-	var/datum/fortress_party/party = fortress_party_of(key)
-	var/list/options = list("Fortress lobby", "World map", "Fortress board")
-	if(!party)
-		options += "Create a party"
-		options += "Embark alone"
-	else
-		if(party.leader == key)
-			options += "Embark with the party"
-			options += "Invite a player"
-			if(length(party.members) > 1)
-				options += "Remove a player from the party"
-				options += "Hand over the lead"
-		options += "Leave the party"
-	options += "Fortress roster"
-	var/title = party ? "Fortress - party of [length(party.members)], led by [shown_account(party.leader)]" : "Fortress"
-	var/choice = tgui_input_list(src, "What would you like to do?", title, options)
-	if(!choice || QDELETED(src))
-		return
-	switch(choice)
-		if("Fortress lobby")
-			var/datum/discord_activity/ps13/DA = discord_activity()
-			var/datum/discord_watch/ps13/W = discord_watch()
-			if(istype(DA) && W)
-				DA.open_lobby_window(W)
-		if("World map")
-			fortress_world_map()
-		if("Fortress board")
-			fortress_board()
-		if("Create a party")
-			if(!fortress_party_of(key))
-				new /datum/fortress_party(key)
-				to_chat(src, span_notice("You lead a new party. Invite players from the Fortress Lobby or Fortress Menu."))
-				ps13_discord_refresh_lobby_window(src)
-		if("Embark alone", "Embark with the party")
-			fortress_embark()
-		if("Invite a player")
-			fortress_invite()
-		if("Remove a player from the party")
-			fortress_party_kick()
-		if("Hand over the lead")
-			fortress_party_lead()
-		if("Leave the party")
-			party = fortress_party_of(key)
-			if(party)
-				party.remove(key)
-				ps13_discord_party_tell(party, "[shown_account(key)] left the party.")
-				to_chat(src, span_notice("You left the party."))
-				ps13_discord_refresh_lobby_window(src)
-		if("Fortress roster")
-			fortress_roster()
-
-/mob/dead/new_player/discord/fortress_invite()
-	var/key = account_key()
-	var/datum/fortress_party/party = fortress_party_of(key)
-	if(!party || party.leader != key)
-		return
-	if(length(party.members) >= 7)
-		to_chat(src, span_warning("A party has at most 7 players, one for each dwarf of the first wagon."))
-		return
-	var/list/candidates = list()
-	for(var/mob/dead/new_player/player as anything in GLOB.new_player_list)
-		if(player == src)
-			continue
-		var/pkey = ps13_discord_account_key_for(player)
-		if(!pkey || (!player.client && !ps13_discord_watch_for_mob(player)))
-			continue
-		if(!fortress_party_of(pkey))
-			candidates |= pkey
-	if(!length(candidates))
-		to_chat(src, span_notice("Everyone in the lobby is already in a party."))
-		return
-	var/target_key = pick_account(src, "Invite whom?", "Invite a player", candidates)
-	if(!target_key || QDELETED(party) || party.leader != key || fortress_party_of(target_key))
-		return
-	party.invites[target_key] = world.time + (10 MINUTES)
-	to_chat(src, span_notice("You invited [shown_account(target_key)]."))
-	var/client/C = GLOB.directory[target_key]
-	if(C && isnewplayer(C.mob))
-		var/mob/dead/new_player/invitee = C.mob
-		invitee.fortress_invite_notice(party)
-		return
-	var/mob/dead/new_player/discord/browser_invitee = ps13_discord_lobby_mob_for_key(target_key)
-	if(browser_invitee)
-		browser_invitee.fortress_invite_notice(party)
-
-/mob/dead/new_player/discord/fortress_invite_notice(datum/fortress_party/party)
-	set waitfor = FALSE
-	var/key = account_key()
-	var/answer = tgui_alert(src, "[shown_account(party.leader)] invites you to their party.", "Party invite", list("Accept", "Decline"), 10 MINUTES)
-	if(QDELETED(src) || QDELETED(party) || !party.invite_open(key))
-		return
-	party.invites -= key
-	if(answer != "Accept")
-		ps13_discord_party_tell(party, "[shown_account(key)] declined the invite.")
-		return
-	if(fortress_party_of(key))
-		to_chat(src, span_warning("You are already in a party."))
-		return
-	if(length(party.members) >= 7)
-		to_chat(src, span_warning("That party is full."))
-		return
-	party.members += key
-	ps13_discord_party_tell(party, "[shown_account(key)] joined the party.")
-	ps13_discord_refresh_lobby_window(src)
-
-/mob/dead/new_player/discord/fortress_party_kick()
-	var/key = account_key()
-	var/datum/fortress_party/party = fortress_party_of(key)
-	if(!party || party.leader != key)
-		return
-	var/target_key = pick_account(src, "Remove whom from the party?", "Party", party.members - key)
-	if(!target_key || QDELETED(party) || party.leader != key || !(target_key in party.members))
-		return
-	party.remove(target_key)
-	ps13_discord_party_tell(party, "[shown_account(target_key)] was removed from the party.")
-	ps13_discord_tell_lobby_key(target_key, span_notice("[shown_account(key)] removed you from the party."))
-	ps13_discord_refresh_lobby_window(src)
-
-/mob/dead/new_player/discord/fortress_party_lead()
-	var/key = account_key()
-	var/datum/fortress_party/party = fortress_party_of(key)
-	if(!party || party.leader != key)
-		return
-	var/target_key = pick_account(src, "Who should lead?", "Party", party.members - key)
-	if(!target_key || QDELETED(party) || party.leader != key || !(target_key in party.members))
-		return
-	party.leader = target_key
-	ps13_discord_party_tell(party, "[shown_account(target_key)] now leads the party.")
-	ps13_discord_refresh_lobby_window(src)
-
-/mob/dead/new_player/discord/fortress_embark()
-	var/key = account_key()
-	var/datum/fortress_party/party = fortress_party_of(key)
-	if(party && party.leader != key)
-		to_chat(src, span_warning("Only the party leader can embark."))
-		return
-	var/lead_refusal = GLOB.fortress_store.lead_refusal(key)
-	if(lead_refusal)
-		to_chat(src, span_warning(lead_refusal))
-		return
-	var/datum/fortress_world/fw = fortress_world()
-	if(!fw)
-		fortress_world_ensure()
-		to_chat(src, span_warning("The world is still being made. Try again in a moment."))
-		return
-	var/list/wants_labels = list(
-		"A river" = "river",
-		"Woods" = "wooded",
-		"Mountains to dig into" = "mountain",
-		"Calm and benign" = "calm",
-		"Warm" = "warm",
-		"Far from goblins and towers" = "far_from_enemies",
-	)
-	var/list/wants = list()
-	while(length(wants) < length(wants_labels))
-		var/list/left = list("Show me sites")
-		for(var/label in wants_labels)
-			if(!(wants_labels[label] in wants))
-				left += label
-		var/want = tgui_input_list(src, length(wants) ? "Looking for: [jointext(wants, ", ")]. Anything else?" : "What should the site have?", "Find a site in [fw.name]", left)
-		if(!want || QDELETED(src))
-			return
-		if(want == "Show me sites")
-			break
-		wants += wants_labels[want]
-	var/list/occupied = GLOB.fortress_store.occupied(fw)
-	var/list/found = fw.find_sites(wants, occupied)
-	if(!length(found))
-		to_chat(src, span_warning("No free site in [fw.name] has all of that. Ask for less."))
-		return
-	var/list/labels = list()
-	for(var/i in found)
-		var/sx = (i - 1) % fw.width + 1
-		var/sy = round((i - 1) / fw.width) + 1
-		labels["([sx], [sy]) [fw.describe(sx, sy)]"] = i
-	var/label = tgui_input_list(src, "Where will you strike the earth?", "Embark", labels)
-	if(!label || QDELETED(src))
-		return
-	var/picked = labels[label]
-	fortress_embark_at((picked - 1) % fw.width + 1, round((picked - 1) / fw.width) + 1)
-
-/mob/dead/new_player/discord/fortress_embark_at(tile_x, tile_y)
-	var/key = account_key()
-	var/datum/fortress_party/party = fortress_party_of(key)
-	if(party && party.leader != key)
-		to_chat(src, span_warning("Only the party leader can embark."))
-		return
-	var/lead_refusal = GLOB.fortress_store.lead_refusal(key)
-	if(lead_refusal)
-		to_chat(src, span_warning(lead_refusal))
-		return
-	var/datum/fortress_world/fw = fortress_world()
-	if(!fw)
-		return
-	var/first_refusal = fw.embark_refusal(tile_x, tile_y, GLOB.fortress_store.occupied(fw))
-	if(first_refusal)
-		to_chat(src, span_warning(first_refusal))
-		return
-	var/raw_name = tgui_input_text(src, "Name the fortress (2 to 32 letters, digits, spaces, ' and -).", "Embark", fw.site_name(), 32, encode = FALSE)
-	if(isnull(raw_name) || QDELETED(src))
-		return
-	var/fname = fortress_clean_name(raw_name)
-	if(!fname)
-		to_chat(src, span_warning("That name can't be used."))
-		return
-	var/public = TRUE
-	if(GLOB.fortress_store.allow_private)
-		var/vis = tgui_alert(src, "Who may join [fname]?", "Embark", list("Anyone", "Only players I approve"))
-		if(!vis || QDELETED(src))
-			return
-		public = vis != "Only players I approve"
-	var/datum/embark_prep_view/discord/prep = new(src, fw, tile_x, tile_y, fname, public)
-	prep.ui_interact(src)
-
-/mob/dead/new_player/discord/fortress_found(datum/fortress_world/fw, tile_x, tile_y, fname, public, datum/embark_plan/plan)
-	var/key = account_key()
-	var/datum/fortress_party/party = fortress_party_of(key)
-	if(party && party.leader != key)
-		to_chat(src, span_warning("Only the party leader can embark."))
-		return FALSE
-	var/list/members = party ? party.members.Copy() : list(key)
-	if(fw != fortress_world())
-		to_chat(src, span_warning("The world changed while you were choosing. Pick your site again."))
-		return FALSE
-	var/refusal = fw.embark_refusal(tile_x, tile_y, GLOB.fortress_store.occupied(fw))
-	if(refusal)
-		to_chat(src, span_warning(refusal))
-		return FALSE
-	var/plan_error = plan.from_list(plan.to_list(), fw.embark_points())
-	if(plan_error)
-		to_chat(src, span_warning("The wagon can't leave: [plan_error]."))
-		return FALSE
-	var/list/site = fw.tile_site(tile_x, tile_y)
-	var/list/home = fw.home_for(tile_x, tile_y)
-	if(home)
-		site["home"] = home
-	site["neighbours"] = fw.hostile_neighbours(tile_x, tile_y)
-	site["traders"] = fw.trade_partners(tile_x, tile_y, home ? home["name"] : null)
-	var/result = GLOB.fortress_store.create(fname, key, members, site, public, list(tile_x, tile_y), fw.seed, plan.to_list(), fw.stamp)
-	if(istext(result))
-		to_chat(src, span_warning(result))
-		return FALSE
-	var/datum/fortress_record/record = result
-	record.waiting |= members
-	for(var/mkey in members)
-		ps13_discord_mark_waiting(mkey, record.id)
-	var/message = "[shown_account(key)] embarked for [html_encode(fname)]. It is [record.state_text()]; you'll be sent there when it starts."
-	if(party)
-		ps13_discord_party_tell(party, message)
-		qdel(party)
-	else
-		to_chat(src, span_notice(message))
-	ps13_discord_refresh_lobby_window(src)
-	return TRUE
-
-/mob/dead/new_player/discord/fortress_board()
-	var/key = account_key()
-	var/datum/fortress_store/store = GLOB.fortress_store
-	store.load()
-	var/list/labels = list()
-	for(var/id in store.records)
-		var/datum/fortress_record/record = store.records[id]
-		var/access = record.is_member(key) ? "yours" : (record.admits(key) ? "open" : "private")
-		if(record.adventure)
-			labels["[record.name] - [record.owner]'s adventure, [length(record.adventure["party"])] in the party, [access], [record.on_the_road() ? "on the road" : "in [record.adventure["place"]["name"]], [record.state_text()]"]"] = id
-			continue
-		if(store.is_fallen(record))
-			labels["[record.name] - fallen, [record.owner]'s fortress"] = id
-			continue
-		labels["[record.name] - [record.owner], [length(record.members)] dwarves, [access], [record.state_text()]"] = id
-	if(!length(labels))
-		to_chat(src, span_notice("No fortress has been founded yet. Embark to found the first."))
-		return
-	var/label = tgui_input_list(src, "Running: [store.running_count()] of [store.max_running].", "Fortress board", sort_list(labels))
-	if(!label || QDELETED(src))
-		return
-	var/datum/fortress_record/record = store.get(labels[label])
-	if(!record)
-		return
-	var/list/actions = list("Read the chronicle")
-	if(store.is_fallen(record))
-		actions.Insert(1, "Reclaim it")
-	else
-		actions.Insert(1, record.admits(key) ? "Join" : "Ask to join")
-	var/action = tgui_input_list(src, "[record.name]", "Fortress board", actions)
-	if(!action || QDELETED(src))
-		return
-	if(action == "Read the chronicle")
-		fortress_read_chronicle(record)
-		return
-	if(action == "Reclaim it")
-		fortress_reclaim(record)
-		return
-	if(!record.admits(key))
-		if(tgui_alert(src, "[record.name] is private. Ask [record.owner] to let you in?", "Request access", list("Ask", "Cancel")) != "Ask")
-			return
-		var/error = store.request_access(record, key)
-		if(error)
-			to_chat(src, span_warning(error))
-			return
-		to_chat(src, span_notice("You asked to join [html_encode(record.name)]. You'll hear back when [shown_account(record.owner)] answers."))
-		ps13_discord_notify_request(record, key)
-		return
-	fortress_join(record)
-
-/mob/dead/new_player/discord/fortress_join(datum/fortress_record/record)
-	var/key = account_key()
-	var/datum/fortress_store/store = GLOB.fortress_store
+/// The page is handed over to the fortress's slot on its next poll.
+/mob/dead/new_player/discord/fortress_travel(datum/fortress_record/record)
 	var/datum/discord_watch/ps13/W = discord_watch()
-	if(!record || record.deleted)
-		to_chat(src, span_warning("That fortress no longer exists."))
+	if(!record.slot || !W)
 		return
-	if(store.is_fallen(record))
-		to_chat(src, span_warning("[html_encode(record.name)] has fallen. Reclaim it to settle its ruins."))
-		return
-	if(!record.admits(key))
-		to_chat(src, span_warning("You can't join [html_encode(record.name)]."))
-		return
-	if(record.stopping())
-		to_chat(src, span_warning("[html_encode(record.name)] is shutting down. Try again once it is asleep."))
-		return
-	if(record.state == FORTRESS_STATE_RUNNING && record.update_down)
-		to_chat(src, span_warning("[html_encode(record.name)] is restarting for an update. Try again in a minute or two."))
-		return
-	if(record.state == FORTRESS_STATE_PARKED)
-		var/refusal = record.wake_refusal(key)
-		if(refusal)
-			to_chat(src, span_warning(html_encode(refusal)))
-			return
-	if(record.adventure)
-		var/adventure_refusal = store.adventure_join(record, key)
-		if(adventure_refusal)
-			to_chat(src, span_warning(html_encode(adventure_refusal)))
-			return
-	record.members |= key
-	record.note_seen(key, TRUE)
-	store.save(record)
-	store.push_roster(record)
-	switch(record.state)
-		if(FORTRESS_STATE_RUNNING)
-			if(record.slot && W)
-				to_chat(src, span_boldnotice("Sending you to [html_encode(record.name)]."))
-				W.waiting_fortress_id = null
-				W.transfer_to = "[record.slot]"
-				W.busy = TRUE
-				return
-		if(FORTRESS_STATE_PARKED)
-			store.wake(record)
-	record.waiting |= key
-	if(W)
-		W.waiting_fortress_id = record.id
-	to_chat(src, span_notice("[html_encode(record.name)] is [record.state_text()]. You'll be sent there automatically when it starts."))
-	ps13_discord_refresh_lobby_window(src)
-
-/mob/dead/new_player/discord/fortress_reclaim(datum/fortress_record/record)
-	var/key = account_key()
-	var/datum/fortress_store/store = GLOB.fortress_store
-	if(!record || record.deleted)
-		return FALSE
-	var/datum/fortress_party/party = fortress_party_of(key)
-	if(party && party.leader != key)
-		to_chat(src, span_warning("Only the party leader can set out to reclaim a fortress."))
-		return FALSE
-	if(!store.is_fallen(record))
-		to_chat(src, span_warning("[html_encode(record.name)] has not fallen."))
-		return FALSE
-	if(record.state == FORTRESS_STATE_RUNNING || record.state == FORTRESS_STATE_LOADING)
-		to_chat(src, span_warning("[html_encode(record.name)] is still running. Try again once it has been put away."))
-		return FALSE
-	var/refusal = store.lead_refusal(key)
-	if(refusal)
-		to_chat(src, span_warning(refusal))
-		return FALSE
-	if(tgui_alert(src, "Set out to reclaim [record.name]? Your party becomes its new dwarves, among the ruins and the dead of the old fortress.", "Reclaim", list("Reclaim", "Cancel")) != "Reclaim")
-		return FALSE
-	if(QDELETED(src) || !record || record.deleted || !store.is_fallen(record))
-		return FALSE
-	if(record.state == FORTRESS_STATE_RUNNING || record.state == FORTRESS_STATE_LOADING)
-		to_chat(src, span_warning("[html_encode(record.name)] is still running. Try again once it has been put away."))
-		return FALSE
-	party = fortress_party_of(key)
-	if(party && party.leader != key)
-		to_chat(src, span_warning("Only the party leader can set out to reclaim a fortress."))
-		return FALSE
-	refusal = store.lead_refusal(key)
-	if(refusal)
-		to_chat(src, span_warning(refusal))
-		return FALSE
-	var/list/members = party ? party.members.Copy() : list(key)
-	store.reclaim(record, key, members)
-	var/message = "[shown_account(key)] set out to reclaim [html_encode(record.name)]. It is [record.state_text()]; you'll be sent there when it starts."
-	record.waiting |= members
-	for(var/mkey in members)
-		ps13_discord_mark_waiting(mkey, record.id)
-	if(party)
-		ps13_discord_party_tell(party, message)
-		qdel(party)
-	else
-		to_chat(src, span_notice(message))
-	ps13_discord_refresh_lobby_window(src)
-	return TRUE
-
-/mob/dead/new_player/discord/fortress_request_notice(datum/fortress_record/record, key)
-	set waitfor = FALSE
-	var/my_key = account_key()
-	var/answer = tgui_alert(src, "[shown_account(key)] asks to join [record.name].", "Join request", list("Approve", "Reject", "Later"), 5 MINUTES)
-	if(QDELETED(src) || !record || record.deleted || record.owner != my_key || !(key in record.requests))
-		return
-	if(answer == "Approve" || answer == "Reject")
-		var/approve = answer == "Approve"
-		GLOB.fortress_store.answer_request(record, key, approve)
-		to_chat(src, span_notice("[approve ? "Approved" : "Rejected"] [shown_account(key)] for [html_encode(record.name)]."))
-		ps13_discord_tell_lobby_key(key, span_notice("[shown_account(my_key)] [approve ? "approved" : "rejected"] your request to join [html_encode(record.name)]."))
-		ps13_discord_refresh_lobby_window(src)
-
-// --- Lobby TGUI subtypes for clientless Discord players ---
-
-/datum/world_map_view/discord
-
-/datum/world_map_view/discord/ui_data(mob/user)
-	. = ..()
-	var/key = ps13_discord_account_key_for(user)
-	var/datum/fortress_party/party = fortress_party_of(key)
-	.["can_embark"] = !party || party.leader == key
-
-/datum/embark_prep_view/discord
-
-/datum/embark_prep_view/discord/ui_data(mob/user)
-	. = ..()
-	.["templates"] = assoc_to_keys(embark_templates(ps13_discord_account_key_for(viewer)))
-
-/datum/embark_prep_view/discord/ui_act(action, list/params)
-	var/key = ps13_discord_account_key_for(viewer)
-	if(action == "load_template")
-		var/list/templates = embark_templates(key)
-		var/list/data = templates[params["name"]]
-		var/datum/embark_plan/loaded = new
-		var/error = loaded.from_list(data, plan.budget)
-		if(error)
-			to_chat(viewer, span_warning("That template can't be used: [error]."))
-			return FALSE
-		plan = loaded
-		return TRUE
-	if(action == "delete_template")
-		embark_delete_template(key, params["name"])
-		return TRUE
-	return ..()
-
-/datum/embark_prep_view/discord/save_template()
-	var/key = ps13_discord_account_key_for(viewer)
-	var/name = tgui_input_text(viewer, "Name the template (2 to 32 letters, digits, spaces, ' and -).", "Keep template", fortress_name, 32, encode = FALSE)
-	if(!name || QDELETED(src) || QDELETED(viewer))
-		return
-	var/error = embark_save_template(key, name, plan)
-	if(error)
-		to_chat(viewer, span_warning(error))
-	else
-		to_chat(viewer, span_notice("Template [html_encode(fortress_clean_name(name))] kept."))
-	SStgui.update_uis(src)
-
-/datum/ps13_discord_roster_view
-	var/mob/dead/new_player/viewer
-	var/selected
-
-/datum/ps13_discord_roster_view/New(mob/dead/new_player/viewer)
-	src.viewer = viewer
-
-/datum/ps13_discord_roster_view/ui_state(mob/user)
-	return GLOB.always_state
-
-/datum/ps13_discord_roster_view/ui_status(mob/user, datum/ui_state/state)
-	return user == viewer && isnewplayer(user) ? UI_INTERACTIVE : UI_CLOSE
-
-/datum/ps13_discord_roster_view/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui && !QDELETED(src))
-		ui = new(user, src, "_FortressRoster", "Fortress Roster")
-		ui.open()
-
-/datum/ps13_discord_roster_view/ui_close(mob/user)
-	qdel(src)
-
-/datum/ps13_discord_roster_view/Destroy()
-	viewer = null
-	return ..()
-
-/datum/ps13_discord_roster_view/proc/is_admin()
-	var/key = ps13_discord_account_key_for(viewer)
-	return key && ps13_agent_is_admin(key)
-
-/datum/ps13_discord_roster_view/proc/can_see(datum/fortress_record/record)
-	var/key = ps13_discord_account_key_for(viewer)
-	return is_admin() || record.is_member(key) || (key in record.whitelist)
-
-/datum/ps13_discord_roster_view/proc/can_manage(datum/fortress_record/record)
-	var/key = ps13_discord_account_key_for(viewer)
-	return is_admin() || record.owner == key
-
-/datum/ps13_discord_roster_view/proc/selected_record()
-	RETURN_TYPE(/datum/fortress_record)
-	var/datum/fortress_record/record = GLOB.fortress_store.get(selected)
-	return record && can_see(record) ? record : null
-
-/datum/ps13_discord_roster_view/ui_data(mob/user)
-	var/key = ps13_discord_account_key_for(viewer)
-	var/datum/fortress_store/store = GLOB.fortress_store
-	store.load()
-	var/list/fortresses = list()
-	for(var/id in store.records)
-		var/datum/fortress_record/record = store.records[id]
-		if(!can_see(record))
-			continue
-		fortresses += list(list(
-			"id" = id,
-			"name" = record.name,
-			"owner" = record.owner,
-			"state" = record.state_text(),
-			"requests" = length(record.requests),
-			"yours" = record.owner == key,
-		))
-	var/list/data = list(
-		"fortresses" = fortresses,
-		"admin" = is_admin(),
-		"allow_private" = store.allow_private,
-		"away_days" = 14,
-		"me" = key,
-	)
-	var/datum/fortress_record/record = selected_record()
-	if(!record)
-		return data
-	var/today = fortress_today()
-	var/list/members = list()
-	for(var/mkey in uniqueList(list(record.owner) + record.members))
-		var/seen = record.last_seen(mkey)
-		var/online = !!GLOB.directory[mkey] || !!ps13_discord_lobby_mob_for_key(mkey)
-		members += list(list(
-			"key" = mkey,
-			"leader" = mkey == record.owner,
-			"online" = online,
-			"days" = seen ? today - seen : null,
-			"visits" = record.visits(mkey),
-			"works" = !(mkey in record.ai_rest),
-		))
-	var/list/requests = list()
-	for(var/rkey in record.requests)
-		requests += list(list("key" = rkey, "when" = record.requests[rkey]))
-	var/list/bans = list()
-	for(var/bkey in record.banned)
-		bans += list(list("key" = bkey, "when" = record.banned[bkey]))
-	data["fortress"] = list(
-		"id" = record.id,
-		"name" = record.name,
-		"owner" = record.owner,
-		"state" = record.state_text(),
-		"status" = record.state,
-		"stopping" = record.stopping(),
-		"updating" = record.updating(),
-		"public" = record.is_public(),
-		"open_to_all" = record.open_to_all,
-		"leader_only" = record.leader_only,
-		"ai_work" = record.ai_work,
-		"members" = members,
-		"whitelist" = record.whitelist - record.members - record.owner,
-		"requests" = requests,
-		"banned" = bans,
-		"can_manage" = can_manage(record),
-		"can_join" = record.admits(key),
-		"wake_refusal" = record.state == FORTRESS_STATE_PARKED ? record.wake_refusal(key) : null,
-	)
-	return data
-
-/datum/ps13_discord_roster_view/ui_act(action, list/params)
-	. = ..()
-	if(.)
-		return
-	var/datum/fortress_store/store = GLOB.fortress_store
-	var/my_key = ps13_discord_account_key_for(viewer)
-	if(action == "select")
-		selected = params["id"]
-		return TRUE
-	var/datum/fortress_record/record = selected_record()
-	if(!record)
-		return FALSE
-	var/key = normalize_fortress_account_key("[params["key"]]")
-	switch(action)
-		if("join")
-			INVOKE_ASYNC(viewer, TYPE_PROC_REF(/mob/dead/new_player, fortress_join), record)
-			return TRUE
-		if("leave")
-			if(my_key == record.owner)
-				to_chat(viewer, span_warning("Hand over the lead before you leave [html_encode(record.name)]."))
-				return FALSE
-			if(store.remove_player(record, my_key))
-				to_chat(viewer, span_notice("You left [html_encode(record.name)]."))
-			return TRUE
-		if("dwarf_works")
-			if(key != my_key && !can_manage(record))
-				return FALSE
-			return store.set_dwarf_works(record, key, params["value"] ? TRUE : FALSE)
-	if(!can_manage(record))
-		return FALSE
-	switch(action)
-		if("invite")
-			INVOKE_ASYNC(src, PROC_REF(invite_prompt), record)
-			return TRUE
-		if("approve", "reject")
-			if(!store.answer_request(record, key, action == "approve"))
-				return FALSE
-			ps13_discord_tell_lobby_key(key, span_notice("[my_key] [action == "approve" ? "approved" : "rejected"] your request to join [html_encode(record.name)]."))
-			return TRUE
-		if("remove")
-			return store.remove_player(record, key)
-		if("ban")
-			var/error = store.ban(record, key)
-			if(error)
-				to_chat(viewer, span_warning(html_encode(error)))
-				return FALSE
-			return TRUE
-		if("unban")
-			return store.unban(record, key)
-		if("lead")
-			if(store.at_lead_limit(key))
-				to_chat(viewer, span_warning("[shown_account(key)] already leads as many fortresses as one player may."))
-				return FALSE
-			if(!store.hand_over(record, key))
-				return FALSE
-			ps13_discord_tell_lobby_key(key, span_boldnotice("You now lead [html_encode(record.name)]."))
-			return TRUE
-		if("public")
-			store.set_public(record, params["value"] ? TRUE : FALSE)
-			return TRUE
-		if("leader_only")
-			store.set_leader_only(record, params["value"] ? TRUE : FALSE)
-			return TRUE
-		if("ai_work")
-			store.set_ai_work(record, params["value"] ? TRUE : FALSE)
-			return TRUE
-	return FALSE
-
-/datum/ps13_discord_roster_view/proc/invite_prompt(datum/fortress_record/record)
-	var/my_key = ps13_discord_account_key_for(viewer)
-	var/raw = tgui_input_text(viewer, "Invite whom to [record.name]? Type their ckey or d:<DiscordID>.", "Invite a player", "", 32, encode = FALSE)
-	if(!raw || QDELETED(src) || QDELETED(viewer) || !can_manage(record))
-		return
-	var/key = normalize_fortress_account_key(raw)
-	if(!key)
-		to_chat(viewer, span_warning("That account key is not valid."))
-		return
-	var/error = GLOB.fortress_store.invite(record, key, my_key)
-	if(error)
-		to_chat(viewer, span_warning(html_encode(error)))
-	else
-		to_chat(viewer, span_notice("Invited [shown_account(key)] to [html_encode(record.name)]."))
-	SStgui.update_uis(src)
-
-// --- HTML Fortress Lobby Dashboard Window ---
-
-/datum/ps13_discord_lobby_window
-	var/datum/weakref/watch_ref = null
-
-/datum/ps13_discord_lobby_window/New(datum/discord_watch/ps13/W)
-	..()
-	watch_ref = WEAKREF(W)
-
-/datum/ps13_discord_lobby_window/Topic(href, list/href_list)
-	var/datum/discord_watch/ps13/W = watch_ref?.resolve()
-	var/datum/discord_activity/ps13/DA = discord_activity()
-	if(!W || !istype(DA))
-		return FALSE
-	var/mob/M = W.target_mob()
-	if(!M || QDELETED(M) || usr != M || M.client)
-		return FALSE
-	return DA.handle_lobby_topic(W, href_list)
+	W.waiting_fortress_id = null
+	W.transfer_to = "[record.slot]"
+	W.busy = TRUE
 
 // ---------------------------------------------------------------------------
 // PS13 Discord Activity Coordinator
@@ -1311,19 +612,16 @@
 		if(M && !M.client)
 			W.playing = TRUE
 			W.busy = TRUE
-			fortress_world_ensure()
-			if(istype(PW) && PW.account_key)
+			if(istype(PW) && PW.account_key && !PW.waiting_fortress_id && (!req || !req["transfer"]))
 				var/datum/fortress_store/store = GLOB.fortress_store
-				store?.note_seen_everywhere(PW.account_key)
-				store?.check_leaders()
-				if((!req || !req["transfer"]) && store && islist(store.records) && !PW.waiting_fortress_id)
-					for(var/rid in store.records)
-						var/datum/fortress_record/wrec = store.records[rid]
-						if(wrec && !wrec.deleted && wrec.state != FORTRESS_STATE_PARKED && (PW.account_key in wrec.waiting))
-							PW.waiting_fortress_id = wrec.id
-							break
-			open_lobby_window(PW)
-			W.push_line(span_boldnotice("Welcome to the Pocket Stronghold 13 Fortress Lobby. Pick a fortress, open the World Map, or form a party to strike the earth!"))
+				for(var/rid in store?.records)
+					var/datum/fortress_record/wrec = store.records[rid]
+					if(wrec && !wrec.deleted && wrec.state != FORTRESS_STATE_PARKED && (PW.account_key in wrec.waiting))
+						PW.waiting_fortress_id = wrec.id
+						break
+			var/mob/dead/new_player/player = M
+			if(istype(player))
+				player.fortress_lobby_login()
 		return
 	if(M && !M.client && req && (req["transfer"] || req["new"]))
 		W.playing = TRUE
@@ -1896,7 +1194,7 @@
 		var/key = PW?.account_key
 		var/datum/fortress_party/party = key ? fortress_party_of(key) : null
 		if(party)
-			lines += "Party: [length(party.members)]/7 (Leader: [party.leader])"
+			lines += "Party: [length(party.members)]/7 (Leader: [shown_account(party.leader)])"
 		return lines
 	var/datum/embark_site/site = embark_site()
 	var/datum/fortress_state/fort = GLOB.fortress
@@ -1915,7 +1213,7 @@
 /datum/discord_activity/ps13/on_play_start(datum/A, datum/discord_watch/W, mob/M, list/req)
 	var/datum/discord_watch/ps13/PW = istype(W, /datum/discord_watch/ps13) ? W : null
 	if(fortress_lobby())
-		open_lobby_window(PW)
+		open_fortress_menu(M)
 		return
 	if(ishuman(M))
 		wake_for_browser(M, W.discord_id, PW ? PW.account_key : resolve_account_key(W.discord_id))
@@ -1997,7 +1295,8 @@
 		"toggle_hotkey_verbs", "up", "down", "quick_equip", "mode", "resist",
 		"ghost", "observe", "suicide", "reset_perspective", "fortress_menu_verb",
 		"abandon_mob", "button_pressed_f12", "say_verb", "me_verb", "pray", "pray_wrapper", // the page has its own, or they need a client
-		"fortress_overview", "sit_on_ground", // already among the fortress commands
+		"fortress_window", "sit_on_ground", // already among the fortress commands
+		"add_memory", "cancel_camera", // the notes have a window, and the page holds its own camera
 	)
 	if(lowertext(id) in blocked)
 		return FALSE
@@ -2005,6 +1304,28 @@
 	if(id in list("verb_pickup", "move_to_top"))
 		return isturf(A.loc)
 	return !(id == "pulled" && A == M)
+
+/// The page sorts Civ13's commands by what they are for and puts the ones it doesn't know under "Other".
+/// This sorts Pocket Stronghold's own the same way.
+/datum/discord_activity/ps13/build_commands(datum/discord_watch/W, mob/M)
+	. = ..()
+	var/static/list/topics = list(
+		"adventure_talk_to" = "Talk and people", "open_language_menu_verb" = "Talk and people", "fortress_pray" = "Talk and people",
+		"whisper_verb" = "Talk and people", "fortress_emotes" = "Talk and people",
+		"toggle_resting" = "Body and rest", "stop_pulling1" = "Body and rest", "fortress_ground" = "Body and rest",
+		"fortress_climb" = "Body and rest",
+		"fortress_spar" = "Learning and trade", "recipes" = "Learning and trade", "notes" = "Learning and trade",
+		"adventure_log_verb" = "Learning and trade",
+	)
+	var/list/tabs = .["tabs"]
+	var/list/sorted = list()
+	for(var/tab in tabs)
+		var/list/commands = tabs[tab]
+		for(var/id in commands)
+			var/topic = topics[id] || (tab == "OOC" ? "Session" : tab)
+			LAZYINITLIST(sorted[topic])
+			sorted[topic][id] = commands[id]
+	.["tabs"] = sorted
 
 /datum/discord_activity/ps13/verbs_of(datum/discord_watch/W, mob/M, atom/A)
 	. = list()
@@ -2028,11 +1349,10 @@
 	if(fortress_lobby())
 		return list(
 			"Fortress Lobby" = list(
-				"fortress_lobby_dash" = "Fortress Lobby Dashboard",
-				"fortress_world_map" = "World Map",
-				"fortress_roster" = "Fortress Roster",
-				"fortress_embark" = "Quick Embark",
 				"fortress_menu" = "Fortress Menu",
+				"fortress_list" = "Fortresses",
+				"fortress_world_map" = "World Map",
+				"fortress_adventure" = "Adventure",
 			),
 			"Session" = list(
 				"discord_who" = "Who",
@@ -2041,7 +1361,7 @@
 			),
 		)
 	var/list/fort_cmds = list(
-		"fortress_overview" = "Fortress Overview",
+		"fortress_overview" = "Fortress",
 		"fortress_emotes" = "Emotes",
 		"fortress_ground" = "Sit on the Ground",
 		"fortress_climb" = "Climb Nearby Ladder",
@@ -2294,34 +1614,12 @@
 	var/atom/target = row["own"] ? M : W.resolve_thing(text2num("[row["id"]]"))
 	var/datum/discord_watch/ps13/PW = istype(W, /datum/discord_watch/ps13) ? W : null
 	switch(vid)
-		if("fortress_lobby_dash")
-			if(fortress_lobby() && PW)
-				open_lobby_window(PW)
-				return TRUE
-		if("fortress_world_map")
-			if(fortress_lobby() && isnewplayer(M))
-				var/mob/dead/new_player/NP = M
-				NP.fortress_world_map()
-				return TRUE
-		if("fortress_roster")
-			if(fortress_lobby() && isnewplayer(M))
-				var/mob/dead/new_player/NP = M
-				NP.fortress_roster()
-				return TRUE
-		if("fortress_embark")
-			if(fortress_lobby() && isnewplayer(M))
-				var/mob/dead/new_player/NP = M
-				INVOKE_ASYNC(NP, TYPE_PROC_REF(/mob/dead/new_player, fortress_embark))
-				return TRUE
-		if("fortress_menu")
-			if(fortress_lobby() && isnewplayer(M))
-				var/mob/dead/new_player/NP = M
-				INVOKE_ASYNC(NP, TYPE_PROC_REF(/mob/dead/new_player, fortress_menu))
-				return TRUE
+		if("fortress_menu", "fortress_list", "fortress_world_map", "fortress_adventure")
+			var/static/list/lobby_pages = list("fortress_list" = "fortresses", "fortress_world_map" = "world", "fortress_adventure" = "adventure")
+			return open_fortress_menu(M, lobby_pages[vid])
 		if("fortress_overview")
-			if(!fortress_lobby() && GLOB.fortress_overview_panel)
-				GLOB.fortress_overview_panel.ui_interact(M)
-				return TRUE
+			if(!fortress_lobby())
+				return open_fortress_window(M)
 		if("fortress_emotes")
 			if(!fortress_lobby() && M.hud_used)
 				for(var/atom/movable/screen/emote_button/EB in M.hud_used.infodisplay)
@@ -2440,7 +1738,7 @@
 	set waitfor = FALSE
 	var/away = "Go back to the lobby? The fortress goes on without you."
 	if(isliving(M) && M.stat != DEAD)
-		away = "Go back to the lobby? Your dwarf rests or works while you are away, as set in the roster."
+		away = "Go back to the lobby? Your dwarf rests or works while you are away, as you set in the Fortress Menu."
 	var/choice = W.answer_prompt(away, "Return to Lobby", "Stay", "anything", list("Go back", "Stay"), TRUE)
 	if(choice != "Go back" || !W || QDELETED(M))
 		return
@@ -2513,185 +1811,6 @@
 		return FALSE
 	ui.on_message(msg_type, payload, params)
 	return TRUE
-
-// --- Fortress Lobby HTML Dashboard Builder & Topic Handler ---
-
-/datum/discord_activity/ps13/proc/build_lobby_window_html(datum/discord_watch/ps13/W)
-	if(!W.lobby_window)
-		W.lobby_window = new(W)
-	var/src_ref = REF(W.lobby_window)
-	var/key = W.account_key || resolve_account_key(W.discord_id)
-	var/datum/fortress_store/store = GLOB.fortress_store
-	store?.load()
-	var/datum/fortress_world/fw = fortress_world()
-	var/datum/fortress_party/party = fortress_party_of(key)
-	var/list/member_names = list()
-	for(var/member in party?.members)
-		member_names += member == key ? "you" : shown_account(member)
-
-	var/list/html = list()
-	html += "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Pocket Stronghold 13 - Fortress Lobby</title>"
-	html += "<style>"
-	html += "body{background:#12151a;color:#e6edf3;font-family:sans-serif;font-size:13px;margin:12px;}"
-	html += "h2{font-size:16px;margin:0 0 6px 0;color:#e5c07b;}"
-	html += "h3{font-size:13px;margin:12px 0 6px 0;color:#cbd5e1;border-bottom:1px solid #2b3440;padding-bottom:3px;}"
-	html += ".bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px 0;}"
-	html += ".card{background:#1a2029;border:1px solid #2b3440;border-radius:4px;padding:8px;margin-bottom:6px;}"
-	html += ".banner{background:#1f2e24;border:1px solid #2ea043;border-radius:4px;padding:8px;margin-bottom:8px;color:#b7f5c4;}"
-	html += ".meta{color:#9aa7b8;font-size:11px;margin-top:2px;}"
-	html += ".badge{display:inline-block;padding:1px 5px;border-radius:3px;font-size:10px;margin-left:5px;}"
-	html += ".b-run{background:#238636;color:#fff;}.b-wait{background:#9e6a03;color:#fff;}.b-park{background:#384454;color:#d0d7de;}.b-fall{background:#8b2635;color:#fff;}"
-	html += "a.btn{display:inline-block;background:#2d3748;color:#e6edf3;text-decoration:none;padding:4px 9px;border-radius:3px;font-size:12px;margin-right:4px;margin-top:4px;border:1px solid #4a5568;}"
-	html += "a.btn-go{background:#238636;border-color:#2ea043;color:#fff;font-weight:bold;}"
-	html += "a.btn-gold{background:#9e6a03;border-color:#bb8009;color:#fff;font-weight:bold;}"
-	html += "</style></head><body>"
-
-	html += "<h2>Pocket Stronghold 13 &mdash; Fortress Lobby</h2>"
-	html += "<div class='meta'>Signed in as <b>[html_encode(shown_account(key))]</b>"
-	if(fw)
-		html += " &bull; World: <b>[html_encode(fw.name)]</b>"
-	if(store)
-		html += " &bull; Slots running: <b>[store.running_count()] / [store.max_running]</b>"
-	html += "</div>"
-
-	if(W.waiting_fortress_id && store)
-		var/datum/fortress_record/wrec = store.get(W.waiting_fortress_id)
-		if(wrec && !wrec.deleted)
-			html += "<div class='banner'>Waiting for <b>[html_encode(wrec.name)]</b> ([html_encode(wrec.state_text())]). You will enter automatically once its slot is ready.</div>"
-
-	html += "<div class='bar'>"
-	html += "<a class='btn btn-gold' href='byond://?src=[src_ref]&amp;act=world_map'>World Map &amp; Embark</a>"
-	html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=quick_embark'>Find a Site</a>"
-	html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=roster'>Fortress Roster</a>"
-	html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=refresh'>Refresh</a>"
-	html += "</div>"
-
-	html += "<h3>Party</h3><div class='card'>"
-	if(!party)
-		html += "<div class='meta'>You are not in a party. Embark alone or gather up to 7 dwarves first.</div>"
-		html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=party_create'>Create a Party</a>"
-	else
-		html += "<div><b>Leader:</b> [party.leader == key ? "you" : html_encode(shown_account(party.leader))] &bull; <b>Members ([length(party.members)]/7):</b> [html_encode(jointext(member_names, ", "))]</div>"
-		if(party.leader == key)
-			html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=party_invite'>Invite Player</a>"
-			if(length(party.members) > 1)
-				html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=party_kick'>Remove Member</a>"
-				html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=party_lead'>Hand Over Lead</a>"
-		html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=party_leave'>Leave Party</a>"
-	html += "</div>"
-
-	html += "<h3>Fortresses</h3>"
-	if(!store || !length(store.records))
-		html += "<div class='card'><div class='meta'>No fortresses have been founded yet. Open the World Map to strike the earth!</div></div>"
-	else
-		for(var/id in store.records)
-			var/datum/fortress_record/rec = store.records[id]
-			if(!rec || rec.deleted)
-				continue
-			var/fallen = store.is_fallen(rec)
-			var/badge_cls = fallen ? "b-fall" : (rec.state == FORTRESS_STATE_RUNNING ? "b-run" : (rec.state == FORTRESS_STATE_PARKED ? "b-park" : "b-wait"))
-			var/badge_txt = fallen ? "fallen" : rec.state_text()
-			var/access = rec.is_member(key) ? "yours" : (rec.admits(key) ? "open" : "private")
-			html += "<div class='card'>"
-			html += "<b>[html_encode(rec.name)]</b><span class='badge [badge_cls]'>[html_encode(badge_txt)]</span>"
-			html += "<div class='meta'>Leader: [rec.owner == key ? "you" : html_encode(shown_account(rec.owner))] &bull; [length(rec.members)] member[length(rec.members) == 1 ? "" : "s"] &bull; [access]</div>"
-			if(fallen)
-				html += "<a class='btn btn-gold' href='byond://?src=[src_ref]&amp;act=reclaim&amp;id=[url_encode(rec.id)]'>Reclaim Ruins</a>"
-			else if(W.waiting_fortress_id == rec.id)
-				html += "<div class='meta'>You are waiting to enter.</div>"
-			else if(rec.admits(key))
-				var/go_label = (rec.state == FORTRESS_STATE_RUNNING) ? "Enter Fortress" : (rec.state == FORTRESS_STATE_PARKED ? "Wake &amp; Join" : "Queue to Join")
-				html += "<a class='btn btn-go' href='byond://?src=[src_ref]&amp;act=join&amp;id=[url_encode(rec.id)]'>[go_label]</a>"
-			else
-				html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=request&amp;id=[url_encode(rec.id)]'>Ask to Join</a>"
-			html += "<a class='btn' href='byond://?src=[src_ref]&amp;act=chronicle&amp;id=[url_encode(rec.id)]'>Chronicle</a>"
-			html += "</div>"
-
-	html += "</body></html>"
-	return jointext(html, "\n")
-
-/datum/discord_activity/ps13/proc/open_lobby_window(datum/discord_watch/ps13/W)
-	if(!istype(W) || !fortress_lobby())
-		return FALSE
-	var/html = build_lobby_window_html(W)
-	if(W.open_page(PS13_DISCORD_LOBBY_WINDOW, "Fortress Lobby", 580, 560, html, FALSE, null, REF(W.lobby_window)))
-		W.busy = TRUE
-		return TRUE
-	return FALSE
-
-/datum/discord_activity/ps13/proc/handle_lobby_topic(datum/discord_watch/ps13/W, list/params)
-	if(!W || !islist(params) || !fortress_lobby())
-		return FALSE
-	var/mob/dead/new_player/discord/NP = W.target_mob()
-	if(!istype(NP) || QDELETED(NP))
-		return FALSE
-	var/key = NP.account_key()
-	var/datum/fortress_store/store = GLOB.fortress_store
-	switch(params["act"])
-		if("refresh")
-			open_lobby_window(W)
-			return TRUE
-		if("world_map")
-			NP.fortress_world_map()
-			return TRUE
-		if("quick_embark")
-			INVOKE_ASYNC(NP, TYPE_PROC_REF(/mob/dead/new_player, fortress_embark))
-			return TRUE
-		if("roster")
-			NP.fortress_roster()
-			return TRUE
-		if("party_create")
-			if(!fortress_party_of(key))
-				new /datum/fortress_party(key)
-				to_chat(NP, span_notice("You lead a new party."))
-			open_lobby_window(W)
-			return TRUE
-		if("party_invite")
-			INVOKE_ASYNC(NP, TYPE_PROC_REF(/mob/dead/new_player, fortress_invite))
-			return TRUE
-		if("party_kick")
-			INVOKE_ASYNC(NP, TYPE_PROC_REF(/mob/dead/new_player, fortress_party_kick))
-			return TRUE
-		if("party_lead")
-			INVOKE_ASYNC(NP, TYPE_PROC_REF(/mob/dead/new_player, fortress_party_lead))
-			return TRUE
-		if("party_leave")
-			var/datum/fortress_party/party = fortress_party_of(key)
-			if(party)
-				party.remove(key)
-				ps13_discord_party_tell(party, "[shown_account(key)] left the party.")
-				to_chat(NP, span_notice("You left the party."))
-			open_lobby_window(W)
-			return TRUE
-		if("join")
-			var/datum/fortress_record/rec = store?.get(params["id"])
-			if(rec)
-				NP.fortress_join(rec)
-			else
-				open_lobby_window(W)
-			return TRUE
-		if("request")
-			var/datum/fortress_record/rec = store?.get(params["id"])
-			if(rec && !rec.deleted && !store.is_fallen(rec) && !rec.admits(key))
-				var/err = store.request_access(rec, key)
-				if(err)
-					to_chat(NP, span_warning(err))
-				else
-					to_chat(NP, span_notice("You asked to join [html_encode(rec.name)]."))
-					ps13_discord_notify_request(rec, key)
-			open_lobby_window(W)
-			return TRUE
-		if("reclaim")
-			var/datum/fortress_record/rec = store?.get(params["id"])
-			if(rec)
-				INVOKE_ASYNC(NP, TYPE_PROC_REF(/mob/dead/new_player, fortress_reclaim), rec)
-			return TRUE
-		if("chronicle")
-			var/datum/fortress_record/rec = store?.get(params["id"])
-			if(rec)
-				NP.fortress_read_chronicle(rec)
-			return TRUE
-	return FALSE
 
 // ---------------------------------------------------------------------------
 // Global hooks called by PS13 subsystems, lifecycle, chat, sound, TGUI & AI
@@ -2818,49 +1937,12 @@
 			return P
 	return null
 
-/// Sends a message to a lobby player whether in DreamSeeker or browser.
-/proc/ps13_discord_tell_lobby_key(account_key, html)
-	var/client/C = GLOB.directory[account_key]
-	if(C)
-		to_chat(C, html)
-	var/mob/dead/new_player/discord/P = ps13_discord_lobby_mob_for_key(account_key)
-	if(P)
-		to_chat(P, html)
-
-/// Broadcasts a party message to both DreamSeeker and browser party members.
-/proc/ps13_discord_party_tell(datum/fortress_party/party, message)
-	if(!party || QDELETED(party))
-		return
-	for(var/key in party.members)
-		ps13_discord_tell_lobby_key(key, span_notice(message))
-
-/// Marks any browser lobby watcher for account_key as waiting for fortress_id.
+/// Marks any browser lobby watcher for account_key as waiting for fortress_id, or for none.
 /proc/ps13_discord_mark_waiting(account_key, fortress_id)
 	var/mob/dead/new_player/discord/P = ps13_discord_lobby_mob_for_key(account_key)
 	var/datum/discord_watch/ps13/W = P?.discord_watch()
 	if(W)
 		W.waiting_fortress_id = fortress_id
-
-/// Notifies a fortress owner (DreamSeeker or browser) about a join request.
-/proc/ps13_discord_notify_request(datum/fortress_record/record, requester_key)
-	var/client/owner = GLOB.directory[record.owner]
-	if(owner && isnewplayer(owner.mob))
-		var/mob/dead/new_player/owner_mob = owner.mob
-		owner_mob.fortress_request_notice(record, requester_key)
-		return
-	if(owner)
-		to_chat(owner, span_notice("[shown_account(requester_key)] asks to join [html_encode(record.name)]. Answer from the Fortress menu in the lobby."))
-		return
-	var/mob/dead/new_player/discord/browser_owner = ps13_discord_lobby_mob_for_key(record.owner)
-	if(browser_owner)
-		browser_owner.fortress_request_notice(record, requester_key)
-
-/// Refreshes the open lobby dashboard window for a browser lobby mob.
-/proc/ps13_discord_refresh_lobby_window(mob/M)
-	var/datum/discord_watch/ps13/W = ps13_discord_watch_for_mob(M)
-	var/datum/discord_activity/ps13/DA = discord_activity()
-	if(istype(W) && istype(DA) && (PS13_DISCORD_LOBBY_WINDOW in W.pages))
-		DA.open_lobby_window(W)
 
 // --- Chat & Sound Global Hooks ---
 
@@ -2962,6 +2044,7 @@
 				"key" = wid,
 				"size" = ui.window_size,
 				"fancy" = FALSE,
+				"framed" = TRUE, // the page draws a frame with a title and a way to close it
 				"locked" = FALSE,
 			),
 			"client" = list(
@@ -3123,7 +2206,6 @@
 		val = round(val)
 	return clamp(val, min_value, max_value)
 
-#undef PS13_DISCORD_LOBBY_WINDOW
 #undef PS13_DISCORD_LIMBS_WINDOW
 #undef PS13_DISCORD_TRANSFER_TTL
 #undef PS13_DISCORD_DARK_LAYER

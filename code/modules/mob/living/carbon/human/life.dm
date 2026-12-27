@@ -45,7 +45,7 @@
 
 	if(!stat && mind && client)
 		var/ourtext = get_input_text()
-		if(ourtext && ourtext[1] != "*")
+		if(client.speech_bar?.speaking || (ourtext && ourtext[1] != "*"))
 			create_typing_indicator()
 		else
 			remove_typing_indicator()

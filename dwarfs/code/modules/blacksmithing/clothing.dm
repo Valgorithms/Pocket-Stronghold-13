@@ -235,7 +235,7 @@
 	allowed = TRUE
 
 /obj/item/clothing/head/leather_helmet
-	name = "leather_helmet"
+	name = "leather helmet"
 	desc = "A leather helmet. Protects your brain from goblin clubs."
 	icon_state = "leather_helmet"
 	icon = 'dwarfs/icons/items/clothing/head.dmi'
