@@ -27,6 +27,7 @@
 	if(ferment_from && D.reagents.has_reagent(ferment_from))
 		return
 	timerid = addtimer(CALLBACK(src, PROC_REF(ferment), source_reagent, D), ferment_delta, TIMER_STOPPABLE)
+	D.set_fermenting(TRUE)
 
 /datum/component/fermentable/proc/stop_fermenting(datum/reagent/source_reagent, obj/structure/demijohn/D)
 	remove_timer()

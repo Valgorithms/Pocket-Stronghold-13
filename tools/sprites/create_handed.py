@@ -4,8 +4,9 @@
   game but go from hand to hand.
 - dwarfs/icons/effects/pouring.dmi: "pour" and "slosh", one way for each side somebody pours
   from. pour runs into something low, slosh goes up over the rim of a barrel as high as two
-  people. "_grain" is the same with grain. In greys, so that the game can colour them. The thing
-  poured into stands on the middle tile.
+  people. "_grain" is the same with grain. "fall" comes down from the storey above, through a
+  murder hole. In greys, so that the game can colour them. The thing poured into stands on the
+  middle tile.
 
 Run from the repository root:
     python3 tools/sprites/create_handed.py [--preview preview.png]
@@ -59,6 +60,7 @@ BITS, GRAINS = 170, 100
 # the others round for the right hand.
 WAYS = {
     "pour": {"south": ((36, 29), 6, (46, 50)), "north": ((60, 79), 3, (50, 51)), "east": ((66, 57), 4, (51, 50))},
+    "fall": {"south": ((48, 95), 0, (48, 36))},
     "slosh": {"south": ((36, 29), 14, (46, 81)), "north": ((60, 79), 10, (50, 82)), "east": ((66, 57), 16, (51, 81))},
 }
 
@@ -126,6 +128,11 @@ def main():
     small.to_file(os.path.join(EFFECTS, "handed.dmi"))
     sheet = dmi.Dmi(SIZE, SIZE)
     for kind in WAYS:
+        if len(WAYS[kind]) == 1:
+            state = sheet.state(kind, loop=1)
+            for image in stream(kind, "south", False, 7):
+                state.frame(image, delay=DELAY)
+            continue
         for grain in (False, True):
             state = sheet.state(kind + ("_grain" if grain else ""), dirs=4, loop=1)
             for south, north, east in zip(*(stream(kind, side, grain, 7) for side in ("south", "north", "east"))):
