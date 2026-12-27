@@ -1033,7 +1033,6 @@
   }
 }
 
-// The ingot on the anvil and the work on it.
 // The one button a window is about. Named twice to outweigh the theme's own size.
 .Button.Button--big {
   padding: 0.55rem 0.8rem;
@@ -1041,25 +1040,150 @@
   font-size: 1.1em;
 }
 
+// The hammer work at the anvil (common/forging).
 .Forging {
-  display: grid;
-  grid-template-columns: 12rem 1fr;
-  gap: 1rem;
-  max-width: 52rem;
-  height: 100%;
+  // Two for every pixel of the picture, and its border.
+  max-width: 578px;
   margin: 0 auto;
-  padding: 0.6rem;
+}
+
+.Anvil {
+  position: relative;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--dwarf-timber-edge);
+  border-radius: 3px;
+  background-color: var(--dwarf-stone-deep);
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.Anvil__picture {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+// What the last blow did, over the place where it fell.
+.Anvil__said {
+  position: absolute;
+  top: 12%;
+  padding: 0.1rem 0.5rem;
+  border-radius: 3px;
+  background-color: hsla(30, 20%, 6%, 0.72);
+  font-family: var(--dwarf-heading-font);
+  font-size: 1.15rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: Anvil__said 1.1s ease-out;
+
+  &--true {
+    color: var(--dwarf-brass-bright);
+  }
+
+  &--good {
+    color: hsl(96, 38%, 68%);
+  }
+
+  &--glance {
+    color: var(--dwarf-ink-dim);
+  }
+
+  &--miss {
+    color: hsl(12, 72%, 68%);
+  }
+}
+
+@keyframes Anvil__said {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+  }
+
+  18%,
+  65% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -0.3rem);
+  }
+}
+
+.Forging__under {
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--dwarf-stone-edge);
+  border-radius: 3px;
+  background-color: var(--dwarf-stone-card);
 }
 
 .Forging__thing {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0.8rem 0.4rem;
-  border: 1px solid var(--dwarf-timber-edge);
-  border-radius: 3px;
-  background-color: var(--dwarf-stone-card);
-  text-align: center;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.Forging__picture {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.Forging__name {
+  color: var(--dwarf-brass-bright);
+  font-family: var(--dwarf-heading-font);
+  font-size: 1.25rem;
+}
+
+.Forging__quality {
+  color: var(--dwarf-ink-dim);
+  line-height: 1.4;
+}
+
+.Forging__gauges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 0.7rem 0 0.5rem;
+
+  > .Heat,
+  > .Meter {
+    margin: 0;
+  }
+}
+
+.Forging__advice,
+.Forging__ready {
+  min-height: 1.4rem;
+  line-height: 1.4;
+}
+
+.Forging__ready {
+  margin-bottom: 0.4rem;
+}
+
+.Cracks__row {
+  display: flex;
+  gap: 3px;
+}
+
+.Cracks__one {
+  flex: 1;
+  height: 0.6rem;
+  border: 1px solid var(--dwarf-stone-edge);
+  border-radius: 2px;
+  background-color: var(--dwarf-stone-deep);
+
+  &--there {
+    border-color: hsl(12, 45%, 34%);
+    background-color: hsl(12, 52%, 42%);
+  }
 }
 
 .Heat {
@@ -1083,50 +1207,4 @@
   height: 100%;
   background-color: hsl(18, 72%, 46%);
   transition: width 1s linear;
-}
-
-.Strike {
-  position: relative;
-  height: 4rem;
-  margin: 1rem 0 0.4rem;
-  border: 1px solid var(--dwarf-timber-edge);
-  border-radius: 3px;
-  background-color: var(--dwarf-stone-deep);
-}
-
-.Strike__field {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background-color: hsl(38, 58%, 38%);
-}
-
-.Strike__mark {
-  position: absolute;
-  top: -0.3rem;
-  bottom: -0.3rem;
-  left: 0;
-  width: 3px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background-color: var(--dwarf-ink);
-}
-
-// Where the last blow fell.
-.Strike__last {
-  position: absolute;
-  bottom: 0;
-  width: 3px;
-  height: 0.8rem;
-  margin-left: -1px;
-  background-color: hsl(8, 60%, 55%);
-
-  &--well {
-    background-color: var(--color-good);
-  }
-}
-
-.Strike__said {
-  min-height: 1.4rem;
-  margin: 0.4rem 0;
 }

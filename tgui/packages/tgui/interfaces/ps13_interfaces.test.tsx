@@ -3,7 +3,7 @@
  */
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { _Anvil as Anvil, fieldsOf, landsWell, markAt } from './_Anvil';
+import { _Anvil as Anvil } from './_Anvil';
 import { _BuilderHammer as BuilderHammer } from './_BuilderHammer';
 import { _Cookbook as Cookbook } from './_Cookbook';
 import { _DwarfAltar as DwarfAltar } from './_DwarfAltar';
@@ -24,6 +24,9 @@ import { _Stack as StackWindow, howMany } from './_Stack';
 import { _TradeDepot as TradeDepot } from './_TradeDepot';
 import { _Workshop as Workshop } from './_Workshop';
 import { groupsOf } from './common/dwarf/Catalogue';
+import { placeAt, resultOf } from './common/forging/rules';
+import { colourOf, hotColour } from './common/forging/scene';
+import { outlineOf, shapeNames } from './common/forging/shapes';
 
 const mockAct = jest.fn();
 let mockData: Record<string, any> = {};
@@ -191,16 +194,48 @@ describe('PS13 TGUI interfaces', () => {
     expect(html).toContain('Put it together');
   });
 
-  it('runs the anvil mark to and fro and tells good blows from bad ones', () => {
-    expect(markAt(0, 100)).toBe(0);
-    expect(markAt(3, 100)).toBe(300);
-    expect(markAt(4, 100)).toBe(200);
-    expect(markAt(6, 100)).toBe(0);
-    expect(fieldsOf(20)).toEqual([50, 230]);
-    expect(landsWell(60, 20)).toBe(true);
-    expect(landsWell(240, 20)).toBe(true);
-    expect(landsWell(80, 20)).toBe(false);
-    expect(landsWell(150, 20)).toBe(false);
+  it('takes the hammer to and fro and tells what a blow does', () => {
+    expect([0, 0.25, 1, 1.5, 2, 2.25].map(placeAt)).toEqual([
+      0, 0.25, 1, 0.5, 0, 0.25,
+    ]);
+    const work = {
+      spots: [0.3, 0.7],
+      width: 0.1,
+      true_part: 0.4,
+      glance_part: 1.7,
+    };
+    expect(resultOf(0.31, work)).toBe('true');
+    expect(resultOf(0.66, work)).toBe('good');
+    expect(resultOf(0.78, work)).toBe('glance');
+    expect(resultOf(0.5, work)).toBe('miss');
+  });
+
+  it('turns a bar into every shape without a break in the metal', () => {
+    for (const shape of shapeNames) {
+      for (const part of [0, 0.3, 0.7, 1]) {
+        const outline = outlineOf(shape, part);
+        expect(outline.length).toBeGreaterThan(0.6);
+        expect(outline.length).toBeLessThanOrEqual(1);
+        for (let at = 0.005; at < 1; at += 0.01) {
+          const slice = outline.slice(at);
+          expect(slice.near).toBeGreaterThan(slice.far);
+          expect(slice.holeNear).toBeLessThanOrEqual(slice.near);
+          expect(slice.holeFar).toBeGreaterThanOrEqual(slice.far);
+          expect(slice.high).toBeGreaterThan(0);
+        }
+      }
+    }
+    expect(outlineOf('nothing known', 1)).toBe(outlineOf('bar', 0));
+  });
+
+  it('shows cold metal in its own colour and hot metal glowing', () => {
+    expect(colourOf('#8060ff')).toEqual([128, 96, 255]);
+    expect(colourOf(null)).toEqual(colourOf(''));
+    const copper = colourOf('#b87333');
+    const [r, g, b] = hotColour(copper, 1);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    expect(hotColour(copper, 0)[0]).toBeLessThan(r);
   });
 
   it('leads the smith from the choice to the finished piece', () => {
@@ -223,20 +258,47 @@ describe('PS13 TGUI interfaces', () => {
     let html = renderToStaticMarkup(<Anvil />);
     expect(html).toContain('Dagger');
     expect(html).not.toContain('Steel ingot');
-    mockData = {
+    const forging = {
       ...common,
       thing: 'dagger',
-      blows: 3,
+      broken: false,
+      shape: 'short blade',
+      color: '#b87333',
+      shaped: false,
+      work: 3,
       needed: 11,
-      grade: 1,
-      misses_left: 1,
-      speed: 120,
-      field: 20,
+      soundness: 6,
+      sound: 6,
+      quality: 'poorly-crafted',
+      better: 'decently-crafted',
+      can_better: true,
+      masterwork: 0,
+      spots: [0.3, 0.7],
+      width: 0.07,
+      true_part: 0.4,
+      glance_part: 1.7,
+      pass_time: 2.5,
+      blow: null,
     };
+    mockData = forging;
     html = renderToStaticMarkup(<Anvil />);
     expect(html).toContain('Strike (Space)');
-    expect(html).toContain('One more bad blow breaks the ingot.');
-    mockData = { ...mockData, blows: 11 };
+    expect(html).toContain('Strike when the hammer is over a thick spot.');
+    expect(html).toContain('0 of 6');
+    expect(html).not.toContain('masterwork');
+    mockData = { ...forging, soundness: 1 };
+    expect(renderToStaticMarkup(<Anvil />)).toContain(
+      'One more crack breaks the metal.',
+    );
+    mockData = { ...forging, why_not: 'The ingot is cold.' };
+    expect(renderToStaticMarkup(<Anvil />)).toContain('The ingot is cold.');
+    mockData = { ...forging, broken: true };
+    expect(renderToStaticMarkup(<Anvil />)).toContain('The metal broke.');
+    mockData = { ...forging, work: 11, masterwork: 20, can_better: false };
+    expect(renderToStaticMarkup(<Anvil />)).toContain(
+      'It can’t be made any better.',
+    );
+    mockData = { ...forging, work: 11 };
     html = renderToStaticMarkup(<Anvil />);
     expect(html).toContain('Go on for finer work');
     expect(html).not.toContain('Strike (Space)');

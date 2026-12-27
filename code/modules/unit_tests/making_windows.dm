@@ -82,26 +82,95 @@
 	anvil.ui_act("choose", list("id" = "/datum/smithing_recipe/sword"), ui)
 	TEST_ASSERT(istype(ingot.recipe, /datum/smithing_recipe/dagger), "a choice stands")
 
-	anvil.ui_act("blow", list("well" = TRUE), ui)
-	anvil.ui_act("blow", list("well" = TRUE), ui)
-	TEST_ASSERT_EQUAL(ingot.progress_current, 1, "two blows at once count for one")
-	anvil.next_blow = 0
-	var/whole = ingot.durability
-	anvil.ui_act("blow", list("well" = FALSE), ui)
-	TEST_ASSERT_EQUAL(ingot.durability, whole - 1, "a bad blow wears the ingot")
-	for(var/i in 1 to ingot.progress_need)
-		anvil.next_blow = 0
-		anvil.ui_act("blow", list("well" = TRUE), ui)
+	hammering(anvil, ingot, dwarf, ui)
+	qdel(ui)
+	empty_hands(dwarf)
+
+/// Every kind of blow does what the window says it does, and only blows a hammer can strike count.
+/datum/unit_test/making_windows/proc/hammering(obj/structure/anvil/anvil, obj/item/ingot/ingot, mob/living/carbon/human/dwarf, datum/tgui/ui)
 	var/list/data = anvil.ui_data(dwarf)
-	TEST_ASSERT_EQUAL(data["blows"], data["needed"], "the piece is done")
-	anvil.next_blow = 0
+	var/datum/forging/work = anvil.forging
+	TEST_ASSERT_EQUAL(length(data["spots"]), 2, "two spots want a blow")
+	TEST_ASSERT(abs(data["spots"][1] - data["spots"][2]) > data["width"], "and lie apart")
+
+	// Known places, and nothing in the way of the next blow.
+	work.spots = list(0.3, 0.8)
+	anvil.ui_act("blow", list("place" = 0.3), ui)
+	TEST_ASSERT_EQUAL(ingot.progress_current, 2, "a true blow does the work of two")
+	TEST_ASSERT(work.spots[1] != 0.3 && work.spots[2] == 0.8, "a spot worked down gives way to another")
+	anvil.ui_act("blow", list("place" = 0.8), ui)
+	TEST_ASSERT_EQUAL(ingot.progress_current, 2, "two blows at once count for one")
+	work.last_time -= 4
+	anvil.ui_act("blow", list("place" = 0.8), ui)
+	TEST_ASSERT_EQUAL(ingot.progress_current, 2, "the hammer can't cross half the metal in that time")
+	work.last_time = 0
+	anvil.ui_act("blow", list("place" = "0.8"), ui)
 	anvil.ui_act("blow", list("well" = TRUE), ui)
+	TEST_ASSERT_EQUAL(ingot.progress_current, 2, "a blow has to fall somewhere")
+	anvil.ui_act("blow", list("place" = 0.8 + data["width"] * 0.4), ui)
+	TEST_ASSERT_EQUAL(ingot.progress_current, 3, "a blow on the side of a spot does the work of one")
+
+	var/whole = ingot.durability
+	work.spots = list(0.3, 0.8)
+	work.last_time = 0
+	anvil.ui_act("blow", list("place" = 0.8 - data["width"] * 0.7), ui)
+	TEST_ASSERT(ingot.progress_current == 3 && ingot.durability == whole, "a blow just beside a spot glances off")
+	TEST_ASSERT_EQUAL(work.spots[2], 0.8, "and leaves the spot standing")
+	work.last_time = 0
+	anvil.ui_act("blow", list("place" = 0.55), ui)
+	TEST_ASSERT_EQUAL(ingot.durability, whole - 1, "a blow anywhere else wears the ingot")
+
+	var/wide = anvil.ui_data(dwarf)["width"]
+	ingot.set_temp(50)
+	TEST_ASSERT(anvil.ui_data(dwarf)["width"] < wide, "cooling metal gives less room")
+	ingot.set_temp(MAX_INGOT_TEMP)
+
+	while(!ingot.is_forged())
+		work.last_time = 0
+		TEST_ASSERT(work.strike(dwarf, work.spots[1]), "a blow falls")
+	data = anvil.ui_data(dwarf)
+	TEST_ASSERT_EQUAL(data["work"], data["needed"], "the piece is done, and no further than that")
+	work.last_time = 0
+	anvil.ui_act("blow", list("place" = work.spots[1]), ui)
 	TEST_ASSERT_EQUAL(ingot.progress_current, data["needed"], "a finished piece takes no more blows")
+
 	var/grade = ingot.grade
 	anvil.ui_act("go_on", list(), ui)
 	TEST_ASSERT(ingot.grade == grade + 1 && !ingot.progress_current, "it can be worked finer")
-	qdel(ui)
-	empty_hands(dwarf)
+	TEST_ASSERT(anvil.ui_data(dwarf)["pass_time"] < data["pass_time"], "with a faster hammer")
+	anvil.ui_act("go_on", list(), ui)
+	TEST_ASSERT_EQUAL(ingot.grade, grade + 1, "one round at a time")
+	ingot.grade = 40
+	data = anvil.ui_data(dwarf)
+	TEST_ASSERT(data["pass_time"] >= 0.7 && data["width"] > 0, "the hammer has a top speed")
+
+	ingot.durability = 1
+	work.spots = list(0.3, 0.8)
+	work.last_time = 0
+	anvil.ui_act("blow", list("place" = 0.55), ui)
+	TEST_ASSERT(QDELETED(ingot) && !anvil.current_ingot, "one bad blow too many breaks the ingot")
+	TEST_ASSERT(anvil.ui_data(dwarf)["broken"], "and the window shows it")
+
+/// Work of a high grade can come out of the water as a masterwork, each piece by its own chance.
+/datum/unit_test/masterwork_from_the_anvil
+
+/datum/unit_test/masterwork_from_the_anvil/Run()
+	TEST_ASSERT_EQUAL(masterwork_chance(5), 0, "the fifth grade is as far as it goes for sure")
+	TEST_ASSERT_EQUAL(masterwork_chance(MASTERWORK_SURE_GRADE), 100, "and there is a grade that never fails")
+	var/obj/structure/barrel/barrel = allocate(/obj/structure/barrel)
+	barrel.reagents.add_reagent(/datum/reagent/water, 100)
+	var/obj/item/tongs/tongs = allocate(/obj/item/tongs)
+	var/obj/item/ingot/ingot = new(tongs)
+	ingot.recipe = SSmaterials.smithing_recipes_type[/datum/smithing_recipe/locks] // two to four of them
+	ingot.progress_current = ingot.progress_need + 1
+	ingot.grade = MASTERWORK_SURE_GRADE
+	barrel.reagents.expose(ingot, TOUCH, 10)
+	var/made = 0
+	for(var/obj/item/lock/lock in barrel.loc)
+		made++
+		TEST_ASSERT_EQUAL(lock.grade, 6, "every piece of sure work is a masterwork")
+		allocated += lock
+	TEST_ASSERT(made >= 2, "the locks are made")
 
 /datum/unit_test/making_windows/proc/stack(mob/living/carbon/human/dwarf)
 	var/obj/item/stack/sheet/tallow/tallow = allocate(/obj/item/stack/sheet/tallow, dwarf.loc, 3)

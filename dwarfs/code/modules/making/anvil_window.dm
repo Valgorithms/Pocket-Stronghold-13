@@ -1,7 +1,4 @@
-// The anvil's window: first the things the ingot can become, then the hammer work. A mark runs along a
-// bar, and a blow lands well while the mark is over one of the two bright fields.
-
-#define ANVIL_BLOW_COOLDOWN (0.3 SECONDS)
+// The anvil's window: first the things the ingot can become, then the hammer work (forging.dm).
 
 /// Everything that can be forged, as the window shows it.
 /proc/anvil_recipes()
@@ -63,8 +60,9 @@
 
 /obj/structure/anvil/ui_data(mob/user)
 	if(!current_ingot)
-		return list()
+		return forging?.last_blow == "miss" ? list("broken" = TRUE) : list()
 	var/list/data = list(
+		"broken" = FALSE,
 		"metal" = get_material_name(current_ingot.materials),
 		"heat" = current_ingot.heattemp,
 		"hottest" = MAX_INGOT_TEMP,
@@ -78,17 +76,9 @@
 				fitting += "[path]"
 		data["fitting"] = fitting
 		return data
-	var/obj/item/hammer = user.is_holding_tool(TOOL_SMITHING_HAMMER)
 	data["thing"] = "[thing.type]"
-	data["picture"] = thing_picture(thing.result, current_ingot.materials)
-	data["blows"] = current_ingot.progress_current
-	data["needed"] = current_ingot.progress_need + 1
-	data["grade"] = current_ingot.grade
-	data["misses_left"] = current_ingot.durability
-	// The bar is 300 wide: how fast the mark runs in a second, and how wide a field is.
-	data["speed"] = (1 + current_ingot.grade) * 60
-	data["field"] = clamp(20 + user.get_skill_modifier(/datum/skill/smithing, SKILL_SMITHING_MODIFIER) + (hammer ? hammer.grade * 3 : 0), 10, 90)
-	return data
+	data["picture"] = thing_picture(thing.result, thing.result_material || current_ingot.materials)
+	return data + hammering().window_data(user)
 
 /obj/structure/anvil/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
@@ -108,29 +98,7 @@
 			to_chat(user, span_notice("You begin to forge..."))
 			return TRUE
 		if("blow")
-			if(!current_ingot.recipe || current_ingot.progress_current > current_ingot.progress_need || world.time < next_blow)
-				return FALSE
-			next_blow = world.time + ANVIL_BLOW_COOLDOWN
-			var/obj/item/hammer = user.is_holding_tool(TOOL_SMITHING_HAMMER)
-			if(params["well"])
-				hit(user, hammer)
-			else
-				miss(user, hammer)
-			return TRUE
+			return !!hammering().strike(user, params["place"])
 		if("go_on")
-			if(!current_ingot.recipe || current_ingot.progress_current <= current_ingot.progress_need)
-				return FALSE
-			work_finer(user)
-			return TRUE
+			return work_finer(user)
 	return FALSE
-
-/// Starts another round of blows on a finished piece, for a better grade.
-/obj/structure/anvil/proc/work_finer(mob/user)
-	current_ingot.progress_current = 0
-	current_ingot.grade++
-	current_ingot.progress_need = round(current_ingot.progress_need * 1.1)
-	show_blow(user, TRUE)
-	playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, TRUE)
-	to_chat(user, span_notice("You begin to upgrade \the [current_ingot]."))
-
-#undef ANVIL_BLOW_COOLDOWN
