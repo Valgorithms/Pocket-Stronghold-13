@@ -38,15 +38,27 @@
 
 	var/list/blows = list(
 		/obj/item/sword = "slash",
-		/obj/item/spear = "thrust",
+		/obj/item/spear = "overhand",
 		/obj/item/shield = "shield bash",
 		/obj/item/dagger = "stab",
+		/obj/item/zwei = "great cut",
+		/obj/item/battleaxe = "cleave",
+		/obj/item/warhammer = "smash",
+		/obj/item/halberd = "hook",
+		/obj/item/flail = "flail",
+		/obj/item/club = "bash",
+		/obj/item/scepter = "rap",
+		/obj/item/pickaxe = "spike",
+		/obj/item/magicstaff/lightingpower = "staff",
 	)
 	for(var/path in blows)
 		var/obj/item/weapon = allocate(path)
 		var/blow = weapon.limb_blow()
 		TEST_ASSERT(findtext(blow, blows[path]) == 1, "[path] strikes a [blows[path]], not a [blow]")
-		TEST_ASSERT(length(limb_act_moves(blow, EAST, FALSE)), "The core knows the blow [blow]")
+		for(var/way in list(EAST, SOUTH, NORTH))
+			TEST_ASSERT(length(limb_act_moves(blow, way, FALSE)), "The core knows the blow [blow]")
+			if(weapon.limb_strike)
+				TEST_ASSERT(length(limb_act_moves("[weapon.limb_strike] both", way, FALSE)), "The core knows [weapon.limb_strike] with both hands")
 	TEST_ASSERT(worker.limb_blow_at(thing), "A bare fist strikes")
 	TEST_ASSERT_EQUAL(worker.dir, NORTH, "Whoever strikes looks at what they strike")
 	qdel(worker.limb_rig)
