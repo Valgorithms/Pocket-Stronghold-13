@@ -115,7 +115,7 @@ const OurGoods = () => {
                 ({good.note})
               </Box>
             )}
-            {good.wanted && (
+            {!!good.wanted && (
               <Box inline ml={1} color="good">
                 (wanted)
               </Box>

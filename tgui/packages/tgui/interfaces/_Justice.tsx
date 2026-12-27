@@ -339,7 +339,7 @@ const Guards = () => {
             guard.cases.length === 1 ? '' : 's'
           })`}
           buttons={
-            judge && (
+            !!judge && (
               <Button
                 icon="user-minus"
                 onClick={() => act('remove_guard', { key: guard.key })}

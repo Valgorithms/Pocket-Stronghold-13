@@ -283,6 +283,8 @@ SUBSYSTEM_DEF(tgui)
  */
 /datum/controller/subsystem/tgui/proc/on_open(datum/tgui/ui)
 	LAZYOR(ui.src_object.open_uis, ui)
+	if(ui.user)
+		ui.user.tgui_open_uis |= ui // for close_user_uis(), update_user_uis() and on_transfer()
 	all_uis |= ui
 
 /**

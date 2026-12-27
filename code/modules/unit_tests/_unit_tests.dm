@@ -150,6 +150,7 @@
 #include "strippable.dm"
 #include "subsystem_init.dm"
 #include "surgeries.dm"
+#include "tgui_user_uis.dm"
 #include "timer_sanity.dm"
 #include "unit_test.dm"
 #include "voice_chat.dm"
