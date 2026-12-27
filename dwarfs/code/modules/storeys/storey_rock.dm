@@ -231,6 +231,9 @@
 	return ..()
 
 /obj/structure/storey/dug/attackby(obj/item/I, mob/user, params)
+	var/obj/item/fishing_rod/rod = I
+	if(fluid == "water" && isturf(loc) && istype(rod))
+		return rod.fish(user, loc, storey)
 	if(fluid == "water" && isturf(loc) && I?.is_refillable())
 		return storey_fill_water(loc, storey, I, user)
 	return ..()
@@ -255,6 +258,9 @@
 		if(isnull(I) && storey_drink_water(T, storey, user))
 			return TRUE
 		if(I?.is_refillable() && storey_fill_water(T, storey, I, user))
+			return TRUE
+		var/obj/item/fishing_rod/rod = I
+		if(istype(rod) && rod.fish(user, T, storey))
 			return TRUE
 	if(!STOREY_IS_ROCK(storey) || I?.tool_behaviour != TOOL_PICKAXE)
 		return TRUE

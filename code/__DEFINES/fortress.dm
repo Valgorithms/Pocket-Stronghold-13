@@ -133,6 +133,7 @@
 #define FORTRESS_LABOR_WORKSHOP "workshop"
 #define FORTRESS_LABOR_MINE "mine"
 #define FORTRESS_LABOR_FARM "farm"
+#define FORTRESS_LABOR_FISH "fish"
 #define FORTRESS_LABOR_HAUL "haul"
 #define FORTRESS_LABOR_TIDY "tidy"
 #define FORTRESS_LABOR_SOCIALISE "socialise"

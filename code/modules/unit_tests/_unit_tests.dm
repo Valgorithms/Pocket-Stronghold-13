@@ -88,6 +88,7 @@
 #include "fortress_dwarf_workshops.dm"
 #include "fortress_engraving.dm"
 #include "fortress_fire.dm"
+#include "fortress_fishing.dm"
 #include "fortress_food_decay.dm"
 #include "fortress_hospital.dm"
 #include "fortress_husbandry.dm"

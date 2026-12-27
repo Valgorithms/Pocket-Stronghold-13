@@ -23,6 +23,7 @@
 - [Storeys: Caves and Hills](fortress/storeys.md)
 - [Mechanisms and Minecarts](fortress/mechanisms.md)
 - [Animals](fortress/animals.md)
+- [Fishing](fortress/fishing.md)
 
 # Your dwarf
 

@@ -1,0 +1,38 @@
+.Angling__water {
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.Angling__picture {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  border: 2px solid hsl(28, 24%, 16%);
+}
+
+.Angling__advice {
+  margin-top: 6px;
+  text-align: center;
+  color: hsl(36, 20%, 72%);
+}
+
+.Angling__said {
+  min-height: 1.6em;
+  margin-top: 4px;
+  text-align: center;
+  font-size: 1.15em;
+  color: hsl(40, 52%, 78%);
+}
+
+.Angling__under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.Angling__facts {
+  text-align: right;
+  color: hsl(36, 14%, 66%);
+}
