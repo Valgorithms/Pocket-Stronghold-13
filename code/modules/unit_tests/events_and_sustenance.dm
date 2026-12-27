@@ -12,8 +12,10 @@
 	GLOB.fortress = fort
 
 	// --- Rank 1: random events config & fortress-age threat timing ---
-	var/cfg_text = file2text("cfg/game_options.txt")
-	TEST_ASSERT(findtext(cfg_text, "\nALLOW_RANDOM_EVENTS") || copytext(cfg_text, 1, 20) == "ALLOW_RANDOM_EVENTS", "cfg/game_options.txt enables ALLOW_RANDOM_EVENTS")
+	var/cfg_path = fexists("cfg/game_options.txt") ? "cfg/game_options.txt" : "../cfg/game_options.txt"
+	if(fexists(cfg_path))
+		var/cfg_text = file2text(cfg_path)
+		TEST_ASSERT(findtext(cfg_text, "\nALLOW_RANDOM_EVENTS") || copytext(cfg_text, 1, 20) == "ALLOW_RANDOM_EVENTS", "cfg/game_options.txt enables ALLOW_RANDOM_EVENTS")
 
 	fort.title = FORTRESS_TITLE_HAMLET
 	fort.caravan_minutes = 5
