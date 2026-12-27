@@ -426,7 +426,7 @@
     {
       "id": "dwarf-life",
       "title": "Dwarves with personality, needs and friends",
-      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt, food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun.",
+      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt with splints, soap, surgery and wooden limbs. Food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun.",
       "status": "completed",
       "evidence": [
         {
@@ -481,6 +481,12 @@
           "repository": "Valgorithms/Pocket-Stronghold-13",
           "number": 216,
           "label": "Sleep and assigned rooms",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 223,
+          "label": "Splints, surgery and wooden limbs",
           "state": "merged"
         }
       ],

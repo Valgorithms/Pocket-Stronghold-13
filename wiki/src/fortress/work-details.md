@@ -7,7 +7,7 @@ What dwarves do when nobody is playing them, and how work details decide which d
 Dwarves nobody is playing look after themselves with a scripted AI. In order, a dwarf the AI runs will:
 
 1. run from a hostile creature it can see on its storey (a soldier on orders fights instead);
-2. lie in a free hospital bed when badly hurt;
+2. lie in a free hospital bed when badly hurt (broken bones, infections and surgery wait until it has eaten and its squad needs nothing, see [Health and Healing](../dwarf/health.md));
 3. drink from flasks, cups, barrels or open water (preferring alcohol), then eat cooked food or edible crops (leaving rotten food alone);
 4. put on its squad uniform and go to its station, when its squad has orders;
 5. go to bed when it is tired (see [Sleep and Rooms](../dwarf/sleep-rooms.md));

@@ -55,6 +55,9 @@
 		if(ishuman(user))
 			var/mob/living/carbon/human/H = user
 			H.put_in_hands(T)
+	else if(istype(I, /obj/item/stack/bandage))
+		make_splint(I, user)
+		return TRUE
 	else if(I.get_temperature())
 		var/datum/cooking_recipe/R = find_recipe(subtypesof(/datum/cooking_recipe/stick), contents)
 		if(!R?.result)

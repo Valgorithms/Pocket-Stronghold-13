@@ -6,6 +6,7 @@
 // - A hospital bed heals whoever lies in it, slowly. A dwarf who tends the patient
 //   (an empty hand on the bed) makes it heal faster for HOSPITAL_TEND_TIME, the more
 //   so the better their Medicine. Looking at the bed tells what is hurt and where.
+// - Broken bones, dirty and infected wounds, missing limbs and surgery are in medicine.dm.
 // - The chief medical dwarf (from hamlet, appointed by the leader) tends as if two
 //   levels better, and a patient tended by them feels looked after.
 //
@@ -38,8 +39,11 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 			hurts += BP.burn_dam >= 30 ? "badly burned" : "burned"
 		if(BP.get_bleed_rate())
 			hurts += "bleeding"
+		hurts += BP.injury_words()
 		if(length(hurts))
 			. += "[BP.name]: [english_list(hurts)]"
+	for(var/zone in H.lost_limbs())
+		. += "[parse_zone(zone)]: missing"
 	if(H.blood_volume < BLOOD_VOLUME_SAFE)
 		. += "lost a lot of blood"
 
@@ -83,6 +87,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 /// Stops a limb bleeding and heals some of its wounds; more for a better doctor.
 /proc/bandage_limb(obj/item/bodypart/BP, level)
 	BP.generic_bleedstacks = 0
+	BP.covered = TRUE
 	BP.heal_damage(5 + 3 * max(level - SKILL_LEVEL_NONE, 0), 0)
 	BP.owner?.update_damage_overlays()
 
@@ -253,6 +258,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 	return null
 
 /// Finds a downed or critically injured dwarf outside a hospital bed to rescue.
+/// One without a usable leg is carried too, when nobody plays it.
 /proc/dwarf_ai_find_downed_patient(mob/living/carbon/human/doctor, datum/ai_controller/dwarf/controller)
 	var/best
 	var/best_dist = INFINITY
@@ -264,7 +270,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 		if(!same_storey(doctor, H) && abs(storey_of(doctor) - storey_of(H)) > 2)
 			continue
 		// A dwarf that went to sleep by itself is left to sleep (sleep.dm).
-		if((H.stat != UNCONSCIOUS || H.asleep_since) && H.health >= H.maxHealth * 0.4)
+		if((H.stat != UNCONSCIOUS || H.asleep_since) && H.health >= H.maxHealth * 0.4 && (H.usable_legs || !dwarf_ai_running(H)))
 			continue
 		var/dist = get_dist(doctor, H)
 		if(dist <= DWARF_RESCUE_SIGHT && dist < best_dist)

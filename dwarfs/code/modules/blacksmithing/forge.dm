@@ -67,6 +67,7 @@
 			return
 		user.visible_message(span_notice("[user] throws [I] into [src]."), span_notice("You throw [I] into [src]."))
 		fuel+=I.get_fuel()
+		leave_ash(I)
 		qdel(I)
 		update_appearance()
 	else if(I.get_temperature())

@@ -99,6 +99,9 @@
 			worn += list(item)
 	if(length(worn))
 		record["items"] = worn
+	var/list/limbs = save_limbs(H)
+	if(limbs)
+		record["limbs"] = limbs
 	return record
 
 /// Makes the dwarf in record, dressed and in place. Returns it, or null when
@@ -168,6 +171,7 @@
 	var/brute = isnum(record["brute"]) ? max(record["brute"], 0) : 0
 	var/burn = isnum(record["burn"]) ? max(record["burn"], 0) : 0
 	H.take_overall_damage(brute, burn)
+	load_limbs(H, record["limbs"])
 	H.update_body()
 	H.update_hair()
 	H.update_body_parts()

@@ -21,6 +21,7 @@
 	var/datum/ai_controller/dwarf/controller = H.ai_controller
 	controller.CancelActions()
 	controller.blackboard["dwarf_failed"] = list()
+	controller.failed_planning_cooldown = 0 // the live AI sets it when it finds nothing to do
 	controller.blackboard["dwarf_next_think"] = 0
 	controller.blackboard["dwarf_busy_until"] = 0
 	controller.blackboard["dwarf_social_at"] = world.time

@@ -143,6 +143,12 @@
 		qdel(src)
 		return
 
+	if(wooden_item) // It comes off as the thing it was before it was fitted.
+		if(!special)
+			storey_new(wooden_item, Tsec, storey_of(phantom_owner))
+		qdel(src)
+		return
+
 	forceMove(Tsec)
 
 /**
