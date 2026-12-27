@@ -592,6 +592,8 @@ CREATURES = {
     'goat_brown_m': ('animals.dmi', RAM), 'goat_blue_m': ('animals.dmi', RAM),
     'goat_brown_f': ('animals.dmi', EWE), 'goat_blue_f': ('animals.dmi', EWE),
     'goat_brown_baby': ('animals.dmi', KID), 'goat_blue_baby': ('animals.dmi', KID),
+    'sheep_m': ('animals.dmi', RAM), 'sheep_m_shorn': ('animals.dmi', RAM), 'sheep_f': ('animals.dmi', EWE), 'sheep_f_shorn': ('animals.dmi', EWE),
+    'sheep_lamb': ('animals.dmi', KID),
     'chicken_brown': ('animals.dmi', BROWN_HEN), 'chicken_white': ('animals.dmi', WHITE_HEN), 'chicken_baby': ('animals.dmi', chick()),
     'cat': ('animals.dmi', CAT), 'kitten': ('animals.dmi', KITTEN), 'furmogus': ('animals.dmi', furmogus()),
     'spider': ('hostile.dmi', spider()), 'dragon': ('112x80.dmi', dragon()),

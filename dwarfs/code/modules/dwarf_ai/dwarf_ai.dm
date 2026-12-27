@@ -600,6 +600,10 @@
 					. = inner
 					break
 
+/// TRUE for food rather than an ingredient: nobody bites into a raw fish while there is something else.
+/proc/dwarf_ai_is_meal(obj/item/I)
+	return istype(I, /obj/item/food) && !istype(I, /obj/item/food/fish) && !istype(I, /obj/item/food/slice/meat/fish)
+
 /// The best fresh edible item H carries, sees on its storey, or finds in an unlocked crate.
 /// Prefers prepared food over raw crops, breaking ties by closest distance.
 /proc/dwarf_ai_find_food(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -610,7 +614,7 @@
 	for(var/obj/item/I in H.held_items)
 		if(!dwarf_ai_usable(H, controller, I) || !dwarf_ai_is_edible(I))
 			continue
-		if(istype(I, /obj/item/food))
+		if(dwarf_ai_is_meal(I))
 			return I
 		if(!best_raw)
 			best_raw = I
@@ -618,7 +622,7 @@
 	for(var/obj/item/I as anything in dwarf_ai_stowed_items(H))
 		if(!dwarf_ai_usable(H, controller, I) || !dwarf_ai_is_edible(I))
 			continue
-		if(istype(I, /obj/item/food))
+		if(dwarf_ai_is_meal(I))
 			return I
 		if(!best_raw)
 			best_raw = I
@@ -628,7 +632,7 @@
 			continue
 		var/dist = get_dist(H, thing)
 		if(isitem(thing) && dwarf_ai_is_edible(thing) && dwarf_ai_usable(H, controller, thing))
-			if(istype(thing, /obj/item/food))
+			if(dwarf_ai_is_meal(thing))
 				if(dist < best_cooked_dist)
 					best_cooked_dist = dist
 					best_cooked = thing
@@ -642,7 +646,7 @@
 			for(var/atom/movable/inner in thing.contents)
 				if(!isitem(inner) || !dwarf_ai_is_edible(inner) || !dwarf_ai_usable(H, controller, inner))
 					continue
-				if(istype(inner, /obj/item/food))
+				if(dwarf_ai_is_meal(inner))
 					if(dist < best_cooked_dist)
 						best_cooked_dist = dist
 						best_cooked = inner

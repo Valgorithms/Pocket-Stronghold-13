@@ -2,7 +2,7 @@
 //
 // - Pastures: a stockpile of kind FORTRESS_PASTURE, marked out on the Fortress window's
 //   Plan. Animals sent there on its Animals page stay in their pasture: one that strays
-//   is walked back. Goats and chickens on grass in their pasture graze
+//   is walked back. Goats, sheep and chickens on grass in their pasture graze
 //   and are fed, so they breed and lay without hand feeding.
 // - Companions: a dwarf can have a tame animal (bred here, or tamed from a cage trap)
 //   follow them, and tell it to stay. Tame hostile animals fight for the fortress.
@@ -121,6 +121,9 @@
 	else if(istype(A, /mob/living/simple_animal/chicken))
 		var/mob/living/simple_animal/chicken/C = A
 		C.food += 20
+	else if(istype(A, /mob/living/simple_animal/sheep))
+		var/mob/living/simple_animal/sheep/S = A
+		S.fed = TRUE
 
 // ---- the page in the Fortress window --------------------------------------------
 

@@ -404,7 +404,7 @@
 		qdel(beast)
 
 	// Those that stand about look around as well, and the big beasts do all of it.
-	for(var/path in list(/mob/living/simple_animal/goat/m, /mob/living/simple_animal/goat/f, /mob/living/simple_animal/chicken, /mob/living/simple_animal/pet/cat, /mob/living/simple_animal/pet/cat/kitten))
+	for(var/path in list(/mob/living/simple_animal/goat/m, /mob/living/simple_animal/goat/f, /mob/living/simple_animal/sheep/m, /mob/living/simple_animal/sheep/f, /mob/living/simple_animal/chicken, /mob/living/simple_animal/pet/cat, /mob/living/simple_animal/pet/cat/kitten))
 		var/mob/living/simple_animal/beast = seen_beast(base, path)
 		TEST_ASSERT(beast.creature_plays("look"), "[path] ([beast.icon_state]) looks around")
 		qdel(beast)
@@ -422,6 +422,9 @@
 		/mob/living/simple_animal/goat/m = list(TRUE, TRUE),
 		/mob/living/simple_animal/goat/f = list(TRUE, TRUE),
 		/mob/living/simple_animal/goat/baby = list(TRUE, TRUE),
+		/mob/living/simple_animal/sheep/m = list(TRUE, TRUE),
+		/mob/living/simple_animal/sheep/f = list(TRUE, TRUE),
+		/mob/living/simple_animal/sheep/lamb = list(TRUE, TRUE),
 		/mob/living/simple_animal/chicken = list(FALSE, TRUE),
 		/mob/living/simple_animal/chicken/baby = list(FALSE, TRUE),
 		/mob/living/simple_animal/pet/cat = list(FALSE, TRUE),

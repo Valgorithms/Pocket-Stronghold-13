@@ -444,7 +444,14 @@
 		if(C.is_refillable())
 			to_chat(user, span_warning("[src] is frozen solid."))
 			return
+		if(istype(C, /obj/item/fishing_rod))
+			to_chat(user, span_warning("[src] is frozen solid. The fish are out of reach until spring."))
+			return
 		return ..()
+	var/obj/item/fishing_rod/rod = C
+	if(istype(rod))
+		rod.fish(user, src, 0)
+		return
 	if(C.is_refillable())
 		var/obj/item/reagent_containers/CC = C
 		if(CC.reagents.total_volume == CC.volume)

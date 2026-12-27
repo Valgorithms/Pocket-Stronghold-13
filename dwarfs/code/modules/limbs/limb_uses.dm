@@ -131,6 +131,10 @@
 /obj/structure/forge/limb_use_act(obj/item/I)
 	return istype(I, /obj/item/tongs) ? "stoke" : ..()
 
+// A line is cast, which the fishing shows itself.
+/turf/open/water/limb_use_act(obj/item/I)
+	return istype(I, /obj/item/fishing_rod) ? null : ..()
+
 // Anything at all is put down on a table.
 /obj/structure/table/limb_use_act(obj/item/I)
 	return ..() || use_act

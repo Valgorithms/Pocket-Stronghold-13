@@ -548,7 +548,7 @@
 		return TRUE
 	var/obj/item/stack/sheet/string/str_item = dwarf_craft_find_part(H, controller, /obj/item/stack/sheet/string)
 	if(!str_item || str_item.amount < 5)
-		return FALSE
+		return dwarf_ai_spin(H, controller)
 	if((str_item in H.held_items) || dwarf_ai_is_stowed(H, str_item))
 		controller.blackboard["dwarf_bench_item"] = WEAKREF(str_item)
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_load_item, loom)
@@ -809,6 +809,7 @@
 	if(cooked_count < 3)
 		var/static/list/upkeep_recipes = list(
 			/datum/cooking_recipe/oven/sheet/baked_potato,
+			/datum/cooking_recipe/oven/sheet/baked_fish,
 			/datum/cooking_recipe/oven/sheet/bread,
 			/datum/cooking_recipe/pot/veggie_stew,
 			/datum/cooking_recipe/pot/carrot_soup,

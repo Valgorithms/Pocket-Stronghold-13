@@ -298,6 +298,7 @@
 	events_save_record(record)
 	hidden_threats_save_record(record)
 	missions_save_record(record)
+	fishing_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -351,6 +352,7 @@
 	events_load_record(record)
 	hidden_threats_load_record(record)
 	missions_load_record(record)
+	fishing_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])

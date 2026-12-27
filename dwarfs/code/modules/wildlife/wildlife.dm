@@ -92,6 +92,7 @@ SUBSYSTEM_DEF(wildlife)
 		return list(
 			new /datum/wildlife_kind(/mob/living/simple_animal/chicken, 60, 1, 3),
 			new /datum/wildlife_kind(/mob/living/simple_animal/goat, 40, 1, 3),
+			new /datum/wildlife_kind(/mob/living/simple_animal/sheep, 30, 2, 4),
 			new /datum/wildlife_kind(/mob/living/simple_animal/hostile/bear, 10))
 	if(ispath(generator_type, /datum/map_generator/caves))
 		var/datum/map_generator/caves/cave = generator_type

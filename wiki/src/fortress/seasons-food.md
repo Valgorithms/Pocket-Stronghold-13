@@ -8,7 +8,7 @@ The fortress keeps its own calendar, counted in play time: a year is two hours o
 
 Seasons change the surface only. Underground stays the same all year.
 
-- **Winter** freezes surface water and lays snow on the grass. You can walk on the ice at full speed, but not drink from it or fill from it. Spring thaws it. On hot land there is no snow, the water stays open and the soil soft all winter.
+- **Winter** freezes surface water and lays snow on the grass. You can walk on the ice at full speed, but not drink from it, fill from it or [fish](fishing.md) in it. Spring thaws it. On hot land there is no snow, the water stays open and the soil soft all winter.
 - Surface plants stop growing in winter, and seeds cannot be planted in frozen soil. **Underground farms grow all year.**
 - Goblins do not set out on raids in winter.
 - Each race's caravan comes in its own season.
@@ -28,7 +28,7 @@ Raw food rots unless it is stored. Freshness runs down with play time:
 
 | Food | Keeps about |
 | --- | --- |
-| Raw meat and eggs | 40 minutes |
+| Raw meat, fish and eggs | 40 minutes |
 | Dough | 60 minutes |
 | Crops | 90 minutes |
 | Cooked food | 150 minutes |
