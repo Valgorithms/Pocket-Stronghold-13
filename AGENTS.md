@@ -34,7 +34,7 @@ People walk, work and fight on limbs cut from the picture they already have, wit
 - Work nothing waits for, such as prayer: `limb_work_for("pray", 4 SECONDS)`. Dances, tales and music:
   `limbs_perform("dance jig", time)` and `limbs_play(lute, "strings", 45, time)`. A new seat overrides `limb_seat()`.
 - A new weapon strikes by its `atck_type`; override `limb_blow()` for another blow. Set `limb_shape` when it has a
-  head across its handle, a barrel or an edge.
+  head across its handle, a barrel or an edge. Set `limb_head_low` when it is carried head down and turns the wrong way round at work.
 - A new people needs masks from `tools/sprites/create_limb_masks.py`, and `limb_masks` and `limb_joints_type` on its species.
 - Creatures (`limb_creatures.dm`): one on two legs is cut like a person, with masks from `tools/sprites/create_creature_masks.py` and
   `limb_masks` on its type. Any other has a movement state in its icon for walking, and `<state>_attack`, `<state>_idle` and
@@ -49,6 +49,8 @@ Things that move of themselves live in `dwarfs/code/modules/motion/`, their art 
 - A structure with `gives_way` gets `brushed(mob)` when somebody walks through it on its storey.
 - Play an icon state once with `show_flick(state, thing)`, not `flick()`: the browser page shows it too. The page also shows
   animated states, movement states and particles, but nothing that `animate()` moves.
+- Things that work for hours (hides, demijohns, lit lanterns) loop in their own icon states, drawn by
+  `tools/sprites/create_slow_things.py`. Such work stops with its timers when a world is saved: start it again in `world_save_loaded()`.
 - Keep it slow and soft: nothing flashes, and light changes by a shade or two.
 
 ## Storey maps

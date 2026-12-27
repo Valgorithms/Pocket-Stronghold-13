@@ -164,6 +164,8 @@
 	bucket.reagents.add_reagent(/datum/reagent/water, 50)
 	hole.pour(bucket, defender, under)
 	TEST_ASSERT_EQUAL(bucket.reagents.total_volume, 20, "A pour should empty 30 units through the hole")
+	var/obj/effect/temp_visual/pouring/stream = locate() in under
+	TEST_ASSERT_EQUAL(stream?.icon_state, "fall", "And be seen coming down under it")
 
 /// The fortress title follows population and created wealth, and only counts exports once there is trade.
 /datum/unit_test/fortress_titles/Run()
