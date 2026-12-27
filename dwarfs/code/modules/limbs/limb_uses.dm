@@ -167,6 +167,7 @@
 /mob/living/carbon/human/limb_take_aim(obj/item/gun/gun)
 	if(!gun)
 		return FALSE
+	rise_from_ground(TRUE)
 	var/obj/effect/limb_rig/person/R = gun.limb_aim && limbs_can() && limbs_seen() && !buckled ? limbs() : null
 	return istype(R) && R.take_stance(gun.limb_aim, limb_held("l") == gun, LIMB_AIM_TIME)
 
@@ -206,6 +207,14 @@
 	return FALSE
 
 /mob/living/carbon/human/limbs_sit()
+	if(ground_rest)
+		if(!buckled)
+			if(!limbs_can() || !limbs_seen())
+				return FALSE
+			var/obj/effect/limb_rig/lying = limbs()
+			lying?.settle_down(ground_rest, 0)
+			return !!lying
+		rise_from_ground(TRUE)
 	var/obj/structure/seat = buckled
 	if(!istype(seat) || !seat.limb_seat() || !limbs_can() || !limbs_seen())
 		return FALSE
@@ -229,7 +238,8 @@
 // Who works in a chair stays seated.
 /obj/effect/limb_rig/person/dweller/seated()
 	var/obj/structure/seat = owner?.buckled
-	return ..() || (istype(seat) && seat.limb_seat())
+	var/mob/living/carbon/human/H = owner
+	return ..() || (istype(seat) && seat.limb_seat()) || (istype(H) && H.ground_rest)
 
 // A chair that is turned takes the sitter with it.
 /mob/living/carbon/human/setDir(newdir)
@@ -239,7 +249,7 @@
 
 /// Sits down before the arms do anything: whoever sat while nobody watched has no limbs yet.
 /mob/living/carbon/human/proc/limbs_seat_first(obj/effect/limb_rig/person/R)
-	if(buckled && !QDELETED(R) && R.mode == LIMBS_IDLE)
+	if((buckled || ground_rest) && !QDELETED(R) && R.mode == LIMBS_IDLE)
 		limbs_sit()
 
 // ---- Gestures ----
@@ -270,6 +280,10 @@
 	return limbs_show(new /datum/limb_routine/tune/show(kind, instrument, lie, time), LIMB_NOTE, TRUE)
 
 /mob/living/carbon/human/proc/limbs_show(datum/limb_routine/show, beat, seated = FALSE)
+	if(!seated)
+		rise_from_ground(TRUE)
+	else if(limb_floor_lies(ground_rest)) // nobody plays lying down
+		rest_on_ground("cross-legged")
 	if(!limbs_showing(world.time + 1, seated))
 		return FALSE
 	var/obj/effect/limb_rig/person/R = limbs()
@@ -284,6 +298,8 @@
 		var/obj/structure/seat = buckled
 		if(!seated || !istype(seat) || !seat.limb_seat())
 			return FALSE
+	if(ground_rest && !seated)
+		return FALSE
 	return world.time < until && body_position != LYING_DOWN && limbs_can() && limbs_seen()
 
 /// A performance that ends by itself, or when the performer walks off or falls.

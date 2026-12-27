@@ -25,6 +25,21 @@ When you go to a fortress you take one of its sleeping dwarves, matched to the p
 
 While you are away, the dwarf AI can run your dwarf so it eats, drinks and works. You choose in the roster whether it works or rests while you are gone. See [Work Details and the Dwarf AI](../fortress/work-details.md).
 
+## Sitting on the ground
+
+Your dwarf can rest anywhere. Choose **Sit on the Ground** in the **IC** tab and pick how, or say one of these:
+
+| Way | Say |
+| --- | --- |
+| Cross-legged | `*sit` |
+| Legs out, leaning back on the hands | `*sitback` |
+| Knees up | `*kneesup` |
+| Kneeling | `*kneel` |
+| Lounging on one elbow | `*lounge` |
+| On the back, hands under the head | `*lieback` |
+
+You can talk, eat, drink, read and play an instrument there. Walking, fighting and heavier work get you up at once, and so does being hit. **Get up** or `*getup` stands you up slowly.
+
 ## First things to do
 
 1. Unload the wagon and mark out [stockpiles](../fortress/stockpiles.md) for food, drink and tools.

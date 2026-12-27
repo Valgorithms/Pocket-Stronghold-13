@@ -405,6 +405,7 @@
 	key = "sit"
 	key_third_person = "sits"
 	message = "sits down."
+	mob_type_blacklist_typecache = list(/mob/living/carbon/human) // people really do (limb_floor.dm)
 
 /datum/emote/living/smile
 	key = "smile"

@@ -67,11 +67,14 @@
 	var/turf/there = get_turf(target)
 	if(there && there != loc && !buckled)
 		setDir(get_cardinal_dir(src, there))
-	limbs_seat_first(R)
 	var/left = limb_left() && !!get_active_held_item()
 	if(limb_work_named && limb_work_named_other)
 		left = !limb_left()
-	return R.work(limb_work_kind(target, get_active_held_item()), target, left)
+	var/kind = limb_work_kind(target, get_active_held_item())
+	if(!works_on_ground(kind))
+		rise_from_ground(TRUE)
+	limbs_seat_first(R)
+	return R.work(kind, target, left)
 
 /mob/living/carbon/human/limb_work_stop(number)
 	var/obj/effect/limb_rig/person/R = limb_rig
@@ -101,6 +104,8 @@
 /mob/living/carbon/human/proc/limb_work_for(kind, time, left = FALSE)
 	if(body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
 		return FALSE
+	if(!works_on_ground(kind))
+		rise_from_ground(TRUE)
 	var/obj/effect/limb_rig/person/R = limbs()
 	limbs_seat_first(R)
 	var/number = istype(R) && R.work(kind, null, left)
