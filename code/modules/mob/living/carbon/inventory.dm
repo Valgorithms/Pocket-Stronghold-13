@@ -90,7 +90,7 @@
 	//We cannot call it for items that have not been handled as they are not yet correctly
 	//in a slot (handled further down inheritance chain, probably living/carbon/human/equip_to_slot
 	if(!not_handled)
-		I.equipped(src, slot)
+		I.equipped(src, slot, initial)
 
 	return not_handled
 
@@ -190,6 +190,7 @@
 	to_chat(target, span_notice("<b>[user]</b> is offering you <b>[offered_item]</b>."))
 	to_chat(user, span_notice("You offer <b>[offered_item]</b> to <b>[target]</b>."))
 
+	user.limb_hand_over(target)
 	user.apply_status_effect(STATUS_EFFECT_OFFERING, offered_item, target)
 
 /**
@@ -220,3 +221,5 @@
 	visible_message(span_notice("<b>[src]</b> takes [I] from <b>[offerer]</b>.") , \
 					span_notice("You take [I] from <b>[offerer]</b>."))
 	put_in_hands(I)
+	offerer.limb_hand_over(src)
+	limb_greet(offerer, "reach")

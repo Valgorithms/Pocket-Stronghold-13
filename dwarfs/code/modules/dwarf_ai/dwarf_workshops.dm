@@ -23,10 +23,10 @@
 
 // ---- workshop orders ----------------------------------------------------------------
 
-/// Posts a workshop order for amount of the thing at path. Returns it, or null.
+/// Posts a workshop order for amount of the thing at path (/obj or /datum/reagent). Returns it, or null.
 /datum/fortress_state/proc/post_workshop_order(mob/user, item_name, path, amount)
 	amount = clamp(round(amount), 1, WORKSHOP_ORDER_MAX_AMOUNT)
-	if(!ispath(path, /obj))
+	if(!ispath(path, /obj) && !ispath(path, /datum/reagent))
 		return null
 	var/datum/job_order/order = post_order(user, "Make [amount] [item_name].")
 	if(!order)
@@ -40,7 +40,7 @@
 /datum/fortress_state/proc/count_workshop_orders(obj/O)
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
-		if(order.kind != JOB_ORDER_KIND_MAKE || order.state == JOB_ORDER_DONE || !istype(O, order.make_path))
+		if(order.kind != JOB_ORDER_KIND_MAKE || order.state == JOB_ORDER_DONE || !ispath(order.make_path, /obj) || !istype(O, order.make_path))
 			continue
 		var/count = 1
 		if(isstack(O))
@@ -54,6 +54,58 @@
 		complete_order(order)
 		return
 
+/// Counts newly brewed or milled reagent batches (10u = 1 batch) toward reagent workshop orders.
+/datum/fortress_state/proc/count_reagent_orders(reagent_path, volume = 10)
+	if(!ispath(reagent_path, /datum/reagent) || volume <= 0)
+		return
+	var/batches = max(1, round(volume / 10))
+	for(var/id in orders)
+		var/datum/job_order/order = orders[id]
+		if(order.kind != JOB_ORDER_KIND_MAKE || order.state == JOB_ORDER_DONE || !ispath(order.make_path, /datum/reagent) || !ispath(reagent_path, order.make_path))
+			continue
+		order.made += batches
+		if(order.made < order.amount)
+			return
+		if(!order.claimant_name)
+			order.claimant_name = "the fortress"
+		complete_order(order)
+		return
+
+/// Everything that can be ordered on the Workshop Orders board: crafter recipes,
+/// brewing, cooking, milling, butchering, weaving, tanning, smelting, and smithing.
+/datum/fortress_state/proc/workshop_order_choices()
+	var/list/base_choices = mandate_choices()
+	var/list/choices = base_choices.Copy()
+	choices["Brew: beer (brewery)"] = /datum/reagent/consumable/ethanol/beer
+	choices["Brew: wine (press & demijohn)"] = /datum/reagent/consumable/ethanol/wine
+	choices["Mill: flour (quern)"] = /datum/reagent/flour
+	choices["Butcher: meat"] = /obj/item/food/meat/slab
+	choices["Weave: cloth (loom)"] = /obj/item/stack/sheet/cloth
+	choices["Tan: dry hide (tanning rack)"] = /obj/item/stack/sheet/dryhide
+	choices["Smelt: metal ingot"] = /obj/item/ingot
+	for(var/recipe_type in GLOB.cooking_recipes)
+		var/datum/cooking_recipe/CR = GLOB.cooking_recipes[recipe_type]
+		if(!CR || !CR.visible_in_list || !CR.result)
+			continue
+		if(!istype(CR, /datum/cooking_recipe/pot) && !istype(CR, /datum/cooking_recipe/pan) && !istype(CR, /datum/cooking_recipe/oven/sheet) && !istype(CR, /datum/cooking_recipe/oven/cake))
+			continue
+		var/obj/res = CR.result
+		var/dish_name = initial(res.name)
+		if(dish_name)
+			var/label = "Cook: [dish_name]"
+			if(!choices[label])
+				choices[label] = CR.result
+	if(SSmaterials)
+		for(var/stype in SSmaterials.smithing_recipes_type)
+			var/datum/smithing_recipe/SR = SSmaterials.smithing_recipes_type[stype]
+			if(!SR?.result || !SR.name)
+				continue
+			var/label = "Smith: [SR.name]"
+			if(!choices[label])
+				choices[label] = SR.result
+	sortTim(choices, GLOBAL_PROC_REF(cmp_text_asc))
+	return choices
+
 /mob/living/carbon/human/verb/fortress_workshop_orders()
 	set name = "Workshop Orders"
 	set category = "IC"
@@ -62,7 +114,7 @@
 	if(!fort.can_post_orders(src))
 		to_chat(src, span_warning("Only the fortress's leader or manager posts workshop orders."))
 		return
-	var/list/choices = fort.mandate_choices()
+	var/list/choices = fort.workshop_order_choices()
 	var/item_name = tgui_input_list(src, "What should the workshops make?", "Workshop order", choices)
 	if(!item_name)
 		return
@@ -78,15 +130,17 @@
 
 // ---- choosing work ---------------------------------------------------------------------
 
-/// A recipe type that makes path with no minigame, preferring one workshop_type uses.
+/// A recipe type that makes path (including carpenter/tailor recipes), preferring one workshop_type uses.
 /proc/dwarf_craft_recipe_for(path, workshop_type)
+	if(!ispath(path, /obj))
+		return null
 	var/static/list/recipe_cache = alist()
 	var/cache_key = workshop_type ? "[path]|[workshop_type]" : "[path]"
 	if(cache_key in recipe_cache)
 		return recipe_cache[cache_key]
 	var/found = null
 	for(var/datum/crafter_recipe/R as anything in subtypesof(/datum/crafter_recipe))
-		if(initial(R.minigame) || !initial(R.result) || !ispath(initial(R.result), path))
+		if(!initial(R.result) || !ispath(initial(R.result), path))
 			continue
 		if(workshop_type && !ispath(R, workshop_type))
 			continue
@@ -157,7 +211,7 @@
 					. = inner
 					break
 
-/// Chooses mood or workshop work for H. Returns TRUE when it queued something.
+/// Chooses mood, workshop order, or autonomous brewing/cooking upkeep for H. Returns TRUE when it queued something.
 /proc/dwarf_ai_craft(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(fort.mood && fort.mood.dwarf?.resolve() == H)
@@ -167,6 +221,8 @@
 			return TRUE
 	var/datum/job_order/order = dwarf_make_order(H, controller)
 	if(order && dwarf_ai_make(H, controller, order.make_path, order))
+		return TRUE
+	if(dwarf_ai_auto_kitchen_brew(H, controller))
 		return TRUE
 	return FALSE
 
@@ -255,10 +311,60 @@
 		return order
 	return null
 
-/// One step towards making a thing at path for job. Returns TRUE when it queued something.
+/// One step towards making a thing at path for job (dispatches to specialized benches or crafters).
 /proc/dwarf_ai_make(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, path, datum/job)
+	// Specialized non-crafter benches first.
+	if(ispath(path, /datum/reagent/consumable/ethanol/beer))
+		if(dwarf_ai_brew_beer(H, controller))
+			return TRUE
+		controller.note_failed(job)
+		return FALSE
+	if(ispath(path, /datum/reagent/consumable/ethanol/wine))
+		if(dwarf_ai_brew_wine(H, controller))
+			return TRUE
+		controller.note_failed(job)
+		return FALSE
+	if(ispath(path, /datum/reagent/flour))
+		if(dwarf_ai_mill_quern(H, controller, want_grain_only = FALSE))
+			return TRUE
+		controller.note_failed(job)
+		return FALSE
+	if(ispath(path, /obj/item/food/meat/slab))
+		if(dwarf_ai_butcher(H, controller))
+			return TRUE
+		controller.note_failed(job)
+		return FALSE
+	if(ispath(path, /obj/item/stack/sheet/cloth))
+		if(dwarf_ai_weave_loom(H, controller))
+			return TRUE
+		controller.note_failed(job)
+		return FALSE
+	if(ispath(path, /obj/item/stack/sheet/dryhide))
+		if(dwarf_ai_tan_rack(H, controller))
+			return TRUE
+		controller.note_failed(job)
+		return FALSE
+	if(ispath(path, /obj/item/ingot))
+		if(dwarf_ai_smelt(H, controller))
+			return TRUE
+		controller.note_failed(job)
+		return FALSE
+
+	var/datum/cooking_recipe/cook_recipe = dwarf_cooking_recipe_for(path)
+	if(cook_recipe)
+		if(dwarf_ai_cook(H, controller, cook_recipe))
+			return TRUE
+		controller.note_failed(job)
+		return FALSE
+
 	var/recipe = dwarf_craft_recipe_for(path)
 	if(!recipe)
+		var/datum/smithing_recipe/smith_recipe = dwarf_smithing_recipe_for(path)
+		if(smith_recipe)
+			if(dwarf_ai_smith(H, controller, smith_recipe))
+				return TRUE
+			controller.note_failed(job)
+			return FALSE
 		controller.note_failed(job)
 		return FALSE
 	var/obj/structure/crafter/workshop = dwarf_craft_workshop(H, controller, recipe)
@@ -267,7 +373,7 @@
 	if(workshop.selected_recipe && workshop.check_ready())
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/craft_assemble, workshop)
 		return TRUE
-	// The first part still missing.
+	// The first part still missing (if it is a smithed part, smith it first!).
 	var/list/reqs = workshop.selected_recipe ? workshop.selected_recipe.reqs : dwarf_craft_recipe_reqs(recipe)
 	for(var/type in reqs)
 		var/missing = reqs[type] - workshop.type_amount(type)
@@ -275,6 +381,11 @@
 			continue
 		var/obj/item/part = dwarf_craft_find_part(H, controller, type)
 		if(!part)
+			var/datum/smithing_recipe/part_smith = dwarf_smithing_recipe_for(type)
+			if(part_smith && dwarf_ai_smith(H, controller, part_smith))
+				return TRUE
+			if(ispath(type, /obj/item/stack/sheet/cloth) && dwarf_ai_weave_loom(H, controller))
+				return TRUE
 			controller.note_failed(job)
 			return FALSE
 		if((part in H.held_items) || dwarf_ai_is_stowed(H, part))

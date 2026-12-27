@@ -297,6 +297,7 @@
 			to_chat(src, span_notice("You talk with [other]."))
 			visible_message(span_notice("[src] talks with [other]."), ignored_mobs = src)
 			fort.fortress_chat(src, other)
+			limbs_chat(other)
 		if("Propose marriage")
 			var/list/choices = list()
 			for(var/mob/living/carbon/human/H in range(RELATIONSHIP_RANGE, src))

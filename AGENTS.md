@@ -27,6 +27,8 @@ People walk, work and fight on limbs cut from the picture they already have, wit
 - One movement: `user.limb_act("pull lever")`. The names are in `core/core/modules/limbs/limb_moves*.dm`.
 - Touching a thing with a bare hand shows its `touch_act`, using something on it its `use_act` (`limb_uses.dm`). AI code
   that calls `attack_hand()` or `attackby()` itself calls `limb_touch()` or `limb_use()` first.
+- What people do by the way (talking, dressing, reaching into a bag, standing about) is in `limb_habits.dm`. Use
+  `limb_aside("nod")` for a movement that must not interrupt work or a fight.
 - Sitting, lounging or lying on bare ground: `person.rest_on_ground("legs out")` and `person.rise_from_ground()`. The ways are
   `limb_floor_ways()`; work outside `works_on_ground()` (`limb_floor.dm`) makes them get up.
 - Work nothing waits for, such as prayer: `limb_work_for("pray", 4 SECONDS)`. Dances, tales and music:

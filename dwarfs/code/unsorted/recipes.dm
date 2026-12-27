@@ -300,6 +300,10 @@
 	if(!minigame)
 		return
 
+	if(!user.client && dwarf_ai_running(user))
+		var/skill = affecting_skill ? user.get_skill_level(affecting_skill) : 0
+		return clamp(1 + round(skill / 3), 1, 5)
+
 	if(minigame.result)
 		return minigame.result
 

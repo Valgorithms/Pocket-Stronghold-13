@@ -355,6 +355,7 @@
 		return FALSE
 	log_message("points at [pointing_at]", LOG_EMOTE)
 	visible_message("<span class='infoplain'>[span_name("[src]")] points at [pointing_at].</span>", span_notice("You point at [pointing_at]."))
+	limb_point_at(pointing_at)
 	return TRUE
 
 /mob/living/verb/succumb(whispered as null)

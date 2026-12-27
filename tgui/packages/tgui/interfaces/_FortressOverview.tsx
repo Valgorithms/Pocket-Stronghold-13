@@ -4,10 +4,12 @@ import {
   Box,
   Button,
   Dropdown,
+  Icon,
   Input,
   LabeledList,
   NoticeBox,
   NumberInput,
+  ProgressBar,
   Section,
   Stack,
   Tabs,
@@ -83,6 +85,20 @@ type CurrentPos = {
   storey: number;
 };
 
+type FirstStep = {
+  id: string;
+  title: string;
+  tip: string;
+  wiki: string;
+  done: boolean;
+};
+
+type FirstStepsData = {
+  steps: FirstStep[];
+  done: number;
+  total: number;
+};
+
 type Data = {
   can_manage: boolean;
   is_leader?: boolean;
@@ -106,6 +122,73 @@ type Data = {
   dwarves: DwarfRef[];
   burrows: Burrow[];
   chronicle: ChronicleEntry[];
+  first_steps?: FirstStepsData;
+};
+
+const FirstStepsTab = () => {
+  const { act, data } = useBackend<Data>();
+  const firstSteps = data.first_steps;
+  const steps = firstSteps?.steps || [];
+  const done = firstSteps?.done || 0;
+  const total = firstSteps?.total || steps.length || 6;
+
+  return (
+    <Section
+      title={`New Fortress Checklist (${done}/${total})`}
+      buttons={
+        <Button icon="book-open" onClick={() => act('open_wiki', { page: '' })}>
+          Open Player Wiki
+        </Button>
+      }
+    >
+      <ProgressBar value={done} maxValue={total} color="good" mb={1}>
+        {done} of {total} steps complete
+      </ProgressBar>
+      {done >= total ? (
+        <NoticeBox success>
+          All six early-fortress milestones are complete! Your stronghold is
+          ready to grow.
+        </NoticeBox>
+      ) : (
+        <NoticeBox info>
+          Each goal ticks itself off automatically as your dwarves dig, farm,
+          brew, build and prepare defences.
+        </NoticeBox>
+      )}
+      <Stack vertical mt={1}>
+        {steps.map((step) => (
+          <Stack.Item key={step.id}>
+            <Stack align="center" mb={0.5}>
+              <Stack.Item>
+                <Icon
+                  name={step.done ? 'check-square' : 'square'}
+                  color={step.done ? 'good' : 'label'}
+                  mr={1}
+                />
+              </Stack.Item>
+              <Stack.Item grow>
+                <Box bold color={step.done ? 'good' : undefined}>
+                  {step.title}
+                </Box>
+                <Box color="label" fontSize="0.9em">
+                  {step.tip}
+                </Box>
+              </Stack.Item>
+              <Stack.Item>
+                <Button
+                  compact
+                  icon="external-link-alt"
+                  onClick={() => act('open_wiki', { page: step.wiki })}
+                >
+                  Guide
+                </Button>
+              </Stack.Item>
+            </Stack>
+          </Stack.Item>
+        ))}
+      </Stack>
+    </Section>
+  );
 };
 
 const OverviewTab = () => {
@@ -539,18 +622,33 @@ const ChronicleTab = () => {
 };
 
 export const _FortressOverview = () => {
-  const { data } = useBackend<Data>();
-  const { title, population, can_manage } = data;
+  const { act, data } = useBackend<Data>();
+  const { title, title_rank, population, can_manage, first_steps } = data;
+  const showFirstStepsDefault =
+    !!first_steps &&
+    (title_rank || 1) <= 1 &&
+    first_steps.done < first_steps.total;
   const [tab, setTab] = useState<
-    'overview' | 'nobles' | 'burrows' | 'chronicle'
-  >('overview');
+    'first_steps' | 'overview' | 'nobles' | 'burrows' | 'chronicle'
+  >(showFirstStepsDefault ? 'first_steps' : 'overview');
 
   return (
     <Window theme="dwarf" width={620} height={640}>
       <Window.Content scrollable>
-        <Box textAlign="center" mb={1}>
-          {title} — {population} living dwarves
-        </Box>
+        <Stack align="center" mb={1}>
+          <Stack.Item grow textAlign="center">
+            {title} — {population} living dwarves
+          </Stack.Item>
+          <Stack.Item>
+            <Button
+              compact
+              icon="book-open"
+              onClick={() => act('open_wiki', { page: '' })}
+            >
+              Wiki
+            </Button>
+          </Stack.Item>
+        </Stack>
         {!can_manage && (
           <NoticeBox info>
             View only. Only the fortress leader or manager can edit burrows or
@@ -558,6 +656,13 @@ export const _FortressOverview = () => {
           </NoticeBox>
         )}
         <Tabs>
+          <Tabs.Tab
+            selected={tab === 'first_steps'}
+            onClick={() => setTab('first_steps')}
+          >
+            First Steps
+            {first_steps ? ` (${first_steps.done}/${first_steps.total})` : ''}
+          </Tabs.Tab>
           <Tabs.Tab
             selected={tab === 'overview'}
             onClick={() => setTab('overview')}
@@ -583,6 +688,7 @@ export const _FortressOverview = () => {
             Chronicle
           </Tabs.Tab>
         </Tabs>
+        {tab === 'first_steps' && <FirstStepsTab />}
         {tab === 'overview' && <OverviewTab />}
         {tab === 'nobles' && <NoblesTab />}
         {tab === 'burrows' && <BurrowsTab />}

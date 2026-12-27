@@ -156,7 +156,7 @@
 
 		if(O && selected_recipe.affecting_skill)
 			if(selected_recipe.minigame)
-				var/mob/last_user = selected_recipe.minigame.last_user?.resolve()
+				var/mob/last_user = selected_recipe.minigame.last_user?.resolve() || user
 				if(last_user)
 					last_user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * final_grade)
 			else

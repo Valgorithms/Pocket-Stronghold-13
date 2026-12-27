@@ -85,6 +85,7 @@
 
 	var/mob/mob_source = source
 
+	user.limb_work_as("give")
 	if (!do_mob(user, source, equipping.equip_delay_other))
 		return FALSE
 

@@ -1139,6 +1139,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 	if(!I.equip_delay_self || bypass_equip_delay_self)
 		return TRUE
 	H.visible_message(span_notice("<b>[H]</b> starts to put on <b>[I]</b>...") , span_notice("You start to put on <b>[I]</b>..."))
+	H.limb_work_as(limb_dress_act(I.slot_flags) || "pull on")
 	return do_after(H, I.equip_delay_self, target = H)
 
 /datum/species/proc/handle_chemicals(datum/reagent/chem, mob/living/carbon/human/H, delta_time, times_fired)

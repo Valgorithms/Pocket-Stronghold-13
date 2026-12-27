@@ -24,6 +24,7 @@
 		return FALSE
 	if(ground_rest == way)
 		return TRUE
+	limb_stepped_at = world.time
 	var/fresh = !ground_rest
 	ground_rest = way
 	if(fresh)
@@ -38,6 +39,7 @@
 /mob/living/carbon/human/proc/rise_from_ground(at_once = FALSE)
 	if(!ground_rest)
 		return FALSE
+	limb_stepped_at = world.time
 	ground_rest = null
 	UnregisterSignal(src, list(COMSIG_MOVABLE_MOVED, COMSIG_LIVING_SET_BODY_POSITION, COMSIG_MOB_STATCHANGE, COMSIG_MOB_APPLY_DAMAGE))
 	var/obj/effect/limb_rig/R = limb_rig

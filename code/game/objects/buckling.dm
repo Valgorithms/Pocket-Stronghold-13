@@ -271,6 +271,7 @@
 		M.visible_message(span_warning("[user] starts buckling [M] to [src]!") ,\
 			span_userdanger("[user] starts buckling you to [src]!") ,\
 			span_hear("You hear metal clanking."))
+		user.limb_work_as("lift")
 		if(!do_after(user, 2 SECONDS, M))
 			return FALSE
 

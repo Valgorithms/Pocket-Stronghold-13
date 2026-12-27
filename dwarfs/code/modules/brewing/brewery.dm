@@ -73,6 +73,7 @@
 		to_chat(user, span_warning("Cannot open [src] while it's working."))
 		return
 	open = !open
+	user.limb_lid(src, "open door")
 	update_appearance()
 	to_chat(user, span_notice("You [open?"open":"close"] [src]."))
 	playsound(src, 'dwarfs/sounds/structures/toggle_open.ogg', 50, TRUE)
@@ -192,6 +193,7 @@
 				reagents.remove_reagent(beer.type, transferred)
 				if(GLOB.fortress)
 					GLOB.fortress.add_created_wealth(transferred * 0.5)
+					GLOB.fortress.count_reagent_orders(beer.type, transferred)
 
 /obj/structure/brewery/r/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/liftable))

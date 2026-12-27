@@ -1,18 +1,44 @@
-//Please use mob or src (not usr) in these procs. This way they can be called in the same fashion as procs.
-/client/verb/wiki(query as text)
-	set name = "wiki"
-	set desc = "Type what you want to know about.  This will open the wiki in your web browser. Type nothing to go to the main page."
-	set category = null
+#define PS13_DEFAULT_WIKI_URL "https://valgorithms.github.io/Pocket-Stronghold-13/wiki/"
+
+/// Builds a safe Pocket Stronghold 13 mdBook wiki URL for an optional search query or allowlisted page.
+/proc/ps13_wiki_url(query = "", page = "")
 	var/wikiurl = CONFIG_GET(string/wikiurl)
-	if(wikiurl)
-		if(query)
-			var/output = wikiurl + "/index.php?title=Special%3ASearch&profile=default&search=" + query
-			src << link(output)
-		else if (query != null)
-			src << link(wikiurl)
+	if(!istext(wikiurl) || !length(trim(wikiurl)))
+		wikiurl = PS13_DEFAULT_WIKI_URL
+	wikiurl = trim(wikiurl)
+	if(copytext(wikiurl, -1) != "/")
+		wikiurl += "/"
+	var/static/list/allowed_pages = list(
+		"getting-started/how-to-play.html",
+		"fortress/storeys.html",
+		"fortress/stockpiles.html",
+		"fortress/work-details.html",
+		"fortress/burrows-alerts.html",
+		"fortress/titles-wealth.html",
+		"dwarf/health.html",
+		"defence/squads.html",
+		"defence/threats.html",
+		"trade/caravans.html",
+	)
+	if(istext(page) && (page in allowed_pages))
+		return "[wikiurl][page]"
+	if(istext(query) && length(trim(query)))
+		return "[wikiurl]?search=[url_encode(trim(query))]"
+	return wikiurl
+
+//Please use mob or src (not usr) in these procs. This way they can be called in the same fashion as procs.
+/client/verb/wiki(query as text|null)
+	set name = "wiki"
+	set desc = "Type what you want to know about, or leave blank to open the Pocket Stronghold 13 wiki."
+	set category = "OOC"
+	var/output = ps13_wiki_url(query)
+	if(output)
+		src << link(output)
 	else
 		to_chat(src, span_danger("The wiki URL is not set in the server configuration."))
 	return
+
+#undef PS13_DEFAULT_WIKI_URL
 
 /client/verb/forum()
 	set name = "forum"

@@ -278,6 +278,7 @@
 	if(!isliving(user) || !user.canUseTopic(src, BE_CLOSE, NO_DEXTERITY, FALSE, TRUE) || has_buckled_mobs())
 		return
 	user.visible_message(span_notice("[user] rolls up [src]."), span_notice("You roll up [src]."))
+	user.limb_lid(src, "pick up")
 	user.put_in_hands(new hide(drop_location()))
 	qdel(src)
 

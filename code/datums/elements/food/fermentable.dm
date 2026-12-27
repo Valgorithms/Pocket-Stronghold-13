@@ -38,6 +38,9 @@
 	var/to_conv = vol * ferment_ratio
 	D.reagents.remove_reagent(source_reagent.type, vol)
 	D.reagents.add_reagent(ferment_into, to_conv)
+	if(GLOB.fortress && ispath(ferment_into, /datum/reagent/consumable/ethanol))
+		GLOB.fortress.add_created_wealth(to_conv * 0.5)
+		GLOB.fortress.count_reagent_orders(ferment_into, to_conv)
 	if(D.reagents.has_reagent(source_reagent.type))
 		start_fermenting(source_reagent, D)
 	else
