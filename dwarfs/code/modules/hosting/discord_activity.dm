@@ -1689,6 +1689,7 @@
 		return
 	if(!M.hud_used && M.hud_type)
 		M.hud_used = new M.hud_type(M)
+		SEND_SIGNAL(M, COMSIG_MOB_HUD_CREATED) // the mood button and other parts of the HUD join it
 	if(!M.hud_used)
 		return
 	M.hud_used.hud_shown = TRUE

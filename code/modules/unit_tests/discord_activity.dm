@@ -563,6 +563,12 @@
 		return "frame with active limb_rig must emit limbs, tracks, limb_masks, and mask_sets (got tracks=[json_encode(f_limb["tracks"])])"
 	qdel(rig)
 
+	// The HUD a browser player gets has the mood button, which every change of mood draws on.
+	var/datum/component/mood/mood = dwarf.GetComponent(/datum/component/mood)
+	if(!dwarf.hud_used || (mood && !(mood.screen_obj in dwarf.hud_used.infodisplay)))
+		qdel(test_fort)
+		return "a browser player's HUD should have the mood button"
+
 	// Modal prompt (tgui_alert) submits and returns chosen button.
 	var/prompt_result = null
 	var/list/prompt_holder = list("done" = FALSE, "choice" = null)
