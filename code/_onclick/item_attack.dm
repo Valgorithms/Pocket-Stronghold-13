@@ -189,6 +189,9 @@
 	if(item_flags & NOBLUDGEON)
 		return
 
+	if(spar_exchange(user, M, src))
+		return TRUE
+
 	if(force && HAS_TRAIT(user, TRAIT_PACIFISM))
 		to_chat(user, span_warning("You don't want to harm other living beings!"))
 		return

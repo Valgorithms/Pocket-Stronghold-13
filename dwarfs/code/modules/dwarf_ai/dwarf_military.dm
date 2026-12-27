@@ -6,7 +6,9 @@
 // - Before it goes, it picks up loose pieces of the squad's uniform and a weapon it
 //   can see, and puts them on.
 // - Then it walks to the order's spot and stands there until the order is cleared,
-//   leaving only to fight, eat or drink.
+//   leaving only to fight, eat or drink. On patrol the spot moves on (squads.dm).
+// - Ordered to kill, it follows the enemy wherever it goes and fights it before any other.
+// - Ordered to train, it practises in the barracks (dwarf_training.dm).
 // With no order the squad's dwarves go about their usual work.
 
 #define BB_DWARF_TARGET "dwarf_target"
@@ -29,6 +31,16 @@
 	if(H.health < H.maxHealth * DWARF_SOLDIER_HURT)
 		return null
 	return S
+
+/// The enemy H's squad is ordered to kill, when H is near enough to go for it, else null.
+/proc/dwarf_ai_quarry(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/squad/S)
+	RETURN_TYPE(/mob/living)
+	if(S?.order != SQUAD_ORDER_KILL)
+		return null
+	var/mob/living/target = S.kill_target?.resolve()
+	if(!target || target.stat != CONSCIOUS || target.z != H.z || !same_storey(H, target) || get_dist(H, target) > DWARF_CHASE_RANGE || controller.has_failed(target))
+		return null
+	return target
 
 /// The weapon H would fight with: one in hand, else one worn or carried, or null.
 /proc/dwarf_ai_weapon(mob/living/carbon/human/H)
@@ -95,9 +107,12 @@
 			return AC
 	return null
 
-/// TRUE when H can fire ranged weapon G at target right now.
-/proc/dwarf_ai_can_fire_ranged(mob/living/carbon/human/H, mob/living/target, obj/item/gun/G)
-	if(!H || H.stat != CONSCIOUS || !target || QDELETED(target) || target.stat != CONSCIOUS || !istype(G))
+/// TRUE when H can fire ranged weapon G at target, an enemy or an archery target, right now.
+/proc/dwarf_ai_can_fire_ranged(mob/living/carbon/human/H, atom/target, obj/item/gun/G)
+	if(!H || H.stat != CONSCIOUS || !target || QDELETED(target) || !istype(G))
+		return FALSE
+	var/mob/living/enemy = target
+	if(istype(enemy) && enemy.stat != CONSCIOUS)
 		return FALSE
 	if(!same_storey(H, target))
 		return FALSE
@@ -115,7 +130,7 @@
 	return TRUE
 
 /// Loads if needed, wields, and fires ranged weapon G at target.
-/proc/dwarf_ai_fire_ranged(mob/living/carbon/human/H, mob/living/target, obj/item/gun/G)
+/proc/dwarf_ai_fire_ranged(mob/living/carbon/human/H, atom/target, obj/item/gun/G)
 	if(H.next_move > world.time || !dwarf_ai_can_fire_ranged(H, target, G))
 		return FALSE
 	if(!dwarf_ai_wield(H, G))
@@ -148,6 +163,8 @@
 	if(gear)
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/take_gear, gear)
 		return TRUE
+	if(S.order == SQUAD_ORDER_TRAIN)
+		return dwarf_ai_train(H, controller, S)
 	var/turf/spot = S.order_turf()
 	if(!spot || spot.z != H.z)
 		return FALSE

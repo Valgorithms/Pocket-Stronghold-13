@@ -28,11 +28,18 @@ type Squad = {
   uniform: string[];
   order: string;
   where: string | null;
+  patrol: number;
+  target: string | null;
   mine: boolean;
   can_order: boolean;
 };
 
 type FreeDwarf = {
+  name: string;
+  ref: string;
+};
+
+type Target = {
   name: string;
   ref: string;
 };
@@ -45,11 +52,12 @@ type Data = {
   max_members: number;
   missing?: string[];
   free: FreeDwarf[];
+  targets?: Target[];
 };
 
 const SquadView = (props: { squad: Squad }) => {
   const { act, data } = useBackend<Data>();
-  const { commander, free, max_members, missing } = data;
+  const { commander, free, max_members, missing, targets = [] } = data;
   const { squad } = props;
   const freeNames = free.map((dwarf) => dwarf.name);
   return (
@@ -78,7 +86,9 @@ const SquadView = (props: { squad: Squad }) => {
     >
       <LabeledList>
         <LabeledList.Item label="Orders">
-          {squad.order === 'none' ? 'None' : `${squad.order}: ${squad.where}`}
+          {squad.order === 'none'
+            ? 'None'
+            : `${squad.order}${squad.target ? ` ${squad.target}` : ''}: ${squad.where}`}
         </LabeledList.Item>
         <LabeledList.Item label="Uniform">
           {squad.uniform.length ? squad.uniform.join(', ') : 'None set'}
@@ -155,6 +165,71 @@ const SquadView = (props: { squad: Squad }) => {
             >
               Stand down
             </Button>
+          </Stack.Item>
+        </Stack>
+      )}
+      {!!squad.can_order && (
+        <Stack mt={1} align="center">
+          <Stack.Item>
+            <Button
+              icon="shield-alt"
+              tooltip="Practise in the nearest barracks until stood down."
+              onClick={() => act('order', { id: squad.id, order: 'train' })}
+            >
+              Train
+            </Button>
+          </Stack.Item>
+          <Stack.Item>
+            <Dropdown
+              placeholder="Kill..."
+              selected=""
+              disabled={targets.length === 0}
+              options={targets.map((target) => ({
+                displayText: target.name,
+                value: target.ref,
+              }))}
+              onSelected={(value) =>
+                act('order', { id: squad.id, order: 'kill', target: value })
+              }
+            />
+          </Stack.Item>
+          {targets.length === 0 && (
+            <Stack.Item color="label">You see no enemy to kill.</Stack.Item>
+          )}
+        </Stack>
+      )}
+      {!!squad.can_order && (
+        <Stack mt={1} align="center">
+          <Stack.Item>
+            <Button
+              icon="route"
+              disabled={squad.patrol < 2}
+              tooltip="Walk the route round and round. It needs at least two spots."
+              onClick={() => act('order', { id: squad.id, order: 'patrol' })}
+            >
+              Patrol
+            </Button>
+          </Stack.Item>
+          <Stack.Item>
+            <Button
+              icon="map-marker-alt"
+              tooltip="Add the spot where you stand to the route."
+              onClick={() => act('patrol_add', { id: squad.id })}
+            >
+              Add this spot
+            </Button>
+          </Stack.Item>
+          <Stack.Item>
+            <Button
+              icon="eraser"
+              disabled={squad.patrol === 0}
+              onClick={() => act('patrol_clear', { id: squad.id })}
+            >
+              Clear route
+            </Button>
+          </Stack.Item>
+          <Stack.Item color="label">
+            {squad.patrol} {squad.patrol === 1 ? 'spot' : 'spots'} on the route
           </Stack.Item>
         </Stack>
       )}
