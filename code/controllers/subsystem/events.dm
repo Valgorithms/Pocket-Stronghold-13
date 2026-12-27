@@ -150,6 +150,11 @@ SUBSYSTEM_DEF(events)
 	frequency_upper = initial(frequency_upper)
 
 /datum/controller/subsystem/events/proc/adjust_frequency_by_time_passed()
+	// A saved fortress goes on for years, so its events keep an even pace instead of
+	// ending up seconds apart like those of a round that has gone on too long.
+	if(fortress_slot_world())
+		resetFrequency()
+		return
 	var/elapsed = GLOB.fortress ? GLOB.fortress.fortress_age() : (world.time - SSticker.round_start_time)
 	switch(elapsed)
 		if(1 HOURS to 2 HOURS)

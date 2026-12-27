@@ -354,6 +354,7 @@
 	weight = 6
 	max_occurrences = 1
 	earliest_start = 50 MINUTES
+	delay = CARAVAN_YEAR_MINUTES MINUTES
 	min_players = 1
 
 /datum/round_event_control/megabeast_attack/canSpawnEvent(players_amt, gamemode)
