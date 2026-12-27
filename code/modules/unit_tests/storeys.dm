@@ -784,3 +784,61 @@
 	V.owner = null
 	view.owner = null
 	TEST_ASSERT(!length(faults), jointext(faults, "; "))
+
+/// Tilted views draw a step from one tile to the next as long as it takes, and the way up or down stairs with it.
+/datum/unit_test/storey_steps
+
+/datum/unit_test/storey_steps/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	allocate(/obj/structure/storey/dug, A, -1)
+	allocate(/obj/structure/storey/dug, B, -1)
+	var/obj/structure/storey/stairs/S = allocate(/obj/structure/storey/stairs, B, 0, -1)
+	S.setDir(EAST)
+	TEST_ASSERT_EQUAL(storey_stand_height(B, -1), -TILT_STOREY / 2, "half a storey up in the middle of the stairs")
+	TEST_ASSERT_EQUAL(storey_stand_height(B, -1, EAST), 0, "a whole one at their top")
+	TEST_ASSERT_EQUAL(storey_stand_height(B, -1, WEST), -TILT_STOREY, "none at their foot")
+
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, A)
+	var/obj/structure/closet/crate/crate = allocate(/obj/structure/closet/crate, A)
+	walker.set_storey(-1)
+	crate.set_storey(-1)
+	crate.set_density(FALSE)
+	TEST_ASSERT(walker.Move(B, EAST), "stepped onto the stairs")
+	TEST_ASSERT(!walker.storey_step && !walker.straight_slide, "nothing is noted while nobody's view is tilted")
+	TEST_ASSERT(walker.Move(A, WEST), "stepped off them")
+
+	var/list/views = free_view_straights
+	free_view_straights = list()
+	walker.set_glide_size(8)
+	walker.Move(B, EAST)
+	var/datum/storey_step/up = walker.storey_step_now()
+	crate.Move(B, EAST)
+	var/datum/storey_step/crate_up = crate.storey_step_now()
+	walker.Move(C, EAST)
+	var/datum/storey_step/top = walker.storey_step_now()
+	walker.Move(B, WEST)
+	var/datum/storey_step/down = walker.storey_step_now()
+	walker.Move(A, WEST)
+	var/datum/storey_step/off = walker.storey_step_now()
+	allocate(/obj/structure/storey/dug, get_step(A, NORTH), -1)
+	walker.Move(get_step(A, NORTH), NORTH)
+	var/list/slide = walker.straight_slide
+	var/left = walker.storey_step
+	free_view_straights = views
+
+	TEST_ASSERT(up && top && down && off, "every step on the stairs is noted")
+	TEST_ASSERT_EQUAL(up.time, 4 * world.tick_lag, "a step takes as long as its glide")
+	TEST_ASSERT_EQUAL(up.east, -world.icon_size, "it begins a tile to the west")
+	TEST_ASSERT_EQUAL(up.height_left(), -TILT_STOREY / 2, "and as high as the ground")
+	TEST_ASSERT_EQUAL(up.height_left(up.time / 2), -TILT_STOREY / 2, "level as far as the stairs")
+	TEST_ASSERT_EQUAL(up.height_left(up.time), 0, "and ends where the body stands")
+	TEST_ASSERT_EQUAL(top.height_left(), -TILT_STOREY / 2, "from the middle of the stairs to their top")
+	TEST_ASSERT_EQUAL(top.height_left(top.time / 2), 0, "which ends at the edge of the floor")
+	TEST_ASSERT_EQUAL(down.height_left(), TILT_STOREY / 2, "and down again")
+	TEST_ASSERT_EQUAL(down.to_storey, -1, "to the storey of their foot")
+	TEST_ASSERT_EQUAL(off.height_left(off.time / 2), 0, "level from there on")
+	TEST_ASSERT(crate_up && crate_up.first == up.first && crate_up.bend == up.bend, "a crate goes up as a person does")
+	TEST_ASSERT(!left, "a step on level ground is no climb")
+	TEST_ASSERT(slide && slide[1] == 0 && slide[2] == -world.icon_size, "it slides over the ground")

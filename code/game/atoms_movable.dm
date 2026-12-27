@@ -558,6 +558,7 @@
 
 	if(free_view_straights)
 		free_view_note_moved(src)
+	var/old_storey = storey
 
 	if(loc != newloc)
 		if (!(direct & (direct - 1))) //Cardinal move
@@ -619,6 +620,9 @@
 		last_move = 0
 		set_currently_z_moving(FALSE, TRUE)
 		return
+
+	if(free_view_straights && . && loc == newloc)
+		storey_step_made(oldloc, old_storey) // somebody's tilted view shows it
 
 	if(. && pulling && pulling == pullee && pulling != moving_from_pull) //we were pulling a thing and didn't lose it during our move.
 		if(pulling.anchored)

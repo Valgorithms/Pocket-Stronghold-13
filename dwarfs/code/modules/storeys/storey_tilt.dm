@@ -275,7 +275,16 @@
 /datum/free_view/ps13/fv_on_look_start()
 	var/datum/storey_view/SV = owner ? SSstorey_views.views[owner] : null
 	SV?.look_sync()
+	storey_looked = storey_of(owner?.eye)
 	return ..()
+
+/// The storey the viewer was on at the last look around.
+/datum/free_view/ps13/var/storey_looked
+
+/// Looks around at once when the viewer went to another storey. The ground changes in that very tick, so what stands on it can't wait for the next look.
+/datum/free_view/ps13/proc/storey_look()
+	if(owner && !isnull(storey_looked) && storey_of(owner.eye) != storey_looked)
+		look_over(TRUE)
 
 // Storeys are counted from another one than before: every picture stands at another height.
 /datum/free_view/ps13/fv_hill_rebase()

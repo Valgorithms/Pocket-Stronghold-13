@@ -361,6 +361,8 @@ SUBSYSTEM_DEF(free_view)
 
 /datum/controller/subsystem/free_view/fire(resumed)
 	if(free_view_straights)
+		for(var/datum/free_view/ps13/V in free_view_straights.Copy())
+			V.storey_look()
 		free_view_straight_tick()
 	creature_depth_update()
 
