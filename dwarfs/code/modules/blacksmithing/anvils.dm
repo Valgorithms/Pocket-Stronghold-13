@@ -7,7 +7,6 @@
 	anchored = TRUE
 	materials = /datum/material/iron
 	var/obj/item/ingot/current_ingot = null
-	var/tmp/next_blow = 0
 
 /obj/structure/anvil/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
@@ -23,6 +22,7 @@
 
 /obj/structure/anvil/Destroy()
 	current_ingot = null
+	QDEL_NULL(forging)
 	return ..()
 
 /obj/structure/anvil/update_overlays()
@@ -39,48 +39,57 @@
 	randomdir = FALSE
 	duration = 7
 
-/obj/structure/anvil/proc/hit(mob/user, obj/item/hammer)
-	if(!current_ingot)
+/// A blow that lands well. work is how far it brings the piece.
+/obj/structure/anvil/proc/hit(mob/user, obj/item/hammer, work = 1)
+	if(!current_ingot || current_ingot.progress_current > current_ingot.progress_need)
 		return
-	var/mob/living/carbon/human/H = user
 	show_blow(user, TRUE)
-	if(current_ingot.progress_current == current_ingot.progress_need)
-		var/old_value = fortress_item_value(current_ingot)
-		current_ingot.progress_current++
-		current_ingot.update_stats()
-		var/new_value = fortress_item_value(current_ingot)
-		if(new_value > old_value && GLOB.fortress)
-			GLOB.fortress.add_created_wealth(new_value - old_value)
-		playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, TRUE)
-		to_chat(user, span_notice("[current_ingot] is ready. Cool it down, or go on with it for finer work."))
-	else
-		playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, TRUE)
-		user.visible_message(span_notice("<b>[user]</b> hits \the anvil with \a hammer.") , \
-						span_notice("You hit \the anvil with \a hammer."))
-		current_ingot.progress_current++
-		if(istype(H))
-			var/max_stam_loss = H.get_skill_modifier(/datum/skill/smithing, SKILL_AMOUNT_MAX_MODIFIER)
-			H.adjustStaminaLoss(rand(0, max_stam_loss))
-			H.adjust_experience(/datum/skill/smithing, rand(1, 4) * current_ingot.grade)
+	// A true blow rings clear, the others each a little differently.
+	playsound(src, 'dwarfs/sounds/tools/anvil/anvil_hit.ogg', 70, work == 1, frequency = work > 1 ? 50000 : null)
+	work = min(work, current_ingot.progress_need + 1 - current_ingot.progress_current)
+	current_ingot.progress_current += work
+	var/mob/living/carbon/human/H = user
+	if(istype(H))
+		H.adjustStaminaLoss(rand(0, H.get_skill_modifier(/datum/skill/smithing, SKILL_AMOUNT_MAX_MODIFIER)))
+		H.adjust_experience(/datum/skill/smithing, work * rand(1, 4) * current_ingot.grade)
+	if(current_ingot.progress_current <= current_ingot.progress_need)
+		return
+	var/old_value = fortress_item_value(current_ingot)
+	current_ingot.shaped = TRUE
+	current_ingot.update_stats()
+	var/new_value = fortress_item_value(current_ingot)
+	if(new_value > old_value && GLOB.fortress)
+		GLOB.fortress.add_created_wealth(new_value - old_value)
+	to_chat(user, span_notice("[current_ingot] is ready. Cool it down, or go on with it for finer work."))
 
+/// A blow that slides off beside the spot it was meant for.
+/obj/structure/anvil/proc/glance(mob/user)
+	show_blow(user, FALSE)
+	playsound(src, 'dwarfs/sounds/tools/anvil/anvil_miss.ogg', 35, TRUE)
+
+/// A blow on metal that didn't need it.
 /obj/structure/anvil/proc/miss(mob/user, obj/item/hammer)
 	if(!current_ingot)
 		return
 	show_blow(user, FALSE)
-	current_ingot.durability--
-	if(current_ingot.durability <= 0)
-		to_chat(user, span_warning("the ingot crumbles into countless metal pieces..."))
-		QDEL_NULL(current_ingot)
-		for(var/atom/movable/AM as anything in contents.Copy())
-			AM.forceMove(drop_location())
-			if(storey_of(src))
-				AM.set_storey(storey_of(src))
-		update_appearance()
-		SStgui.close_uis(src)
 	playsound(src, 'dwarfs/sounds/tools/anvil/anvil_miss.ogg', 70, TRUE)
-	user.visible_message(span_warning("<b>[user]</b> hits \the anvil with \a hammer incorrectly.") , \
-						span_warning("You hit \the anvil with \a hammer incorrectly."))
-	return
+	current_ingot.durability--
+	if(current_ingot.durability > 0)
+		return
+	to_chat(user, span_warning("The ingot crumbles into countless metal pieces..."))
+	QDEL_NULL(current_ingot)
+	for(var/atom/movable/AM as anything in contents.Copy())
+		AM.forceMove(drop_location())
+		if(storey_of(src))
+			AM.set_storey(storey_of(src))
+	update_appearance()
+	// Long enough to see it fall apart.
+	addtimer(CALLBACK(src, PROC_REF(put_window_away)), 2 SECONDS)
+
+/// Closes the window of an anvil on which nothing lies.
+/obj/structure/anvil/proc/put_window_away()
+	if(!current_ingot)
+		SStgui.close_uis(src)
 
 /obj/structure/anvil/attackby(obj/item/I, mob/living/user, params)
 
@@ -126,6 +135,10 @@
 				to_chat(user, span_notice("You place \the [current_ingot] onto \the [src]."))
 				update_appearance()
 				I.update_appearance()
+				// With the hammer ready in the other hand the work can begin.
+				if(current_ingot.heattemp > 0 && user.is_holding_tool(TOOL_SMITHING_HAMMER) && (user.client || ps13_discord_watch_for_mob(user)))
+					SStgui.close_uis(src) // it may still show the last piece falling apart
+					ui_interact(user)
 			else
 				to_chat(user, span_warning("Nothing to grab with [I]."))
 	else
