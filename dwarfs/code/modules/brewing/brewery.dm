@@ -192,6 +192,7 @@
 				reagents.remove_reagent(beer.type, transferred)
 				if(GLOB.fortress)
 					GLOB.fortress.add_created_wealth(transferred * 0.5)
+					GLOB.fortress.count_reagent_orders(beer.type, transferred)
 
 /obj/structure/brewery/r/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/liftable))
