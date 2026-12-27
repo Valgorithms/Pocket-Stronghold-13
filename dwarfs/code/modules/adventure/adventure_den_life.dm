@@ -253,18 +253,15 @@
 	var/den_next = 0
 	var/den_until = 0
 	var/dozing = FALSE
-	/// What it carries, seen over its hands, and how much of it is eaten.
-	var/obj/item/load
+	/// How much of what it carries is eaten.
 	var/bites = 0
 
 /mob/living/simple_animal/hostile/retaliate/kobold/lair/Destroy()
-	drop_load()
 	den?.dwellers -= src
 	den = null
 	return ..()
 
 /mob/living/simple_animal/hostile/retaliate/kobold/lair/death(gibbed)
-	drop_load()
 	wake()
 	return ..()
 
@@ -297,34 +294,9 @@
 	dozing = FALSE
 	animate(src, transform = matrix(), pixel_y = base_pixel_y, time = 0.3 SECONDS)
 
-/mob/living/simple_animal/hostile/retaliate/kobold/lair/proc/take_load(obj/item/thing)
-	if(!thing || load)
-		return
-	face_atom(thing)
-	load = thing
-	thing.forceMove(src)
-	thing.pixel_x = thing.base_pixel_x
-	thing.pixel_y = thing.base_pixel_y - 7
-	thing.transform = matrix().Scale(0.5)
-	vis_contents += thing
-
-/// Puts down what it carries, here or there. Returns it.
-/mob/living/simple_animal/hostile/retaliate/kobold/lair/proc/drop_load(turf/there)
-	if(!load)
-		return
-	. = load
-	vis_contents -= load
-	if(!QDELETED(load))
-		load.transform = null
-		load.forceMove(there || drop_location())
-	load = null
-	bites = 0
-
-/mob/living/simple_animal/hostile/retaliate/kobold/lair/Exited(atom/movable/gone, direction)
+/mob/living/simple_animal/hostile/retaliate/kobold/lair/drop_load(turf/there)
 	. = ..()
-	if(gone == load)
-		vis_contents -= gone
-		load = null
+	bites = 0
 
 /mob/living/simple_animal/hostile/retaliate/kobold/lair/examine(mob/user)
 	. = ..()

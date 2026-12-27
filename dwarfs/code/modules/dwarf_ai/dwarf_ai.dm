@@ -61,7 +61,7 @@
 /// the AI may not run them.
 /datum/fortress_state/proc/check_dwarf_ai()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.client || H.adventurer || ps13_discord_mob_played(H))
+		if(H.stat == DEAD || H.client || H.adventurer || H.beast_form || H.snatched || ps13_discord_mob_played(H))
 			continue
 		if(dwarf_ai_allowed(H))
 			dwarf_ai_take(H)
@@ -233,6 +233,9 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_extinguish_fire(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(H.vampire && dwarf_ai_vampire(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if((!duty || training) && dwarf_ai_sleep(H, controller))
@@ -502,7 +505,10 @@
 /proc/dwarf_ai_threats(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	. = list()
 	for(var/mob/living/M in oview(range, H))
-		if(M.stat != CONSCIOUS || M.lurking || !same_storey(H, M))
+		if(M.stat != CONSCIOUS || M.lurking || M.skulking == SKULK_HIDDEN || !same_storey(H, M))
+			continue
+		if(M.skulking) // A thief or a snatcher that was seen.
+			. += M
 			continue
 		// Goblins and their war bands are people too, and share the "neutral" faction
 		// every person starts with, so what counts is whose side they fight for.

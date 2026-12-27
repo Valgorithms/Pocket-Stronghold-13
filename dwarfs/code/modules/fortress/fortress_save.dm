@@ -15,6 +15,8 @@
 // they had left. Strange moods and mayor elections are not saved; a mood in
 // progress simply ends with the round.
 //
+// Captives, vampires and the cursed are saved as well (hidden_threats.dm).
+//
 // Files, in the save folder: dwarves.json and fortress.json.
 
 /mob
@@ -99,6 +101,10 @@
 			worn += list(item)
 	if(length(worn))
 		record["items"] = worn
+	if(H.vampire)
+		record["vampire"] = H.vampire_next
+	if(H.werebeast)
+		record["werebeast"] = list("metal" = "[H.werebeast]", "since" = H.werebeast_since)
 	var/list/limbs = save_limbs(H)
 	if(limbs)
 		record["limbs"] = limbs
@@ -172,6 +178,12 @@
 	var/burn = isnum(record["burn"]) ? max(record["burn"], 0) : 0
 	H.take_overall_damage(brute, burn)
 	load_limbs(H, record["limbs"])
+	if(isnum(record["vampire"]))
+		H.make_vampire(record["vampire"])
+	var/list/curse = record["werebeast"]
+	if(islist(curse) && ispath(text2path(curse["metal"]), /datum/material))
+		H.werebeast = text2path(curse["metal"])
+		H.werebeast_since = isnum(curse["since"]) ? curse["since"] : 0
 	H.update_body()
 	H.update_hair()
 	H.update_body_parts()
@@ -226,7 +238,7 @@
 		return null
 	var/mob/living/carbon/human/first
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.fortress_owner || H.key || !H.fortress_profession || !fortress_dwarf_free(H))
+		if(H.fortress_owner || H.key || H.vampire || H.beast_form || H.snatched || !H.fortress_profession || !fortress_dwarf_free(H))
 			continue
 		if(length(H.fortress_reserved) && world.time < H.fortress_reserved_until && !(ckey in H.fortress_reserved))
 			continue
@@ -283,6 +295,7 @@
 	adventure_save_record(record)
 	first_steps_save_record(record)
 	events_save_record(record)
+	hidden_threats_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -334,6 +347,7 @@
 	adventure_load_record(record)
 	first_steps_load_record(record)
 	events_load_record(record)
+	hidden_threats_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])

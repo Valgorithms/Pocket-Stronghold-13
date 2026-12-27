@@ -110,6 +110,19 @@
 /// Trait source that keeps an unplayed dwarf asleep until a player takes it.
 #define FORTRESS_ASLEEP_TRAIT "fortress_asleep"
 
+// Hidden threats (hidden_threats.dm): /mob/living/var/skulking.
+/// Nobody has seen it yet.
+#define SKULK_HIDDEN 1
+/// It was seen, and runs.
+#define SKULK_SEEN 2
+/// Over the storeys' own invisibility (STOREY_INVISIBILITY), under what ghosts see.
+#define SKULK_INVISIBILITY 45
+/// Things kobold thieves have to get away with before kobolds come in bands.
+#define THEFTS_FOR_AMBUSH 4
+/// What a vampire has, and what somebody in a snatcher's sack has.
+#define VAMPIRE_TRAIT "vampire"
+#define SNATCHED_TRAIT "snatched"
+
 // Work details (work_details.dm), after Dwarf Fortress's labors: who may do what.
 // A skill is how well a dwarf does a job; a labor is whether it may do it at all.
 #define FORTRESS_LABOR_WORKSHOP "workshop"

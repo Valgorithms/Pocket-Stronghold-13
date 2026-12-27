@@ -91,6 +91,7 @@
 #include "fortress_hospital.dm"
 #include "fortress_husbandry.dm"
 #include "fortress_ghosts.dm"
+#include "fortress_hidden_threats.dm"
 #include "fortress_justice.dm"
 #include "fortress_justice_interrogation.dm"
 #include "fortress_lead_limit.dm"

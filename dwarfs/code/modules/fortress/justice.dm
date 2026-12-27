@@ -480,8 +480,8 @@
 		to_chat(interrogator, span_notice("[target.real_name] says nothing of use."))
 		to_chat(target, span_notice("[interrogator.real_name] questions you, but you keep your mouth shut."))
 		return null
-	// What the target knows, in order: a villainous plot they belong to, a case they
-	// are a suspect in, or nothing.
+	// What the target knows, in order: a villainous plot they belong to, that they are a
+	// vampire, a case they are a suspect in, or nothing.
 	var/datum/justice_plot/plot
 	for(var/datum/justice_plot/P as anything in justice_plots)
 		if(key in P.members)
@@ -498,6 +498,10 @@
 		for(var/member_name in names)
 			add_lead("question", member_name, "Question [member_name]: named in [plot.name].", C ? C.id : null)
 		add_lead("watch", target.real_name, "Watch [target.real_name]: belongs to [plot.name].", C ? C.id : null)
+	else if(target.vampire)
+		S.topic = "confession"
+		S.text = vampire_confession(target, C)
+		add_lead("watch", target.real_name, "Watch [target.real_name]: a vampire.", C ? C.id : null)
 	else if(C && (key in C.suspects))
 		S.topic = "confession"
 		S.text = "[target.real_name] confesses to [C.crime][C.victim ? " against [C.victim]" : ""]."
