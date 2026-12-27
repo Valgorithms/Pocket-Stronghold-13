@@ -71,6 +71,7 @@
 /// Round start in a fortress: take the home civilization from the site (unless the
 /// save brought it back) and let the first wagon arrive.
 /proc/fortress_round_started()
+	events_start_waits()
 	var/datum/embark_site/site = embark_site()
 	if(site.adventure)
 		adventure_started()

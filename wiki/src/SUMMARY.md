@@ -28,6 +28,7 @@
 
 - [Skills and Item Quality](dwarf/skills-quality.md)
 - [Personality, Needs and Focus](dwarf/needs-focus.md)
+- [Sleep and Rooms](dwarf/sleep-rooms.md)
 - [Stress and Strange Moods](dwarf/stress-moods.md)
 - [Friends, Grudges and Marriage](dwarf/relationships.md)
 - [Health and Healing](dwarf/health.md)

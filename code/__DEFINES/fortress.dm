@@ -69,6 +69,10 @@
 #define FORTRESS_PASTURE "pasture"
 #define FORTRESS_TAVERN "tavern"
 #define FORTRESS_TEMPLE "temple"
+// Rooms that belong to a dwarf (rooms.dm).
+#define FORTRESS_BEDROOM "bedroom"
+#define FORTRESS_OFFICE "office"
+#define FORTRESS_TOMB "tomb"
 
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"

@@ -377,10 +377,12 @@
 
 /datum/round_event/megabeast_attack/start()
 	if(!lair)
+		came_to_nothing()
 		return
 	var/obj/landmark = length(GLOB.start_landmarks_map_edge) ? pick(GLOB.start_landmarks_map_edge) : null
 	var/turf/arrival = get_turf(landmark)
 	if(!arrival)
+		came_to_nothing()
 		return
 	beast = megabeast_arrive(lair, arrival)
 	beast.AddComponent(/datum/component/siege_march)

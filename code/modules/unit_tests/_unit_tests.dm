@@ -110,6 +110,7 @@
 #include "fortress_save.dm"
 #include "fortress_siege.dm"
 #include "fortress_skill_rust.dm"
+#include "fortress_sleep.dm"
 #include "fortress_squads.dm"
 #include "fortress_stockpiles.dm"
 #include "fortress_syndromes.dm"

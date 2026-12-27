@@ -149,6 +149,10 @@
 	if(!HAS_TRAIT(owner, TRAIT_SLEEPIMMUNE))
 		REMOVE_TRAIT(owner, TRAIT_KNOCKEDOUT, TRAIT_STATUS_EFFECT(id))
 		tick_interval = initial(tick_interval)
+	if(ishuman(owner))
+		var/mob/living/carbon/human/sleeper = owner
+		if(sleeper.asleep_since)
+			sleeper.on_natural_wake()
 	return ..()
 
 ///If the mob is sleeping and gain the TRAIT_SLEEPIMMUNE we remove the TRAIT_KNOCKEDOUT and stop the tick() from happening
