@@ -116,10 +116,13 @@ comment. Bump the SHA and the comment together.
 ## Website, roadmap and wiki
 
 The public website, roadmap and player wiki live in `site/` and `wiki/` and publish to
-https://valgorithms.github.io/Pocket-Stronghold-13/ (see `site/README.md`). A player-facing
-change updates the matching `wiki/src/` page, and a change that builds part of a roadmap goal
-adds itself to `site/roadmap.json`, in the same PR. Check with `python3 tools/pages/build.py`
-and `python3 tools/pages/check.py --built`.
+https://valgorithms.github.io/Pocket-Stronghold-13/ (see `site/README.md`). Whenever a PR
+changes player-visible fortress/adventure mechanics, TGUIs, burrows/alerts,
+squads/justice/health/stress, 2.5D tilted view, Discord/browser play, or verbs, update the
+matching `wiki/src/` pages and `wiki/src/SUMMARY.md` in the same PR (see
+[`ps13-wiki-maintenance`](.agents/skills/ps13-wiki-maintenance/SKILL.md)). A change that
+builds part of a roadmap goal also updates `site/roadmap.json` in the same PR. Check with
+`python3 tools/pages/build.py` and `python3 tools/pages/check.py --built`.
 
 ## Before pushing
 
@@ -145,3 +148,4 @@ link when its trigger matches; some clients only run a skill as `/name`.
 | [`ps13-storey-code`](.agents/skills/ps13-storey-code/SKILL.md) | Code that finds, moves, places, sees or hits things on the storey map |
 | [`ps13-df-reference`](.agents/skills/ps13-df-reference/SKILL.md) | Designing or checking a mechanic against Dwarf Fortress |
 | [`ps13-site-and-wiki`](.agents/skills/ps13-site-and-wiki/SKILL.md) | A change players will notice or that builds a roadmap goal, and any edit under `site/` or `wiki/`: wiki page, roadmap entry, checks |
+| [`ps13-wiki-maintenance`](.agents/skills/ps13-wiki-maintenance/SKILL.md) | Any PR changing player-visible fortress/adventure mechanics, TGUIs, burrows/alerts, squads/justice/health/stress, 2.5D tilted view, Discord/browser play, or verbs: keep `wiki/src/` and `SUMMARY.md` synchronized with the live game |
