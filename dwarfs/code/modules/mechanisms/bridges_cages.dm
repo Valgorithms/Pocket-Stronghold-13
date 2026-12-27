@@ -8,7 +8,7 @@
 // and throws whatever stood on it aside.
 //
 // Cage trap: a set cage that snaps shut on the first creature to step in that is
-// not a dwarf of the fortress. Megabeasts and forgotten beasts are too big for it.
+// neither a dwarf of the fortress nor its guest or tame animal. Megabeasts and forgotten beasts are too big for it.
 // The captive stays inside until a dwarf releases it, or tames it if it is an
 // animal. An empty sprung cage is set again with an empty hand.
 //
@@ -186,12 +186,14 @@
 
 /obj/structure/cage_trap/Initialize(mapload)
 	. = ..()
+	GLOB.fortress_defences += src
 	var/static/list/loc_connections = list(
 		COMSIG_ATOM_ENTERED = PROC_REF(on_entered),
 	)
 	AddElement(/datum/element/connect_loc, loc_connections)
 
 /obj/structure/cage_trap/Destroy()
+	GLOB.fortress_defences -= src
 	release()
 	return ..()
 
@@ -250,7 +252,7 @@
 
 /// TRUE when the cage can catch L.
 /obj/structure/cage_trap/proc/catches(mob/living/L)
-	if(!istype(L) || L.stat == DEAD || (L in GLOB.dwarf_list))
+	if(!istype(L) || L.stat == DEAD || trap_spares(L))
 		return FALSE
 	if(istype(L, /mob/living/simple_animal/hostile/cave_dragon))
 		return FALSE // megabeasts and forgotten beasts break any cage

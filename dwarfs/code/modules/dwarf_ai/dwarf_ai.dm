@@ -235,6 +235,9 @@
 	if(dwarf_ai_extinguish_fire(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(!duty && dwarf_ai_siege_engines(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(H.vampire && dwarf_ai_vampire(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
