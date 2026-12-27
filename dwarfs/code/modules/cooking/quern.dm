@@ -30,6 +30,8 @@
 		.+="<br>It has [reagents.get_reagent_names()] in it."
 	if(!length(contents) && !reagents.total_volume)
 		.+="<br>It's empty."
+	. += "<hr>"
+	. += span_notice("Alt-click to toggle open. Ctrl-click to take out what is in it.")
 
 /obj/structure/quern/attackby(obj/item/I, mob/user, params)
 	if(SEND_SIGNAL(I, COMSIG_CAN_GRIND))

@@ -136,7 +136,8 @@
 	/// What the wagon may cost: the world's embark points (world_params.dm).
 	var/budget = EMBARK_POINTS
 
-/// The balanced plan Play Now takes.
+/// The balanced plan Play Now takes. Every blueprint needs a builder's hammer, the bench and
+/// anvil that make one included, so the wagon brings the first.
 /datum/embark_plan/proc/play_now()
 	dwarves = list(
 		list("name" = "", "profession" = "Miner", "skills" = list("mining" = SKILL_LEVEL_COMPETENT)),
@@ -147,7 +148,7 @@
 		list("name" = "", "profession" = "Cook", "skills" = list("cooking" = SKILL_LEVEL_ADEQUATE)),
 		list("name" = "", "profession" = "Blacksmith", "skills" = list("smithing" = SKILL_LEVEL_ADEQUATE)))
 	supplies = list(
-		"pickaxe" = 1, "axe" = 1, "log" = 10, "planks" = 3, "bricks" = 2,
+		"pickaxe" = 1, "axe" = 1, "builder_hammer" = 1, "log" = 10, "planks" = 3, "bricks" = 2,
 		"copper" = 5, "iron" = 2, "flux" = 2,
 		"plump_helmet" = 30, "turnip" = 20, "sausage" = 20, "beer" = 20,
 		"seeds_plump_helmet" = 10, "seeds_cave_wheat" = 10, "seeds_barley" = 5,
@@ -298,6 +299,20 @@
 	/// The profession an embark dwarf arrived with, so a claim can match it.
 	var/fortress_profession
 
+/// The open tiles round arrival where dwarves and crates may stand: dry ones if there are any.
+/proc/fortress_arrival_spots(turf/arrival)
+	. = list()
+	var/list/wet = list()
+	for(var/turf/T in range(3, arrival))
+		if(isclosedturf(T) || T.is_blocked_turf())
+			continue
+		if(istype(T, /turf/open/water))
+			wet += T
+		else
+			. += T
+	if(!length(.))
+		return length(wet) ? wet : list(arrival)
+
 /// Brings the first wagon and its seven sleeping dwarves to the map edge when
 /// a fortress with an embark plan starts for the first time.
 /proc/fortress_embark_arrive()
@@ -313,12 +328,7 @@
 		log_world("Embark: no map edge to arrive at; the wagon did not come.")
 		return
 	GLOB.fortress.embarked = TRUE
-	var/list/spots = list()
-	for(var/turf/T in range(3, arrival))
-		if(!isclosedturf(T) && !T.is_blocked_turf())
-			spots += T
-	if(!length(spots))
-		spots += arrival
+	var/list/spots = fortress_arrival_spots(arrival)
 	// The wagon stands on one of these tiles; nobody sleeps inside it.
 	var/obj/structure/embark_wagon/wagon = embark_unload_wagon(plan, arrival, spots)
 	if(wagon)

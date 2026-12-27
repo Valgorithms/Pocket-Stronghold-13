@@ -226,6 +226,9 @@
 /obj/structure/blueprint/proc/can_accept(mob/user, obj/I)
 	. = TRUE
 	var/req = get_req(I)
+	if(length(reqs) && !req)
+		to_chat(user, span_warning("[src] doesn't need [I]."))
+		return FALSE
 	var/check_key = req || I
 	var/diff = get_req_amount(check_key) - get_amount(check_key)
 	if(diff < 1)
@@ -244,7 +247,7 @@
 	. = TRUE
 	for(var/i in reqs)
 		if((get_req_amount(i)-get_amount(i)) > 0)
-			to_chat(user, span_warning("[src] is is missing materials to be built!"))
+			to_chat(user, span_warning("[src] is missing materials to be built!"))
 			return FALSE
 
 /obj/structure/blueprint/proc/build_ui_resources(mob/user)
@@ -481,6 +484,7 @@
 		return FALSE
 	var/datum/material/M = get_material(I.materials)
 	if(M.mat != MATERIAL_STONE)
+		to_chat(user, span_warning("You can't build [src] from [I]."))
 		return FALSE
 
 /obj/structure/blueprint/floor/bigtiles
@@ -493,6 +497,7 @@
 		return FALSE
 	var/datum/material/M = get_material(I.materials)
 	if(M.mat != MATERIAL_STONE)
+		to_chat(user, span_warning("You can't build [src] from [I]."))
 		return FALSE
 
 /obj/structure/blueprint/floor/wooden
@@ -505,6 +510,7 @@
 		return FALSE
 	var/datum/material/M = get_material(I.materials)
 	if(M.mat != MATERIAL_WOOD)
+		to_chat(user, span_warning("You can't build [src] from [I]."))
 		return FALSE
 
 /obj/structure/blueprint/floor/wooden/build_ui_resources(mob/user)
@@ -520,7 +526,7 @@
 /obj/structure/blueprint/floor/can_build(mob/user)
 	. = TRUE
 	if(get_amount(contents.len ? contents[1].type : 0) != material_required)
-		to_chat(user, span_warning("[src] is is missing materials to be built!"))
+		to_chat(user, span_warning("[src] is missing materials to be built!"))
 		return FALSE
 
 /obj/structure/blueprint/floor/can_accept(mob/user, obj/I)
@@ -530,10 +536,9 @@
 	if(contents.len && get_amount(contents[1].type) >= material_required)
 		to_chat(user, span_warning("[src] already has enough of [I]."))
 		return FALSE
-	if(!I.materials)
-		return FALSE
-	var/datum/material/M = get_material(I.materials)
+	var/datum/material/M = I.materials ? get_material(I.materials) : null
 	if(!M)
+		to_chat(user, span_warning("You can't build [src] from [I]."))
 		return FALSE
 
 /obj/structure/blueprint/floor/additional_check(mob/user, obj/material)
@@ -541,6 +546,7 @@
 	if(!material_type)
 		material_type = material.materials
 	if(material.materials != material_type)
+		to_chat(user, span_warning("[material] has to be made out of [get_material_name(material_type)]."))
 		return FALSE
 
 /obj/structure/blueprint/floor/get_req_amount(type)
@@ -571,7 +577,7 @@
 /obj/structure/blueprint/wall/can_build(mob/user)
 	. = TRUE
 	if(get_amount(contents.len ? contents[1].type : 0) != material_required)
-		to_chat(user, span_warning("[src] is is missing materials to be built!"))
+		to_chat(user, span_warning("[src] is missing materials to be built!"))
 		return FALSE
 
 /obj/structure/blueprint/wall/can_accept(mob/user, obj/I)
@@ -581,12 +587,12 @@
 	if(contents.len && get_amount(contents[1].type) >= material_required)
 		to_chat(user, span_warning("[src] already has enough of [I]."))
 		return FALSE
-	if(!I.materials)
-		return FALSE
-	var/datum/material/M = get_material(I.materials)
+	var/datum/material/M = I.materials ? get_material(I.materials) : null
 	if(!M)
+		to_chat(user, span_warning("You can't build [src] from [I]."))
 		return FALSE
 	if(!M.wall_type)
+		to_chat(user, span_warning("You can't build [src] from [I]."))
 		return FALSE
 
 /obj/structure/blueprint/wall/additional_check(mob/user, obj/material)
@@ -594,6 +600,7 @@
 	if(!material_type)
 		material_type = material.materials
 	if(material.materials != material_type)
+		to_chat(user, span_warning("[material] has to be made out of [get_material_name(material_type)]."))
 		return FALSE
 
 /obj/structure/blueprint/wall/get_req_amount(obj/item/O)

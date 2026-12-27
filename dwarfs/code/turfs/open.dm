@@ -44,7 +44,7 @@
 /turf/open/floor/rock/attackby(obj/item/I, mob/user, params)
 	if(I.tool_behaviour == TOOL_CHISEL)
 		if(digged_up)
-			to_chat(user, span_warning("Nice try mongoid."))
+			to_chat(user, span_warning("There is a hole here. You can only carve a whole floor."))
 			return
 		var/obj/item/chisel/C = I
 		var/floor_type = C.chisel_bigtiles ? /turf/open/floor/bigtiles : /turf/open/floor/tiles
@@ -107,8 +107,8 @@
 			new/obj/item/stack/ore/smeltable/sand(src, rand(3,6))
 			digged_up = TRUE
 			icon_state = "sand_dug"
-			user.visible_message(span_notice("<b>[user]</b> digs up some stones.") , \
-				span_notice("You dig up some stones."))
+			user.visible_message(span_notice("<b>[user]</b> digs up some sand.") , \
+				span_notice("You dig up some sand."))
 
 /turf/open/floor/sand/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/stack/ore/smeltable/sand) && digged_up)
@@ -253,6 +253,9 @@
 		if(!myplant)
 			if(istype(O, /obj/item/growable/seeds/tree))
 				to_chat(user, span_warning("Cannot plant this here!"))
+				return
+			if(winter_holds(src))
+				to_chat(user, span_warning("The ground is frozen. Sow it in spring, or farm underground."))
 				return
 			var/obj/item/growable/seeds/S = O
 			var/obj/structure/plant/plant = S.plant

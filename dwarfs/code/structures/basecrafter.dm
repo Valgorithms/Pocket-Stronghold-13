@@ -74,7 +74,7 @@
 /obj/structure/crafter/examine(mob/user)
 	. = ..()
 	if(selected_recipe)
-		.+="<br>Currenly [selected_recipe.name] is assembled."
+		.+="<br>[capitalize(selected_recipe.name)] is being assembled."
 		if(!ready)
 			var/text = "<br>Required:"
 			for(var/type in selected_recipe.reqs)
@@ -85,6 +85,8 @@
 			.+=text
 		else
 			.+="<hr>[capitalize(selected_recipe)] is ready to be assembled."
+		if(!contents.len)
+			. += "<br>[span_notice("Click it with an empty hand to pick something else.")]"
 	else
 		.+="<br>[src] is empty!"
 
@@ -191,16 +193,28 @@
 			var/datum/crafter_recipe/recipe_type = t
 			var/recipe_name = initial(recipe_type.name)
 			recipes[recipe_name] = recipe_type
+		// Until something lies on the table the choice can still be changed.
+		var/datum/crafter_recipe/old_recipe = selected_recipe
 		var/answer = tgui_input_list(user, "What to assemble?", capitalize(name), recipes)
-		if(!answer || !(answer in recipes) || QDELETED(src) || QDELETED(user) || !user.Adjacent(src) || !same_storey(user, src) || busy || selected_recipe)
+		if(!answer || !(answer in recipes) || QDELETED(src) || QDELETED(user) || !user.Adjacent(src) || !same_storey(user, src) || selected_recipe != old_recipe || !set_recipe(recipes[answer]))
 			return
-		var/selected_type = recipes[answer]
-		selected_recipe = new selected_type(src)
 		to_chat(user, span_notice("You select [selected_recipe.name] for assembly."))
 
+/// Picks recipe_type in place of what was chosen before. FALSE while the table is in use.
+/obj/structure/crafter/proc/set_recipe(recipe_type)
+	if(busy || contents.len)
+		return FALSE
+	QDEL_NULL(selected_recipe)
+	selected_recipe = new recipe_type(src)
+	ready = FALSE
+	return TRUE
+
 /obj/structure/crafter/attackby(obj/item/I, mob/user, params)
-	if(user.a_intent == INTENT_HARM || !selected_recipe)
+	if(user.a_intent == INTENT_HARM)
 		return ..()
+	if(!selected_recipe)
+		to_chat(user, span_warning("Click [src] with an empty hand first to choose what to make."))
+		return TRUE
 	else if(busy)
 		to_chat(user, span_warning("Somebody is already using [src]."))
 		return
@@ -240,4 +254,5 @@
 		else
 			to_chat(user, span_warning("There is enough of [I.name]."))
 	else
-		return ..()
+		to_chat(user, span_warning("[capitalize(selected_recipe.name)] doesn't need [I]."))
+		return TRUE

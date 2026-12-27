@@ -14,7 +14,7 @@ The lobby's world map shows civilizations, settlements, neighbours and megabeast
 
 Before leaving, the party leader prepares the first wagon in the **Prepare for the Journey** window: the seven dwarves who go, each one's profession and extra skills, and the supplies, all paid from one budget of embark points: 1,000, unless the host gave the world another number. Skills can be bought up to proficient.
 
-**Play Now** fills in a ready, balanced plan. Plans can be saved as named templates (up to ten) and loaded for later embarks.
+**Play Now** fills in a ready, balanced plan. It includes a builder's hammer: use it in your hand to pick what to build. Every building needs one, so bring at least one if you make your own plan. Plans can be saved as named templates (up to ten) and loaded for later embarks.
 
 ## Arriving
 
