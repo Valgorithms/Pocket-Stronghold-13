@@ -18,6 +18,8 @@ You arrive in the Fortress Mode lobby, and the **Fortress Menu** opens. Its firs
 
 Invite friends to your party on the same page before you set out, and they come along. The **Play** board opens the menu again after you close it, and so does **Fortress Menu** in the Fortress tab. See [The Lobby and Your Fortress](lobby.md) for every page.
 
+The **Character** and **Settings** boards open the window for your dwarf's looks, your trade, the sound and the keys; see [Your Character and Settings](character-settings.md).
+
 ## Your dwarf
 
 When you go to a fortress you take one of its sleeping dwarves, matched to the profession you picked where one is free. You wake at the map edge beside the wagon. Your dwarf is saved with the fortress: log off and it is still there, with its skills, wounds and everything it carries, when you come back.

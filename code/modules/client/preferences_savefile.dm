@@ -88,7 +88,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 
 /datum/preferences/proc/announce_conflict(list/notadded)
 	to_chat(parent, "<span class='userdanger'>Hotkeys conflict!\n\
-	<a href='byond://?_src_=prefs;preference=tab;tab=4'>Click me to fix them.</a></span>")
+	<a href='byond://?src=[REF(src)];open=keys'>Click me to fix them.</a></span>")
 	for(var/item in notadded)
 		var/datum/keybinding/conflicted = item
 		to_chat(parent, "<span class='userdanger'>[conflicted.category]: [conflicted.full_name] requires update.")
@@ -165,8 +165,6 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	READ_FILE(S["pixel_size"], pixel_size)
 	READ_FILE(S["scaling_method"], scaling_method)
 	READ_FILE(S["menuoptions"], menuoptions)
-	READ_FILE(S["enable_tips"], enable_tips)
-	READ_FILE(S["tip_delay"], tip_delay)
 	READ_FILE(S["btprefsnew"], btprefsnew)
 	READ_FILE(S["btvolume_max"], btvolume_max)
 	READ_FILE(S["disabled_autocap"], disabled_autocap)
@@ -298,8 +296,6 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	WRITE_FILE(S["pixel_size"], pixel_size)
 	WRITE_FILE(S["scaling_method"], scaling_method)
 	WRITE_FILE(S["menuoptions"], menuoptions)
-	WRITE_FILE(S["enable_tips"], enable_tips)
-	WRITE_FILE(S["tip_delay"], tip_delay)
 	WRITE_FILE(S["key_bindings"], key_bindings)
 	WRITE_FILE(S["btprefsnew"], btprefsnew)
 	WRITE_FILE(S["btvolume_max"], btvolume_max)
@@ -448,7 +444,7 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	hair_grad_color = sanitize_hexcolor(hair_grad_color, 3, 0)
 	hair_grad_style = sanitize_inlist(hair_grad_style, GLOB.hair_gradients_list, initial(hair_grad_style))
 	facial_grad_color = sanitize_hexcolor(facial_grad_color, 3, 0)
-	facial_grad_style = sanitize_inlist(facial_grad_style, GLOB.hair_gradients_list, initial(facial_grad_style))
+	facial_grad_style = sanitize_inlist(facial_grad_style, GLOB.facial_hair_gradients_list, initial(facial_grad_style))
 	skin_tone		= sanitize_inlist(skin_tone, GLOB.skin_tones)
 	backpack			= sanitize_inlist(backpack, GLOB.backpacklist, initial(backpack))
 	jumpsuit_style	= sanitize_inlist(jumpsuit_style, GLOB.jumpsuitlist, initial(jumpsuit_style))

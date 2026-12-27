@@ -11,9 +11,13 @@ import { OrdersPage } from './_Fortress/Orders';
 import { OverviewPage } from './_Fortress/Overview';
 import { SquadsPage } from './_Fortress/Squads';
 import { _JobBoard as JobBoard } from './_JobBoard';
+import { wholeColour } from './_PlayerMenu/Colours';
+import { keyName, KeysPage, pressed } from './_PlayerMenu/Keys';
+import { beardName, LooksPage } from './_PlayerMenu/Looks';
+import { SettingsPage } from './_PlayerMenu/Settings';
+import { TradePage } from './_PlayerMenu/Trade';
 import { _Sign as Sign } from './_Sign';
 import { _SkillPanel as SkillPanel } from './_SkillPanel';
-import { _SkillPrefs as SkillPrefs } from './_SkillPrefs';
 import { _TradeDepot as TradeDepot } from './_TradeDepot';
 
 const mockAct = jest.fn();
@@ -196,25 +200,125 @@ describe('PS13 TGUI interfaces', () => {
     expect(html).toContain('Mining');
   });
 
-  it('renders _SkillPrefs safely with empty and populated data', () => {
-    expect(() => renderToStaticMarkup(<SkillPrefs />)).not.toThrow();
-
+  it('shows the looks of a dwarf without a beard', () => {
     mockData = {
-      available: 5,
-      per_skill: 3,
-      skills: [
+      tones: [
+        { id: 'pale', colour: '#fff4e6' },
+        { id: 'brown', colour: '#754523' },
+      ],
+      tunics: [{ id: 'Green', colour: '#469537' }],
+      peoples: [{ id: 'dwarf', name: 'Dwarf' }],
+      hair_styles: [{ name: 'Braid (High)', picture: 'hair_braid' }],
+      beard_styles: [],
+      hair_patterns: ['None'],
+      slots: ['Urist Copperbeard', ''],
+      slot: 1,
+      real_name: 'Urist Copperbeard',
+      gender: 'female',
+      body: null,
+      age: 30,
+      tone: 'pale',
+      eyes: null,
+      tunic: 'Green',
+      hair: { style: 'Braid (High)', colour: '#b42', pattern: 'None' },
+      beard: null,
+    };
+    const html = renderToStaticMarkup(<LooksPage />);
+    expect(html).toContain('Braid (High)');
+    expect(html).toContain('New dwarf');
+    expect(html).not.toContain('Eyes');
+    expect(html).not.toContain('>Beard<');
+  });
+
+  it('shows trades and skills, and says when fighting comes', () => {
+    mockData = {
+      trades: [{ name: 'Miner', kit: 'Pickaxe and shovel' }],
+      fighters: [{ name: 'Axedwarf', kit: 'Battleaxe and leather vest' }],
+      skills: [{ id: 'mining', name: 'Mining', text: 'Digging rock' }],
+      levels: ['Unskilled', 'Novice'],
+      trade: 'Miner',
+      may_fight: false,
+      known: { mining: 1 },
+      points: 1,
+      highest: 3,
+    };
+    const html = renderToStaticMarkup(<TradePage />);
+    expect(html).toContain('Pick Pick--chosen');
+    expect(html).toContain('Novice');
+    expect(html).toContain('1 point left');
+    expect(html).toContain('after 10 hours of play');
+  });
+
+  it('shows each kind of setting, and why one is fixed', () => {
+    mockData = {
+      groups: [
         {
-          path: '/datum/skill/mining',
-          name: 'Mining',
-          desc: 'Digging rock',
-          rank: 'Novice',
-          lvl: 2,
+          name: 'Music',
+          settings: [
+            { id: 'a', name: 'Lobby', kind: 'switch', value: true },
+            {
+              id: 'b',
+              name: 'Voices',
+              kind: 'number',
+              value: 40,
+              lowest: 0,
+              highest: 100,
+              unit: '%',
+              fixed: 'Not today.',
+            },
+            { id: 'c', name: 'Shape', kind: 'colour', value: '#ffffff' },
+          ],
         },
       ],
     };
-    const html = renderToStaticMarkup(<SkillPrefs />);
-    expect(html).toContain('Available skill points: 5');
-    expect(html).toContain('Mining');
+    const html = renderToStaticMarkup(<SettingsPage />);
+    expect(html).toContain('Switch--on');
+    expect(html).toContain('Not today.');
+  });
+
+  it('names the keys of an action', () => {
+    mockData = {
+      actions: [
+        { id: 'North', name: 'Walk north', text: '', category: 'MOVEMENT' },
+        { id: 'aim', name: 'Aim at the head', text: '', category: 'AIM' },
+      ],
+      most_keys: 3,
+      keys: { North: ['W', 'North'] },
+      letters_act: true,
+    };
+    const html = renderToStaticMarkup(<KeysPage />);
+    expect(html).toContain('Walk north');
+    expect(html).toContain('Up');
+    expect(html).toContain('Aiming');
+    expect(html).not.toContain('Aim at the head');
+    expect(keyName('CtrlShiftNorth')).toBe('Ctrl + Shift + Up');
+    expect(keyName('Numpad8')).toBe('Pad 8');
+    expect(keyName('Alt')).toBe('Alt');
+  });
+
+  it('tells the game which key was pressed, not the sign on it', () => {
+    const event = {
+      code: 'Digit1',
+      key: '!',
+      shiftKey: true,
+      altKey: false,
+      ctrlKey: false,
+      location: 0,
+    } as KeyboardEvent;
+    expect(pressed(event)).toEqual({
+      key: '1',
+      alt: false,
+      ctrl: false,
+      shift: true,
+      numpad: false,
+    });
+  });
+
+  it('writes colours in full and beards by their own name', () => {
+    expect(wholeColour('#B42')).toBe('#bb4422');
+    expect(beardName('Beard (Dwarf)')).toBe('Dwarf');
+    expect(beardName('Moustache (Walrus)')).toBe('Walrus moustache');
+    expect(beardName('Shaved')).toBe('Shaved');
   });
 
   it('renders _TradeDepot goods nobody wants without a stray 0', () => {

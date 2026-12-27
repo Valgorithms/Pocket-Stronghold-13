@@ -5,8 +5,7 @@
 /datum/keybinding/mob/stop_pulling
 	hotkey_keys = list("H", "Delete")
 	name = "stop_pulling"
-	full_name = "Stop pulling"
-	description = ""
+	full_name = "Let go of what you drag"
 	keybind_signal = COMSIG_KB_MOB_STOPPULLING_DOWN
 
 /datum/keybinding/mob/stop_pulling/down(client/user)
@@ -23,8 +22,7 @@
 /datum/keybinding/mob/cycle_intent_right
 	hotkey_keys = list("Northwest") // HOME
 	name = "cycle_intent_right"
-	full_name = "cycle intent right"
-	description = ""
+	full_name = "Intent: next"
 	keybind_signal = COMSIG_KB_MOB_CYCLEINTENTRIGHT_DOWN
 
 /datum/keybinding/mob/cycle_intent_right/down(client/user)
@@ -38,8 +36,7 @@
 /datum/keybinding/mob/cycle_intent_left
 	hotkey_keys = list("Insert")
 	name = "cycle_intent_left"
-	full_name = "cycle intent left"
-	description = ""
+	full_name = "Intent: previous"
 	keybind_signal = COMSIG_KB_MOB_CYCLEINTENTLEFT_DOWN
 
 /datum/keybinding/mob/cycle_intent_left/down(client/user)
@@ -53,8 +50,7 @@
 /datum/keybinding/mob/swap_hands
 	hotkey_keys = list("X")
 	name = "swap_hands"
-	full_name = "Swap hands"
-	description = ""
+	full_name = "Use the other hand"
 	keybind_signal = COMSIG_KB_MOB_SWAPHANDS_DOWN
 
 /datum/keybinding/mob/swap_hands/down(client/user)
@@ -68,8 +64,7 @@
 /datum/keybinding/mob/activate_inhand
 	hotkey_keys = list("Z")
 	name = "activate_inhand"
-	full_name = "Activate in-hand"
-	description = "Uses whatever item you have inhand"
+	full_name = "Use what is in your hand"
 	keybind_signal = COMSIG_KB_MOB_ACTIVATEINHAND_DOWN
 
 /datum/keybinding/mob/activate_inhand/down(client/user)
@@ -83,8 +78,7 @@
 /datum/keybinding/mob/drop_item
 	hotkey_keys = list("Q")
 	name = "drop_item"
-	full_name = "Drop Item"
-	description = ""
+	full_name = "Drop what is in your hand"
 	keybind_signal = COMSIG_KB_MOB_DROPITEM_DOWN
 
 /datum/keybinding/mob/drop_item/down(client/user)
@@ -103,8 +97,8 @@
 /datum/keybinding/mob/toggle_move_intent
 	hotkey_keys = list("C")
 	name = "toggle_move_intent"
-	full_name = "Hold to toggle move intent"
-	description = "Held down to cycle to the other move intent, release to cycle back"
+	full_name = "Walk instead of run, while held"
+	description = "Or run, when you walk already."
 	keybind_signal = COMSIG_KB_MOB_TOGGLEMOVEINTENT_DOWN
 
 /datum/keybinding/mob/toggle_move_intent/down(client/user)
@@ -123,8 +117,7 @@
 /datum/keybinding/mob/toggle_move_intent_alternative
 	hotkey_keys = list("Unbound")
 	name = "toggle_move_intent_alt"
-	full_name = "press to cycle move intent"
-	description = "Pressing this cycle to the opposite move intent, does not cycle back"
+	full_name = "Change between walking and running"
 	keybind_signal = COMSIG_KB_MOB_TOGGLEMOVEINTENTALT_DOWN
 
 /datum/keybinding/mob/toggle_move_intent_alternative/down(client/user)
@@ -136,10 +129,11 @@
 	return TRUE
 
 /datum/keybinding/mob/target_head_cycle
+	category = CATEGORY_AIM
 	hotkey_keys = list("Numpad8")
 	name = "target_head_cycle"
-	full_name = "Target: Cycle Head"
-	description = "Pressing this key targets the head, and continued presses will cycle to the eyes and mouth. This will impact where you hit people, and can be used for surgery."
+	full_name = "Aim at the head"
+	description = "Press again for the eyes, then the mouth."
 	keybind_signal = COMSIG_KB_MOB_TARGETCYCLEHEAD_DOWN
 
 /datum/keybinding/mob/target_head_cycle/down(client/user)
@@ -150,10 +144,10 @@
 	return TRUE
 
 /datum/keybinding/mob/target_eyes
+	category = CATEGORY_AIM
 	hotkey_keys = list("Numpad7")
 	name = "target_eyes"
-	full_name = "Target: Eyes"
-	description = "Pressing this key targets the eyes. This will impact where you hit people, and can be used for surgery."
+	full_name = "Aim at the eyes"
 	keybind_signal = COMSIG_KB_MOB_TARGETEYES_DOWN
 
 /datum/keybinding/mob/target_eyes/down(client/user)
@@ -164,10 +158,10 @@
 	return TRUE
 
 /datum/keybinding/mob/target_mouth
+	category = CATEGORY_AIM
 	hotkey_keys = list("Numpad9")
 	name = "target_mouths"
-	full_name = "Target: Mouth"
-	description = "Pressing this key targets the mouth. This will impact where you hit people, and can be used for surgery."
+	full_name = "Aim at the mouth"
 	keybind_signal = COMSIG_KB_MOB_TARGETMOUTH_DOWN
 
 /datum/keybinding/mob/target_mouth/down(client/user)
@@ -178,10 +172,10 @@
 	return TRUE
 
 /datum/keybinding/mob/target_r_arm
+	category = CATEGORY_AIM
 	hotkey_keys = list("Numpad4")
 	name = "target_r_arm"
-	full_name = "Target: right arm"
-	description = "Pressing this key targets the right arm. This will impact where you hit people, and can be used for surgery."
+	full_name = "Aim at the right arm"
 	keybind_signal = COMSIG_KB_MOB_TARGETRIGHTARM_DOWN
 
 /datum/keybinding/mob/target_r_arm/down(client/user)
@@ -192,10 +186,10 @@
 	return TRUE
 
 /datum/keybinding/mob/target_body_chest
+	category = CATEGORY_AIM
 	hotkey_keys = list("Numpad5")
 	name = "target_body_chest"
-	full_name = "Target: Body"
-	description = "Pressing this key targets the body. This will impact where you hit people, and can be used for surgery."
+	full_name = "Aim at the chest"
 	keybind_signal = COMSIG_KB_MOB_TARGETBODYCHEST_DOWN
 
 /datum/keybinding/mob/target_body_chest/down(client/user)
@@ -206,10 +200,10 @@
 	return TRUE
 
 /datum/keybinding/mob/target_left_arm
+	category = CATEGORY_AIM
 	hotkey_keys = list("Numpad6")
 	name = "target_left_arm"
-	full_name = "Target: left arm"
-	description = "Pressing this key targets the body. This will impact where you hit people, and can be used for surgery."
+	full_name = "Aim at the left arm"
 	keybind_signal = COMSIG_KB_MOB_TARGETLEFTARM_DOWN
 
 /datum/keybinding/mob/target_left_arm/down(client/user)
@@ -220,10 +214,10 @@
 	return TRUE
 
 /datum/keybinding/mob/target_right_leg
+	category = CATEGORY_AIM
 	hotkey_keys = list("Numpad1")
 	name = "target_right_leg"
-	full_name = "Target: Right leg"
-	description = "Pressing this key targets the right leg. This will impact where you hit people, and can be used for surgery."
+	full_name = "Aim at the right leg"
 	keybind_signal = COMSIG_KB_MOB_TARGETRIGHTLEG_DOWN
 
 /datum/keybinding/mob/target_right_leg/down(client/user)
@@ -234,10 +228,10 @@
 	return TRUE
 
 /datum/keybinding/mob/target_body_groin
+	category = CATEGORY_AIM
 	hotkey_keys = list("Numpad2")
 	name = "target_body_groin"
-	full_name = "Target: Groin"
-	description = "Pressing this key targets the groin. This will impact where you hit people, and can be used for surgery."
+	full_name = "Aim at the groin"
 	keybind_signal = COMSIG_KB_MOB_TARGETBODYGROIN_DOWN
 
 /datum/keybinding/mob/target_body_groin/down(client/user)
@@ -248,10 +242,10 @@
 	return TRUE
 
 /datum/keybinding/mob/target_left_leg
+	category = CATEGORY_AIM
 	hotkey_keys = list("Numpad3")
 	name = "target_left_leg"
-	full_name = "Target: left leg"
-	description = "Pressing this key targets the left leg. This will impact where you hit people, and can be used for surgery."
+	full_name = "Aim at the left leg"
 	keybind_signal = COMSIG_KB_MOB_TARGETLEFTLEG_DOWN
 
 /datum/keybinding/mob/target_left_leg/down(client/user)
@@ -264,8 +258,7 @@
 /datum/keybinding/mob/prevent_movement
 	hotkey_keys = list("Alt")
 	name = "block_movement"
-	full_name = "Block movement"
-	description = "Prevents you from moving"
+	full_name = "Turn without a step, while held"
 	keybind_signal = COMSIG_KB_MOB_BLOCKMOVEMENT_DOWN
 
 /datum/keybinding/mob/prevent_movement/down(client/user)

@@ -29,6 +29,6 @@ The Plan's **Place or room** tool marks out these special zones:
 
 A carpenter makes a **music box** at the carpenter's table from 3 planks and 1 ingot. Use it in your hand to pick a tune, or to stop it. It keeps playing whether you hold it or set it down.
 
-Everyone who can hear the box, up to seven tiles away on the same storey, hears the same part of the tune. The music gets quieter with each tile and stops beyond seven. It plays through the admin music player, so its volume follows the music volume in your chat settings, and turning admin music off silences it. Music an admin plays for everyone takes over until it ends.
+Everyone who can hear the box, up to seven tiles away on the same storey, hears the same part of the tune. The music gets quieter with each tile and stops beyond seven. It plays through the admin music player, so its volume follows the music volume in your chat settings, and turning off **Music the admins play** on the Sound page of [your settings](../getting-started/character-settings.md) silences it. Music an admin plays for everyone takes over until it ends.
 
 The tunes are recordings the host has approved. A player may also have their own approved recording, which only they can play.

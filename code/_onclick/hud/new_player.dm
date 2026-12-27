@@ -227,10 +227,7 @@
 	base_icon_state = "character"
 
 /atom/movable/screen/lobby/button/character/board_click(mob/dead/new_player/player)
-	var/datum/preferences/prefs = player.client?.prefs
-	if(prefs)
-		prefs.current_tab = 0
-		prefs.ShowChoices(player)
+	open_player_menu(player.client, "looks")
 
 /atom/movable/screen/lobby/button/settings
 	name = "Settings"
@@ -238,10 +235,7 @@
 	base_icon_state = "settings"
 
 /atom/movable/screen/lobby/button/settings/board_click(mob/dead/new_player/player)
-	var/datum/preferences/prefs = player.client?.prefs
-	if(prefs)
-		prefs.current_tab = 2
-		prefs.ShowChoices(player)
+	open_player_menu(player.client, "screen")
 
 /atom/movable/screen/lobby/button/wiki
 	name = "Wiki"

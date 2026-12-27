@@ -445,15 +445,245 @@
 }
 
 // A colour to pick.
+.Swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
 .Swatch {
-  width: 1.7rem;
-  height: 1.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
   border: 2px solid var(--dwarf-stone-edge);
   border-radius: 2px;
   cursor: var(--cursor-pointer);
 
+  .Icon {
+    margin: 0;
+  }
+
   &--chosen {
     border-color: var(--dwarf-ink);
+  }
+
+  // Any colour, from the computer's own picker
+  &--any {
+    position: relative;
+    background-color: var(--dwarf-stone-deep);
+    color: var(--dwarf-ink-dim);
+
+    input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: var(--cursor-pointer);
+    }
+  }
+}
+
+// On or off, said in words too.
+.Switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 4.4rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.35rem;
+  border: 1px solid var(--dwarf-stone-edge);
+  border-radius: 2px;
+  background-color: var(--dwarf-stone-deep);
+  color: var(--dwarf-ink-dim);
+  font: inherit;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    border-color: var(--dwarf-timber-edge);
+  }
+
+  &--on {
+    border-color: var(--dwarf-brass-dim);
+    background-color: hsl(38, 50%, 18%);
+    color: var(--dwarf-ink);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: var(--cursor-disabled);
+  }
+}
+
+.Switch__knob {
+  position: relative;
+  width: 1.9rem;
+  height: 1rem;
+  border-radius: 0.5rem;
+  background-color: var(--dwarf-stone-edge);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0.15rem;
+    left: 0.15rem;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background-color: var(--dwarf-ink-dim);
+    transition: left 0.2s ease-out;
+  }
+
+  .Switch--on & {
+    background-color: var(--dwarf-brass-dim);
+  }
+
+  .Switch--on &::after {
+    left: 1.05rem;
+    background-color: var(--dwarf-ink);
+  }
+}
+
+// A key that does something, and a way to take it off again.
+.Key {
+  display: inline-flex;
+
+  .Button + .Button {
+    margin-left: 1px;
+  }
+}
+
+// The player's dwarf beside what can be changed about them.
+.Looks {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  align-items: start;
+  gap: 0.8rem;
+}
+
+.Looks__side {
+  position: sticky;
+  top: 0;
+}
+
+.Looks__slots {
+  margin-top: 0.8rem;
+}
+
+.Portrait {
+  margin-bottom: 0.4rem;
+}
+
+.Portrait__frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 210px;
+  border: 1px solid var(--dwarf-timber-edge);
+  border-radius: 3px;
+  background-color: var(--dwarf-stone-card);
+  background-image: radial-gradient(
+    ellipse at 50% 88%,
+    hsl(30, 14%, 19%) 0%,
+    var(--dwarf-stone-card) 60%
+  );
+}
+
+.Portrait__picture {
+  width: 192px;
+  height: 192px;
+  image-rendering: pixelated;
+}
+
+.Portrait__turn {
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+
+  .Button {
+    margin: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .Looks {
+    grid-template-columns: 1fr;
+  }
+
+  .Looks__side {
+    position: static;
+  }
+}
+
+// Every hairstyle or beard on a head.
+.Heads {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.35rem;
+  max-height: 24rem;
+  margin-top: 0.6rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.Heads__one {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background-color: var(--dwarf-stone-deep);
+  color: var(--dwarf-ink-dim);
+  font: inherit;
+  cursor: var(--cursor-pointer);
+
+  &:hover {
+    border-color: var(--dwarf-stone-edge);
+    color: var(--dwarf-ink);
+  }
+
+  &--chosen {
+    border-color: var(--dwarf-brass) !important;
+    background-color: hsla(39, 66%, 56%, 0.14);
+    color: var(--dwarf-ink);
+  }
+}
+
+.Heads__picture {
+  width: 72px;
+  height: 66px;
+  overflow: hidden;
+
+  > span {
+    display: block !important;
+    transform: scale(3);
+    transform-origin: 0 0;
+    image-rendering: pixelated;
+  }
+}
+
+.Heads__name {
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.Trades {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.3rem;
+
+  .Pick {
+    margin: 0;
+  }
+
+  .Pick:disabled {
+    opacity: 0.55;
+    cursor: var(--cursor-disabled);
   }
 }
 
