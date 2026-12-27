@@ -26,6 +26,8 @@
  *   or a raised drawbridge off the surface keeps that in storey_opaque, because BYOND's opacity
  *   is the whole tile's and would block sight and light on the surface over it as well.
  * - What stands on a tile out of sight is not drawn at all.
+ * - A beast or a tree under the viewer's storey is larger than its tile. It is drawn under the floors of the
+ *   viewer's storey, so only what is beneath an opening shows (storey_below.dm).
  */
 
 /// Darkness of a storey tile with no light at all.
@@ -36,6 +38,12 @@
 #define STOREY_OPEN_ALPHA 110
 /// Layer of the darkness images on ABOVE_GAME_PLANE.
 #define STOREY_DARK_LAYER 100
+/// How far the light of a lamp or a torch can fall, in tiles.
+#define STOREY_LIGHT_REACH 7
+/// Only the light of a storey view changed.
+#define STOREY_STALE_LIGHT 1
+/// Anything in a storey view changed.
+#define STOREY_STALE_ALL 2
 /// Sight flags of a mob off the surface: past the surface turfs it stands in, and always itself.
 #define STOREY_SIGHT_FLAGS (SEE_TURFS|SEE_MOBS|SEE_OBJS|SEE_SELF)
 
@@ -43,6 +51,8 @@
 GLOBAL_LIST_EMPTY(storey_lights)
 /// Every lit torch, lantern, candle and the like (/datum/component/overlay_lighting), on any storey.
 GLOBAL_LIST_EMPTY(carried_lights)
+/// Where a light falls, by its place, storey and range (storey_light_map()). Emptied when what blocks the sight changes.
+GLOBAL_LIST_EMPTY(storey_light_maps)
 
 /// Invisibility this thing had before it left the surface; null while it is on the surface.
 /// /atom/movable/var/tmp/storey_opaque is declared in core/core/modules/storeys/storey_index.dm.
@@ -95,6 +105,8 @@ GLOBAL_LIST_EMPTY(carried_lights)
 		set_storey(storey_of(old_loc))
 	if(storey)
 		storey_fall_check(src)
+	if(length(SSstorey_views.views))
+		storey_thing_moved(src)
 
 /mob/storey_after_move(atom/old_loc)
 	. = ..()
@@ -211,6 +223,22 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	var/list/dark = alist()
 	/// Blank override images on things of other storeys: movable -> image.
 	var/list/blanks = alist()
+	/// Pictures of large things under this storey, drawn beneath its floors: movable -> image.
+	var/list/lowered = alist()
+	/// How each of those things looked when its picture was made: movable -> appearance.
+	var/list/lowered_looks = alist()
+
+	// What the last refresh found, for things that move before the next one.
+	/// The tiles in view, as storey_view_tiles() describes them.
+	var/list/tiles
+	/// The storey seen from, the thing seen through, and what it can see.
+	var/storey = 0
+	var/atom/eye
+	var/see = 0
+	/// Large things under this storey go under its floors (storey_below.dm).
+	var/lowers = FALSE
+	/// What changed since: STOREY_STALE_LIGHT, STOREY_STALE_ALL or nothing. Drawn at the next fire of SSstorey_views.
+	var/stale = 0
 
 /datum/storey_view/New(client/C)
 	owner = C
@@ -223,10 +251,16 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			owner.images -= dark[T]
 		for(var/atom/movable/AM as anything in blanks)
 			owner.images -= blanks[AM]
+		for(var/atom/movable/AM as anything in lowered)
+			owner.images -= lowered[AM]
 	ground = null
 	ground_keys = null
 	dark = null
 	blanks = null
+	lowered = null
+	lowered_looks = null
+	tiles = null
+	eye = null
 	owner = null
 	return ..()
 
@@ -298,10 +332,9 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	var/y1 = min(world.maxy, center.y + ry)
 	var/turf/low = locate(x0, y0, center.z)
 	var/turf/high = locate(x1, y1, center.z)
-	var/list/clear = alist() // turf -> TRUE/FALSE, storey_see_through cached
-	var/list/seen = storey_seen_turfs(center, s, rx, ry, clear)
+	var/list/seen = storey_seen_turfs(center, s, rx, ry)
 	var/rock = STOREY_IS_ROCK(s)
-	var/has_lights = rock && length(lights)
+	var/list/lit = rock ? storey_lit_turfs(lights, s) : null
 	for(var/turf/T as anything in block(low, high))
 		if(!seen[T])
 			.[T] = list("h", STOREY_DARK_ALPHA, null, null)
@@ -332,28 +365,49 @@ GLOBAL_LIST_EMPTY(carried_lights)
 				key = "[drawn]:"
 				for(var/obj/structure/storey/P as anything in pieces)
 					key += "[REF(P)][storey_joined_state(P)][P.name][P.engraved][islist(P.materials) ? REF(P.materials) : P.materials];" // a floor laid on it is the same piece with a new look
-		var/alpha = 0
-		if(rock)
-			var/lum = 0
-			if(has_lights)
-				for(var/list/light as anything in lights)
-					var/turf/LT = light[1]
-					var/range = light[2]
-					var/dx = LT.x - T.x
-					var/dy = LT.y - T.y
-					var/d2 = dx * dx + dy * dy
-					if(d2 > range * range)
-						continue
-					if(d2 && !storey_line_clear(LT, T, s, clear))
-						continue
-					var/d = d2 ? sqrt(d2) : 0
-					lum = max(lum, light[3] * (1 - d / (range + 1)))
-			alpha = round(STOREY_DARK_ALPHA * (1 - clamp(lum, 0, 1)))
-			if(get_dist(center, T) <= 1)
-				alpha = min(alpha, STOREY_NEAR_ALPHA)
-		if(shown != s)
-			alpha = max(alpha, STOREY_OPEN_ALPHA)
+		var/alpha = storey_darkness(T, center, s, shown, lit)
 		.[T] = list(key, alpha, pieces, shown)
+
+/// How dark T is to someone on storey s at center, 0 to 255. shown is the storey that shows there, and
+/// lit the light on it (storey_lit_turfs()), or null over the surface, where the sky lights it.
+/proc/storey_darkness(turf/T, turf/center, s, shown, list/lit)
+	. = 0
+	if(lit)
+		. = round(STOREY_DARK_ALPHA * (1 - clamp(lit[T], 0, 1)))
+		if(get_dist(center, T) <= 1)
+			. = min(., STOREY_NEAR_ALPHA)
+	if(shown != s)
+		. = max(., STOREY_OPEN_ALPHA)
+
+/// How bright lights (from storey_lights_near()) make the tiles of storey s: turf -> 0 to 1 and over.
+/proc/storey_lit_turfs(list/lights, s)
+	. = alist()
+	for(var/list/light as anything in lights)
+		var/power = light[3]
+		var/list/map = storey_light_map(light[1], s, light[2])
+		for(var/turf/T, share in map)
+			var/lum = power * share
+			if(lum > .[T])
+				.[T] = lum
+
+/// The tiles of storey s a light of the given range at center falls on: turf -> share of its power.
+/// Kept in GLOB.storey_light_maps until something that blocks the sight changes.
+/proc/storey_light_map(turf/center, s, range)
+	var/key = "[REF(center)] [s] [range]"
+	. = GLOB.storey_light_maps[key]
+	if(.)
+		return
+	. = alist()
+	var/list/clear = alist()
+	var/reach = CEILING(range, 1)
+	for(var/turf/T as anything in block(locate(max(1, center.x - reach), max(1, center.y - reach), center.z), locate(min(world.maxx, center.x + reach), min(world.maxy, center.y + reach), center.z)))
+		var/dx = center.x - T.x
+		var/dy = center.y - T.y
+		var/d2 = dx * dx + dy * dy
+		if(d2 > range * range || (d2 && !storey_line_clear(center, T, s, clear)))
+			continue
+		.[T] = 1 - sqrt(d2) / (range + 1)
+	GLOB.storey_light_maps[key] = .
 
 /// TRUE when nothing on storey s blocks the line from A to B (the ends themselves may be solid).
 /proc/storey_line_clear(turf/A, turf/B, s, list/clear)
@@ -370,7 +424,8 @@ GLOBAL_LIST_EMPTY(carried_lights)
 
 /// Redraws this view around its client's eye.
 /datum/storey_view/proc/refresh()
-	var/atom/eye = owner.eye || owner.mob
+	eye = owner.eye || owner.mob
+	stale = 0
 	var/turf/center = get_turf(eye)
 	if(!center)
 		return
@@ -383,7 +438,22 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	var/list/size = getviewsize(owner.view)
 	var/rx = round(size[1] / 2) + 1
 	var/ry = round(size[2] / 2) + 1
-	var/list/tiles = storey_view_tiles(center, s, rx, ry, storey_lights_near(center, s, max(rx, ry)))
+	lowers = storey_lowers_things(owner)
+	see = owner.mob ? owner.mob.see_invisible : SEE_INVISIBLE_LIVING
+	draw(storey_view_tiles(center, s, rx, ry, storey_lights_near(center, s, max(rx, ry))), s)
+	stale = 0 // cells first made for this very view (storey_lazy_ensure()) are in it already
+
+/// Draws new_tiles (from storey_view_tiles()) as seen from storey s, and what stands on them.
+/datum/storey_view/proc/draw(list/new_tiles, s)
+	tiles = new_tiles
+	storey = s
+	// What stands on the tiles in view but belongs to another storey, or is out of sight, is
+	// blanked. Large things on a storey that shows through an opening go under the floors of this one.
+	var/list/hide = alist()
+	var/list/low = alist()
+	for(var/turf/T as anything in tiles)
+		for(var/atom/movable/AM as anything in T) // any storey
+			sort_thing(AM, tiles[T], hide, low)
 
 	var/list/add = list()
 	var/list/remove = list()
@@ -399,9 +469,9 @@ GLOBAL_LIST_EMPTY(carried_lights)
 		var/image/G = ground[T]
 		var/image/D = dark[T]
 		var/surface = (info[1] == "o")
-		if(G && (ground_keys[T] == "o") != surface)
-			// The tile changed between showing the surface itself and being drawn over it:
-			// a new image, so no client is left with the old kind.
+		if(G && ((ground_keys[T] == "o") != surface || (ground_keys[T][1] == "s") != (info[1][1] == "s")))
+			// The tile changed between showing the surface itself, a picture of it and a storey's
+			// own ground: a new image, so no client is left with the old kind.
 			remove += G
 			G = null
 			ground_keys -= T
@@ -421,23 +491,12 @@ GLOBAL_LIST_EMPTY(carried_lights)
 		if(ground_keys[T] != info[1])
 			ground_keys[T] = info[1]
 			storey_draw_ground(G, T, info[1], info[3])
+		var/ground_plane = lowers && info[4] != s && !surface ? STOREY_BELOW_GROUND_PLANE : FLOOR_PLANE
+		if(G.plane != ground_plane)
+			G.plane = ground_plane
 		if(D.alpha != info[2])
 			D.alpha = info[2]
 
-	// Blank what stands on the tiles in view but belongs to another storey, or is out of sight.
-	var/list/hide = alist()
-	var/see = owner.mob ? owner.mob.see_invisible : SEE_INVISIBLE_LIVING
-	for(var/turf/T as anything in tiles)
-		var/list/info = tiles[T]
-		var/shown = info[4]
-		var/in_sight = !isnull(shown) || info[1] != "h"
-		for(var/atom/movable/AM as anything in T)
-			if(AM == eye || AM.invisibility > see)
-				continue
-			if(storey_hidden_from(AM, s, isnull(shown) ? s : shown, in_sight))
-				hide[AM] = TRUE
-				if(length(AM.vis_contents))
-					storey_hide_hung(AM, hide)
 	for(var/atom/movable/AM as anything in blanks)
 		if(!hide[AM] || QDELETED(AM))
 			remove += blanks[AM]
@@ -445,11 +504,123 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	for(var/atom/movable/AM as anything in hide)
 		if(!blanks[AM])
 			add += blank(AM)
+	lower_things(low, add, remove)
 
+	if(!owner)
+		return
 	if(length(remove))
 		owner.images -= remove
 	if(length(add))
 		owner.images += add
+
+/// Only the light changed: darkens and brightens the tiles of the last refresh.
+/datum/storey_view/proc/relight()
+	stale = 0
+	var/turf/center = get_turf(eye)
+	if(!center || !length(tiles) || !STOREY_IS_ROCK(storey))
+		return
+	var/list/size = getviewsize(owner ? owner.view : world.view)
+	var/list/lit = storey_lit_turfs(storey_lights_near(center, storey, round(max(size[1], size[2]) / 2) + 1), storey)
+	for(var/turf/T as anything in tiles)
+		var/list/info = tiles[T]
+		if(info[1] == "h")
+			continue
+		var/alpha = storey_darkness(T, center, storey, info[4], lit)
+		if(info[2] == alpha)
+			continue
+		info[2] = alpha
+		var/image/D = dark[T]
+		D.alpha = alpha
+
+/// Adds AM, on a tile in view described by info, to the things to hide or to lower, if it is either.
+/datum/storey_view/proc/sort_thing(atom/movable/AM, list/info, list/hide, list/low)
+	if(AM == eye || AM.invisibility > see)
+		return
+	var/shown = info[4]
+	var/hidden = storey_hidden_from(AM, storey, isnull(shown) ? storey : shown, !isnull(shown) || info[1] != "h")
+	if(lowers && !storey_shares(AM, storey) && storey_outgrows_tile(AM))
+		var/list/under = storey_picture_turfs(AM)
+		if(!hidden || storey_peeks_out(AM, storey, tiles, under))
+			low[AM] = TRUE
+			for(var/turf/U as anything in under)
+				var/list/below = tiles[U]
+				if(below && below[1] == "o")
+					below[1] = "s[REF(U.appearance)]" // the surface has to lie under the thing as well
+			return
+	if(hidden)
+		hide[AM] = TRUE
+		if(length(AM.vis_contents))
+			storey_hide_hung(AM, hide)
+
+/// AM moved or changed storey: shows or hides it now, from what the last refresh found.
+/datum/storey_view/proc/thing_moved(atom/movable/AM)
+	var/list/info = tiles?[AM.loc]
+	if(!info || AM == eye)
+		return
+	if(lowered[AM] || (lowers && !storey_shares(AM, storey) && storey_outgrows_tile(AM)))
+		stale = STOREY_STALE_ALL // the ground under it changes as well
+		return
+	var/list/hide = alist()
+	sort_thing(AM, info, hide, alist())
+	if(!hide[AM] == !blanks[AM])
+		return
+	var/list/changed = list()
+	if(hide[AM])
+		for(var/atom/movable/hidden as anything in hide)
+			if(!blanks[hidden])
+				changed += blank(hidden)
+		if(owner)
+			owner.images += changed
+		return
+	hide[AM] = TRUE
+	storey_hide_hung(AM, hide)
+	for(var/atom/movable/shown as anything in hide)
+		if(blanks[shown])
+			changed += blanks[shown]
+			blanks -= shown
+	if(owner)
+		owner.images -= changed
+
+/// TRUE when something at T can change what this view shows: it, or its light, reaches a tile in view.
+/datum/storey_view/proc/reached_from(turf/T)
+	var/turf/center = get_turf(eye)
+	if(!T || !center || T.z != center.z)
+		return FALSE
+	var/list/size = getviewsize(owner ? owner.view : world.view)
+	return get_dist(T, center) <= round(max(size[1], size[2]) / 2) + STOREY_LIGHT_REACH
+
+/// thing moved, or came to its storey: everybody who looks at a storey sees it come or go at once.
+/proc/storey_thing_moved(atom/movable/thing)
+	if(!isturf(thing.loc))
+		return
+	for(var/client/C as anything in SSstorey_views.views)
+		var/datum/storey_view/V = SSstorey_views.views[C]
+		if(C && V.eye != thing)
+			V.thing_moved(thing)
+	if(length(thing.light_sources) || length(thing.affected_dynamic_lights))
+		storey_light_changed(thing.loc, thing.storey)
+
+/// A light at T on storey moved, was lit or went out: the views it reaches are drawn again at the
+/// next fire of SSstorey_views.
+/proc/storey_light_changed(turf/T, storey)
+	if(!T || !storey)
+		return
+	for(var/client/C as anything in SSstorey_views.views)
+		var/datum/storey_view/V = SSstorey_views.views[C]
+		if(C && !V.stale && V.storey == storey && V.reached_from(T))
+			V.stale = STOREY_STALE_LIGHT
+
+/// The ground, a wall or a door of storey at T came, went, opened or shut: the same, for the storeys
+/// over it as well.
+/proc/storey_sight_changed(turf/T, storey)
+	if(length(GLOB.storey_light_maps))
+		GLOB.storey_light_maps = list()
+	if(!T)
+		return
+	for(var/client/C as anything in SSstorey_views.views)
+		var/datum/storey_view/V = SSstorey_views.views[C]
+		if(C && V.storey >= storey && V.reached_from(T))
+			V.stale = STOREY_STALE_ALL
 
 /// Adds to hide what hangs on thing, which a blank image on thing itself leaves showing: the limbs of people who move.
 /proc/storey_hide_hung(atom/movable/thing, list/hide)
@@ -556,6 +727,10 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	G.icon_state = null
 	G.dir = SOUTH
 	G.color = null
+	if(key[1] == "s") // a picture of the surface turf, on a plane under this storey's floors (storey_below.dm)
+		G.appearance = T.appearance
+		G.override = TRUE
+		return
 	switch(key)
 		if("h", "o", "v")
 			return
@@ -597,7 +772,7 @@ GLOBAL_LIST_EMPTY(carried_lights)
 /// Keeps the storey views of every client off the surface up to date as lights and people move.
 SUBSYSTEM_DEF(storey_views)
 	name = "Storey views"
-	wait = 1 SECONDS
+	wait = 1 // a tenth of a second, for the views marked stale; all of them once a second
 	flags = SS_BACKGROUND | SS_NO_INIT
 	priority = FIRE_PRIORITY_IDLE_NPC
 	runlevels = RUNLEVEL_LOBBY | RUNLEVEL_SETUP | RUNLEVEL_GAME | RUNLEVEL_POSTGAME
@@ -605,9 +780,25 @@ SUBSYSTEM_DEF(storey_views)
 	/// client -> /datum/storey_view
 	var/list/views = list()
 	var/list/currentrun = list()
+	/// When all views are next refreshed.
+	var/next_round = 0
 
 /datum/controller/subsystem/storey_views/fire(resumed)
+	if(!resumed && world.time < next_round)
+		for(var/client/C as anything in views)
+			var/datum/storey_view/V = views[C]
+			if(!C || !V.stale)
+				continue
+			if(V.stale == STOREY_STALE_LIGHT)
+				V.relight()
+			else
+				storey_view_update(C)
+			if(MC_TICK_CHECK)
+				return
+		return
 	if(!resumed)
+		next_round = world.time + 1 SECONDS
+		GLOB.storey_light_maps = list()
 		for(var/client/C as anything in views)
 			if(!C)
 				var/datum/storey_view/V = views[C]
@@ -629,4 +820,7 @@ SUBSYSTEM_DEF(storey_views)
 #undef STOREY_NEAR_ALPHA
 #undef STOREY_OPEN_ALPHA
 #undef STOREY_DARK_LAYER
+#undef STOREY_LIGHT_REACH
+#undef STOREY_STALE_LIGHT
+#undef STOREY_STALE_ALL
 #undef STOREY_SIGHT_FLAGS

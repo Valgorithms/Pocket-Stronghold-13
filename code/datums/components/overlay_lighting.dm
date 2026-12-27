@@ -424,6 +424,7 @@
 	overlay_lighting_flags |= LIGHTING_ON
 	GLOB.carried_lights += src
 	get_new_turfs()
+	storey_light_changed(get_turf(current_holder), storey_of(current_holder))
 
 
 ///Toggles the light off.
@@ -435,6 +436,7 @@
 	overlay_lighting_flags &= ~LIGHTING_ON
 	GLOB.carried_lights -= src
 	clean_old_turfs()
+	storey_light_changed(get_turf(current_holder), storey_of(current_holder))
 
 
 ///Here we append the behavior associated to changing lum_power.

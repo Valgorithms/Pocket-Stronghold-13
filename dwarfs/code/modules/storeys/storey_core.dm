@@ -267,6 +267,10 @@ GLOBAL_LIST_INIT(storey_floor_turfs, alist())
 	// Its lights (and those it carries) now light another storey (lighting_source.dm).
 	for(var/datum/light_source/L as anything in light_sources)
 		L.update()
+	if(length(SSstorey_views.views))
+		storey_thing_moved(src)
+		if(length(light_sources) || length(affected_dynamic_lights))
+			storey_light_changed(get_turf(src), old) // its light left there
 	SEND_SIGNAL(src, COMSIG_MOVABLE_STOREY_CHANGED, old, new_storey)
 	// What it carries is on its storey through storey_of(); what stands with it (buckled, pulled) follows.
 	for(var/atom/movable/buckled as anything in buckled_mobs)

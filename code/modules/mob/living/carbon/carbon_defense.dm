@@ -350,12 +350,14 @@
 		if(buckled)
 			to_chat(M, span_warning("You need to unbuckle [src] first to do that!"))
 			return
+		M.limb_greet(src, "pick up") // bends down to them
 		M.visible_message(span_notice("[M] shakes [src] trying to get [p_them()] up!") , \
 						null, span_hear("You hear the rustling of clothes.") , DEFAULT_MESSAGE_RANGE, list(M, src))
 		to_chat(M, span_notice("You shake [src] trying to pick [p_them()] up!"))
 		to_chat(src, span_notice("[M] shakes you to get you up!"))
 	else if(check_zone(M.zone_selected) == BODY_ZONE_HEAD) //Headpats!
 		SEND_SIGNAL(src, COMSIG_CARBON_HEADPAT, M)
+		M.limb_greet(src, "touch")
 		M.visible_message(span_notice("[M] gives [src] a pat on the head to make [p_them()] feel better!"), \
 					null, span_hear("You hear a soft patter."), DEFAULT_MESSAGE_RANGE, list(M, src))
 		to_chat(M, span_notice("You give [src] a pat on the head to make [p_them()] feel better!"))
@@ -365,6 +367,7 @@
 			to_chat(M, span_warning("[src] looks visibly upset as you pat [p_them()] on the head."))
 
 	else if((check_zone(M.zone_selected) == BODY_ZONE_L_ARM) || ((check_zone(M.zone_selected) == BODY_ZONE_R_ARM)))
+		M.limb_greet(src, "handshake", TRUE)
 		M.visible_message(span_notice("[M] shakes [name]'s hand!"), \
 					null, span_hear("You hear a handshake."), DEFAULT_MESSAGE_RANGE, list(M, src))
 		to_chat(M, span_notice("You shake [name]'s hand!"))
@@ -373,6 +376,7 @@
 	else
 		SEND_SIGNAL(src, COMSIG_CARBON_HUGGED, M)
 		SEND_SIGNAL(M, COMSIG_CARBON_HUG, M, src)
+		M.limb_greet(src, "hug", TRUE)
 		M.visible_message(span_notice("[M] hugs [src] to make [p_them()] feel better!"), \
 					null, span_hear("You hear the rustling of clothes."), DEFAULT_MESSAGE_RANGE, list(M, src))
 		to_chat(M, span_notice("You hug [src] to make [p_them()] feel better!"))

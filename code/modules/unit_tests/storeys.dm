@@ -547,3 +547,122 @@
 	torch.toggle_on(miner, FALSE)
 	TEST_ASSERT(!torch.on, "the torch goes out")
 	TEST_ASSERT_EQUAL(length(storey_lights_near(A, -1, 5)), dark, "a torch put out lights nothing")
+
+/// A beast is larger than its tile. Under the viewer's storey it is drawn beneath the floors of that storey.
+/datum/unit_test/storey_large_things_below
+
+/datum/unit_test/storey_large_things_below/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	TEST_ASSERT(A && B && C, "test floor too small")
+
+	// A hall A-B-C on storey -2 under a floor on A and an opening on B and C.
+	for(var/turf/T as anything in list(A, B, C))
+		allocate(/obj/structure/storey/dug, T, -2)
+		var/obj/structure/storey/dug/over = allocate(/obj/structure/storey/dug, T, -1)
+		if(T != A)
+			over.open = TRUE
+			over.floor = FALSE
+	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten, B)
+	beast.set_storey(-2)
+	var/mob/living/carbon/human/below = allocate(/mob/living/carbon/human, B)
+	below.set_storey(-2)
+	TEST_ASSERT(storey_outgrows_tile(beast) && !storey_outgrows_tile(below), "a beast is larger than its tile, a person is not")
+	TEST_ASSERT(A in storey_picture_turfs(beast), "the beast's picture reaches over the tile beside it")
+
+	var/datum/storey_view/V = new(null)
+	allocated += V
+	V.see = STOREY_INVISIBILITY
+	V.lowers = TRUE
+	V.draw(storey_view_tiles(A, -1, 2, 2, list()), -1)
+	var/image/picture = V.lowered[beast]
+	var/image/floor = V.ground[A]
+	var/image/pit = V.ground[B]
+	TEST_ASSERT(picture?.override && !V.blanks[beast], "the beast is drawn, by a picture of its own")
+	TEST_ASSERT(picture.plane < floor.plane, "the floor beside the opening covers the beast")
+	TEST_ASSERT(picture.plane > pit.plane, "the ground under the opening does not")
+	TEST_ASSERT(!V.lowered[below] && !V.blanks[below], "a person down there shows as they are")
+
+	// Beside the opening, under the floor, part of it still shows through the opening.
+	beast.forceMove(A)
+	V.draw(storey_view_tiles(A, -1, 2, 2, list()), -1)
+	TEST_ASSERT(V.lowered[beast] && !V.blanks[beast], "a beast that reaches under the opening from beside it shows there")
+	below.forceMove(A)
+	V.draw(storey_view_tiles(A, -1, 2, 2, list()), -1)
+	TEST_ASSERT(V.blanks[below], "a person under the floor does not show")
+
+	beast.set_storey(-1)
+	V.draw(storey_view_tiles(A, -1, 2, 2, list()), -1)
+	TEST_ASSERT(!V.lowered[beast] && !V.blanks[beast], "on the viewer's own storey the beast is drawn as it is")
+
+/// Who changes storey in view shows or hides at once, and a light lights its new place, without a full refresh.
+/datum/unit_test/storey_view_follows
+
+/datum/unit_test/storey_view_follows/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	var/turf/D = get_step(C, EAST)
+	TEST_ASSERT(A && B && C && D, "test floor too small")
+	for(var/turf/T as anything in list(A, B, C, D))
+		allocate(/obj/structure/storey/dug, T, -1)
+		allocate(/obj/structure/storey/dug, T, -2)
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human, A)
+	viewer.set_storey(-2)
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, C)
+	walker.set_storey(-1)
+
+	var/datum/storey_view/V = new(null)
+	allocated += V
+	V.see = STOREY_INVISIBILITY
+	V.eye = viewer
+	V.draw(storey_view_tiles(A, -2, 4, 4, storey_lights_near(A, -2, 4)), -2)
+	SSstorey_views.views["unit test"] = V // no client is needed until the subsystem fires
+	var/hidden_before = !!V.blanks[walker]
+	walker.set_storey(-2)
+	var/shown_after = !V.blanks[walker]
+	walker.set_storey(-1)
+	var/hidden_after = !!V.blanks[walker]
+	walker.set_storey(-2)
+	V.stale = 0
+	var/obj/item/flashlight/fueled/torch/torch = allocate(/obj/item/flashlight/fueled/torch, C)
+	walker.put_in_hands(torch)
+	torch.attack_self(walker)
+	var/lit_stale = V.stale
+	V.relight()
+	var/list/at_d = V.tiles[D]
+	var/dark_at_first = at_d[2]
+	walker.forceMove(D)
+	var/moved_stale = V.stale
+	V.relight()
+	var/dark_when_near = at_d[2]
+	var/obj/structure/storey/wall/wall = allocate(/obj/structure/storey/wall, C, -2)
+	var/wall_stale = V.stale
+	var/list/light = storey_light_map(D, -2, 5)
+	var/past_wall = !!light[B]
+	qdel(wall)
+	light = storey_light_map(D, -2, 5)
+	var/past_nothing = !!light[B]
+	SSstorey_views.views -= "unit test"
+	// With nobody looking, too: players in a browser are lit by the same maps.
+	var/obj/structure/mineral_door/door = allocate(/obj/structure/mineral_door, C)
+	door.set_storey(-2)
+	light = storey_light_map(D, -2, 5)
+	var/past_door = !!light[B]
+	qdel(door)
+	light = storey_light_map(D, -2, 5)
+	var/past_no_door = !!light[B]
+	wall = allocate(/obj/structure/storey/wall, C, -2)
+	light = storey_light_map(D, -2, 5)
+	var/past_new_wall = !!light[B]
+
+	TEST_ASSERT(hidden_before, "a person on the storey above is hidden")
+	TEST_ASSERT(shown_after, "coming down, they show at once")
+	TEST_ASSERT(hidden_after, "going up, they are gone at once")
+	TEST_ASSERT(lit_stale && moved_stale, "a torch lit or carried on has the view drawn again")
+	TEST_ASSERT(dark_when_near < dark_at_first, "the light moves with who carries it")
+	TEST_ASSERT(wall_stale > moved_stale, "a wall that goes up has all of the view drawn again")
+	TEST_ASSERT(!past_wall && past_nothing, "a light stops at a wall, and shines on when it is gone")
+	TEST_ASSERT(!past_door && past_no_door, "a light shines on where a shut door is taken away")
+	TEST_ASSERT(!past_new_wall, "and stops at a new wall when nobody looks")

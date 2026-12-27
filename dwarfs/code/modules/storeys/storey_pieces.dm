@@ -55,6 +55,7 @@
 /obj/structure/storey/proc/storey_index_add()
 	if(global.storey_index_add(src, loc, storey))
 		GLOB.storey_pieces_count++
+		storey_sight_changed(loc, storey)
 		if(istype(src, /obj/structure/storey/wall) && isturf(loc))
 			storey_invalidate_joined_around(loc, storey)
 
@@ -62,6 +63,7 @@
 /obj/structure/storey/proc/storey_index_remove(turf/T = loc)
 	if(global.storey_index_remove(src, T, storey))
 		GLOB.storey_pieces_count--
+		storey_sight_changed(T, storey)
 		if(istype(src, /obj/structure/storey/wall) && isturf(T))
 			storey_invalidate_joined_around(T, storey)
 

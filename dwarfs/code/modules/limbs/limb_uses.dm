@@ -34,6 +34,18 @@
 /mob/living/carbon/human/limb_use(atom/A, obj/item/I)
 	return A && I && limb_act_at(A, A.limb_use_act(I), limb_held("l") == I)
 
+/// Plays the movement of a friendly hand on other. With both, other does the same if they face this person.
+/mob/proc/limb_greet(mob/living/other, name, both = FALSE)
+	return FALSE
+
+/mob/living/carbon/human/limb_greet(mob/living/other, name, both = FALSE)
+	if(!other || other == src)
+		return FALSE
+	. = limb_act_at(other, name)
+	var/mob/living/carbon/human/H = other
+	if(both && istype(H) && H.stat == CONSCIOUS && (get_dir(H, src) & H.dir))
+		H.limb_act(name, H.limb_left())
+
 /// Plays a movement towards A with the hand in use, or the left or right one.
 /mob/living/carbon/human/proc/limb_act_at(atom/A, name, left = limb_left())
 	if(!name)

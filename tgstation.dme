@@ -1447,6 +1447,7 @@
 #include "dwarfs\code\modules\mapgen\mapgen.dm"
 #include "dwarfs\code\modules\mechanisms\bridges_cages.dm"
 #include "dwarfs\code\modules\mechanisms\mechanisms.dm"
+#include "dwarfs\code\modules\storeys\storey_below.dm"
 #include "dwarfs\code\modules\storeys\storey_build.dm"
 #include "core\core\modules\storeys\storey_index.dm"
 #include "dwarfs\code\modules\storeys\storey_lazy.dm"
