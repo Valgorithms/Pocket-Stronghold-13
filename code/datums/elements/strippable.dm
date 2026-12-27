@@ -233,6 +233,7 @@
 	if (!ismob(source))
 		return FALSE
 
+	user.limb_work_as("dress")
 	if (!do_mob(user, source, get_equip_delay(equipping)))
 		return FALSE
 
@@ -289,6 +290,7 @@
 
 /// A utility function for `/datum/strippable_item`s to start unequipping an item from a mob.
 /proc/start_unequip_mob(obj/item/item, mob/source, mob/user, strip_delay)
+	user.limb_work_as("dress")
 	if (!do_mob(user, source, strip_delay || item.strip_delay, interaction_key = REF(item)))
 		return FALSE
 

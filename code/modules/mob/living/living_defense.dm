@@ -152,6 +152,7 @@
 					log_combat(user, src, "attempted to neck grab", addition="neck grab")
 				if(GRAB_NECK)
 					log_combat(user, src, "attempted to strangle", addition="kill grab")
+			user.limb_work_as("choke")
 			if(!do_mob(user, src, grab_upgrade_time))
 				return FALSE
 			if(!user.pulling || user.pulling != src || user.grab_state != old_grab_state)

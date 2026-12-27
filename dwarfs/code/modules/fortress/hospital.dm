@@ -336,7 +336,8 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 	bed.set_tended(H)
 	dwarf_ai_bandage_patient(H, patient)
 	H.adjust_experience(/datum/skill/medicine, rand(4, 8))
-	H.limb_work_as("treat")
+	H.face_atom(patient)
+	H.limb_work_for("treat", 4 SECONDS)
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/rescue_pick/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/patient)
@@ -359,6 +360,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 		controller.blackboard["dwarf_rescue_patient"] = null
 		return FALSE
 	patient.visible_message(span_notice("[H] lifts [patient] to carry [patient.p_them()] to a hospital bed."))
+	H.limb_act_at(patient, "pick up")
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/rescue_drop/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
@@ -379,7 +381,8 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 		return FALSE
 	bed.set_tended(H)
 	dwarf_ai_bandage_patient(H, patient)
-	H.limb_work_as("treat")
+	H.face_atom(patient)
+	H.limb_work_for("treat", 4 SECONDS)
 	return TRUE
 
 #undef HOSPITAL_TEND_TIME

@@ -1436,6 +1436,7 @@
 #include "dwarfs\code\modules\limbs\limb_bodies.dm"
 #include "dwarfs\code\modules\limbs\limb_fights.dm"
 #include "dwarfs\code\modules\limbs\limb_floor.dm"
+#include "dwarfs\code\modules\limbs\limb_habits.dm"
 #include "dwarfs\code\modules\limbs\limb_jobs.dm"
 #include "dwarfs\code\modules\limbs\limb_people.dm"
 #include "dwarfs\code\modules\limbs\limb_turned.dm"

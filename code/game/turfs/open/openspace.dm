@@ -123,6 +123,7 @@ GLOBAL_DATUM_INIT(openspace_backdrop_one_for_all, /atom/movable/openspace_backdr
 		return
 	var/turf/turf_below = SSmapping.get_turf_below(src)
 	if(isopenturf(turf_below))
+		user.limb_work_as("climb")
 		if(do_after(user, 2 SECONDS * user.get_skill_modifier(/datum/skill/climbing, SKILL_SPEED_MODIFIER), target = src))
 			user.forceMove(turf_below)
 			to_chat(user, span_notice("You carefully climb down..."))

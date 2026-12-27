@@ -107,6 +107,7 @@
 		to_chat(user, span_warning("Cannot open [src] while it's rotating."))
 		return
 	open = !open
+	user.limb_lid(src)
 	to_chat(user, span_notice("You [open?"open":"close"] [src]."))
 	update_appearance()
 

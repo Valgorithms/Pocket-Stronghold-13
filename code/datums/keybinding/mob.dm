@@ -96,7 +96,8 @@
 	if(!I)
 		to_chat(user, span_warning("You have nothing to drop in your hand!"))
 	else
-		user.mob.dropItemToGround(I)
+		if(user.mob.dropItemToGround(I))
+			user.mob.limb_set_down()
 	return TRUE
 
 /datum/keybinding/mob/toggle_move_intent

@@ -216,6 +216,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 		spans |= SPAN_ITALICS
 
 	send_speech(message, message_range, src, bubble_type, spans, language, message_mods)
+	limb_speak(message, !!message_mods[WHISPER_MODE])
 
 	if(succumbed)
 		succumb(1)

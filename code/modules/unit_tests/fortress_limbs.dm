@@ -302,10 +302,85 @@
 		stoplag(1)
 	TEST_ASSERT(!person.limb_rig && person.alpha == 255, "To stand as before")
 
+/// What people do by the way: talking, dressing, handling fires and lids, standing about.
+/datum/unit_test/fortress_limbs/habits/Run()
+	for(var/act in list("talk", "whisper", "shout", "nod", "point", "point out", "hat", "mask", "shoes", "gloves", "pull on", "draw back", "draw hip",
+		"reach", "put", "put low", "give", "hold out", "pick up", "lift lid", "open door", "turn knob", "warm hands", "cup hands", "take down", "beat",
+		"bow head", "breathe", "shift weight", "look round", "scratch", "roll shoulders", "laugh", "chuckle", "shrug", "shiver", "gasp", "cough"))
+		TEST_ASSERT(length(limb_act_moves(act, EAST, FALSE)), "The core knows how to [act]")
+	for(var/kind in list("climb", "lift", "press", "choke", "struggle", "dress", "give", "sew", "search", "pray", "crank", "treat", "sweep", "scrub", "pull on", "hat",
+		"gloves", "shoes"))
+		TEST_ASSERT(length(limb_kept_strokes(kind, EAST)), "The core knows how to [kind] for a while")
+
+	var/turf/base = locate(run_loc_floor_bottom_left.x + 1, run_loc_floor_bottom_left.y + 1, run_loc_floor_bottom_left.z)
+	var/turf/beside = get_step(base, EAST)
+	var/mob/living/carbon/human/person = seen_person(base, /datum/species/dwarf)
+	var/mob/living/carbon/human/friend = seen_person(beside, /datum/species/dwarf)
+
+	// Two people chat: they turn to each other, and both move.
+	person.setDir(NORTH)
+	person.limbs_chat(friend)
+	TEST_ASSERT(moved(person) && moved(friend), "Both sides of a chat move")
+	TEST_ASSERT(person.dir == EAST && friend.dir == WEST, "And look at each other")
+
+	// Clothes and belts.
+	var/obj/item/clothing/head/helmet = allocate(/obj/item/clothing/head/light_plate)
+	TEST_ASSERT(person.equip_to_slot_if_possible(helmet, ITEM_SLOT_HEAD, FALSE, TRUE, FALSE, TRUE), "A helmet is put on")
+	TEST_ASSERT(moved(person), "With the hands to the head")
+	TEST_ASSERT(person.dropItemToGround(helmet), "And taken off")
+	TEST_ASSERT(moved(person), "The same way")
+	person.equip_to_slot(helmet, ITEM_SLOT_HEAD, TRUE)
+	TEST_ASSERT(!moved(person), "An outfit people arrive in is not put on piece by piece")
+
+	// Work is not cut short by a word.
+	var/number = person.limb_work_start(friend, 5 SECONDS)
+	TEST_ASSERT(number, "Work shows")
+	TEST_ASSERT(!person.limb_aside("talk"), "Whoever works goes on working")
+	person.limb_work_stop(number)
+	qdel(person.limb_rig)
+
+	// A campfire.
+	var/obj/structure/campfire/fire = allocate(/obj/structure/campfire, beside)
+	TEST_ASSERT_EQUAL(fire.limb_use_act(allocate(/obj/item/log)), "put low", "Wood is laid on a fire")
+	var/obj/item/reagent_containers/glass/cooking_pot/pot = allocate(/obj/item/reagent_containers/glass/cooking_pot)
+	pot.reagents.add_reagent(/datum/reagent/water, 10)
+	TEST_ASSERT_EQUAL(fire.limb_use_act(pot), "put low", "A full pot is hung over it, not emptied on it")
+	TEST_ASSERT(isnull(fire.limb_touch_act()), "Nobody warms their hands at a cold one")
+	fire.fuel = 10
+	fire.set_burning(TRUE)
+	TEST_ASSERT_EQUAL(fire.limb_touch_act(), "warm hands", "But at a burning one they do")
+
+	// Keys turn, tools don't.
+	var/obj/structure/closet/closet = allocate(/obj/structure/closet, beside)
+	TEST_ASSERT_EQUAL(closet.limb_use_act(allocate(/obj/item/key)), "turn knob", "A key turns in a lock")
+
+	// Building at a workshop looks like its trade.
+	TEST_ASSERT_EQUAL(person.limb_work_kind(allocate(/obj/structure/crafter/tailor_table, beside), null), "sew", "A tailor sews")
+	TEST_ASSERT_EQUAL(person.limb_work_kind(allocate(/obj/structure/crafter/carpenter_table, beside), null), "saw", "A carpenter saws")
+
+	// Standing about: not at once, and not while walking.
+	person.limb_stepped_at = world.time
+	for(var/i in 1 to 40)
+		TEST_ASSERT(!person.limb_idle(), "Nobody fidgets who has just arrived")
+	person.limb_stepped_at = world.time - 1 MINUTES
+	var/fidgets = FALSE
+	for(var/i in 1 to 200)
+		if(person.limb_idle())
+			fidgets = TRUE
+			break
+	TEST_ASSERT(fidgets && moved(person), "Whoever stands about moves now and then")
+
+/// TRUE when H's limbs play a movement. Ends it.
+/datum/unit_test/fortress_limbs/proc/moved(mob/living/carbon/human/H)
+	var/obj/effect/limb_rig/person/rig = H.limb_rig
+	. = istype(rig) && rig.acting
+	qdel(rig)
+
 /// Somebody of a species whom the game takes to be watched by a player.
 /datum/unit_test/fortress_limbs/proc/seen_person(turf/T, species)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)
 	H.set_species(species)
 	H.limbs_watched = TRUE
 	H.limbs_watched_at = world.time + 1 HOURS
+	H.limb_stepped_at = world.time + 1 HOURS // nor do they fidget
 	return H

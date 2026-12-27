@@ -49,6 +49,9 @@
 	if(!music.start_box(src, user, id))
 		to_chat(user, span_warning("[src] will not start. Too many music boxes may be playing."))
 		return
+	var/mob/living/carbon/human/winder = user
+	if(istype(winder))
+		winder.limb_work_for("crank", 2 SECONDS)
 	to_chat(user, span_notice("You wind [src], and it plays [choice]."))
 
 /obj/item/music_box/Destroy()

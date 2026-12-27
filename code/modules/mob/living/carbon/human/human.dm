@@ -154,6 +154,7 @@
 		visible_message(span_notice("[src] is trying to perform CPR on [target.name]!"), \
 						span_notice("You try to perform CPR on [target.name]... Hold still!"))
 
+		limb_work_as("press")
 		if (!do_mob(src, target, time = panicking ? CPR_PANIC_SPEED : (3 SECONDS)))
 			to_chat(src, span_warning("You fail to perform CPR on [target]!"))
 			return FALSE
@@ -479,6 +480,7 @@
 
 	visible_message(span_notice("[src] starts[skills_space] lifting [target] onto [p_their()] back..."),
 		span_notice("You[skills_space] start to lift [target] onto your back..."))//(Using your gloves' nanochips, you/You) ( /quickly/expertly) start to lift Grey Tider onto your back(, while assisted by the nanochips in your gloves../...)
+	limb_work_as("lift")
 	if(!do_after(src, carrydelay, target))
 		visible_message(span_warning("[src] fails to fireman carry [target]!"))
 		return
@@ -503,6 +505,7 @@
 		return
 
 	visible_message(span_notice("[target] starts to climb onto [src]..."))
+	target.limb_work_as("climb")
 	if(!do_after(target, 1.5 SECONDS, target = src) || !can_piggyback(target))
 		visible_message(span_warning("[target] fails to climb onto [src]!"))
 		return

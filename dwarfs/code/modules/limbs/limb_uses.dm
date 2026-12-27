@@ -29,6 +29,9 @@
 	return FALSE
 
 /mob/living/carbon/human/limb_touch(atom/A)
+	// Something in a bag is taken out of it.
+	if(isitem(A) && isitem(A.loc))
+		return limb_reach_into(A.loc)
 	return A && limb_act_at(A, A.limb_touch_act())
 
 /mob/living/carbon/human/limb_use(atom/A, obj/item/I)
@@ -265,9 +268,12 @@
 	var/static/list/known = list("wave", "raise", "signal", "salute", "clap", "point", "bow", "nod", "shake", "shrug",
 		"laugh", "chuckle", "giggle", "cry", "whimper", "scream", "cough", "sneeze", "burp", "sniff", "gasp", "yawn", "shiver",
 		"tremble", "jump", "scratch")
+	// And those that look like another.
+	var/static/list/like = list("look" = "look round", "stretch" = "roll shoulders", "sigh" = "breathe", "inhale" = "breathe", "exhale" = "breathe",
+		"sway" = "shift weight", "twitch" = "shiver", "twitch_s" = "shiver", "choke" = "gasp", "gag" = "cough")
 	if(key == "dance")
 		return limbs_perform("dance [pick(limb_dance_names())]", LIMB_DANCE_TIME)
-	return (key in known) && limb_act(key, limb_left())
+	return ((key in known) && limb_act(key, limb_left())) || (like[key] && limb_aside(like[key]))
 
 // ---- Music, dancing and telling ----
 
