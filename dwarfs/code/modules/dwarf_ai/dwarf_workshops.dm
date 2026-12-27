@@ -80,13 +80,32 @@
 
 /// A recipe type that makes path with no minigame, preferring one workshop_type uses.
 /proc/dwarf_craft_recipe_for(path, workshop_type)
+	var/static/list/recipe_cache = alist()
+	var/cache_key = workshop_type ? "[path]|[workshop_type]" : "[path]"
+	if(cache_key in recipe_cache)
+		return recipe_cache[cache_key]
+	var/found = null
 	for(var/datum/crafter_recipe/R as anything in subtypesof(/datum/crafter_recipe))
 		if(initial(R.minigame) || !initial(R.result) || !ispath(initial(R.result), path))
 			continue
 		if(workshop_type && !ispath(R, workshop_type))
 			continue
-		return R
-	return null
+		found = R
+		break
+	recipe_cache[cache_key] = found
+	return found
+
+/// Cached reqs list for a crafter_recipe path, avoiding per-tick new/qdel churn.
+/proc/dwarf_craft_recipe_reqs(recipe)
+	var/static/list/reqs_cache = alist()
+	var/list/cached = reqs_cache[recipe]
+	if(cached)
+		return cached
+	var/datum/crafter_recipe/sample = new recipe
+	cached = sample.reqs ? sample.reqs.Copy() : list()
+	qdel(sample)
+	reqs_cache[recipe] = cached
+	return cached
 
 /// TRUE when workshop can take recipe for H now.
 /proc/dwarf_craft_workshop_free(obj/structure/crafter/workshop, recipe)
@@ -173,13 +192,7 @@
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/craft_assemble, workshop)
 		return TRUE
 	// The first part still missing.
-	var/list/reqs
-	if(workshop.selected_recipe)
-		reqs = workshop.selected_recipe.reqs
-	else
-		var/datum/crafter_recipe/sample = new recipe
-		reqs = sample.reqs.Copy()
-		qdel(sample)
+	var/list/reqs = workshop.selected_recipe ? workshop.selected_recipe.reqs : dwarf_craft_recipe_reqs(recipe)
 	for(var/type in reqs)
 		var/missing = reqs[type] - workshop.type_amount(type)
 		if(missing <= 0)

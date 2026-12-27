@@ -15,21 +15,21 @@ const skillyellow = {
 
 export const _SkillPanel = (props) => {
   const { act, data } = useBackend();
-  const { skills = [] } = data as any;
+  const { playername = '', skills = [] } = data as any;
   return (
     <Window theme="dwarf"
       title="Manage Skills"
       width={600}
       height={500}>
       <Window.Content scrollable>
-        <Section title={skills.playername}>
+        <Section title={playername}>
           <Button
             content="Grant Skill"
             onClick={() => act('add_skill')} />
           <LabeledList>
-            {skills.map(skill => (
+            {skills.map((skill) => (
               <LabeledList.Item
-                key={skill.name}
+                key={skill.path || skill.name}
                 label={skill.name}>
                 <span style={skillyellow}>
                   {skill.desc}

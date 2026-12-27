@@ -31,7 +31,18 @@
 	var/list/designations = list()
 	/// "x,y,z,storey" = its marker.
 	var/list/designation_marks = list()
+	/// Cached parsed list(turf, storey) per designation key.
+	var/tmp/list/designation_spots = alist()
 	var/designations_drawn = FALSE
+
+/datum/fortress_state/proc/designation_spot_cached(key)
+	var/list/spot = designation_spots[key]
+	if(spot)
+		return spot
+	spot = designation_spot(key)
+	if(spot)
+		designation_spots[key] = spot
+	return spot
 
 /proc/designation_key(turf/T, storey)
 	return "[T.x],[T.y],[T.z],[storey]"
@@ -76,18 +87,20 @@
 	if(designations[key] == kind)
 		return FALSE
 	designations[key] = kind
+	designation_spots[key] = list(T, storey)
 	draw_designation(key)
 	return TRUE
 
 /datum/fortress_state/proc/undesignate(key)
 	designations -= key
+	designation_spots -= key
 	var/obj/effect/designation/mark = designation_marks[key]
 	designation_marks -= key
 	if(mark)
 		qdel(mark)
 
 /datum/fortress_state/proc/draw_designation(key)
-	var/list/spot = designation_spot(key)
+	var/list/spot = designation_spot_cached(key)
 	if(!spot)
 		return
 	var/obj/effect/designation/old = designation_marks[key]
@@ -102,7 +115,7 @@
 /// Every half minute: draws saved designations once, and drops finished ones.
 /datum/fortress_state/proc/check_designations()
 	for(var/key in designations.Copy())
-		var/list/spot = designation_spot(key)
+		var/list/spot = designation_spot_cached(key)
 		if(!spot || !designation_open(designations[key], spot[1], spot[2]))
 			undesignate(key)
 		else if(!designations_drawn)
@@ -114,14 +127,17 @@
 
 /datum/fortress_state/proc/designations_load_record(list/record)
 	designations = list()
+	designation_spots = alist()
 	var/list/saved = record["designations"]
 	if(!islist(saved))
 		return
 	for(var/key in saved)
 		if(length(designations) >= DESIGNATE_MAX)
 			break
-		if(istext(key) && (saved[key] in list(DESIGNATE_DIG, DESIGNATE_CHOP)) && designation_spot(key))
+		var/list/spot = istext(key) && (saved[key] in list(DESIGNATE_DIG, DESIGNATE_CHOP)) ? designation_spot(key) : null
+		if(spot)
 			designations[key] = saved[key]
+			designation_spots[key] = spot
 
 /mob/living/carbon/human/verb/fortress_designate()
 	set name = "Designate"
@@ -207,7 +223,7 @@
 	var/storey = storey_of(H)
 	var/best_dist = INFINITY
 	for(var/key in fort.designations)
-		var/list/spot = designation_spot(key)
+		var/list/spot = fort.designation_spot_cached(key)
 		if(!spot || spot[2] != storey)
 			continue
 		var/turf/T = spot[1]

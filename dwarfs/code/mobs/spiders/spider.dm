@@ -84,10 +84,10 @@
 
 
 	for(var/mob/living/carbon/human/M in oview(5, src))
-		if(M.stat >= UNCONSCIOUS)
+		if(M.stat >= UNCONSCIOUS && same_storey(src, M))
 			if(!cocooning)
 				cocoon(M)
-	var/obj/structure/spider/stickyweb/W = locate() in get_turf(src)
+	var/obj/structure/spider/stickyweb/W = storey_locate(/obj/structure/spider/stickyweb, get_turf(src), src)
 	if(!W)
 		lay_web.Activate()
 
@@ -96,40 +96,48 @@
 
 /mob/living/simple_animal/hostile/giant_spider/proc/nesting()
 	stop_automated_movement = TRUE
-	for(var/turf/open/T in view(2,src))
-		if(stat == DEAD)
-			walk_to(src,0)
+	var/own_storey = storey_of(src)
+	for(var/turf/T in view(2, src))
+		if(QDELETED(src) || stat == DEAD)
+			if(!QDELETED(src))
+				walk_to(src, 0)
 			return
 		if(target)
 			stop_automated_movement = FALSE
 			return
-		if(isgroundlessturf(T))
+		if(isgroundlessturf(T) || !storey_walkable(T, own_storey))
 			continue
 		walk_to(src, T, 0, move_to_delay)
-		sleep(get_dist(src,T) * move_to_delay * speed)
+		sleep(max(1, get_dist(src, T) * move_to_delay * max(speed, 1)))
+		if(QDELETED(src) || stat == DEAD)
+			if(!QDELETED(src))
+				walk_to(src, 0)
+			return
 		lay_web.Activate()
 		sleep(1 SECONDS)
-	walk_to(src,0)
-	nested = TRUE
-	stop_automated_movement = FALSE
+	if(!QDELETED(src))
+		walk_to(src, 0)
+		nested = TRUE
+		stop_automated_movement = FALSE
 
 /mob/living/simple_animal/hostile/giant_spider/verb/cocoon(mob/living/carbon/H)
-	if(!Adjacent(H))
+	if(!Adjacent(H) || !same_storey(src, H))
 		to_chat(usr, span_warning("You have to be near your target!"))
 		return
 	if(H.stat >= UNCONSCIOUS)
 		stop_automated_movement = TRUE
 		cocooning = TRUE
-		if(locate(/obj/structure/spider/cocoon) in loc)
+		if(storey_locate(/obj/structure/spider/cocoon, loc, src))
 			to_chat(usr,span_warning("You cannot make a cocoon on another cocoon!"))
 			cocooning = FALSE
 			stop_automated_movement = FALSE
 			return
-		if(do_after(src, 5 SECONDS, H))
-			var/obj/structure/spider/cocoon/C = new(src.loc)
+		if(do_after(src, 5 SECONDS, H) && !QDELETED(src) && !QDELETED(H) && stat == CONSCIOUS && Adjacent(H) && same_storey(src, H) && H.stat >= UNCONSCIOUS && isturf(loc) && !storey_locate(/obj/structure/spider/cocoon, loc, src))
+			var/obj/structure/spider/cocoon/C = storey_new(/obj/structure/spider/cocoon, loc, storey_of(src))
 			C.encase(H)
-		cocooning = FALSE
-		stop_automated_movement = FALSE
+		if(!QDELETED(src))
+			cocooning = FALSE
+			stop_automated_movement = FALSE
 	else
 		to_chat(usr,span_warning("You cannot cocoon them while they are alive!"))
 
@@ -137,19 +145,22 @@
 /mob/living/simple_animal/hostile/giant_spider/proc/do_action()
 	stop_automated_movement = FALSE
 
-/mob/living/simple_animal/hostile/giant_spider/proc/on_sense(source,atom/movable/target)
-	if(!istype(target,/mob/living/carbon))
+/mob/living/simple_animal/hostile/giant_spider/proc/on_sense(atom/movable/arrived)
+	if(QDELETED(arrived) || !istype(arrived, /mob/living/carbon) || !same_storey(src, arrived))
 		return
-	if(target in sensed_targets)
+	if(arrived in sensed_targets)
 		return
-	sensed_targets += target
+	sensed_targets += arrived
 
-/mob/living/simple_animal/hostile/giant_spider/proc/on_unsense(atom/movable/target)
-	sensed_targets -= target
+/mob/living/simple_animal/hostile/giant_spider/proc/on_unsense(atom/movable/gone)
+	sensed_targets -= gone
 
 
 /mob/living/simple_animal/hostile/giant_spider/ListTargets()
 	. = ..()
+	for(var/atom/movable/M as anything in sensed_targets.Copy())
+		if(QDELETED(M) || !same_storey(src, M))
+			sensed_targets -= M
 	. += sensed_targets
 
 // /mob/living/simple_animal/hostile/giant_spider/movement_delay()
@@ -180,7 +191,7 @@
 		return
 	var/turf/T = get_turf(S)
 
-	var/obj/structure/spider/stickyweb/W = locate() in T
+	var/obj/structure/spider/stickyweb/W = storey_locate(/obj/structure/spider/stickyweb, T, S)
 	if(W)
 		to_chat(S, "<span class='warning'>There's already a web here!</span>")
 		return
@@ -190,11 +201,12 @@
 		S.visible_message("<span class='notice'>[S] begins to secrete a sticky substance.</span>","<span class='notice'>You begin to lay a web.</span>")
 		S.stop_automated_movement = TRUE
 		if(do_after(S, 1, target = T))//40
-			if(S.busy == SPINNING_WEB && S.loc == T)
-				var/obj/structure/spider/stickyweb/newweb = new /obj/structure/spider/stickyweb(T)
-				newweb.register_spider(CALLBACK(owner, TYPE_PROC_REF(/mob/living/simple_animal/hostile/giant_spider, on_sense), target),CALLBACK(owner, TYPE_PROC_REF(/mob/living/simple_animal/hostile/giant_spider, on_unsense), target))
-		S.busy = SPIDER_IDLE
-		S.stop_automated_movement = FALSE
+			if(!QDELETED(S) && S.busy == SPINNING_WEB && S.loc == T && !storey_locate(/obj/structure/spider/stickyweb, T, S))
+				var/obj/structure/spider/stickyweb/newweb = storey_new(/obj/structure/spider/stickyweb, T, storey_of(S))
+				newweb.register_spider(CALLBACK(S, TYPE_PROC_REF(/mob/living/simple_animal/hostile/giant_spider, on_sense)), CALLBACK(S, TYPE_PROC_REF(/mob/living/simple_animal/hostile/giant_spider, on_unsense)))
+		if(!QDELETED(S))
+			S.busy = SPIDER_IDLE
+			S.stop_automated_movement = FALSE
 	else
 		to_chat(S, "<span class='warning'>You're already spinning a web!</span>")
 

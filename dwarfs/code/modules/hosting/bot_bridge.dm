@@ -55,6 +55,18 @@ SUBSYSTEM_DEF(bot_bridge)
 		return FALSE
 	return ckey(key) == key || is_discord_account_key(key)
 
+/// Canonicalizes a BYOND ckey or preserves a valid "d:<DiscordID>" account key. Returns null when invalid.
+/proc/normalize_fortress_account_key(key)
+	if(!istext(key))
+		return null
+	var/trimmed = trim(key)
+	if(!length(trimmed))
+		return null
+	if(is_discord_account_key(trimmed))
+		return trimmed
+	var/normalized = ckey(trimmed)
+	return length(normalized) ? normalized : null
+
 /// Resolves a "d:<DiscordID>" account key back to its linked BYOND ckey, or returns normalized key.
 /proc/discord_link_resolve_ckey(account_key)
 	return discord_link().resolve_account_ckey(account_key)
@@ -96,10 +108,12 @@ SUBSYSTEM_DEF(bot_bridge)
 	if(!GLOB.ooc_allowed)
 		return
 	log_ooc("DISCORD: [sender]: [message]")
+	var/ooc_line = span_ooc(span_prefix("DISCORD:</span> <EM>[sender]:</EM> <span class='message linkify'>[message]"))
 	for(var/client/C as anything in GLOB.clients)
 		if(C.prefs && !(C.prefs.chat_toggles & CHAT_OOC))
 			continue
-		to_chat(C, span_ooc(span_prefix("DISCORD:</span> <EM>[sender]:</EM> <span class='message linkify'>[message]")))
+		to_chat(C, ooc_line)
+	ps13_discord_capture_chat(world, ooc_line)
 
 /proc/bot_bridge_asay(sender, message)
 	sender = bot_bridge_clean(sender, BOT_BRIDGE_NAME_LEN)

@@ -292,7 +292,7 @@
 	record["work_overrides"] = override_records
 
 /datum/fortress_state/proc/work_details_load_record(list/record)
-	QDEL_LIST(work_details)
+	QDEL_LIST_ASSOC_VAL(work_details)
 	work_details = list()
 	work_overrides = list()
 	for(var/list/entry in record["work_details"])

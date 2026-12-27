@@ -57,9 +57,11 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			invisibility = STOREY_INVISIBILITY
 		if(opacity)
 			set_opacity(TRUE) // off the surface this lands in storey_opaque
+		storey_opaque_sync()
 		return
 	if(storey_opaque)
 		storey_opaque = FALSE
+		storey_opaque_sync()
 		set_opacity(TRUE)
 	if(isnull(storey_base_invisibility))
 		return
@@ -120,8 +122,20 @@ GLOBAL_LIST_EMPTY(carried_lights)
 		return FALSE
 	if(!s)
 		return !T.opacity
-	if(storey_wall_at(T, s) || !storey_dug(T, s))
+	STOREY_ENSURE(T, s)
+	var/rock = STOREY_IS_ROCK(s)
+	var/is_dug = !rock
+	for(var/obj/structure/storey/P as anything in storey_pieces_on(T, s))
+		if(QDELETED(P))
+			continue
+		if(istype(P, /obj/structure/storey/wall))
+			return FALSE
+		if(rock && istype(P, /obj/structure/storey/dug))
+			is_dug = TRUE
+	if(!is_dug)
 		return FALSE
+	if(!GLOB.storey_opaque_turfs[T])
+		return TRUE
 	for(var/atom/movable/AM as anything in T)
 		if(AM.storey_opaque && AM.storey == s)
 			return FALSE
@@ -159,6 +173,7 @@ GLOBAL_LIST_EMPTY(carried_lights)
 
 /// The pieces of T on storey that a storey view draws: all of them but open cells in the rock.
 /proc/storey_drawn_pieces(turf/T, storey)
+	STOREY_ENSURE(T, storey)
 	. = list()
 	for(var/obj/structure/storey/P as anything in storey_pieces_on(T, storey))
 		if(QDELETED(P))
@@ -189,13 +204,13 @@ GLOBAL_LIST_EMPTY(carried_lights)
 /datum/storey_view
 	var/client/owner
 	/// Ground override images: turf -> image.
-	var/list/ground = list()
+	var/list/ground = alist()
 	/// What each ground image shows now: turf -> key.
-	var/list/ground_keys = list()
+	var/list/ground_keys = alist()
 	/// Darkness images: turf -> image.
-	var/list/dark = list()
+	var/list/dark = alist()
 	/// Blank override images on things of other storeys: movable -> image.
-	var/list/blanks = list()
+	var/list/blanks = alist()
 
 /datum/storey_view/New(client/C)
 	owner = C
@@ -241,20 +256,26 @@ GLOBAL_LIST_EMPTY(carried_lights)
 /// rule on the storey's rock and walls: turf -> TRUE. clear, when given, is filled with
 /// turf -> storey_see_through for every tile looked at.
 /proc/storey_seen_turfs(turf/center, s, rx, ry, list/clear)
-	. = list()
+	. = alist()
 	var/x0 = max(1, center.x - rx)
 	var/y0 = max(1, center.y - ry)
-	var/w = min(world.maxx, center.x + rx) - x0 + 1
-	var/h = min(world.maxy, center.y + ry) - y0 + 1
+	var/x1 = min(world.maxx, center.x + rx)
+	var/y1 = min(world.maxy, center.y + ry)
+	var/w = x1 - x0 + 1
+	var/h = y1 - y0 + 1
+	if(GLOB.storey_lazy_pending && s)
+		storey_lazy_ensure_rect(x0, y0, x1, y1, center.z, s)
 	var/list/turfs = new /list(w * h)
 	var/list/opaque = new /list(w * h)
 	for(var/x in 1 to w)
+		var/tx = x0 + x - 1
+		var/col = (x - 1) * h
 		for(var/y in 1 to h)
-			var/turf/T = locate(x0 + x - 1, y0 + y - 1, center.z)
+			var/turf/T = locate(tx, y0 + y - 1, center.z)
 			var/ok = storey_see_through(T, s)
 			if(clear)
 				clear[T] = ok
-			var/i = (x - 1) * h + y
+			var/i = col + y
 			turfs[i] = T
 			opaque[i] = !ok
 	var/list/seen = storey_view_rule(opaque, w, h, center.x - x0 + 1, center.y - y0 + 1)
@@ -270,12 +291,17 @@ GLOBAL_LIST_EMPTY(carried_lights)
 /// at s, or null for a tile out of sight. Its ground is drawn there too, except under a lowered
 /// drawbridge, which has none of its own: there the ground under the bridge is drawn.
 /proc/storey_view_tiles(turf/center, s, rx, ry, list/lights)
-	. = list()
-	var/turf/low = locate(max(1, center.x - rx), max(1, center.y - ry), center.z)
-	var/turf/high = locate(min(world.maxx, center.x + rx), min(world.maxy, center.y + ry), center.z)
-	var/list/clear = list() // turf -> TRUE/FALSE, storey_see_through cached
+	. = alist()
+	var/x0 = max(1, center.x - rx)
+	var/y0 = max(1, center.y - ry)
+	var/x1 = min(world.maxx, center.x + rx)
+	var/y1 = min(world.maxy, center.y + ry)
+	var/turf/low = locate(x0, y0, center.z)
+	var/turf/high = locate(x1, y1, center.z)
+	var/list/clear = alist() // turf -> TRUE/FALSE, storey_see_through cached
 	var/list/seen = storey_seen_turfs(center, s, rx, ry, clear)
 	var/rock = STOREY_IS_ROCK(s)
+	var/has_lights = rock && length(lights)
 	for(var/turf/T as anything in block(low, high))
 		if(!seen[T])
 			.[T] = list("h", STOREY_DARK_ALPHA, null, null)
@@ -309,15 +335,19 @@ GLOBAL_LIST_EMPTY(carried_lights)
 		var/alpha = 0
 		if(rock)
 			var/lum = 0
-			for(var/list/light as anything in lights)
-				var/turf/LT = light[1]
-				var/range = light[2]
-				var/d = sqrt((LT.x - T.x) ** 2 + (LT.y - T.y) ** 2)
-				if(d > range)
-					continue
-				if(LT != T && !storey_line_clear(LT, T, s, clear))
-					continue
-				lum = max(lum, light[3] * (1 - d / (range + 1)))
+			if(has_lights)
+				for(var/list/light as anything in lights)
+					var/turf/LT = light[1]
+					var/range = light[2]
+					var/dx = LT.x - T.x
+					var/dy = LT.y - T.y
+					var/d2 = dx * dx + dy * dy
+					if(d2 > range * range)
+						continue
+					if(d2 && !storey_line_clear(LT, T, s, clear))
+						continue
+					var/d = d2 ? sqrt(d2) : 0
+					lum = max(lum, light[3] * (1 - d / (range + 1)))
 			alpha = round(STOREY_DARK_ALPHA * (1 - clamp(lum, 0, 1)))
 			if(get_dist(center, T) <= 1)
 				alpha = min(alpha, STOREY_NEAR_ALPHA)
@@ -395,7 +425,7 @@ GLOBAL_LIST_EMPTY(carried_lights)
 			D.alpha = info[2]
 
 	// Blank what stands on the tiles in view but belongs to another storey, or is out of sight.
-	var/list/hide = list()
+	var/list/hide = alist()
 	var/see = owner.mob ? owner.mob.see_invisible : SEE_INVISIBLE_LIVING
 	for(var/turf/T as anything in tiles)
 		var/list/info = tiles[T]
@@ -464,8 +494,8 @@ GLOBAL_LIST_EMPTY(carried_lights)
 
 /// The picture of piece P in the colours of its materials, stone when it has none (natural rock).
 /// Rock, tiles, planks and walls are drawn as a red template, like the turfs they stand for.
-/proc/storey_piece_icon(obj/structure/storey/P)
-	var/static/list/coloured = list()
+/proc/storey_piece_icon(obj/structure/storey/P, state_override)
+	var/static/list/coloured = alist()
 	var/file = "[P.icon]"
 	var/obj/structure/storey/dug/D = P
 	// One made while running (stairs) is coloured already, and water and magma have no material.
@@ -474,7 +504,7 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	var/turf/open/floor/dirt/grass/grass = /turf/open/floor/dirt/grass
 	if(P.icon == initial(grass.icon))
 		return P.icon // never a template
-	var/state = storey_joined_state(P)
+	var/state = isnull(state_override) ? storey_joined_state(P) : state_override
 	var/list/of = P.materials || /datum/material/stone
 	var/key = "[file]|[state]|[islist(of) ? list2params(of) : of]"
 	if(!coloured[key])
@@ -482,22 +512,28 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	return coloured[key]
 
 /// The state of storey_piece_icon(P): it holds the one state only, without a name.
-/proc/storey_piece_state(obj/structure/storey/P, picture)
-	return picture == P.icon ? storey_joined_state(P) : ""
+/proc/storey_piece_state(obj/structure/storey/P, picture, state_override)
+	if(picture != P.icon)
+		return ""
+	return isnull(state_override) ? storey_joined_state(P) : state_override
 
 /// The state of piece P, joined to what is beside it on its storey as a turf's is: grass to
 /// grass and walls to walls. Any other piece keeps its own.
 /proc/storey_joined_state(obj/structure/storey/P)
+	if(P.joined_state_base == P.icon_state && !isnull(P.joined_state_cache))
+		return P.joined_state_cache
 	var/length = length(P.icon_state)
 	if(length < 3 || copytext(P.icon_state, length - 1) != "-0")
+		P.joined_state_base = P.icon_state
+		P.joined_state_cache = P.icon_state
 		return P.icon_state
 	// As in icon_smoothing.dm: the sides are their own directions, then the corners.
-	var/static/list/corners = list("[NORTHEAST]" = (1<<4), "[SOUTHEAST]" = (1<<5), "[SOUTHWEST]" = (1<<6), "[NORTHWEST]" = (1<<7))
+	var/static/list/corners = alist(NORTHEAST = (1<<4), SOUTHEAST = (1<<5), SOUTHWEST = (1<<6), NORTHWEST = (1<<7))
 	var/wall = istype(P, /obj/structure/storey/wall)
 	var/joined = NONE
 	for(var/dir in GLOB.alldirs)
 		// A corner joins only between two joined sides; GLOB.alldirs has the sides first.
-		var/bit = corners["[dir]"] || dir
+		var/bit = corners[dir] || dir
 		if(bit != dir && (joined & dir) != dir)
 			continue
 		var/turf/beside = get_step(P, dir)
@@ -507,7 +543,11 @@ GLOBAL_LIST_EMPTY(carried_lights)
 		var/obj/structure/storey/other = storey_piece_at(beside, P.storey, wall ? /obj/structure/storey/wall : /obj/structure/storey/floor)
 		if(other && (wall || other.icon_state == P.icon_state))
 			joined |= bit
-	return "[copytext(P.icon_state, 1, length)][joined]"
+	var/result = "[copytext(P.icon_state, 1, length)][joined]"
+	if(wall)
+		P.joined_state_base = P.icon_state
+		P.joined_state_cache = result
+	return result
 
 /// Sets ground image G to what tile T shows: key from storey_view_tiles, pieces drawn bottom up.
 /proc/storey_draw_ground(image/G, turf/T, key, list/pieces)
@@ -527,8 +567,9 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	var/base_done = FALSE
 	for(var/obj/structure/storey/P as anything in pieces)
 		if(istype(P, /obj/structure/storey/dug) || istype(P, /obj/structure/storey/floor))
-			G.icon = storey_piece_icon(P)
-			G.icon_state = storey_piece_state(P, G.icon)
+			var/state = storey_joined_state(P)
+			G.icon = storey_piece_icon(P, state)
+			G.icon_state = storey_piece_state(P, G.icon, state)
 			G.dir = P.dir
 			G.color = P.color
 			base_done = TRUE
@@ -537,8 +578,9 @@ GLOBAL_LIST_EMPTY(carried_lights)
 	for(var/obj/structure/storey/P as anything in pieces)
 		if(istype(P, /obj/structure/storey/dug) || istype(P, /obj/structure/storey/floor))
 			continue
-		var/picture = storey_piece_icon(P)
-		var/image/top = image(picture, null, storey_piece_state(P, picture), dir = P.dir)
+		var/state = storey_joined_state(P)
+		var/picture = storey_piece_icon(P, state)
+		var/image/top = image(picture, null, storey_piece_state(P, picture, state), dir = P.dir)
 		top.color = P.color
 		top.appearance_flags = RESET_COLOR
 		if(!base_done)
@@ -562,17 +604,24 @@ SUBSYSTEM_DEF(storey_views)
 
 	/// client -> /datum/storey_view
 	var/list/views = list()
+	var/list/currentrun = list()
 
 /datum/controller/subsystem/storey_views/fire(resumed)
-	for(var/client/C as anything in views)
-		if(!C)
-			var/datum/storey_view/V = views[C]
-			views -= C
-			qdel(V)
-	if(!GLOB.storey_pieces_count)
-		return
-	for(var/client/C as anything in GLOB.clients)
-		storey_view_update(C)
+	if(!resumed)
+		for(var/client/C as anything in views)
+			if(!C)
+				var/datum/storey_view/V = views[C]
+				views -= C
+				qdel(V)
+		if(!GLOB.storey_pieces_count)
+			return
+		currentrun = GLOB.clients.Copy()
+	var/list/current = currentrun
+	while(length(current))
+		var/client/C = current[length(current)]
+		current.len--
+		if(C)
+			storey_view_update(C)
 		if(MC_TICK_CHECK)
 			return
 

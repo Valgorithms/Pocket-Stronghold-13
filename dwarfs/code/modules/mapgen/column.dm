@@ -31,11 +31,25 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 
 /// Noise grid of world.maxx * world.maxy numbers, row by row.
 /proc/mapgen_noise(seed, frequency, octaves = 5, lacunarity = 2, persistence = 0.5)
-	var/list/raw = fbm(world.maxx, world.maxy, seed, frequency, octaves, lacunarity, persistence)
 	var/cells = world.maxx * world.maxy
+	var/res = LIBCALL(DFLIB, "fbm")("[world.maxx]", "[world.maxy]", "[seed]", "[frequency]", "[octaves]", "[lacunarity]", "[persistence]")
 	var/list/values = new /list(cells)
-	for(var/i in 1 to cells)
-		values[i] = text2num(raw[i])
+	var/pos = 1
+	var/idx = 1
+	var/rlen = length(res)
+	// Parse in chunks so we never keep a 90,000-element string list alive alongside values.
+	while(pos <= rlen && idx <= cells)
+		var/end = pos + 4096
+		if(end <= rlen)
+			var/comma = findtext(res, ",", end)
+			end = comma ? comma : rlen + 1
+		else
+			end = rlen + 1
+		var/list/chunk = splittext(copytext(res, pos, end), ",")
+		for(var/s as anything in chunk)
+			if(idx <= cells)
+				values[idx++] = text2num(s)
+		pos = end + 1
 	return values
 
 /// The value below which fraction of values lie. bins: histogram resolution.
@@ -122,13 +136,28 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 	build_crater()
 	build_moisture()
 	build_forest()
-	layer_offset = mapgen_noise(sub_seed(6), 0.01, 3)
-	for(var/i in 1 to cells)
-		layer_offset[i] = layer_offset[i] * 0.7
+	// layer_offset is only needed by cave rock-layer queries; built lazily on first layer_at().
 	#ifdef TESTING
 	var/time = (REALTIMEOFDAY - start_timeofday) / 10
 	log_runtime("mapgen column built in [time]s")
 	#endif
+
+/datum/mapgen_column/Destroy()
+	site = null
+	relief = null
+	elevation = null
+	water = null
+	moisture = null
+	forest = null
+	layer_offset = null
+	embark = null
+	crater = null
+	return ..()
+
+/datum/mapgen_column/proc/build_layer_offset()
+	layer_offset = mapgen_noise(sub_seed(6), 0.01, 3)
+	for(var/i in 1 to cells)
+		layer_offset[i] = layer_offset[i] * 0.7
 
 /// The world settings' word over chance, where the site has any. (Chance is still rolled
 /// first, so a site without them generates as it always did.)
@@ -221,6 +250,9 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 		ridge *= ridge
 		var/mountain = clamp((mountains[i] + 0.2 + mountain_bias) * 1.5, 0, 1)
 		relief[i] = base[i] * 0.6 + ridge * mountain * 0.9
+	base = null
+	ridges = null
+	mountains = null
 
 	// Flat, slightly raised ground around the embark site: rivers go round it
 	// and no cliff walls the wagon in.
@@ -407,6 +439,8 @@ GLOBAL_DATUM(mapgen_column, /datum/mapgen_column)
 /// Stone layer at cell i, depth levels below the surface: "s" sedimentary,
 /// "e" igneous extrusive, "m" metamorphic, "i" igneous intrusive.
 /datum/mapgen_column/proc/layer_at(i, depth)
+	if(!layer_offset)
+		build_layer_offset()
 	var/t = depth + layer_offset[i] + layer_shift
 	if(t < 1.6)
 		return "s"

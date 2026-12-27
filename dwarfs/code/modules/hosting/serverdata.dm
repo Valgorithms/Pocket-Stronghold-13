@@ -43,7 +43,9 @@ SUBSYSTEM_DEF(serverdata)
 	var/list/ckeys = list()
 	for(var/client/C as anything in GLOB.clients)
 		if(C.ckey)
-			ckeys += C.ckey
+			ckeys |= C.ckey
+	for(var/key in ps13_discord_player_keys())
+		ckeys |= key
 	return ckeys
 
 /datum/serverdata_writer/ps13/extra_fields(list/fields)

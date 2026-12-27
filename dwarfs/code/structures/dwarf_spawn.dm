@@ -16,11 +16,16 @@
 	var/check = tgui_alert(user, "Do you wish to spawn as dwarf?", "Dwarf spawn", list("Yes","No"))
 	var/mob/dead/observer/O = user
 	if(check == "Yes")
+		if(QDELETED(src) || QDELETED(O) || !O.client)
+			return ..()
 		var/mob/living/carbon/human/new_dwarf = O.create_character(TRUE)
+		if(!new_dwarf)
+			return ..()
 		new_dwarf.equipOutfit(new_dwarf.client?.prefs?.loadout ? new_dwarf.client.prefs.loadout : /datum/outfit/dwarf/miner)// if for SOME reason the pref is null
-		new_dwarf.mind.assigned_role = "Dwarf"
-		if(new_dwarf)
-			new_dwarf.forceMove(loc)
-			qdel(src)
+		new_dwarf.mind?.assigned_role = "Dwarf"
+		new_dwarf.forceMove(loc)
+		if(storey_of(src))
+			new_dwarf.set_storey(storey_of(src))
+		qdel(src)
 	return ..()
 

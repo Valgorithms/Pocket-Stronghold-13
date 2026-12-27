@@ -259,14 +259,16 @@
 	user.limb_work_as("gather")
 	if(!do_after(user, 5 SECONDS * speed_mod, src))
 		return FALSE
-	if(QDELETED(src) || !harvestable)
-		return
+	if(QDELETED(src) || QDELETED(user) || !harvestable || dead)
+		return FALSE
 	harvestable = FALSE
 	lastcycle_produce = world.time
+	var/turf/drop = get_turf(user) || get_turf(src)
+	var/own_storey = storey_of(user) || storey_of(src)
 	// spawn seeds separately, we don't want those in produced list
 	if(seed_type)
 		for(var/i in 1 to rand(1+min_mod, 1+max_mod))
-			new seed_type(get_turf(user))
+			storey_new(seed_type, drop, own_storey)
 	// spawn all produced items
 	for(var/_P in produced)
 		var/obj/item/growable/P = _P
@@ -275,7 +277,7 @@
 			harvested += 3
 		if(harvested)
 			for(var/i in 1 to harvested)
-				new P(get_turf(user))
+				storey_new(P, drop, own_storey)
 			to_chat(user, span_notice("You harvest [initial(P.name)] from [src]."))
 			user.adjust_experience(/datum/skill/farming, harvested*8)
 		else

@@ -47,10 +47,16 @@
 
 /obj/structure/drawbridge/Initialize(mapload)
 	. = ..()
+	storey_floor_sync()
 	// The bridge takes the place of the lattice it was built on.
 	for(var/obj/structure/lattice/L in loc)
 		if(same_storey(src, L))
 			qdel(L)
+
+/obj/structure/drawbridge/Destroy()
+	storey_floor = FALSE
+	storey_floor_sync()
+	return ..()
 
 /obj/structure/drawbridge/update_icon_state()
 	. = ..()
@@ -97,6 +103,7 @@
 	layer = raised ? ABOVE_MOB_LAYER : LOW_OBJ_LAYER
 	update_appearance()
 	storey_floor = !raised
+	storey_floor_sync()
 	if(raised)
 		obj_flags &= ~(BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN)
 		fling_off()
@@ -107,19 +114,33 @@
 /obj/structure/drawbridge/world_save_loaded()
 	. = ..()
 	set_opacity(raised)
+	storey_floor_sync()
 
 /// Throws whatever stood on the bridge to an open side.
 /obj/structure/drawbridge/proc/fling_off()
+	if(!loc)
+		return
 	var/own_storey = storey_of(src)
 	var/list/sides = list()
+	var/list/fallback_sides = list()
 	for(var/dir in GLOB.cardinals)
 		var/turf/T = get_step(src, dir)
-		if(T && storey_walkable(T, own_storey) && !T.is_blocked_turf(TRUE, storey = own_storey) && !storey_locate_at(/obj/structure/drawbridge, T, own_storey))
-			sides += dir
+		if(T && storey_walkable(T, own_storey) && !T.is_blocked_turf(TRUE, storey = own_storey))
+			if(!storey_locate_at(/obj/structure/drawbridge, T, own_storey))
+				sides += dir
+			else
+				fallback_sides += dir
+	var/list/escape_dirs = length(sides) ? sides : fallback_sides
 	for(var/atom/movable/AM as anything in loc.contents.Copy())
 		if(QDELETED(AM) || AM == src || AM.anchored || (!isliving(AM) && !isitem(AM)) || !same_storey(AM, src))
 			continue
-		var/dir = length(sides) ? pick(sides) : pick(GLOB.cardinals)
+		if(!length(escape_dirs))
+			if(isliving(AM))
+				var/mob/living/L = AM
+				L.Knockdown(2 SECONDS)
+				to_chat(L, span_userdanger("The bridge rears up beneath you!"))
+			continue
+		var/dir = pick(escape_dirs)
 		var/turf/target = get_ranged_target_turf(src, dir, DRAWBRIDGE_FLING_RANGE)
 		var/turf/first = get_step(src, dir)
 		if(first)
@@ -291,7 +312,7 @@
 		if(isanimal(captive) && !captive.client)
 			choices += "Tame"
 		var/choice = tgui_input_list(user, "What do you do with [captive]?", "Cage trap", choices)
-		if(!choice || !captive || !user.Adjacent(src))
+		if(!choice || QDELETED(src) || QDELETED(user) || !captive || !user.Adjacent(src) || !same_storey(user, src))
 			return TRUE
 		if(choice == "Tame")
 			tame(user)
@@ -304,7 +325,7 @@
 		return TRUE
 	user.visible_message(span_notice("[user] starts setting [src]."), span_notice("You start setting [src]."))
 	user.limb_work_as("tinker")
-	if(!do_after(user, CAGE_RESET_TIME, src) || QDELETED(src) || loaded || captive)
+	if(!do_after(user, CAGE_RESET_TIME, src) || QDELETED(src) || QDELETED(user) || !same_storey(user, src) || loaded || captive)
 		return TRUE
 	loaded = TRUE
 	set_density(FALSE) // a cage saved with a captive loads empty but still shut

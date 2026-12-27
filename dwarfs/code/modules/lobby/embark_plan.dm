@@ -257,7 +257,11 @@
 	var/path = embark_template_path(ckey)
 	if(!fexists(path))
 		return list()
-	var/list/data = json_decode(file2text(path))
+	var/list/data
+	try
+		data = json_decode(file2text(path))
+	catch
+		return list()
 	return islist(data) ? data : list()
 
 /// Keeps plan as template name for ckey. Returns null, or what is wrong.
@@ -410,11 +414,16 @@ GLOBAL_LIST_EMPTY(embark_wagons)
 /// Has user break the wagon into logs. Returns TRUE.
 /obj/structure/embark_wagon/proc/break_up(obj/item/I, mob/living/user)
 	to_chat(user, span_notice("You start breaking up [src]..."))
-	if(!I.use_tool(src, user, 4 SECONDS, volume = 50, used_skill = /datum/skill/logging) || QDELETED(src))
+	if(!I.use_tool(src, user, 4 SECONDS, volume = 50, used_skill = /datum/skill/logging) || QDELETED(src) || QDELETED(user))
 		return TRUE
 	var/turf/T = get_turf(src)
+	if(!T)
+		return TRUE
+	var/wagon_storey = storey_of(src)
 	for(var/n in 1 to logs)
 		var/obj/item/log/L = new(T)
+		if(wagon_storey)
+			L.set_storey(wagon_storey)
 		if(materials)
 			L.apply_material(materials)
 	user.adjust_experience(/datum/skill/logging, 8)

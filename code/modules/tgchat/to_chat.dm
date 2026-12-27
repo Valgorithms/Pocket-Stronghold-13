@@ -26,6 +26,7 @@
 		return
 	if(!html && !text)
 		return // just ignore them
+	ps13_discord_capture_chat(target, html || text)
 	if(target == world)
 		target = GLOB.clients
 
@@ -72,6 +73,7 @@
 		return
 	if(!html && !text)
 		return // go fuck too
+	ps13_discord_capture_chat(target, html || text)
 	if(target == world)
 		target = GLOB.clients
 

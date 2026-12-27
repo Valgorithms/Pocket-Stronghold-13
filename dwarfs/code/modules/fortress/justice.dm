@@ -33,6 +33,7 @@
 // leads, plots and aliases are saved with the fortress.
 
 #define JUSTICE_REPORT_COOLDOWN (2 MINUTES)
+#define JUSTICE_INTERROGATE_COOLDOWN (30 SECONDS)
 #define JUSTICE_MAX_OPEN 20
 #define JUSTICE_MAX_DETAILS 200
 #define JUSTICE_MAX_CLOSED 30
@@ -179,8 +180,8 @@
 	var/list/suspects = list()
 	if(suspect)
 		suspects[fortress_member_key(suspect)] = suspect.real_name
-	details = copytext(trim(sanitize("[details]")), 1, JUSTICE_MAX_DETAILS)
-	victim = copytext(trim(sanitize("[victim]")), 1, 64)
+	details = copytext(trim(strip_html_simple("[details]", JUSTICE_MAX_DETAILS)), 1, JUSTICE_MAX_DETAILS)
+	victim = copytext(trim(strip_html_simple("[victim]", 64)), 1, 64)
 	var/datum/justice_case/C = open_case(crime, victim, suspects, list(reporter.real_name), details)
 	if(!C)
 		return null
@@ -257,7 +258,12 @@
 		if(C.closed)
 			closed_ids += id
 	while(length(closed_ids) > JUSTICE_MAX_CLOSED)
-		justice_cases -= closed_ids[1]
+		var/old_id = closed_ids[1]
+		var/datum/justice_case/old_case = justice_cases[old_id]
+		justice_cases -= old_id
+		if(old_case)
+			QDEL_LIST(old_case.statements)
+			qdel(old_case)
 		closed_ids.Cut(1, 2)
 
 /datum/fortress_state/proc/sentence_left(mob/living/M)
@@ -309,7 +315,7 @@
 /// Appoints a dwarf to the fortress guard (judge only), or removes them when on
 /// is FALSE. Returns TRUE when the guard list changed.
 /datum/fortress_state/proc/set_guard(mob/judge, mob/living/carbon/human/H, on = TRUE)
-	if(!is_judge(judge) || !H || H.stat == DEAD)
+	if(!is_judge(judge) || !H || (on && H.stat == DEAD))
 		return FALSE
 	var/key = fortress_member_key(H)
 	if(on)
@@ -320,6 +326,13 @@
 		add_chronicle("[H.real_name] joined the fortress guard.")
 		return TRUE
 	if(!justice_guards[key])
+		return FALSE
+	justice_guards -= key
+	return TRUE
+
+/// Removes a fortress guard by member key (judge only), including dead or missing dwarves.
+/datum/fortress_state/proc/remove_guard_by_key(mob/judge, key)
+	if(!is_judge(judge) || !istext(key) || !justice_guards[key])
 		return FALSE
 	justice_guards -= key
 	return TRUE
@@ -361,12 +374,12 @@
 /// Starts a villainous plot. Returns it, or null when the name is blank.
 /datum/fortress_state/proc/found_plot(name, goal)
 	RETURN_TYPE(/datum/justice_plot)
-	name = copytext(trim(sanitize("[name]")), 1, 64)
+	name = copytext(trim(strip_html_simple("[name]", 64)), 1, 64)
 	if(!name)
 		return null
 	var/datum/justice_plot/P = new
 	P.name = name
-	P.goal = copytext(trim(sanitize("[goal]")), 1, JUSTICE_MAX_DETAILS)
+	P.goal = copytext(trim(strip_html_simple("[goal]", JUSTICE_MAX_DETAILS)), 1, JUSTICE_MAX_DETAILS)
 	justice_plots += P
 	while(length(justice_plots) > JUSTICE_MAX_PLOTS)
 		justice_plots.Cut(1, 2)
@@ -386,7 +399,7 @@
 
 /// Registers an alias (pseudonym) for a creature. Returns the cleaned alias or null.
 /datum/fortress_state/proc/add_alias(mob/living/carbon/human/H, alias)
-	alias = copytext(trim(sanitize("[alias]")), 1, 64)
+	alias = copytext(trim(strip_html_simple("[alias]", 64)), 1, 64)
 	if(!H || !alias)
 		return null
 	justice_aliases[alias] = fortress_member_key(H)
@@ -648,6 +661,8 @@
 GLOBAL_DATUM_INIT(justice_panel, /datum/justice_panel, new)
 
 /datum/justice_panel
+	/// "interrogator_key|target_key" to world.time of last UI interrogation attempt.
+	var/list/last_interrogations = list()
 
 /datum/justice_panel/ui_state(mob/user)
 	return GLOB.conscious_state
@@ -768,6 +783,13 @@ GLOBAL_DATUM_INIT(justice_panel, /datum/justice_panel, new)
 				if(H.stat != DEAD && H.real_name == params["target"])
 					target = H
 					break
+			if(!target || !user || !fort.can_interrogate(user))
+				return FALSE
+			var/cd_key = "[fortress_member_key(user)]|[fortress_member_key(target)]"
+			if(isnum(last_interrogations[cd_key]) && world.time < last_interrogations[cd_key] + JUSTICE_INTERROGATE_COOLDOWN)
+				to_chat(user, span_warning("You questioned [target.real_name] only a moment ago."))
+				return FALSE
+			last_interrogations[cd_key] = world.time
 			return !!fort.interrogate(user, target, params["id"])
 		if("add_guard")
 			var/mob/living/carbon/human/guard
@@ -777,10 +799,7 @@ GLOBAL_DATUM_INIT(justice_panel, /datum/justice_panel, new)
 					break
 			return fort.set_guard(user, guard, TRUE)
 		if("remove_guard")
-			for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-				if(fortress_member_key(H) == params["key"])
-					return fort.set_guard(user, H, FALSE)
-			return FALSE
+			return fort.remove_guard_by_key(user, "[params["key"]]")
 		if("assign_guard")
 			return fort.assign_guard(user, params["id"], istext(params["key"]) && params["key"] ? params["key"] : null)
 
@@ -856,6 +875,7 @@ GLOBAL_LIST_EMPTY(restraints)
 	timeout = 20 MINUTES
 
 #undef JUSTICE_REPORT_COOLDOWN
+#undef JUSTICE_INTERROGATE_COOLDOWN
 #undef JUSTICE_MAX_OPEN
 #undef JUSTICE_MAX_DETAILS
 #undef JUSTICE_MAX_CLOSED

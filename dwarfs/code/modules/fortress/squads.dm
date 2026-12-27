@@ -71,7 +71,7 @@
 		return null
 	var/datum/squad/S = new
 	S.id = "[next_squad_id++]"
-	name = copytext(trim(sanitize("[name]")), 1, SQUAD_MAX_NAME)
+	name = copytext(trim(strip_html_simple("[name]", SQUAD_MAX_NAME)), 1, SQUAD_MAX_NAME)
 	S.name = length(name) ? name : "Squad [S.id]"
 	squads[S.id] = S
 	add_chronicle("[user.real_name] raised the squad [S.name].")
@@ -84,6 +84,7 @@
 		remove_squad_member(S, key, TRUE)
 	squads -= S.id
 	add_chronicle("The squad [S.name] was disbanded.")
+	qdel(S)
 	return TRUE
 
 /datum/fortress_state/proc/add_squad_member(mob/user, datum/squad/S, mob/living/M)
@@ -217,15 +218,20 @@
 			return H.stat != DEAD
 	return TRUE
 
-/// "12 tiles north-east" or "2 levels down" from M to T.
-/proc/squad_direction_text(mob/M, turf/T)
+/// "12 tiles north-east", "2 storeys down", or "2 levels down" from M to T.
+/proc/squad_direction_text(mob/M, turf/T, target_storey = 0)
 	var/turf/here = get_turf(M)
 	if(!here || !T)
 		return "unknown"
 	if(here.z != T.z)
 		var/levels = abs(here.z - T.z)
 		return "[levels] level[levels == 1 ? "" : "s"] [T.z > here.z ? "up" : "down"]"
+	var/my_storey = storey_of(M)
 	var/distance = get_dist(here, T)
+	if(my_storey != target_storey)
+		var/diff = abs(target_storey - my_storey)
+		var/vertical = "[diff] storey[diff == 1 ? "" : "s"] [target_storey > my_storey ? "up" : "down"]"
+		return distance ? "[distance] tiles [dir2text(get_dir(here, T))], [vertical]" : vertical
 	if(!distance)
 		return "here"
 	return "[distance] tiles [dir2text(get_dir(here, T))]"
@@ -328,7 +334,7 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 			"members" = members,
 			"uniform" = uniform,
 			"order" = S.order,
-			"where" = S.order == SQUAD_ORDER_NONE ? null : squad_direction_text(user, S.order_turf()),
+			"where" = S.order == SQUAD_ORDER_NONE ? null : squad_direction_text(user, S.order_turf(), S.order_storey),
 			"mine" = S == mine,
 			"can_order" = fort.can_order_squad(user, S)))
 	data["squads"] = squad_data

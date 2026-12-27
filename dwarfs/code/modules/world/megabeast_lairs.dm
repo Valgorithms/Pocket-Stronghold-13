@@ -48,7 +48,12 @@
 	return "The [roll_pick(words)] [places[kind] || "Lair"]"
 
 /datum/fortress_world/proc/beast_name()
-	return capitalize(syllables(list("ur", "thog", "mal", "khor", "zin", "ash", "dral", "ves", "gor", "nul", "ak", "oth", "esh", "orm", "ith", "ax"), 2 + roll_chance(40)))
+	var/static/list/parts = list("ur", "thog", "mal", "khor", "zin", "ash", "dral", "ves", "gor", "nul", "ak", "oth", "esh", "orm", "ith", "ax")
+	for(var/attempt in 1 to 10)
+		. = capitalize(syllables(parts, 2 + roll_chance(40)))
+		if(!lair_of(.))
+			return
+	return "[.] [capitalize(syllables(parts, 2))]"
 
 /// The lair of a beast, by the beast's name, or null.
 /datum/fortress_world/proc/lair_of(beast)
@@ -71,6 +76,8 @@
 		site["slain"] = TRUE
 		site["slain_by"] = fortress_name
 		.++
+	if(. > 0)
+		enemy_distance = null
 
 /// "Urthog the dragon", for a lair site.
 /proc/lair_beast_text(list/site)

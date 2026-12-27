@@ -29,6 +29,8 @@
 	var/obj/structure/plant/myplant = null
 	/// Weeds were pulled here a short while ago.
 	var/weeded = FALSE
+	/// Active weed regrowth timer id.
+	var/weed_timerid
 
 /// TRUE when seeds grow in this plot.
 /obj/structure/farm_plot/proc/takes_seeds(obj/item/growable/seeds/seeds)
@@ -39,6 +41,9 @@
 	myplant = P
 	P.plot = src
 	// A save keeps no timers, so weeds are back when the place is.
+	if(weed_timerid)
+		deltimer(weed_timerid)
+		weed_timerid = null
 	weeded = FALSE
 	P.growth_modifiers?.Remove("weeded")
 	TRAY_NAME_UPDATE
@@ -47,13 +52,18 @@
 
 /// Clears the weeds: what grows here grows faster until they come up again.
 /obj/structure/farm_plot/proc/weed()
+	if(!myplant)
+		return
 	weeded = TRUE
 	if(!myplant.growth_modifiers)
 		myplant.growth_modifiers = list()
 	myplant.growth_modifiers["weeded"] = 0.85
-	addtimer(CALLBACK(src, PROC_REF(weeds_grow)), 5 MINUTES)
+	if(weed_timerid)
+		deltimer(weed_timerid)
+	weed_timerid = addtimer(CALLBACK(src, PROC_REF(weeds_grow)), 5 MINUTES, TIMER_STOPPABLE)
 
 /obj/structure/farm_plot/proc/weeds_grow()
+	weed_timerid = null
 	weeded = FALSE
 	myplant?.growth_modifiers?.Remove("weeded")
 
@@ -124,6 +134,9 @@
 	// .+=water_text
 
 /obj/structure/farm_plot/Destroy()
+	if(weed_timerid)
+		deltimer(weed_timerid)
+		weed_timerid = null
 	if(myplant)
 		QDEL_NULL(myplant)
 	return ..()
@@ -164,21 +177,24 @@
 			weed()
 
 	else if(istype(O, /obj/item/shovel))
+		if(!myplant)
+			to_chat(user, span_warning("There is nothing planted in [src]."))
+			return
 		user.visible_message(span_notice("[user] starts digging out [src]'s plants...") ,
 			span_notice("You start digging out [src]'s plants..."))
-		if(O.use_tool(src, user, 50, volume=50) || !myplant)
+		if(O.use_tool(src, user, 50, volume=50) && !QDELETED(src) && myplant)
 			user.visible_message(span_notice("[user] digs out the plants in [src]!") , span_notice("You dig out all of [src]'s plants!"))
-			if(myplant) //Could be that they're just using it as a de-weeder
-				QDEL_NULL(myplant)
-				name = initial(name)
-				desc = initial(desc)
+			QDEL_NULL(myplant)
+			name = initial(name)
+			desc = initial(desc)
 			update_appearance()
 			return
 	else if(istype(O, /obj/item/stack/fertilizer))
-		user.visible_message(span_notice("[user] adds [O] to \the [src]."), span_notice("You add [O] to \the [src]."))
 		var/obj/item/stack/fertilizer/F = O
+		if(!F.use(1))
+			return
+		user.visible_message(span_notice("[user] adds [F] to \the [src]."), span_notice("You add [F] to \the [src]."))
 		fertlevel = clamp(fertlevel+F.fertilizer, 0, fertmax)
-		F.use(1)
 	else
 		return ..()
 

@@ -9,17 +9,19 @@
 
 	var/mob/targetmob = usr
 
-	if(isobserver(usr))
+	if(isobserver(usr) && usr.client)
 		if(ishuman(usr.client.eye) && (usr.client.eye != usr))
 			var/mob/M = usr.client.eye
 			targetmob = M
 
 	if(usr.hud_used.inventory_shown && targetmob.hud_used)
 		usr.hud_used.inventory_shown = FALSE
-		usr.client.screen -= targetmob.hud_used.toggleable_inventory
+		if(usr.client)
+			usr.client.screen -= targetmob.hud_used.toggleable_inventory
 	else
 		usr.hud_used.inventory_shown = TRUE
-		usr.client.screen += targetmob.hud_used.toggleable_inventory
+		if(usr.client)
+			usr.client.screen += targetmob.hud_used.toggleable_inventory
 
 	targetmob.hud_used.hidden_inventory_update(usr)
 
@@ -307,32 +309,41 @@
 	if(screenmob.hud_used.inventory_shown && screenmob.hud_used.hud_shown)
 		if(H.shoes)
 			H.shoes.screen_loc = ui_shoes
-			screenmob.client.screen += H.shoes
+			if(screenmob.client)
+				screenmob.client.screen += H.shoes
 		if(H.gloves)
 			H.gloves.screen_loc = ui_gloves
-			screenmob.client.screen += H.gloves
+			if(screenmob.client)
+				screenmob.client.screen += H.gloves
 		if(H.ears)
 			H.ears.screen_loc = ui_ears
-			screenmob.client.screen += H.ears
+			if(screenmob.client)
+				screenmob.client.screen += H.ears
 		if(H.glasses)
 			H.glasses.screen_loc = ui_glasses
-			screenmob.client.screen += H.glasses
+			if(screenmob.client)
+				screenmob.client.screen += H.glasses
 		if(H.w_uniform)
 			H.w_uniform.screen_loc = ui_iclothing
-			screenmob.client.screen += H.w_uniform
+			if(screenmob.client)
+				screenmob.client.screen += H.w_uniform
 		if(H.wear_suit)
 			H.wear_suit.screen_loc = ui_oclothing
-			screenmob.client.screen += H.wear_suit
+			if(screenmob.client)
+				screenmob.client.screen += H.wear_suit
 		if(H.wear_mask)
 			H.wear_mask.screen_loc = ui_mask
-			screenmob.client.screen += H.wear_mask
+			if(screenmob.client)
+				screenmob.client.screen += H.wear_mask
 		if(H.wear_neck)
 			H.wear_neck.screen_loc = ui_neck
-			screenmob.client.screen += H.wear_neck
+			if(screenmob.client)
+				screenmob.client.screen += H.wear_neck
 		if(H.head)
 			H.head.screen_loc = ui_head
-			screenmob.client.screen += H.head
-	else
+			if(screenmob.client)
+				screenmob.client.screen += H.head
+	else if(screenmob.client)
 		if(H.shoes)		screenmob.client.screen -= H.shoes
 		if(H.gloves)	screenmob.client.screen -= H.gloves
 		if(H.ears)		screenmob.client.screen -= H.ears
@@ -357,20 +368,25 @@
 		if(screenmob.hud_used.hud_shown)
 			if(H.s_store)
 				H.s_store.screen_loc = ui_sstore1
-				screenmob.client.screen += H.s_store
+				if(screenmob.client)
+					screenmob.client.screen += H.s_store
 			if(H.belt)
 				H.belt.screen_loc = ui_belt
-				screenmob.client.screen += H.belt
+				if(screenmob.client)
+					screenmob.client.screen += H.belt
 			if(H.back)
 				H.back.screen_loc = ui_back
-				screenmob.client.screen += H.back
+				if(screenmob.client)
+					screenmob.client.screen += H.back
 			if(H.l_store)
 				H.l_store.screen_loc = ui_storage1
-				screenmob.client.screen += H.l_store
+				if(screenmob.client)
+					screenmob.client.screen += H.l_store
 			if(H.r_store)
 				H.r_store.screen_loc = ui_storage2
-				screenmob.client.screen += H.r_store
-		else
+				if(screenmob.client)
+					screenmob.client.screen += H.r_store
+		else if(screenmob.client)
 			if(H.s_store)
 				screenmob.client.screen -= H.s_store
 			if(H.belt)
@@ -385,11 +401,13 @@
 	if(hud_version != HUD_STYLE_NOHUD)
 		for(var/obj/item/I in H.held_items)
 			I.screen_loc = ui_hand_position(H.get_held_index_of_item(I))
-			screenmob.client.screen += I
+			if(screenmob.client)
+				screenmob.client.screen += I
 	else
 		for(var/obj/item/I in H.held_items)
 			I.screen_loc = null
-			screenmob.client.screen -= I
+			if(screenmob.client)
+				screenmob.client.screen -= I
 
 
 /mob/living/carbon/human/verb/toggle_hotkey_verbs()

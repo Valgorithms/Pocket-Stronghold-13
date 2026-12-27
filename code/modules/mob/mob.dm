@@ -120,7 +120,7 @@
  * Show a message to this mob (visual or audible)
  */
 /mob/proc/show_message(msg, type, alt_msg, alt_type, avoid_highlighting = FALSE)//Message, type of message (1 or 2), alternative message, alt message type (1 or 2)
-	if(!client)
+	if(!client && !ps13_discord_watch_for_mob(src))
 		return
 
 	msg = copytext_char(msg, 1, MAX_MESSAGE_LEN)
@@ -183,7 +183,7 @@
 		message = span_emote("<b>[src]</b> [message]")
 
 	for(var/mob/M in hearers)
-		if(!M.client)
+		if(!M.client && !ps13_discord_watch_for_mob(M))
 			continue
 
 		//This entire if/else chain could be in two lines but isn't for readibilties sake.

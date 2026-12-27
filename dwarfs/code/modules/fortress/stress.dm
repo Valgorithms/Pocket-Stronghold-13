@@ -148,8 +148,13 @@
 	var/mob/living/carbon/human/victim
 	var/best_dist = INFINITY
 	var/search_range = (kind == STRESS_BREAKDOWN_BERSERK) ? 5 : 1
-	for(var/mob/living/carbon/human/other in oview(search_range, H))
+	var/turf/from_turf = get_turf(H)
+	var/my_storey = storey_of(H)
+	for(var/mob/living/carbon/human/other in orange(search_range, H))
 		if(other == H || other.stat == DEAD || !(other in GLOB.dwarf_list) || !same_storey(H, other))
+			continue
+		var/turf/other_turf = get_turf(other)
+		if(!from_turf || !other_turf || !storey_line_clear(from_turf, other_turf, my_storey, list()))
 			continue
 		var/dist = get_dist(H, other)
 		if(dist < best_dist)

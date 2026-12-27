@@ -27,24 +27,27 @@
 
 /obj/structure/forge/Initialize(mapload)
 	. = ..()
-	START_PROCESSING(SSprocessing, src)
+	if(working)
+		START_PROCESSING(SSprocessing, src)
 	set_light_on(working)
 	update_light()
 
 /obj/structure/forge/Destroy(force)
-	. = ..()
 	STOP_PROCESSING(SSprocessing, src)
+	return ..()
 
 /// A save keeps that it burned, not its light and smoke.
 /obj/structure/forge/world_save_loaded()
 	. = ..()
 	particles.spawning = working ? 0.5 : 0
+	if(working)
+		START_PROCESSING(SSprocessing, src)
 	set_light_on(working)
 	update_light()
 
 /obj/structure/forge/process(delta_time)
 	if(!working)
-		return
+		return PROCESS_KILL
 	if(prob(20))
 		playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
 	if(!fuel)
@@ -53,13 +56,15 @@
 		update_appearance()
 		set_light_on(FALSE)
 		update_light()
-		return
+		return PROCESS_KILL
 	fuel = clamp(fuel-fuel_consumption*delta_time, 0, fuel)
 
 /obj/structure/forge/attackby(obj/item/I, mob/living/user, params)
 	if(user.a_intent == INTENT_HARM)
 		return ..()
 	if(I.get_fuel())
+		if(!user.temporarilyRemoveItemFromInventory(I))
+			return
 		user.visible_message(span_notice("[user] throws [I] into [src]."), span_notice("You throw [I] into [src]."))
 		fuel+=I.get_fuel()
 		qdel(I)
@@ -73,6 +78,7 @@
 			return
 		particles.spawning = 0.5
 		working = TRUE
+		START_PROCESSING(SSprocessing, src)
 		set_light_on(TRUE)
 		update_light()
 		update_appearance()
@@ -84,10 +90,11 @@
 			return
 		if(I.contents.len)
 			if(istype(I.contents[I.contents.len], /obj/item/ingot))
-				if(I.use_tool(src, user, 2 SECONDS))
+				if(I.use_tool(src, user, 2 SECONDS) && !QDELETED(src) && !QDELETED(I) && !QDELETED(user) && working && I.contents.len)
 					var/obj/item/ingot/N = I.contents[I.contents.len]
-					N.set_temp(350)
-					to_chat(user, span_notice("You heat up [N]."))
+					if(istype(N))
+						N.set_temp(350)
+						to_chat(user, span_notice("You heat up [N]."))
 		else
 			to_chat(user, span_warning("[I] has nothing to heat up."))
 	else if(working && I.is_drainable())
@@ -97,6 +104,7 @@
 		to_chat(user, span_notice("You extinguish \the [src]."))
 		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
 		working = FALSE
+		STOP_PROCESSING(SSprocessing, src)
 		particles.spawning = 0
 		set_light_on(FALSE)
 		update_light()

@@ -26,3 +26,10 @@
 
 /// Invisibility of things off the surface: over SEE_INVISIBLE_LIVING, under observers.
 #define STOREY_INVISIBILITY 30
+
+/// Side length of a lazy storey materialization chunk (power of 2 for bitshift indexing).
+#define STOREY_CHUNK_SIZE 16
+#define STOREY_CHUNK_SHIFT 4
+
+/// Ensures the chunk containing T on storey s is materialized when lazy storey generation is active.
+#define STOREY_ENSURE(T, s) if(GLOB.storey_lazy_pending && (s) && (T)) { storey_lazy_ensure(T, s); }

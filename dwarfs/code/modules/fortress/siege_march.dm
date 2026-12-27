@@ -87,16 +87,21 @@
 	var/turf/start = get_turf(walker)
 	if(!start || !goal || start.z != goal.z)
 		return null
+	var/goal_x = goal.x
+	var/goal_y = goal.y
+	var/has_storeys = GLOB.storey_pieces_count
 	// Tiles reached, by number: where, how far, and from which.
 	var/list/turfs = list(start)
 	var/list/storeys = list(walker.storey)
 	var/list/costs = list(0)
 	var/list/froms = list(0)
-	// Per storey, turf = the best cost so far.
-	var/list/best = list("[walker.storey]" = list())
-	best["[walker.storey]"][start] = 0
+	// Per storey (integer key), turf = the best cost so far (alist for O(1) lookup).
+	var/list/best = alist()
+	var/list/start_best = alist()
+	start_best[start] = 0
+	best[walker.storey] = start_best
 	// Tiles still to look from, by cost plus distance left. Costs are whole, so no sorting.
-	var/first = abs(start.x - goal.x) + abs(start.y - goal.y) + 1
+	var/first = abs(start.x - goal_x) + abs(start.y - goal_y) + 1
 	var/list/open = list()
 	open.len = first
 	open[first] = list(1)
@@ -112,13 +117,17 @@
 		var/turf/T = turfs[n]
 		var/storey = storeys[n]
 		var/cost = costs[n]
-		if(best["[storey]"][T] < cost)
+		var/list/cur_best = best[storey]
+		if(cur_best[T] < cost)
 			continue
 		if(storey == goal_storey && get_dist(T, goal) <= 1)
 			var/list/way = list()
 			while(froms[n])
-				way.Insert(1, list(list(turfs[n], storeys[n])))
+				way += list(list(turfs[n], storeys[n]))
 				n = froms[n]
+			var/way_len = length(way)
+			for(var/k in 1 to round(way_len / 2))
+				way.Swap(k, way_len - k + 1)
 			return way
 		if(++looked > SIEGE_MARCH_SEARCH)
 			return null
@@ -129,31 +138,35 @@
 			var/turf/next = get_step(T, dir)
 			if(!next)
 				continue
-			var/next_storey = GLOB.storey_pieces_count ? storey_step_from(storey, T, next) : storey
-			var/list/known = best["[next_storey]"]
+			var/next_storey = has_storeys ? storey_step_from(storey, T, next) : storey
+			var/list/known = best[next_storey]
 			if(!known)
-				known = list()
-				best["[next_storey]"] = known
-			if(!isnull(known[next]) && known[next] <= cost + 1)
+				known = alist()
+				best[next_storey] = known
+			var/prev_cost = known[next]
+			if(!isnull(prev_cost) && prev_cost <= cost + 1)
 				continue
 			var/step_cost = siege_step_cost(walker, next, next_storey)
 			if(!step_cost)
 				continue
 			var/total = cost + step_cost
-			if(!isnull(known[next]) && known[next] <= total)
+			if(!isnull(prev_cost) && prev_cost <= total)
 				continue
 			known[next] = total
 			turfs += next
 			storeys += next_storey
 			costs += total
 			froms += n
-			var/place = total + abs(next.x - goal.x) + abs(next.y - goal.y) + 1
+			var/place = total + abs(next.x - goal_x) + abs(next.y - goal_y) + 1
 			if(place > length(open))
 				open.len = place
-			if(!open[place])
-				open[place] = list()
-			open[place] += length(turfs)
-			bucket = min(bucket, place)
+			var/list/target_bucket = open[place]
+			if(!target_bucket)
+				target_bucket = list()
+				open[place] = target_bucket
+			target_bucket += length(turfs)
+			if(place < bucket)
+				bucket = place
 	return null
 
 /// An attacker with no way to the fortress leaves by the map edge and comes in from another
@@ -189,6 +202,7 @@
 
 /datum/component/siege_march/Destroy(force, silent)
 	STOP_PROCESSING(SSprocessing, src)
+	fixed_goal = null
 	return ..()
 
 /datum/component/siege_march/process(delta_time)

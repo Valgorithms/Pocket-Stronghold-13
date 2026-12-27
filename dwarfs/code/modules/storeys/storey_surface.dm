@@ -75,12 +75,22 @@
 	var/obj/structure/storey/wall/W = storey_wall_at(T, storey)
 	if(!W?.natural)
 		return FALSE
+	if(!ISADVANCEDTOOLUSER(user))
+		to_chat(user, span_warning("You don't have the dexterity to do this!"))
+		return TRUE
+	var/hardness_mod = 1 / max(I.hardness, 1)
+	if(hardness_mod >= MAX_HARDNESS_QUOTIENT)
+		playsound(T, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
+		to_chat(user, span_warning("\The [I] is too soft to mine this rock."))
+		return TRUE
 	to_chat(user, span_notice("You start picking the rock..."))
-	if(!I.use_tool(T, user, 3 SECONDS, volume = 50, used_skill = /datum/skill/mining) || QDELETED(W))
+	if(!I.use_tool(T, user, 3 SECONDS * hardness_mod, volume = 50, used_skill = /datum/skill/mining) || QDELETED(W) || QDELETED(user) || user.storey != storey || !user.Adjacent(T))
 		return TRUE
 	qdel(W)
 	if(prob(40))
 		for(var/i in 1 to rand(1, 4))
 			storey_new(/obj/item/stack/ore/stone/stone, T, storey)
+	if(ishuman(user))
+		user.adjust_experience(/datum/skill/mining, 0.8)
 	playsound(T, 'sound/effects/break_stone.ogg', 50, TRUE)
 	return TRUE

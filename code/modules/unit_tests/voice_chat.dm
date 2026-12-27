@@ -38,10 +38,54 @@
 	TEST_ASSERT_EQUAL(length(voice.ids), 1, "bad ckeys and IDs are dropped")
 
 	TEST_ASSERT_EQUAL(voice.roster_world(), voice_world_name(), "roster_world() returns voice_world_name()")
+	TEST_ASSERT(voice.enable_voice_controls, "PS13 enables voice controls")
+	TEST_ASSERT(voice.enable_voice_matrix, "PS13 enables pairwise voice matrix")
 	var/list/body = json_decode(voice.roster_body())
 	TEST_ASSERT_EQUAL(body["v"], 1, "roster version")
 	TEST_ASSERT_EQUAL(body["world"], voice_world_name(), "the roster names this world")
 	TEST_ASSERT_EQUAL(length(body["members"]), 0, "no voice players, empty roster")
+	TEST_ASSERT(islist(body["matrix"]), "roster includes voice matrix")
+
+	var/datum/world_topic/civ13_voice_state/topic = new
+	TEST_ASSERT(topic.private, "voice state world topic is marked private")
+	TEST_ASSERT(!topic.log, "voice state world topic is never logged")
+	qdel(topic)
+
+	// Mute/deaf speech & hearing gates.
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/C = get_step(B, EAST)
+	TEST_ASSERT(A && B && C, "test floor too small")
+	var/mob/living/carbon/human/speaker = allocate(/mob/living/carbon/human, A)
+	var/mob/living/carbon/human/listener = allocate(/mob/living/carbon/human, C)
+	TEST_ASSERT(voice.can_speak(speaker), "conscious human can speak")
+	TEST_ASSERT(voice.can_hear(listener), "living human can hear")
+	ADD_TRAIT(speaker, TRAIT_MUTE, "voice_test")
+	TEST_ASSERT(!voice.can_speak(speaker), "muted human cannot speak over voice")
+	REMOVE_TRAIT(speaker, TRAIT_MUTE, "voice_test")
+	ADD_TRAIT(listener, TRAIT_DEAF, "voice_test")
+	TEST_ASSERT(!voice.can_hear(listener), "deaf human cannot hear over voice")
+	REMOVE_TRAIT(listener, TRAIT_DEAF, "voice_test")
+
+	// Undug rock on a rock storey completely blocks voice; a single dug+built storey wall muffles it.
+	allocate(/obj/structure/storey/dug, A, -1)
+	allocate(/obj/structure/storey/dug, C, -1)
+	speaker.set_storey(-1)
+	listener.set_storey(-1)
+	TEST_ASSERT(!storey_dug(B, -1), "middle rock tile starts undug")
+	TEST_ASSERT_EQUAL(voice.wall_muffle(listener, speaker), 0, "undug rock on rock storey blocks voice")
+	allocate(/obj/structure/storey/dug, B, -1)
+	allocate(/obj/structure/storey/wall, B, -1)
+	TEST_ASSERT_EQUAL(voice.wall_muffle(listener, speaker), 65, "single built storey wall muffles voice")
+
+	// Held talk key auto-expires when timestamp is in the past.
+	var/datum/fake_client = new
+	LAZYSET(voice.held_talk, REF(fake_client), world.time + (10 SECONDS))
+	TEST_ASSERT(voice.holding(fake_client, "talk"), "active held talk key reads TRUE")
+	LAZYSET(voice.held_talk, REF(fake_client), world.time - 1)
+	TEST_ASSERT(!voice.holding(fake_client, "talk"), "expired held talk key auto-clears")
+	TEST_ASSERT(!LAZYACCESS(voice.held_talk, REF(fake_client)), "expired entry is removed from held_talk")
+	qdel(fake_client)
 
 	TEST_ASSERT(voice.roster_due("a", 0), "a new roster is due")
 	voice.last_roster = "a"

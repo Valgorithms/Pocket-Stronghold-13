@@ -155,7 +155,10 @@ GLOBAL_LIST_EMPTY(trade_depots)
 		return FALSE
 	switch(action)
 		if("request")
-			return fort.set_draft_request(user, "[params["id"]]", text2num("[params["level"]]"))
+			var/raw_level = text2num("[params["level"]]")
+			if(!isnum(raw_level))
+				return FALSE
+			return fort.set_draft_request(user, "[params["id"]]", raw_level)
 		if("sign")
 			return fort.sign_agreement(user)
 	if(!fort.may_trade(user))
@@ -176,7 +179,10 @@ GLOBAL_LIST_EMPTY(trade_depots)
 			var/id = "[params["id"]]"
 			if(!C.stock[id])
 				return FALSE
-			var/count = clamp(round(text2num("[params["count"]]")), 0, C.stock[id])
+			var/raw_count = text2num("[params["count"]]")
+			if(!isnum(raw_count))
+				return FALSE
+			var/count = clamp(round(raw_count), 0, C.stock[id])
 			if(count)
 				C.wanted[id] = count
 			else

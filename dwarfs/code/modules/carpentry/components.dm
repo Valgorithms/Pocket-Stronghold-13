@@ -46,22 +46,32 @@
 		var/obj/item/growable/G = I
 		if(!(G.food_flags & GRAIN))
 			return
-		var/mob/living/carbon/human/H = user
-		var/obj/item/flashlight/fueled/torch/T = new()
+		if(!user.temporarilyRemoveItemFromInventory(I))
+			return
+		var/own_storey = storey_of(user) || storey_of(src)
+		var/obj/item/flashlight/fueled/torch/T = storey_new(/obj/item/flashlight/fueled/torch, get_turf(user) || get_turf(src), own_storey)
 		qdel(src)
 		qdel(I)
-		H.put_in_hands(T)
+		if(ishuman(user))
+			var/mob/living/carbon/human/H = user
+			H.put_in_hands(T)
 	else if(I.get_temperature())
 		var/datum/cooking_recipe/R = find_recipe(subtypesof(/datum/cooking_recipe/stick), contents)
-		var/mob/living/carbon/human/H = user
-		QDEL_LAZYLIST(contents)
+		if(!R?.result)
+			to_chat(user, span_warning("There is nothing on [src] to cook."))
+			return TRUE
+		for(var/atom/movable/AM as anything in contents.Copy())
+			qdel(AM)
 		update_appearance()
-		var/obj/item/food/dish/F = new R.result
+		var/own_storey = storey_of(user) || storey_of(src)
+		var/obj/item/food/dish/F = storey_new(R.result, get_turf(user) || get_turf(src), own_storey)
 		F.apply_material(materials)
 		user.adjust_experience(/datum/skill/cooking, R.exp_gain)
 		if(R.consume_container)
 			qdel(src)
-		H.put_in_hands(F)
+		if(ishuman(user))
+			var/mob/living/carbon/human/H = user
+			H.put_in_hands(F)
 	else
 		. = ..()
 		update_appearance()

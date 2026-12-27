@@ -125,21 +125,33 @@
 	src.largest_color_luminosity = round(largest_color_luminosity, LIGHTING_ROUND_VALUE)
 
 	var/datum/lighting_object/lighting_object = master_NE?.lighting_object
+	if (!lighting_object && master_NE && largest_color_luminosity > 0)
+		master_NE.lighting_ensure_object(TRUE)
+		lighting_object = master_NE.lighting_object
 	if (lighting_object && !lighting_object.needs_update)
 		lighting_object.needs_update = TRUE
 		SSlighting.objects_queue += lighting_object
 
 	lighting_object = master_SE?.lighting_object
+	if (!lighting_object && master_SE && largest_color_luminosity > 0)
+		master_SE.lighting_ensure_object(TRUE)
+		lighting_object = master_SE.lighting_object
 	if (lighting_object && !lighting_object.needs_update)
 		lighting_object.needs_update = TRUE
 		SSlighting.objects_queue += lighting_object
 
 	lighting_object = master_SW?.lighting_object
+	if (!lighting_object && master_SW && largest_color_luminosity > 0)
+		master_SW.lighting_ensure_object(TRUE)
+		lighting_object = master_SW.lighting_object
 	if (lighting_object && !lighting_object.needs_update)
 		lighting_object.needs_update = TRUE
 		SSlighting.objects_queue += lighting_object
 
 	lighting_object = master_NW?.lighting_object
+	if (!lighting_object && master_NW && largest_color_luminosity > 0)
+		master_NW.lighting_ensure_object(TRUE)
+		lighting_object = master_NW.lighting_object
 	if (lighting_object && !lighting_object.needs_update)
 		lighting_object.needs_update = TRUE
 		SSlighting.objects_queue += lighting_object

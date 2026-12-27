@@ -34,10 +34,16 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 
 /// TRUE when tile T (on storey) has something to burn.
 /proc/fortress_fire_fuel(turf/T, storey = 0)
-	if(!isopenturf(T) || isopenspace(T))
+	if(!T)
 		return FALSE
-	if(storey == 0 && istype(T, /turf/open/floor/dirt/grass))
-		return TRUE
+	if(storey)
+		if(!storey_walkable(T, storey))
+			return FALSE
+	else
+		if(!isopenturf(T) || isopenspace(T))
+			return FALSE
+		if(istype(T, /turf/open/floor/dirt/grass))
+			return TRUE
 	for(var/obj/O in T)
 		if(storey_of(O) == storey && fortress_flammable(O))
 			return TRUE

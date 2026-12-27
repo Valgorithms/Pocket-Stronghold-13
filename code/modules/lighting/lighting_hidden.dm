@@ -18,18 +18,26 @@
 			return FALSE
 	return TRUE
 
-/// Boot skips lighting for hidden rock and for ungenerated filler
-/// (/turf/open/genturf), which fills the unused lobby level and the reserved
-/// level: 178,400 lighting objects nobody could see.
+/// Boot skips lighting for hidden rock, ungenerated filler (/turf/open/genturf),
+/// and sunlit areas with base_lighting_alpha > 0 (where area.lighting_effect already
+/// provides base illumination and lighting_object is created lazily when dynamic lights touch T).
 /turf/proc/lighting_skip_at_boot()
-	return type == /turf/open/genturf || lighting_hidden()
+	if(type == /turf/open/genturf)
+		return TRUE
+	var/area/our_area = loc
+	if(our_area?.base_lighting_alpha > 0)
+		return TRUE
+	return lighting_hidden()
 
 /// Gives this turf a lighting object if its area is lit and it has none yet.
-/turf/proc/lighting_ensure_object()
+/// When force is FALSE, sunlit areas (base_lighting_alpha > 0) stay lazy until a dynamic light hits.
+/turf/proc/lighting_ensure_object(force = FALSE)
 	if(lighting_object || always_lit)
 		return
 	var/area/our_area = loc
-	if(!our_area.static_lighting)
+	if(!our_area?.static_lighting)
+		return
+	if(!force && our_area.base_lighting_alpha > 0)
 		return
 	new /datum/lighting_object(src)
 

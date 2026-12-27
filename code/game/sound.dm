@@ -81,6 +81,8 @@ falloff_distance - Distance at which falloff begins. Sound is at peak volume (in
 		if(below_turf)
 			listeners += SSmobs.clients_by_zlevel[below_turf.z]
 
+	ps13_discord_collect_sound_listeners(listeners, turf_source, source_z, maxdistance, ignore_walls)
+
 	for(var/P in listeners)
 		var/mob/M = P
 		if(get_dist(M, turf_source) <= maxdistance)
@@ -110,7 +112,8 @@ distance_multiplier - Can be used to multiply the distance at which the sound is
 */
 
 /mob/proc/playsound_local(turf/turf_source, soundin, vol as num, vary, frequency, falloff_exponent = SOUND_FALLOFF_EXPONENT, channel = 0, pressure_affected = TRUE, sound/S, max_distance, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, distance_multiplier = 1, use_reverb = TRUE)
-	if(!client || !can_hear())
+	var/datum/discord_watch/DW = !client ? ps13_discord_watch_for_mob(src) : null
+	if((!client && !DW) || !can_hear())
 		return
 
 	if(!S)
@@ -167,7 +170,10 @@ distance_multiplier - Can be used to multiply the distance at which the sound is
 			S.echo[3] = 0 //Room setting, 0 means normal reverb
 			S.echo[4] = 0 //RoomHF setting, 0 means normal reverb.
 
-	SEND_SOUND(src, S)
+	if(client)
+		SEND_SOUND(src, S)
+	else if(DW)
+		DW.hear_file(S)
 
 /proc/sound_to_playing_players(soundin, volume = 100, vary = FALSE, frequency = 0, channel = 0, pressure_affected = FALSE, sound/S)
 	if(!S)
@@ -176,6 +182,7 @@ distance_multiplier - Can be used to multiply the distance at which the sound is
 		if(ismob(m) && !isnewplayer(m))
 			var/mob/M = m
 			M.playsound_local(M, null, volume, vary, frequency, null, channel, pressure_affected, S)
+	ps13_discord_sound_to_all(volume, vary, frequency, channel, pressure_affected, S)
 
 /mob/proc/stop_sound_channel(chan)
 	SEND_SOUND(src, sound(null, repeat = 0, wait = 0, channel = chan))

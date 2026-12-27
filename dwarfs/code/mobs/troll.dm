@@ -31,22 +31,47 @@
 
 /mob/living/simple_animal/hostile/troll/Life()
 	. = ..()
-	if(target && rockfalling_last < world.time && prob(50) && z != GLOB.surface_z)
+	if(stat == DEAD)
+		return
+	var/own_storey = storey_of(src)
+	if(target && rockfalling_last < world.time && prob(50) && (STOREY_IS_ROCK(own_storey) || z != GLOB.surface_z))
 		rockfalling_last = world.time + 60 SECONDS
-		for(var/turf/open/T in view(7, src))
-			if(T.is_blocked_turf() || isopenspace(T))
-				continue
+		for(var/turf/T in RANGE_TURFS(7, src))
+			if(STOREY_IS_ROCK(own_storey))
+				if(!storey_walkable(T, own_storey) || T.is_blocked_turf(storey = own_storey))
+					continue
+				if(storey_piece_at(T, own_storey, /obj/structure/storey/stairs) || storey_piece_at(T, own_storey, /obj/structure/storey/ladder))
+					continue
+			else
+				if(!isopenturf(T) || T.is_blocked_turf() || isopenspace(T))
+					continue
 			if(prob(5))
 				var/delay = rand(30, 60)
-				new /obj/effect/temp_visual/dust_trickle(T, delay)
-				spawn(delay)
-					new /obj/effect/temp_visual/rockfall(T)
-					sleep(3) // the stones land
-					for(var/mob/living/L in T.contents)
-						L.apply_damage_type(20, BRUTE)
-						L.Paralyze(100)
-						to_chat(L, span_userdanger("A PILE OF STONE IS FALLING ON ME!"))
-					T.PlaceOnTop(/turf/closed/mineral/stone)
+				var/obj/effect/temp_visual/dust_trickle/trickle = new(T, delay)
+				if(own_storey)
+					trickle.set_storey(own_storey)
+				addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(troll_rockfall_start), T, own_storey), delay)
+
+/proc/troll_rockfall_start(turf/T, fall_storey = 0)
+	if(!isturf(T))
+		return
+	storey_new(/obj/effect/temp_visual/rockfall, T, fall_storey)
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(troll_rockfall_impact), T, fall_storey), 3)
+
+/proc/troll_rockfall_impact(turf/T, fall_storey = 0)
+	if(!isturf(T))
+		return
+	for(var/mob/living/L in T) // any storey: filtered to fall_storey below
+		if(storey_of(L) != fall_storey)
+			continue
+		L.apply_damage_type(20, BRUTE)
+		L.Paralyze(100)
+		to_chat(L, span_userdanger("A PILE OF STONE IS FALLING ON ME!"))
+	if(STOREY_IS_ROCK(fall_storey))
+		if(storey_walkable(T, fall_storey) && !storey_piece_at(T, fall_storey, /obj/structure/storey/stairs) && !storey_piece_at(T, fall_storey, /obj/structure/storey/ladder))
+			storey_new(/obj/structure/debris/rock/large, T, fall_storey)
+	else if(!fall_storey && T.z != GLOB.surface_z)
+		T.PlaceOnTop(/turf/closed/mineral/stone)
 
 /// Dust and grit running from a ceiling that is about to give way.
 /obj/effect/temp_visual/dust_trickle

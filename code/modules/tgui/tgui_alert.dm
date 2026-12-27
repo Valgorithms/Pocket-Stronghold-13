@@ -21,6 +21,8 @@
 			return null
 
 	if(isnull(user.client))
+		if(ps13_discord_watch_for_mob(user))
+			return ps13_discord_alert(user, message, title, buttons)
 		return null
 
 	// A gentle nudge - you should not be using TGUI alert for anything other than a simple message.

@@ -68,6 +68,7 @@
 	// surface's (core/core/modules/storeys/storey_index.dm, dwarfs/code/modules/storeys/storey_sight.dm).
 	var/had_opacity = opacity
 	storey_set_opacity(src, new_opacity)
+	storey_opaque_sync()
 	opacity = had_opacity
 	if(storey)
 		new_opacity = FALSE
@@ -90,6 +91,10 @@
 
 /atom/movable/Moved(atom/OldLoc, Dir)
 	. = ..()
+	if(storey_opaque || storey_opaque_tracked_turf)
+		storey_opaque_sync()
+	if(storey_floor || storey_floor_tracked_turf)
+		storey_floor_sync()
 	for (var/datum/light_source/light as anything in light_sources) // Cycle through the light sources on this atom and tell them to update.
 		light.source_atom.update_light()
 

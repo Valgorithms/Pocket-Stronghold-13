@@ -151,7 +151,7 @@
 
 	var/obj/item/failed_bowl = allocate(/obj/item/reagent_containers/glass/plate/bowl)
 
-	new/obj/item/growable/turnip(bowl)
+	new/obj/item/growable/turnip(failed_bowl)
 
 	chef.put_in_hands(failed_bowl)
 

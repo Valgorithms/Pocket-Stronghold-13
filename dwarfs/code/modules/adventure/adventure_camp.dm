@@ -246,9 +246,10 @@
 	if(I.tool_behaviour != TOOL_AXE || user.a_intent == INTENT_HARM)
 		return ..()
 	to_chat(user, span_notice("You start cutting [src] up..."))
-	if(I.use_tool(src, user, 5 SECONDS, volume = 50, used_skill = /datum/skill/logging))
+	if(I.use_tool(src, user, 5 SECONDS, volume = 50, used_skill = /datum/skill/logging) && !QDELETED(src) && !QDELETED(user))
+		var/own_storey = storey_of(src)
 		for(var/n in 1 to 3)
-			new /obj/item/log(loc)
+			storey_new(/obj/item/log, loc, own_storey)
 		qdel(src)
 	return TRUE
 

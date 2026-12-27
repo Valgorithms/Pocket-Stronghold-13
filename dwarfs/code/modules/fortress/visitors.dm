@@ -176,7 +176,14 @@
 	if(!P)
 		return null
 	plot_add_member(P, visitor, alias)
-	corrupt_resident(P, visitor, target)
+	var/corrupted = corrupt_resident(P, visitor, target)
+	if(!corrupted && !force)
+		justice_plots -= P
+		if(justice_aliases[alias] == fortress_member_key(visitor))
+			justice_aliases -= alias
+		qdel(P)
+		next_intrigue = caravan_minutes + VISITOR_INTRIGUE_COOLDOWN
+		return null
 	next_intrigue = caravan_minutes + VISITOR_INTRIGUE_COOLDOWN
 	return P
 
