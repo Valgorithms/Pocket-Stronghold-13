@@ -8,15 +8,30 @@
 // The commander or a squad's captain gives the squad orders:
 // - Station: hold the spot where the one giving the order stands.
 // - Call to arms: every member drops what they are doing and comes to that spot.
+// - Train: go to the nearest barracks and practise there (training.dm), until stood down.
+// - Patrol: walk the squad's route, up to SQUAD_MAX_PATROL spots marked out by standing on
+//   them, round and round. The squad moves on once its members have gathered at a spot.
+// - Kill: hunt down one enemy the one giving the order can see. The order ends with it.
 // Members get an arrow on their screen pointing at the spot until the order is
 // cleared, and the Squads window (IC tab) shows how far it is.
 //
 // A member wearing every piece of the squad's uniform with a weapon in hand counts
 // double toward the fortress's strength when a civilization weighs a tribute demand.
-// Squads, members, uniforms and orders are saved with the fortress.
+// Squads, members, uniforms, routes and orders are saved with the fortress, except an order to
+// kill, whose target is not.
 
 #define SQUAD_MAX_MEMBERS 10
 #define SQUAD_MAX_NAME 32
+#define SQUAD_MAX_PATROL 8
+/// How often a squad's order is looked at.
+#define SQUAD_ORDER_TICK (3 SECONDS)
+/// How near a spot of the route counts as there.
+#define SQUAD_PATROL_REACH 2
+/// How long the first to arrive wait for the others, and how long a spot nobody reaches is tried.
+#define SQUAD_PATROL_WAIT (15 SECONDS)
+#define SQUAD_PATROL_GIVE_UP (90 SECONDS)
+/// How far the one ordering a kill can pick a target.
+#define SQUAD_KILL_SIGHT 14
 
 /datum/squad
 	var/id
@@ -31,6 +46,17 @@
 	var/list/order_spot
 	/// The storey of the order's spot.
 	var/order_storey = 0
+	/// The route: list(x, y, z, storey) each.
+	var/list/patrol = list()
+	/// Which spot of the route the squad is heading for.
+	var/patrol_at = 1
+	/// world.time the squad set out for it, and the first member got there (0: nobody yet).
+	var/patrol_since = 0
+	var/patrol_reached = 0
+	/// Weakref of who an order to kill is about.
+	var/datum/weakref/kill_target
+	/// TRUE while a timer looks after the order.
+	var/ticking = FALSE
 
 /datum/squad/proc/order_turf()
 	return length(order_spot) == 3 ? locate(order_spot[1], order_spot[2], order_spot[3]) : null
@@ -170,15 +196,43 @@
 	var/datum/squad/S = squad_of(H)
 	return S && H.stat != DEAD && dwarf_is_armed(H) && !length(missing_uniform(H, S))
 
-/datum/fortress_state/proc/order_squad(mob/user, datum/squad/S, order)
-	if(!can_order_squad(user, S) || !(order in list(SQUAD_ORDER_NONE, SQUAD_ORDER_STATION, SQUAD_ORDER_ARMS)))
+/// Gives squad S an order. target is who an order to kill is about.
+/datum/fortress_state/proc/order_squad(mob/user, datum/squad/S, order, mob/living/target)
+	if(!can_order_squad(user, S) || !(order in list(SQUAD_ORDER_NONE, SQUAD_ORDER_STATION, SQUAD_ORDER_ARMS, SQUAD_ORDER_TRAIN, SQUAD_ORDER_PATROL, SQUAD_ORDER_KILL)))
 		return FALSE
 	var/turf/T = get_turf(user)
+	var/storey = storey_of(user)
+	switch(order)
+		if(SQUAD_ORDER_TRAIN)
+			var/datum/stockpile/barracks = nearest_barracks(user)
+			if(!barracks)
+				to_chat(user, span_warning("The fortress has no barracks. The leader or the manager marks one out in Stockpiles."))
+				return FALSE
+			T = barracks.open_spot()
+			storey = barracks.storey
+		if(SQUAD_ORDER_PATROL)
+			if(length(S.patrol) < 2)
+				to_chat(user, span_warning("[S.name] needs a route of at least two spots. Stand on each and add it."))
+				return FALSE
+			var/list/first = S.patrol[1]
+			T = locate(first[1], first[2], first[3])
+			storey = first[4]
+		if(SQUAD_ORDER_KILL)
+			if(!(target in squad_targets(user)))
+				to_chat(user, span_warning("You can't see that enemy any more."))
+				return FALSE
+			T = get_turf(target)
+			storey = storey_of(target)
 	if(order != SQUAD_ORDER_NONE && !T)
 		return FALSE
 	S.order = order
 	S.order_spot = order == SQUAD_ORDER_NONE ? null : list(T.x, T.y, T.z)
-	S.order_storey = order == SQUAD_ORDER_NONE ? 0 : storey_of(user)
+	S.order_storey = order == SQUAD_ORDER_NONE ? 0 : storey
+	S.kill_target = order == SQUAD_ORDER_KILL ? WEAKREF(target) : null
+	S.patrol_at = 1
+	S.patrol_since = world.time
+	S.patrol_reached = 0
+	watch_order(S)
 	for(var/key in S.members)
 		var/mob/living/M = dwarf_by_key(key)
 		if(!M)
@@ -192,6 +246,13 @@
 			if(SQUAD_ORDER_ARMS)
 				to_chat(M, span_userdanger("[user.real_name] calls [S.name] to arms! Follow the arrow."))
 				M.playsound_local(get_turf(M), 'sound/misc/notice1.ogg', 50, FALSE)
+			if(SQUAD_ORDER_TRAIN)
+				to_chat(M, span_boldnotice("[user.real_name] orders [S.name] to train. Follow the arrow to the barracks, then use Spar (IC tab), a training dummy or an archery target."))
+			if(SQUAD_ORDER_PATROL)
+				to_chat(M, span_boldnotice("[user.real_name] sends [S.name] on patrol. Follow the arrow from spot to spot."))
+			if(SQUAD_ORDER_KILL)
+				to_chat(M, span_userdanger("[user.real_name] orders [S.name] to kill [target]! Follow the arrow."))
+				M.playsound_local(get_turf(M), 'sound/misc/notice1.ogg', 50, FALSE)
 	if(order == SQUAD_ORDER_ARMS)
 		add_chronicle("[user.real_name] called [S.name] to arms.")
 	return TRUE
@@ -203,7 +264,120 @@
 		M.clear_alert("squad_order")
 		return
 	var/atom/movable/screen/alert/kingsense/squad/A = M.throw_alert("squad_order", /atom/movable/screen/alert/kingsense/squad)
-	A?.king = T
+	A?.king = S.order == SQUAD_ORDER_KILL ? (S.kill_target?.resolve() || T) : T
+
+/// The enemies user can see and order killed.
+/datum/fortress_state/proc/squad_targets(mob/living/carbon/human/user)
+	if(!ishuman(user) || user.stat != CONSCIOUS)
+		return list()
+	return dwarf_ai_threats(user, SQUAD_KILL_SIGHT)
+
+/// Adds the spot where user stands to the squad's route.
+/datum/fortress_state/proc/add_patrol_spot(mob/user, datum/squad/S)
+	var/turf/T = get_turf(user)
+	if(!T || !can_order_squad(user, S))
+		return FALSE
+	if(length(S.patrol) >= SQUAD_MAX_PATROL)
+		to_chat(user, span_warning("A route has at most [SQUAD_MAX_PATROL] spots."))
+		return FALSE
+	S.patrol += list(list(T.x, T.y, T.z, storey_of(user)))
+	to_chat(user, span_notice("This is spot [length(S.patrol)] of [S.name]'s route."))
+	return TRUE
+
+/// Forgets the squad's route, and stands it down if it was walking it.
+/datum/fortress_state/proc/clear_patrol(mob/user, datum/squad/S)
+	if(!can_order_squad(user, S) || !length(S.patrol))
+		return FALSE
+	S.patrol = list()
+	if(S.order == SQUAD_ORDER_PATROL)
+		order_squad(user, S, SQUAD_ORDER_NONE)
+	return TRUE
+
+/// Looks after an order that changes by itself, until the squad has another.
+/datum/fortress_state/proc/watch_order(datum/squad/S)
+	if(S.ticking || !(S.order in list(SQUAD_ORDER_TRAIN, SQUAD_ORDER_PATROL, SQUAD_ORDER_KILL)))
+		return
+	S.ticking = TRUE
+	addtimer(CALLBACK(src, PROC_REF(tick_order), S), SQUAD_ORDER_TICK)
+
+/datum/fortress_state/proc/tick_order(datum/squad/S)
+	if(QDELETED(S))
+		return
+	S.ticking = FALSE
+	if(squads[S.id] != S)
+		return
+	switch(S.order)
+		if(SQUAD_ORDER_TRAIN)
+			if(!S.barracks())
+				end_squad_order(S, "Their barracks is gone, so [S.name] stops training.")
+		if(SQUAD_ORDER_PATROL)
+			tick_patrol(S)
+		if(SQUAD_ORDER_KILL)
+			tick_kill(S)
+	watch_order(S)
+
+/// The barracks an order to train is about, or null.
+/datum/squad/proc/barracks()
+	RETURN_TYPE(/datum/stockpile)
+	return order == SQUAD_ORDER_TRAIN ? GLOB.fortress.location_at(order_turf(), order_storey, FORTRESS_BARRACKS) : null
+
+/// Sends the squad on to the next spot once it has gathered, or nobody could get there.
+/datum/fortress_state/proc/tick_patrol(datum/squad/S)
+	if(!length(S.patrol))
+		end_squad_order(S, "[S.name] has no route left to walk.")
+		return
+	var/turf/spot = S.order_turf()
+	var/walking = 0
+	var/arrived = 0
+	for(var/key in S.members)
+		var/mob/living/M = dwarf_by_key(key)
+		if(!M || M.stat != CONSCIOUS)
+			continue
+		walking++
+		if(spot && M.z == spot.z && storey_of(M) == S.order_storey && get_dist(M, spot) <= SQUAD_PATROL_REACH)
+			arrived++
+	if(arrived && !S.patrol_reached)
+		S.patrol_reached = world.time
+	if(S.patrol_reached)
+		if(arrived < walking && world.time < S.patrol_reached + SQUAD_PATROL_WAIT)
+			return
+	else if(world.time < S.patrol_since + SQUAD_PATROL_GIVE_UP)
+		return
+	S.patrol_at = S.patrol_at % length(S.patrol) + 1
+	var/list/next = S.patrol[S.patrol_at]
+	S.order_spot = next.Copy(1, 4)
+	S.order_storey = next[4]
+	S.patrol_since = world.time
+	S.patrol_reached = 0
+	refresh_order_alerts(S)
+
+/// Keeps the order pointing at the enemy, and ends it once the enemy is down or gone.
+/datum/fortress_state/proc/tick_kill(datum/squad/S)
+	var/mob/living/target = S.kill_target?.resolve()
+	var/turf/T = get_turf(target)
+	if(!T || target.stat != CONSCIOUS)
+		end_squad_order(S, target ? "[target] is down. [S.name] has done its duty." : "[S.name]'s target is gone.")
+		return
+	S.order_spot = list(T.x, T.y, T.z)
+	S.order_storey = storey_of(target)
+
+/// Ends an order that is done, and tells the members why.
+/datum/fortress_state/proc/end_squad_order(datum/squad/S, text)
+	S.order = SQUAD_ORDER_NONE
+	S.order_spot = null
+	S.order_storey = 0
+	S.kill_target = null
+	refresh_order_alerts(S)
+	for(var/key in S.members)
+		var/mob/living/M = dwarf_by_key(key)
+		if(M)
+			to_chat(M, span_boldnotice(text))
+
+/datum/fortress_state/proc/refresh_order_alerts(datum/squad/S)
+	for(var/key in S.members)
+		var/mob/living/M = dwarf_by_key(key)
+		if(M)
+			update_order_alert(M, S)
 
 /// Every half minute: drops members who died or left the fortress for good.
 /datum/fortress_state/proc/check_squads()
@@ -213,6 +387,7 @@
 			var/mob/living/M = dwarf_by_key(key)
 			if(!M && !is_fortress_member_key(key))
 				remove_squad_member(S, key, TRUE)
+		watch_order(S)
 
 /// TRUE while a key may still come back to a dwarf (asleep, or between rounds).
 /datum/fortress_state/proc/is_fortress_member_key(key)
@@ -252,7 +427,10 @@
 		var/list/uniform = list()
 		for(var/path in S.uniform)
 			uniform += "[path]"
-		squad_records += list(list("id" = S.id, "name" = S.name, "captain_key" = S.captain_key, "members" = S.members.Copy(), "uniform" = uniform, "order" = S.order, "order_spot" = S.order_spot ? S.order_spot.Copy() : null, "order_storey" = S.order_storey))
+		var/list/patrol = list()
+		for(var/list/spot in S.patrol)
+			patrol += list(spot.Copy())
+		squad_records += list(list("id" = S.id, "name" = S.name, "captain_key" = S.captain_key, "members" = S.members.Copy(), "uniform" = uniform, "order" = S.order == SQUAD_ORDER_KILL ? SQUAD_ORDER_NONE : S.order, "order_spot" = S.order_spot ? S.order_spot.Copy() : null, "order_storey" = S.order_storey, "patrol" = patrol, "patrol_at" = S.patrol_at))
 	record["squads"] = squad_records
 	record["next_squad_id"] = next_squad_id
 	return record
@@ -273,7 +451,12 @@
 			var/path = text2path("[text]")
 			if(ispath(path, /obj/item))
 				S.uniform += path
-		S.order = (entry["order"] in list(SQUAD_ORDER_STATION, SQUAD_ORDER_ARMS)) ? entry["order"] : SQUAD_ORDER_NONE
+		for(var/list/spot in entry["patrol"])
+			if(length(spot) == 4 && isnum(spot[1]) && isnum(spot[2]) && isnum(spot[3]) && STOREY_VALID(spot[4]) && length(S.patrol) < SQUAD_MAX_PATROL)
+				S.patrol += list(spot.Copy())
+		S.patrol_at = isnum(entry["patrol_at"]) ? clamp(round(entry["patrol_at"]), 1, max(length(S.patrol), 1)) : 1
+		S.patrol_since = world.time
+		S.order = (entry["order"] in list(SQUAD_ORDER_STATION, SQUAD_ORDER_ARMS, SQUAD_ORDER_TRAIN, SQUAD_ORDER_PATROL)) ? entry["order"] : SQUAD_ORDER_NONE
 		var/list/spot = entry["order_spot"]
 		if(islist(spot) && length(spot) == 3 && isnum(spot[1]) && isnum(spot[2]) && isnum(spot[3]))
 			S.order_spot = spot.Copy()
@@ -287,11 +470,7 @@
 /// After a load: members already in the world get their order arrows back.
 /datum/fortress_state/proc/restore_squad_alerts()
 	for(var/id in squads)
-		var/datum/squad/S = squads[id]
-		for(var/key in S.members)
-			var/mob/living/M = dwarf_by_key(key)
-			if(M)
-				update_order_alert(M, S)
+		refresh_order_alerts(squads[id])
 
 // ---- the window --------------------------------------------------------------
 
@@ -338,6 +517,8 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 			"uniform" = uniform,
 			"order" = S.order,
 			"where" = S.order == SQUAD_ORDER_NONE ? null : squad_direction_text(user, S.order_turf(), S.order_storey),
+			"patrol" = length(S.patrol),
+			"target" = S.order == SQUAD_ORDER_KILL ? "[S.kill_target?.resolve()]" : null,
 			"mine" = S == mine,
 			"can_order" = fort.can_order_squad(user, S)))
 	data["squads"] = squad_data
@@ -358,6 +539,11 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 			if(H.stat != DEAD && !fort.squad_of(H))
 				free += list(list("name" = H.real_name, "ref" = REF(H)))
 	data["free"] = free
+	var/list/targets = list()
+	if(commander || (mine && fort.can_order_squad(user, mine)))
+		for(var/mob/living/M as anything in fort.squad_targets(user))
+			targets += list(list("name" = "[M.name], [squad_direction_text(user, get_turf(M), storey_of(M))]", "ref" = REF(M)))
+	data["targets"] = targets
 	return data
 
 /datum/squads_panel/ui_act(action, params)
@@ -388,7 +574,18 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 		if("uniform")
 			return fort.set_squad_uniform(user, S)
 		if("order")
-			return fort.order_squad(user, S, "[params["order"]]")
+			var/mob/living/target = params["target"] ? locate(params["target"]) in fort.squad_targets(user) : null
+			return fort.order_squad(user, S, "[params["order"]]", target)
+		if("patrol_add")
+			return fort.add_patrol_spot(user, S)
+		if("patrol_clear")
+			return fort.clear_patrol(user, S)
 
 #undef SQUAD_MAX_MEMBERS
 #undef SQUAD_MAX_NAME
+#undef SQUAD_MAX_PATROL
+#undef SQUAD_ORDER_TICK
+#undef SQUAD_PATROL_REACH
+#undef SQUAD_PATROL_WAIT
+#undef SQUAD_PATROL_GIVE_UP
+#undef SQUAD_KILL_SIGHT

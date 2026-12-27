@@ -107,7 +107,7 @@
 	for(var/datum/stockpile/S as anything in stockpiles)
 		if(S.kind == "food")
 			complete_first_step(FIRST_STEP_FOOD)
-		else if(S.kind == "drinks")
+		else if(S.kind == "drink")
 			complete_first_step(FIRST_STEP_DRINK)
 		if(STOREY_IS_ROCK(S.storey))
 			complete_first_step(FIRST_STEP_SHELTER)

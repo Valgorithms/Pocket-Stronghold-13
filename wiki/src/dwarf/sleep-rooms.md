@@ -17,7 +17,7 @@ Where you slept gives a thought:
 | A smoothed, tiled or wooden floor | none |
 | Bare earth or rock | bad |
 
-Dwarves nobody plays go to bed when they are tired. They look for their own bedroom, then a bedroom nobody owns, then a bed outside the bedrooms, up to 40 tiles and two storeys away. With no bed they work on until they are very tired and then sleep where they are. Soldiers whose squad has orders stay up. Nobody sleeps in a hospital bed for rest.
+Dwarves nobody plays go to bed when they are tired. They look for their own bedroom, then a bedroom nobody owns, then a bed outside the bedrooms, up to 40 tiles and two storeys away. With no bed they work on until they are very tired and then sleep where they are. Beds in a [barracks](../defence/squads.md#training) are left to the squads. Soldiers whose squad has orders stay up, unless the order is to train. Nobody sleeps in a hospital bed for rest.
 
 ## Marking out a room
 

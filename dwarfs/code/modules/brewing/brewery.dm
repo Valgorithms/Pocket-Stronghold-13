@@ -66,6 +66,11 @@
 	if(right && right.materials != materials)
 		right.apply_material(materials)
 
+/obj/structure/brewery/l/examine(mob/user)
+	. = ..()
+	. += "<hr>"
+	. += span_notice("Alt-click to toggle open.")
+
 /obj/structure/brewery/l/AltClick(mob/user)
 	if(!CanReach(user))
 		return
@@ -201,7 +206,7 @@
 		if(!istype(L.parent, /obj/structure/barrel) || QDELETED(L.parent))
 			return
 		if(contents.len)
-			to_chat(user, span_warning("There is aready a barrel here."))
+			to_chat(user, span_warning("There is already a barrel here."))
 			return TRUE
 		user.dropItemToGround(I)
 		L.parent.forceMove(src)
@@ -211,6 +216,7 @@
 
 /obj/structure/brewery/r/attack_hand(mob/user)
 	if(!contents.len)
+		to_chat(user, span_warning("There is no barrel here. Pick one up and put it here to catch the drink."))
 		return
 	if(busy)
 		to_chat(user, span_warning("Somebody else is picking it up."))

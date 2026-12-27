@@ -48,7 +48,7 @@
 		update_appearance()
 		return
 	if(current_ingot.heattemp <= 0)
-		to_chat(usr, span_warning("\The [current_ingot] is to cold too keep working."))
+		to_chat(usr, span_warning("\The [current_ingot] is too cold to keep working."))
 		usr << browse(null, "window=Anvil")
 		update_appearance()
 		return
@@ -169,7 +169,7 @@
 		if(current_ingot)
 			if(current_ingot.heattemp <= 0)
 				update_appearance()
-				to_chat(user, span_warning("\The [current_ingot] is to cold too keep working."))
+				to_chat(user, span_warning("\The [current_ingot] is too cold to keep working."))
 				return
 			if(current_ingot.recipe)
 				var/height = 30

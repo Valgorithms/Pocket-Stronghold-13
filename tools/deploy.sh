@@ -16,7 +16,9 @@ mkdir -p \
 	$1/icons \
     $1/strings \
     $1/tgui/public \
-    $1/tgui/packages/tgfont/dist
+    $1/tgui/packages/tgfont/dist \
+    $1/tgui/packages/tgfont/static \
+    $1/html/font-awesome
 
 if [ -d ".git" ]; then
   mkdir -p $1/.git/logs
@@ -31,6 +33,8 @@ cp -r strings/* $1/strings/
 cp -r icons/* $1/icons/
 cp -r tgui/public/* $1/tgui/public/
 cp -r tgui/packages/tgfont/dist/* $1/tgui/packages/tgfont/dist/
+cp -r tgui/packages/tgfont/static/* $1/tgui/packages/tgfont/static/
+cp -r html/font-awesome/* $1/html/font-awesome/
 
 #remove .dm files from _maps
 

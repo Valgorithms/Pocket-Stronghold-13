@@ -6,7 +6,8 @@
 // 2. hurt: lie in a free hospital bed until mostly healed;
 // 3. thirst: drink from open water or a drink lying nearby;
 // 4. hunger: eat food lying nearby (rotten food is left alone);
-// 5. squad duty: put on the uniform, then go to the squad's station (dwarf_military.dm);
+// 5. squad duty: put on the uniform, then go where the squad is ordered (dwarf_military.dm).
+//    Training (dwarf_training.dm) waits for sleep, company and prayer, but not for work;
 // 6. work: moods, mandates and workshop orders, digging and felling, farming,
 //    hauling and tidying (dwarf_hauling.dm, dwarf_workshops.dm, dwarf_labour.dm,
 //    dwarf_farming.dm), with a high-priority personal need (praying) ahead of it;
@@ -180,7 +181,10 @@
 
 	// A soldier on orders fights what it sees; everyone else runs.
 	var/datum/squad/duty = dwarf_ai_on_duty(H)
-	var/mob/living/threat = dwarf_ai_threat(H, duty ? DWARF_AI_SOLDIER_SIGHT : DWARF_AI_FLEE_RANGE)
+	var/mob/living/threat = dwarf_ai_quarry(H, controller, duty) || dwarf_ai_threat(H, duty ? DWARF_AI_SOLDIER_SIGHT : DWARF_AI_FLEE_RANGE)
+	var/training = duty?.order == SQUAD_ORDER_TRAIN
+	if(H.spar_partner && (threat || !training))
+		H.stop_sparring()
 	if(threat && duty)
 		if(!controller.has_failed(threat))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
@@ -208,7 +212,7 @@
 	if(dwarf_ai_basic_needs(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	if(duty && dwarf_ai_duty(H, controller, duty))
+	if(duty && !training && dwarf_ai_duty(H, controller, duty))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	// Civilian alert / burrow restriction pulls non-squad civilians into their safe burrow.
@@ -225,7 +229,7 @@
 	if(dwarf_ai_extinguish_fire(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	if(!duty && dwarf_ai_sleep(H, controller))
+	if((!duty || training) && dwarf_ai_sleep(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	// What a dwarf may be given is settled by the fortress's work details
@@ -237,6 +241,9 @@
 	// A high-priority personal need (praying, needs.dm) is not dropped for a
 	// fortress order; a low-priority one waits until there is no work to do.
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_personal_need(H, controller, urgent_only = TRUE))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(training && dwarf_ai_duty(H, controller, duty))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_work(H, controller))

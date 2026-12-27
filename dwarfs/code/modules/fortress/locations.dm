@@ -58,6 +58,8 @@
 
 /// The location's line for the stocks report.
 /datum/fortress_state/proc/location_words(datum/stockpile/S)
+	if(S.kind == FORTRESS_BARRACKS)
+		return S.barracks_words()
 	var/value = round(S.location_value())
 	var/here = length(S.dwarves_inside())
 	if(S.kind == FORTRESS_TEMPLE)

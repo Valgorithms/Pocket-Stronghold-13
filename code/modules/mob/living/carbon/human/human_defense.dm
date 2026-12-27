@@ -142,7 +142,10 @@
 			visible_message(span_danger("<b>[src]</b> parries [attack_text]!"), span_danger("You parry [attack_text]!"), span_hear("You hear a swoosh!"), COMBAT_MESSAGE_RANGE, AM)
 		if(parry_sound)
 			playsound(src, parry_sound, 60, TRUE, -1)
-		adjust_experience(used_skill, initial(used_skill.exp_per_parry))
+		if(attacker && spar_partner?.resolve() == attacker)
+			practise_sparring(used_skill, attacker)
+		else
+			adjust_experience(used_skill, initial(used_skill.exp_per_parry))
 		limb_guard()
 		return TRUE
 	return FALSE
