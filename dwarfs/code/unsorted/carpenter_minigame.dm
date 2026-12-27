@@ -6,6 +6,10 @@
 	plank = new()
 	main_window.vis_contents += plank
 
+/datum/minigame/carpenter/Destroy(force, ...)
+	QDEL_NULL(plank)
+	return ..()
+
 /datum/minigame/carpenter/get_explanation()
 	return image('dwarfs/icons/ui/minigame/bg.dmi', null, "help_wood")
 
@@ -42,10 +46,10 @@
 /atom/movable/screen/woodgame/end/MouseExited(location, control, params)
 	. = ..()
 	var/atom/movable/screen/woodgame/plank/parent = vis_locs[1]
-	if(!parent.started)
+	if(!parent?.started || !parent.finished)
 		return
-	var/atom/movable/screen/minigame/window = parent.vis_locs[1]
-	window.minigame.finish()
+	var/atom/movable/screen/minigame/window = parent.vis_locs?[1]
+	window?.minigame?.finish()
 
 /atom/movable/screen/woodgame/plank
 	icon_state = "plank"
@@ -66,6 +70,13 @@
 	start = new()
 	end = new()
 	vis_contents += list(line, start, end)
+
+/atom/movable/screen/woodgame/plank/Destroy()
+	vis_contents.Cut()
+	QDEL_NULL(line)
+	QDEL_NULL(start)
+	QDEL_NULL(end)
+	return ..()
 
 /atom/movable/screen/woodgame/plank/MouseMove(location, control, params)
 	if(!started || finished)
@@ -129,6 +140,8 @@
 		valid_points++
 		if(temp_dist > max_dist)
 			max_dist = temp_dist
+	if(!valid_points || (avg_multiplier + max_multiplier) <= 0)
+		return 1
 	var/avg_dist = total_dist/valid_points
 	var/effective_dist = (max_dist * max_multiplier + avg_dist * avg_multiplier) / (avg_multiplier + max_multiplier)
 	var/resulting_grade = clamp(floor(6 - clamp(effective_dist, 0, 6)), 1, 6)
@@ -144,6 +157,11 @@
 	filters += filter(type="alpha", icon=icon(icon, icon_state))
 	vis_contents += overlay
 	read_points()
+
+/atom/movable/screen/woodgame/line/Destroy()
+	vis_contents.Cut()
+	QDEL_NULL(overlay)
+	return ..()
 
 /atom/movable/screen/woodgame/line/proc/read_points()
 	var/icon/I = icon(icon, icon_state)

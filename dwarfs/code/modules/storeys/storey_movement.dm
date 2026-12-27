@@ -51,6 +51,18 @@
 	if(target != storey)
 		set_storey(target)
 
+/// TRUE when a ladder's target end on T cannot be stepped onto.
+/proc/storey_ladder_blocked(turf/T, target_storey)
+	if(!isturf(T))
+		return TRUE
+	if(!target_storey)
+		return T.density
+	if(storey_wall_at(T, target_storey))
+		return TRUE
+	if(STOREY_IS_ROCK(target_storey) && !storey_dug(T, target_storey))
+		return TRUE
+	return FALSE
+
 /obj/structure/storey/ladder/attack_hand(mob/living/user, list/modifiers)
 	. = ..()
 	if(. || !istype(user))
@@ -62,7 +74,7 @@
 		target = from_storey
 	else
 		return
-	if(storey_wall_at(loc, target))
+	if(storey_ladder_blocked(loc, target))
 		to_chat(user, span_warning("A wall blocks [src]."))
 		return TRUE
 	user.visible_message(span_notice("[user] climbs [target > user.storey ? "up" : "down"] [src]."), span_notice("You climb [target > user.storey ? "up" : "down"] [src]."))
@@ -73,7 +85,7 @@
 		return TRUE
 	if(user.storey != (target == storey ? from_storey : storey))
 		return TRUE
-	if(storey_wall_at(loc, target))
+	if(storey_ladder_blocked(loc, target))
 		to_chat(user, span_warning("A wall blocks [src]."))
 		return TRUE
 	user.set_storey(target)

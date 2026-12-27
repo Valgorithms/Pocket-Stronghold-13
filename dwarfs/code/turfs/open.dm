@@ -50,6 +50,8 @@
 		var/floor_type = C.chisel_bigtiles ? /turf/open/floor/bigtiles : /turf/open/floor/tiles
 		to_chat(user, span_notice("You start carving stone floor..."))
 		if(I.use_tool(src, user, 5 SECONDS, volume=50, used_skill=/datum/skill/masonry))
+			if(QDELETED(src) || QDELETED(user) || digged_up)
+				return
 			to_chat(user, span_notice("You finish carving stone floor."))
 			user.adjust_experience(/datum/skill/masonry, rand(3,6))
 			var/new_materials = materials
@@ -60,7 +62,7 @@
 
 /turf/open/floor/rock/try_digdown(obj/item/I, mob/user)
 	var/obj/item/pickaxe/pick = I
-	var/hardness_mod = hardness / pick.hardness
+	var/hardness_mod = hardness / max(pick.hardness, 1)
 	if(hardness_mod >= MAX_HARDNESS_QUOTIENT)
 		playsound(src, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
 		to_chat(user, span_warning("\The [pick] is too soft to mine [src]."))
@@ -94,12 +96,10 @@
 
 /turf/open/floor/sand/try_digdown(obj/item/I, mob/user)
 	to_chat(user, span_notice("You start digging [src]..."))
-	var/hardness_mod = 1
-	var/obj/item/pickaxe/pick = I
-	hardness_mod = hardness / pick.hardness
+	var/hardness_mod = hardness / max(I.hardness, 1)
 	var/dig_time = I.tool_behaviour == TOOL_SHOVEL ? 3 SECONDS : 10 SECONDS
 	if(I.use_tool(src, user, dig_time * hardness_mod, volume=50, used_skill=/datum/skill/mining))
-		if(QDELETED(src))
+		if(QDELETED(src) || QDELETED(user))
 			return
 		if(digged_up)
 			digdown(user)
@@ -119,7 +119,8 @@
 		to_chat(user, span_notice("You start patching a hole in [src]..."))
 		user.limb_work_as("dig")
 		if(do_after(user, 1 SECONDS, src))
-			O.use(5)
+			if(QDELETED(src) || QDELETED(user) || QDELETED(O) || !digged_up || !O.use(5))
+				return FALSE
 			digged_up = FALSE
 			icon_state = "sand"
 			user.visible_message(span_notice("<b>[user]</b> patches the hole in [src].") , \
@@ -164,6 +165,8 @@
 		var/channel = playsound(src, 'dwarfs/sounds/tools/hoe/hoe_dig_long.ogg', 50, TRUE)
 		if(I.use_tool(src, user, 10 SECONDS, volume=50))
 			stop_sound_channel_nearby(src, channel)
+			if(QDELETED(src) || QDELETED(user) || digged_up)
+				return
 			var/turf/open/floor/tilled/T = ChangeTurf(/turf/open/floor/tilled)
 			if((locate(/turf/open/water) in range(1, T)))
 				T.waterlevel = T.watermax
@@ -179,7 +182,8 @@
 		to_chat(user, span_notice("You start patching a hole in [src]..."))
 		user.limb_work_as("dig")
 		if(do_after(user, 2 SECONDS, src))
-			O.use(5)
+			if(QDELETED(src) || QDELETED(user) || QDELETED(O) || !digged_up || !O.use(5))
+				return FALSE
 			digged_up = FALSE
 			icon_state = "soil"
 			user.visible_message(span_notice("<b>[user]</b> patches the hole in [src].") , \
@@ -266,10 +270,11 @@
 			to_chat(user, span_warning("[capitalize(src.name)] already has seeds in it!"))
 			return
 	else if(istype(O, /obj/item/stack/fertilizer))
-		user.visible_message(span_notice("[user] adds [O] to \the [src]."), span_notice("You add [O] to \the [src]."))
 		var/obj/item/stack/fertilizer/F = O
+		if(!F.use(1))
+			return
+		user.visible_message(span_notice("[user] adds [F] to \the [src]."), span_notice("You add [F] to \the [src]."))
 		fertlevel = clamp(fertlevel+F.fertilizer, 0, fertmax)
-		F.use(1)
 		update_appearance(UPDATE_OVERLAYS)
 	else if(O.is_refillable())
 		var/datum/reagent/W = O.reagents.has_reagent(/datum/reagent/water)
@@ -292,18 +297,20 @@
 
 /turf/open/floor/tilled/try_digdown(obj/item/I, mob/user)
 	if(I.tool_behaviour == TOOL_SHOVEL && user.a_intent != INTENT_HARM)
+		if(!myplant)
+			to_chat(user, span_warning("There is nothing planted in [src]."))
+			return
 		user.visible_message(span_notice("[user] starts digging out [src]'s plants...") ,
 			span_notice("You start digging out [src]'s plants..."))
-		if(I.use_tool(src, user, 50, volume=50) || !myplant)
+		if(I.use_tool(src, user, 50, volume=50) && !QDELETED(src) && myplant)
 			user.visible_message(span_notice("[user] digs out the plants in [src]!") , span_notice("You dig out all of [src]'s plants!"))
-			if(myplant) //Could be that they're just using it as a de-weeder
-				QDEL_NULL(myplant)
-				name = initial(name)
-				desc = initial(desc)
+			QDEL_NULL(myplant)
+			name = initial(name)
+			desc = initial(desc)
 			update_appearance()
 	else if(I.tool_behaviour == TOOL_SHOVEL && (user.a_intent == INTENT_HARM))
 		to_chat(user, span_notice("You start digging [src]..."))
-		if(I.use_tool(src, user, 5 SECONDS, volume=50))
+		if(I.use_tool(src, user, 5 SECONDS, volume=50) && !QDELETED(src))
 			new/obj/item/stack/dirt(src, rand(2,5))
 			user.visible_message(span_notice("<b>[user]</b> digs up some dirt.") , \
 				span_notice("You dig up some dirt."))
@@ -429,14 +436,14 @@
 	if(ishuman(user))
 		to_chat(user, span_notice("You start drinking from [src]..."))
 		user.limb_work_as("scoop")
-		if(do_after(user, 5 SECONDS, src))
+		if(do_after(user, 5 SECONDS, src) && !QDELETED(src) && !QDELETED(user) && !frozen)
 			playsound(user,'sound/items/drink.ogg', rand(10,50), TRUE)
 			user.adjust_hydration(rand(50,90), /datum/reagent/water)
 			to_chat(user, span_notice("You drink from [src]."))
 
 /turf/open/water/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	. = ..()
-	if(reagents && !frozen)
+	if(reagents && !frozen && !storey_of(arrived))
 		reagents.expose(arrived)
 		for(var/atom/A in arrived)
 			reagents.expose(A)

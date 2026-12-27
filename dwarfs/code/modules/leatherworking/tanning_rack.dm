@@ -17,12 +17,19 @@
 		if(contents.len)
 			to_chat(user, span_warning("There is already something on [src]."))
 			return
+		if(I.loc == user && !user.temporarilyRemoveItemFromInventory(I))
+			return
 		I.forceMove(src)
 		to_chat(user, span_notice("You attach [I] to [src]."))
 		update_appearance()
 		timerid = addtimer(CALLBACK(src, PROC_REF(dry)), tanning_time, TIMER_STOPPABLE)
 	else
 		. = ..()
+
+/obj/structure/tanning_rack/world_save_loaded()
+	. = ..()
+	if(length(contents) && istype(contents[1], /obj/item/stack/sheet/wethide) && !timerid)
+		timerid = addtimer(CALLBACK(src, PROC_REF(dry)), tanning_time, TIMER_STOPPABLE)
 
 /obj/structure/tanning_rack/Destroy()
 	if(timerid)

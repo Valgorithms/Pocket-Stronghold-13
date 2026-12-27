@@ -14,6 +14,10 @@
 	/// What sound is played when a player crafts something
 	var/craft_sound = 'dwarfs/sounds/tools/anvil/anvil_hit.ogg'
 
+/obj/structure/crafter/Destroy()
+	QDEL_NULL(selected_recipe)
+	return ..()
+
 /// The grade an assembled result comes out at: the recipe's quality roll for
 /// non-minigame recipes, the highest part grade otherwise, less stress.
 /obj/structure/crafter/proc/roll_craft_grade(mob/living/user, datum/crafter_recipe/recipe, obj/item/result, base_grade)
@@ -168,7 +172,7 @@
 		busy = FALSE
 	else if(selected_recipe && contents.len)
 		var/answer = tgui_alert(user, "Cancel current assembly?", capitalize(name), list("Yes", "No"))
-		if(answer != "Yes" || !answer || QDELETED(src) || QDELETED(user) || busy || !selected_recipe)
+		if(answer != "Yes" || !answer || QDELETED(src) || QDELETED(user) || !user.Adjacent(src) || !same_storey(user, src) || busy || !selected_recipe)
 			return
 
 		for(var/I in contents.Copy())
@@ -188,7 +192,7 @@
 			var/recipe_name = initial(recipe_type.name)
 			recipes[recipe_name] = recipe_type
 		var/answer = tgui_input_list(user, "What to assemble?", capitalize(name), recipes)
-		if(!answer || QDELETED(src) || QDELETED(user) || busy || selected_recipe)
+		if(!answer || !(answer in recipes) || QDELETED(src) || QDELETED(user) || !user.Adjacent(src) || !same_storey(user, src) || busy || selected_recipe)
 			return
 		var/selected_type = recipes[answer]
 		selected_recipe = new selected_type(src)
@@ -197,6 +201,9 @@
 /obj/structure/crafter/attackby(obj/item/I, mob/user, params)
 	if(user.a_intent == INTENT_HARM || !selected_recipe)
 		return ..()
+	else if(busy)
+		to_chat(user, span_warning("Somebody is already using [src]."))
+		return
 	else if(is_item_required(I))
 		if((selected_recipe.reqs[I.type] - type_amount(I.type)) > 0)
 			var/obj/existing_obj = get_item_by_type(I.type)
@@ -205,6 +212,7 @@
 				to_chat(user, span_warning("You have to use [existing_obj.name] made from [get_material_name(existing_obj.materials)]."))
 				return
 
+			var/item_name = I.name
 			if(istype(I, /obj/item/stack))
 				var/obj/item/stack/S = I
 				if(!S.use(1))
@@ -222,9 +230,11 @@
 					var/obj/item/stack/O = new S.type(src, 1)
 					O.apply_material(I.materials)
 			else
+				if(I.loc == user && !user.temporarilyRemoveItemFromInventory(I))
+					return
 				I.forceMove(src)
 
-			user.visible_message(span_notice("[user] places [I] on \the [src]."), span_notice("You place [I] on \the [src]."))
+			user.visible_message(span_notice("[user] places [item_name] on \the [src]."), span_notice("You place [item_name] on \the [src]."))
 			check_ready()
 			update_appearance()
 		else

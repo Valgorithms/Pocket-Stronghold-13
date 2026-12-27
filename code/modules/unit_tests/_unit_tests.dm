@@ -114,6 +114,7 @@
 #include "fortress_world_params.dm"
 #include "free_view_core.dm"
 #include "game_switch.dm"
+#include "gameplay_audit.dm"
 #include "home_civ.dm"
 #include "host_lifecycle.dm"
 #include "emoting.dm"

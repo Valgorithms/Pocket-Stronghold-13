@@ -23,10 +23,9 @@
 	var/turf/T = get_step(on_wall, ndir)
 	if(!T)
 		return
-	for(var/obj/O in view(0, T))
-		if(!istype(O, /obj/structure/sconce))
-			continue
-		if(O.dir == get_dir(on_wall, O))//check if it's actually attached to this turf
+	var/own_storey = storey_of(user)
+	for(var/obj/structure/sconce/O in storey_contents(T, user))
+		if(O.storey == own_storey && O.dir == get_dir(on_wall, O))//check if it's actually attached to this turf
 			to_chat(user, span_warning("There is something already attached to [on_wall]!"))
 			return
 	return TRUE
@@ -40,6 +39,8 @@
 		var/ndir = get_dir(on_wall, user)
 
 		var/obj/O = new result_path(get_turf(user), ndir)
+		if(storey_of(user))
+			O.set_storey(storey_of(user))
 		O.apply_material(materials)
 	qdel(src)
 
@@ -85,6 +86,10 @@
 /obj/structure/sconce/world_save_loaded()
 	. = ..()
 	torch = locate() in src
+
+/obj/structure/sconce/Destroy()
+	torch = null
+	return ..()
 
 /obj/structure/sconce/update_icon_state()
 	. = ..()
@@ -149,9 +154,15 @@
 		i.apply_material(materials)
 		if(!user.put_in_active_hand(i))
 			i.forceMove(get_turf(src))
+			if(storey_of(src))
+				i.set_storey(storey_of(src))
 		qdel(src)
 	else
-		torch.add_fingerprint(user)
-		user.put_in_active_hand(torch)
+		var/obj/item/taken = torch
+		taken.add_fingerprint(user)
+		if(!user.put_in_active_hand(taken))
+			taken.forceMove(get_turf(src))
+			if(storey_of(src))
+				taken.set_storey(storey_of(src))
 		torch = null
 		update_appearance()

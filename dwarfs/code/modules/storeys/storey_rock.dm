@@ -130,6 +130,15 @@
 	var/below = storey - 1
 	if(!STOREY_VALID(below) || !STOREY_IS_ROCK(below))
 		return null
+	if(storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs) || storey_wall_at(T, below) || storey_piece_at(T, below, /obj/structure/storey/stairs))
+		if(user)
+			to_chat(user, span_warning("You can't dig down here."))
+		return null
+	var/obj/structure/storey/dug/below_dug = storey_piece_at(T, below, /obj/structure/storey/dug)
+	if(below_dug?.fluid)
+		if(user)
+			to_chat(user, span_warning("You can't dig down into [below_dug.fluid]."))
+		return null
 	storey_dig_rock(T, below, user)
 	// The cell on storey becomes the stairwell: open, so it is only entered down the stairs.
 	var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
@@ -146,13 +155,25 @@
 /// Digs stairs at T on storey up to storey + 1, climbing the way user faces: T and the landing beyond are dug out.
 /proc/storey_dig_stairs_up(turf/T, storey, mob/user)
 	var/above = storey + 1
+	if(!STOREY_VALID(above))
+		return null
 	var/dir = user ? get_dir(user, T) : NORTH
 	if(!(dir in GLOB.cardinals))
 		dir = user?.dir || NORTH
 	var/turf/landing = get_step(T, dir)
 	if(!landing)
 		return null
-	if(!STOREY_IS_ROCK(above) && !storey_walkable(landing, above))
+	if(storey_piece_at(T, storey, /obj/structure/storey/stairs) || storey_piece_at(T, above, /obj/structure/storey/stairs))
+		if(user)
+			to_chat(user, span_warning("There are already stairs here."))
+		return null
+	if(STOREY_IS_ROCK(above))
+		var/obj/structure/storey/dug/above_dug = storey_piece_at(landing, above, /obj/structure/storey/dug)
+		if(storey_wall_at(landing, above) || above_dug?.fluid)
+			if(user)
+				to_chat(user, span_warning("You can't dig stairs up here; the landing above is blocked."))
+			return null
+	else if(!storey_walkable(landing, above))
 		if(user)
 			to_chat(user, span_warning("You can't dig stairs up here; the landing above is blocked."))
 		return null
@@ -248,7 +269,9 @@
 	if(dug)
 		if(!right_click)
 			return TRUE
-		if(!STOREY_VALID(storey - 1) || storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs) || !storey_floor_at(T, storey))
+		var/below = storey - 1
+		var/obj/structure/storey/dug/below_dug = STOREY_VALID(below) ? storey_piece_at(T, below, /obj/structure/storey/dug) : null
+		if(!STOREY_VALID(below) || storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs) || !storey_floor_at(T, storey) || storey_wall_at(T, below) || storey_piece_at(T, below, /obj/structure/storey/stairs) || below_dug?.fluid)
 			to_chat(user, span_warning("You can't dig down here."))
 			return TRUE
 		var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
@@ -258,16 +281,27 @@
 		to_chat(user, span_notice("You start digging stairs down..."))
 		if(!I.use_tool(T, user, time * 2, volume = 50, used_skill = /datum/skill/mining))
 			return TRUE
-		if(QDELETED(user) || user.storey != storey || !storey_dug(T, storey) || !STOREY_VALID(storey - 1) || storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs) || !storey_floor_at(T, storey))
+		below_dug = STOREY_VALID(below) ? storey_piece_at(T, below, /obj/structure/storey/dug) : null
+		if(QDELETED(user) || user.storey != storey || !user.Adjacent(T) || !storey_dug(T, storey) || !STOREY_VALID(below) || storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs) || !storey_floor_at(T, storey) || storey_wall_at(T, below) || storey_piece_at(T, below, /obj/structure/storey/stairs) || below_dug?.fluid)
 			return TRUE
 		D = storey_piece_at(T, storey, /obj/structure/storey/dug)
 		if(D?.fluid)
 			return TRUE
-		storey_dig_stairs_down(T, storey, user)
-		to_chat(user, span_notice("You finish the stairs down."))
+		if(storey_dig_stairs_down(T, storey, user))
+			to_chat(user, span_notice("You finish the stairs down."))
 		return TRUE
+	if(right_click)
+		var/above = storey + 1
+		var/up_dir = get_dir(user, T)
+		if(!(up_dir in GLOB.cardinals))
+			up_dir = user.dir || NORTH
+		var/turf/landing = get_step(T, up_dir)
+		var/obj/structure/storey/dug/above_dug = (landing && STOREY_IS_ROCK(above)) ? storey_piece_at(landing, above, /obj/structure/storey/dug) : null
+		if(!STOREY_VALID(above) || !landing || storey_piece_at(T, storey, /obj/structure/storey/stairs) || storey_piece_at(T, above, /obj/structure/storey/stairs) || (STOREY_IS_ROCK(above) ? (storey_wall_at(landing, above) || above_dug?.fluid) : !storey_walkable(landing, above)))
+			to_chat(user, span_warning("You can't dig stairs up here; the landing above is blocked."))
+			return TRUE
 	to_chat(user, span_notice(right_click ? "You start carving stairs up out of the rock..." : "You start picking the rock..."))
-	if(!I.use_tool(T, user, right_click ? time * 2 : time, volume = 50, used_skill = /datum/skill/mining) || QDELETED(user) || user.storey != storey || storey_dug(T, storey))
+	if(!I.use_tool(T, user, right_click ? time * 2 : time, volume = 50, used_skill = /datum/skill/mining) || QDELETED(user) || user.storey != storey || !user.Adjacent(T) || storey_dug(T, storey))
 		return TRUE
 	if(right_click)
 		if(storey_dig_stairs_up(T, storey, user))

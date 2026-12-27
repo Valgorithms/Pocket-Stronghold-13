@@ -40,6 +40,8 @@
 
 /mob/living/simple_animal/chicken/Life(delta_time, times_fired)
 	. = ..()
+	if(stat == DEAD)
+		return
 	if(prob(10))
 		playsound(src, pick(idle_sounds), rand(20, 60), TRUE)
 	if(gender == FEMALE)
@@ -77,24 +79,31 @@
 	addtimer(CALLBACK(src, PROC_REF(grow_up)), 4 MINUTES)
 
 /mob/living/simple_animal/chicken/baby/proc/grow_up()
-	if(!src)
+	if(QDELETED(src) || stat == DEAD || !isturf(loc))
 		return
-	new /mob/living/simple_animal/chicken(get_turf(src.loc), gender, color_txt, FALSE)
+	var/mob/living/simple_animal/chicken/C = new(loc, gender, color_txt, TRUE)
+	if(storey_of(src))
+		C.set_storey(storey_of(src))
 	qdel(src)
 
 /mob/living/simple_animal/chicken/proc/lay_egg()
+	if(!isturf(loc))
+		return
 	egg_progress = 0
 	if(fertile)
-		new /obj/item/food/egg/fertile(src.loc)
+		storey_new(/obj/item/food/egg/fertile, loc, storey_of(src))
 		fertile = FALSE
 	else
-		new /obj/item/food/egg(src.loc)
+		storey_new(/obj/item/food/egg, loc, storey_of(src))
 
 /mob/living/simple_animal/chicken/make_babies()
 	if(stat || next_scan_time > world.time || !childtype || !animal_species || !SSticker.IsRoundInProgress())
 		return
 	next_scan_time = world.time + 400
-	var/chick_count = length(/mob/living/simple_animal/chicken in oview(7,src))
+	var/chick_count = 0
+	for(var/mob/living/simple_animal/chicken/C in oview(7, src))
+		if(same_storey(src, C))
+			chick_count++
 	if(chick_count > CHICK_LIMIT)
 		return
 	var/alone = TRUE
@@ -102,7 +111,7 @@
 	var/children = 0
 	var/friends = 0
 	for(var/mob/M in view(7, src))
-		if(M.stat != CONSCIOUS) //Check if it's conscious FIRST.
+		if(M.stat != CONSCIOUS || !same_storey(src, M)) //Check if it's conscious and on our storey FIRST.
 			continue
 		var/is_child = is_type_in_list(M, childtype)
 		var/is_same_species = istype(M, animal_species)
@@ -117,16 +126,20 @@
 		else if(isliving(M) && !faction_check_mob(M)) //shyness check. we're not shy in front of things that share a faction with us.
 			return //we never mate when not alone, so just abort early
 	if(alone && partner && (children < 3) && (friends < 8))
-		if(istype(partner,/mob/living/simple_animal/chicken && partner.gender == FEMALE))
+		if(istype(partner, /mob/living/simple_animal/chicken) && partner.gender == FEMALE)
 			var/mob/living/simple_animal/chicken/H = partner
 			if(!H.fertile)
 				walk_to(src, H, 0, 6)
-				sleep(get_dist(src,H) * speed)
+				sleep(max(1, get_dist(src, H) * max(speed, 1)))
+				if(QDELETED(src))
+					return
+				walk_to(src, 0)
+				if(QDELETED(H) || stat == DEAD || H.stat == DEAD || !same_storey(src, H))
+					return
 				fertilize(H)
-				walk_to(src,0)
 
 /mob/living/simple_animal/chicken/proc/fertilize(mob/living/simple_animal/chicken/H)
-	if(!H.fertile)
+	if(!QDELETED(H) && !H.fertile)
 		H.fertile = TRUE
 
 /mob/living/simple_animal/chicken/hen

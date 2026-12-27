@@ -192,7 +192,7 @@
 				continue
 			if(P.can_run_emote(user, status_check = FALSE , intentional = TRUE))
 				keys += P.key
-				L.Add(list(list("name" = P.key, "name" = capitalize(P.key))))
+				L.Add(list(list("key" = P.key, "name" = capitalize(P.key))))
 
 	var/list/data = list()
 	data["emotes"] = L
@@ -203,7 +203,22 @@
 	. = ..()
 	if(.)
 		return
-	if(cooldown <= world.time)
-		cooldown = world.time + 1 SECONDS
-		usr.emote("[action]")
-		. = TRUE
+	if(!usr || QDELETED(usr) || cooldown > world.time)
+		return FALSE
+	var/emote_key = action == "emote" ? params["key"] : action
+	if(!istext(emote_key))
+		return FALSE
+	emote_key = lowertext(emote_key)
+	var/list/candidates = GLOB.emote_list[emote_key]
+	if(!LAZYLEN(candidates))
+		return FALSE
+	var/allowed = FALSE
+	for(var/datum/emote/P in candidates)
+		if(P.can_run_emote(usr, status_check = FALSE, intentional = TRUE))
+			allowed = TRUE
+			break
+	if(!allowed)
+		return FALSE
+	cooldown = world.time + 1 SECONDS
+	usr.emote(emote_key)
+	return TRUE

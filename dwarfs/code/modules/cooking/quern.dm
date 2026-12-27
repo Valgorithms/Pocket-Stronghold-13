@@ -85,18 +85,20 @@
 	to_chat(user, span_notice("You start working at [src]."))
 	var/channel = playsound(src, 'dwarfs/sounds/tools/quern/quern_mill_long.ogg', 70, TRUE)
 	user.limb_work_as("grind")
-	if(do_after(user, work_time, src))
+	if(do_after(user, work_time, src) && !QDELETED(src) && !QDELETED(user) && !open)
 		if(contents.len)
 			var/obj/item/growable/G = contents[1]
 			SEND_SIGNAL(G, COMSIG_ITEM_GRINDED, src)
 		else // has grain reagents
-			var/datum/reagent/grain/G =  reagents.has_reagent_subtype(/datum/reagent/grain)
-			SEND_SIGNAL(G, COMSIG_REAGENT_GRINDED, src)
-	else
+			var/datum/reagent/grain/G = reagents.has_reagent_subtype(/datum/reagent/grain)
+			if(G)
+				SEND_SIGNAL(G, COMSIG_REAGENT_GRINDED, src)
+		to_chat(user, span_notice("You finish working at [src]."))
+	else if(!QDELETED(src))
 		stop_sound_channel_nearby(src, channel)
-	busy_operating = FALSE
-	update_appearance()
-	to_chat(user, span_notice("You finish working at [src]."))
+	if(!QDELETED(src))
+		busy_operating = FALSE
+		update_appearance()
 
 /obj/structure/quern/AltClick(mob/user)
 	if(!CanReach(user))
@@ -111,12 +113,17 @@
 /obj/structure/quern/CtrlClick(mob/user)
 	if(!CanReach(user))
 		return
+	if(busy_operating)
+		to_chat(user, span_warning("Cannot empty [src] while it's rotating."))
+		return
 	if(!contents.len)
 		to_chat(user, span_warning("[src] is empty."))
 		return
 	to_chat(user, span_notice("You empty [src]."))
-	for(var/obj/item/I in contents)
+	for(var/obj/item/I as anything in contents.Copy())
 		I.forceMove(get_turf(src))
+		if(storey_of(src))
+			I.set_storey(storey_of(src))
 	update_appearance()
 
 /obj/structure/quern/update_icon_state()

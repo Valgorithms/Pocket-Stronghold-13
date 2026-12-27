@@ -37,7 +37,7 @@
 /mob/dead/new_player/proc/adventure_end(datum/fortress_record/record)
 	if(tgui_alert(src, "End [record.name]? Its party and everything they carry are gone for good. This can't be undone.", "End the adventure", list("End it", "Cancel")) != "End it")
 		return
-	if(QDELETED(src) || record.owner != ckey)
+	if(QDELETED(src) || QDELETED(record) || record.owner != ckey)
 		return
 	var/error = record.home().delete(record)
 	to_chat(src, error ? span_warning(html_encode(error)) : span_notice("[html_encode(record.name)] is over."))

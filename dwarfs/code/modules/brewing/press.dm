@@ -61,12 +61,15 @@
 
 /obj/structure/press/attackby_secondary(obj/item/I, mob/user, params)
 	. = SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
-	if(I.is_refillable())
+	if(I.is_refillable() && I.reagents)
 		var/obj/item/reagent_containers/C = I
-		for(var/datum/reagent/R in I.reagents.reagent_list)
-			if(SEND_SIGNAL(R, COMSIG_ITEM_CAN_SQUEEZE, C.amount_per_transfer_from_this))
-				reagents.add_reagent(R.type, C.amount_per_transfer_from_this)
-				I.reagents.remove_reagent(R.type, C.amount_per_transfer_from_this)
+		for(var/datum/reagent/R as anything in I.reagents.reagent_list.Copy())
+			var/to_move = min(R.volume, C.amount_per_transfer_from_this, reagents.maximum_volume - reagents.total_volume)
+			if(to_move <= 0)
+				continue
+			if(SEND_SIGNAL(R, COMSIG_ITEM_CAN_SQUEEZE, to_move))
+				reagents.add_reagent(R.type, to_move)
+				I.reagents.remove_reagent(R.type, to_move)
 				update_appearance()
 
 /obj/structure/press/proc/squeeze()
@@ -136,13 +139,20 @@
 /obj/structure/press/attack_hand(mob/user)
 	var/list/choices = list("Juice"=icon('icons/hud/radial.dmi', "radial_juice"), "Eject"=icon('icons/hud/radial.dmi', "radial_eject"))
 	var/answer = show_radial_menu(user, src, choices)
+	if(!answer || QDELETED(src) || QDELETED(user) || !user.Adjacent(src) || !same_storey(user, src))
+		return
 	if(answer == "Eject")
+		if(busy_juicing)
+			to_chat(user, span_warning("[src] is already being used!"))
+			return
 		if(!length(contents))
 			to_chat(user, span_warning("[src] is empty!"))
 			return
-		for(var/obj/item/I in contents)
+		for(var/obj/item/I as anything in contents.Copy())
 			I.forceMove(get_turf(user))
-		if(reagents.maximum_volume)
+			if(storey_of(src))
+				I.set_storey(storey_of(src))
+		if(reagents.total_volume)
 			icon_state = "press_finished"
 		else
 			icon_state = "press_open"
@@ -155,18 +165,22 @@
 		if(busy_juicing)
 			to_chat(user, span_warning("[src] is already being used!"))
 			return
+		busy_juicing = TRUE
 		icon_state = "press_working"
 		update_appearance()
 		to_chat(user, span_notice("You start juicing [src]'s contents..."))
-		while(get_pressable())
+		while(!QDELETED(src) && !QDELETED(user) && get_pressable())
 			user.limb_work_as("crank")
-			if(!do_after(user, time_to_juice, src))
+			if(!do_after(user, time_to_juice, src) || QDELETED(src) || QDELETED(user))
 				break
 			squeeze()
-		to_chat(user, span_notice("You finish working at [src]..."))
+		if(QDELETED(src))
+			return
+		busy_juicing = FALSE
+		if(!QDELETED(user))
+			to_chat(user, span_notice("You finish working at [src]..."))
 		if(!length(contents))
-			icon_state = "press_finished"
-			update_appearance()
+			icon_state = reagents.total_volume ? "press_finished" : "press_open"
 		else
 			icon_state = "press_open_item"
-			update_appearance()
+		update_appearance()

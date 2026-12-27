@@ -25,12 +25,31 @@
 
 /obj/structure/alloy_smelter/Initialize()
 	. = ..()
+	if(working)
+		START_PROCESSING(SSprocessing, src)
 	set_light_on(working)
 	update_light()
 	update_appearance()
 
 /obj/structure/alloy_smelter/Destroy()
+	if(timerid)
+		deltimer(timerid)
+		timerid = null
+	STOP_PROCESSING(SSprocessing, src)
+	return ..()
+
+/obj/structure/alloy_smelter/world_save_loaded()
 	. = ..()
+	particles.spawning = working ? 0.5 : 0
+	set_light_on(working)
+	update_light()
+	if(working)
+		START_PROCESSING(SSprocessing, src)
+		var/datum/alloy_recipe/R = get_alloy_recipe()
+		if(R)
+			if(timerid)
+				deltimer(timerid)
+			timerid = addtimer(CALLBACK(src, PROC_REF(smelt), null, R), flux ? R.smelting_time : R.smelting_time * 2, TIMER_STOPPABLE)
 
 /obj/structure/alloy_smelter/build_material_icon(_file, state)
 	return apply_palettes(..(), list(materials[PART_INGOT], materials[PART_STONE]))
@@ -97,7 +116,8 @@
 			to_chat(user, span_warning("There's already flux inside [src]."))
 			return
 		var/obj/item/stack/F = I
-		F.use(1)
+		if(!F.use(1))
+			return
 		to_chat(user, span_notice("You add [F] into [src]."))
 		flux = TRUE
 	else if((!isnull(can_accept) && !I.get_fuel()) || (can_accept != 0 && can_accept != null && I.get_fuel()))
@@ -107,13 +127,14 @@
 		if(can_accept == 0)
 			to_chat(user, span_warning("There's already enough of [I] inside [src]."))
 			return
-		add_item(I)
+		if(!add_item(I, user))
+			return
 		to_chat(user, span_notice("You add [I] into [src]."))
 		update_appearance()
 		if(!working)
 			return
 		var/datum/alloy_recipe/R = get_alloy_recipe()
-		if(R)
+		if(R && !timerid)
 			timerid = addtimer(CALLBACK(src, PROC_REF(smelt), user, R), flux ? R.smelting_time : R.smelting_time * 2, TIMER_STOPPABLE)
 	else if(I.get_temperature())
 		if(open)
@@ -135,6 +156,8 @@
 		update_appearance()
 		var/datum/alloy_recipe/R = get_alloy_recipe()
 		if(R)
+			if(timerid)
+				deltimer(timerid)
 			timerid = addtimer(CALLBACK(src, PROC_REF(smelt), user, R), flux ? R.smelting_time : R.smelting_time * 2, TIMER_STOPPABLE)
 	else if(I.get_fuel())
 		if(!open)
@@ -142,6 +165,8 @@
 			return
 		if(fuel)
 			to_chat(user, span_warning("There's already fuel inside [src]."))
+			return
+		if(!user.temporarilyRemoveItemFromInventory(I))
 			return
 		to_chat(user, span_notice("You throw [I] into [src]."))
 		fuel += I.get_fuel()
@@ -154,11 +179,14 @@
 		to_chat(user, span_notice("You extinguish \the [src]."))
 		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
 		working = FALSE
+		STOP_PROCESSING(SSprocessing, src)
 		particles.spawning = 0
 		set_light_on(FALSE)
 		update_light()
 		update_appearance()
-		deltimer(timerid)
+		if(timerid)
+			deltimer(timerid)
+			timerid = null
 	else
 		. = ..()
 
@@ -171,20 +199,27 @@
 			return res
 
 /// Helper to add items to contents. Don't move them there manually
-/obj/structure/alloy_smelter/proc/add_item(obj/item/I)
+/obj/structure/alloy_smelter/proc/add_item(obj/item/I, mob/user)
 	if(isstack(I))
 		var/obj/item/stack/S = I
+		var/item_type = I.type
+		var/item_mats = I.materials
+		if(!S.use(1))
+			return FALSE
 		for(var/obj/item/IC in contents)
-			if(I.type == IC.type && I.materials == IC.materials)
+			if(item_type == IC.type && item_mats == IC.materials)
 				var/obj/item/stack/SC = IC
 				SC.add(1)
-				S.use(1)
-				return
-		var/obj/item/stack/SC = new I.type(src)
-		SC.apply_material(I.materials)
-		S.use(1)
+				return TRUE
+		var/obj/item/stack/SC = new item_type(src)
+		SC.apply_material(item_mats)
+		return TRUE
 	else
-		I.forceMove(src)
+		if(user && !user.transferItemToLoc(I, src))
+			return FALSE
+		if(I.loc != src)
+			I.forceMove(src)
+		return TRUE
 
 /// Returns an alloy_recipe datum if a match is found, otherwise returns null. Unless we're missing more materials, it shouldn't return null
 /obj/structure/alloy_smelter/proc/get_alloy_recipe()
@@ -194,18 +229,19 @@
 
 /obj/structure/alloy_smelter/proc/smelt(mob/user, datum/alloy_recipe/R)
 	timerid = null
+	if(QDELETED(src) || !working || !R)
+		return
 	if(user && !QDELETED(user))
 		user.adjust_experience(/datum/skill/smithing, R.exp_gain)
 	var/own_storey = storey_of(src)
 	for(var/i in 1 to R.result_amount)
-		var/obj/O = new R.result(get_turf(src))
-		if(own_storey)
-			O.set_storey(own_storey)
+		var/obj/O = storey_new(R.result, get_turf(src), own_storey)
 		O.apply_material(R.result_material)
 		if(O)
 			record_created_wealth(O)
 	flux = FALSE
 	working = FALSE
+	STOP_PROCESSING(SSprocessing, src)
 	for(var/atom/movable/AM in contents.Copy())
 		qdel(AM)
 	particles.spawning = 0
@@ -218,10 +254,14 @@
 		return PROCESS_KILL
 	if(fuel == 0)
 		working = FALSE
-		deltimer(timerid)
+		if(timerid)
+			deltimer(timerid)
+			timerid = null
+		particles.spawning = 0
 		set_light_on(working)
 		update_light()
 		update_appearance()
+		return PROCESS_KILL
 	if(prob(20))
 		playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
 	fuel = max(fuel - fuel_consumption*delta_time, 0)

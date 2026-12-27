@@ -471,7 +471,8 @@
 /datum/ai_behavior/dwarf_need/rest/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
 	if(length(bed.buckled_mobs))
 		return FALSE
-	return bed.buckle_mob(H, check_loc = FALSE)
+	bed.buckle_mob(H, check_loc = FALSE)
+	return H.buckled == bed
 
 #undef BB_DWARF_THREAT
 #undef BB_DWARF_TARGET

@@ -95,22 +95,25 @@
 			return TRUE
 		if("pick_color")
 			var/chosen = input(usr, "What color?") as color|null
-			if(QDELETED(src) || QDELETED(usr) || !istext(chosen))
+			if(QDELETED(src) || QDELETED(usr) || !istext(chosen) || (!isAdminGhostAI(usr) && (!usr.Adjacent(src) || !same_storey(usr, src))))
 				return FALSE
 			picked_color = sanitize_sign_color(chosen)
 			return TRUE
 		if("write")
 			var/raw_text = istext(params["text"]) ? params["text"] : ""
+			var/color_to_use = picked_color || text_color
 			if(isAdminGhostAI(usr))
-				write(raw_text, add_decal_1, add_decal_2, picked_color)
+				write(raw_text, add_decal_1, add_decal_2, color_to_use)
 				ui?.close()
 				return TRUE
+			if(!usr || !same_storey(usr, src))
+				return FALSE
 			var/obj/item/chisel/I = usr.get_active_held_item()
 			if(!istype(I))
 				to_chat(usr, span_alert("You need to be holding a chisel"))
 				return FALSE
-			if(I.use_tool(src, usr, 5, volume=50) && !QDELETED(src) && !QDELETED(usr))
-				write(raw_text, add_decal_1, add_decal_2, picked_color)
+			if(I.use_tool(src, usr, 5, volume=50) && !QDELETED(src) && !QDELETED(usr) && same_storey(usr, src))
+				write(raw_text, add_decal_1, add_decal_2, color_to_use)
 			ui?.close()
 			return TRUE
 

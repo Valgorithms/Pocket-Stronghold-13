@@ -382,7 +382,12 @@
 	INVOKE_ASYNC(src, PROC_REF(break_staff), H)
 
 /datum/adventure_state/proc/break_staff(mob/living/carbon/human/H)
-	var/obj/item/magicstaff/necromant/staff = (locate() in H.held_items) || (locate() in range(1, H))
+	var/obj/item/magicstaff/necromant/staff = locate() in H.held_items
+	if(!staff)
+		for(var/obj/item/magicstaff/necromant/S in range(1, H))
+			if(same_storey(H, S))
+				staff = S
+				break
 	if(!staff)
 		return
 	staff.visible_message(span_danger("[staff] splits from end to end."))

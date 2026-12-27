@@ -288,7 +288,7 @@ GLOBAL_LIST_EMPTY(cooking_recipes)
 		var/datum/cooking_recipe/C = GLOB.cooking_recipes[R]
 		recipes.Add(C)
 
-	if(!recipes.len || (!_contents.len && !_reagents)) // sanity check
+	if(!recipes.len || (!length(_contents) && !length(_reagents))) // sanity check
 		return
 
 	//typelists with amount of specified type
@@ -326,19 +326,21 @@ GLOBAL_LIST_EMPTY(cooking_recipes)
 
 	// search for perfect match
 	for(var/datum/cooking_recipe/recipe in recipes.Copy())
-		var/i_p = 1
-		var/r_p = 1
-		if(recipe.req_items.len)
-			var/matched = 0
-			for(var/O in recipe.req_items)
-				matched += recipe_matches_items[recipe.type][O]/recipe.req_items[O]
-			i_p = round(matched/recipe.req_items.len, 0.01)
-		if(recipe.req_reagents.len)
-			var/matched = 0
-			for(var/R in recipe.req_reagents)
-				matched += recipe_matches_reagents[recipe.type][R]/recipe.req_reagents[R]
-			r_p = round(matched/recipe.req_reagents.len, 0.01)
-
-		if(i_p == 1 && r_p == 1)
+		if(!recipe.result || (!recipe.req_items.len && !recipe.req_reagents.len))
+			continue
+		var/matched = TRUE
+		for(var/O in recipe.req_items)
+			var/got = recipe_matches_items[recipe.type][O] || 0
+			if(round(got / recipe.req_items[O], 0.01) != 1)
+				matched = FALSE
+				break
+		if(!matched)
+			continue
+		for(var/R in recipe.req_reagents)
+			var/got = recipe_matches_reagents[recipe.type][R] || 0
+			if(round(got / recipe.req_reagents[R], 0.01) != 1)
+				matched = FALSE
+				break
+		if(matched)
 			return recipe
 	return GLOB.cooking_recipes[failed_recipe]

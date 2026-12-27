@@ -6,6 +6,10 @@
 	cloth = new()
 	main_window.vis_contents += cloth
 
+/datum/minigame/tailor/Destroy(force, ...)
+	QDEL_NULL(cloth)
+	return ..()
+
 /datum/minigame/tailor/on_start()
 	cloth.init_points(user)
 
@@ -111,10 +115,21 @@
 	var/list/lines = list()
 	var/list/points = list()
 	var/is_started = FALSE
+	var/showing = FALSE
+	var/start_seq = 0
 
 /atom/movable/screen/tailorgame/cloth/Initialize(mapload)
 	. = ..()
 	vis_contents += start
+
+/atom/movable/screen/tailorgame/cloth/Destroy()
+	start_seq++
+	vis_contents.Cut()
+	QDEL_LIST(lines)
+	QDEL_NULL(active_line)
+	QDEL_NULL(start)
+	QDEL_NULL(end)
+	return ..()
 
 /atom/movable/screen/tailorgame/cloth/proc/init_points(mob/user)
 	var/vector/start_lb = vector(30, 20)
@@ -127,7 +142,9 @@
 		var/vector/start_point
 		var/vector/end_point
 		var/valid_line = FALSE
+		var/attempts = 0
 		do
+			attempts++
 			valid_line = TRUE
 			start_point = vector(rand(start_lb.x, start_rt.x), rand(start_lb.y, start_rt.y))
 			end_point = vector(rand(end_lb.x, end_rt.x), rand(end_lb.y, end_rt.y))
@@ -142,9 +159,13 @@
 					break
 
 				var/vector/d = other_end - other_start
+				var/d_dot = d.Dot(d)
+				if(!d_dot)
+					valid_line = FALSE
+					break
 				for(var/vector/point in list(start_point, end_point))
 					var/vector/delta_point = point - other_start
-					var/t = clamp(delta_point.Dot(d) / d.Dot(d), 0, 1)
+					var/t = clamp(delta_point.Dot(d) / d_dot, 0, 1)
 					var/vector/closest_point = other_start.Interpolate(other_end, t)
 					var/vector/delta_closest = point - closest_point
 
@@ -157,10 +178,15 @@
 				if(!valid_line)
 					break
 
-		while(start_point && end_point && !valid_line)
-		points[start_point] = end_point
+		while(start_point && end_point && !valid_line && attempts < 200)
+		if(valid_line)
+			points[start_point] = end_point
 
 /atom/movable/screen/tailorgame/cloth/proc/start(mob/user)
+	if(is_started || showing)
+		return
+	showing = TRUE
+	var/my_seq = ++start_seq
 	vis_contents -= start
 	var/list/temp_lines = list()
 	for(var/vector/start in points)
@@ -174,17 +200,23 @@
 	// for(var/atom/line in temp_lines)
 	// 	var/list/old_colors = ReadRGB(line.color)
 	// 	line.color = rgb(old_colors[1], old_colors[2], old_colors[3], 60)
-	vis_contents.RemoveAll(temp_lines)
+	if(!QDELETED(src))
+		vis_contents.RemoveAll(temp_lines)
 	QDEL_LIST(temp_lines)
+	if(QDELETED(src) || my_seq != start_seq)
+		return
+	showing = FALSE
 	vis_contents += end
 	is_started = TRUE
 
 /atom/movable/screen/tailorgame/cloth/proc/reset()
+	start_seq++
+	showing = FALSE
 	vis_contents.Cut()
 	vis_contents += start
 	points.Cut()
-	lines.Cut()
-	active_line = null
+	QDEL_LIST(lines)
+	QDEL_NULL(active_line)
 	is_started = FALSE
 
 /atom/movable/screen/tailorgame/cloth/proc/end(mob/user)
@@ -219,6 +251,8 @@
 	active_line.draw_to(current_pos)
 
 /atom/movable/screen/tailorgame/cloth/proc/calculate_res_grade(mob/user)
+	if(!LAZYLEN(points))
+		return 1
 	var/score = 0
 
 	var/score_per_line = 50/LAZYLEN(points)

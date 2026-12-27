@@ -41,6 +41,8 @@
 		if(do_after(user, time, src, action_flags))
 			if(QDELETED(src) || QDELETED(AC) || QDELETED(user) || chambered || !user.is_holding(AC) || (!user.is_holding(src) && !user.Adjacent(src)) || !same_storey(user, src))
 				return
+			if(!user.temporarilyRemoveItemFromInventory(AC))
+				return
 			AC.forceMove(src)
 			chambered = AC
 			update_appearance()
@@ -182,6 +184,8 @@
 		if(do_after(user, time, src, action_flags))
 			if(QDELETED(src) || QDELETED(AC) || QDELETED(user) || chambered || !user.is_holding(src) || !user.is_holding(AC))
 				return
+			if(!user.temporarilyRemoveItemFromInventory(AC))
+				return
 			AC.forceMove(src)
 			chambered = AC
 			update_appearance()
@@ -192,8 +196,12 @@
 /obj/item/gun/bow/dropped(mob/user)
 	. = ..()
 	if(chambered)
-		chambered.forceMove(get_turf(src))
+		var/obj/item/ammo_casing/dropped_arrow = chambered
 		chambered = null
+		dropped_arrow.forceMove(get_turf(src))
+		var/own_storey = storey_of(user) || storey_of(src)
+		if(own_storey)
+			dropped_arrow.set_storey(own_storey)
 		update_appearance()
 
 /obj/item/gun/bow/can_shoot()
