@@ -257,7 +257,7 @@
 		caravan.counter[REF(I)] = WEAKREF(I)
 	var/list/names = list()
 	for(var/obj/item/I as anything in extra)
-		names += I.name
+		names += "\a [I]"
 	to_chat(user, span_notice("The merchants refuse, but would take it if you added [english_list(names)]."))
 
 /// Fortress goods at the depot the merchants would add to make the deal: the

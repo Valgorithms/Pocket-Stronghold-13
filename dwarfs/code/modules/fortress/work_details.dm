@@ -329,13 +329,6 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 /datum/work_details_panel/ui_state(mob/user)
 	return GLOB.conscious_state
 
-/datum/work_details_panel/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "_WorkDetails", "Work Details")
-		ui.open()
-		ui.set_autoupdate(TRUE)
-
 /datum/work_details_panel/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/datum/work_detail/default_detail = fort.default_work_detail()
@@ -381,7 +374,7 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 		dwarves += list(list(
 			"key" = key,
 			"name" = H.real_name,
-			"played" = !!H.client,
+			"played" = !!H.client || ps13_discord_mob_played(H),
 			"overrides" = overrides,
 			"effective" = effective,
 		))
@@ -474,6 +467,6 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 /// the fortress has no living leader (the stockpile rule).
 /mob/living/carbon/human/verb/fortress_work_details()
 	set name = "Work Details"
-	set category = "IC"
+	set category = "Fortress"
 	set desc = "Say which dwarves may dig, farm, haul, work the workshops and go out."
-	GLOB.work_details_panel.ui_interact(src)
+	open_fortress_window(src, "labour")

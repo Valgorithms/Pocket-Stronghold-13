@@ -59,6 +59,12 @@
 		"stone and wood" = list(/obj/item/stack/sheet, /obj/item/stack/ore, /obj/item/log))
 	return categories
 
+/// The kinds of goods as a plain list, for a window: a keyed list would reach it as an object.
+/proc/trade_category_names()
+	. = list()
+	for(var/name in trade_categories())
+		. += name
+
 /// The kind of goods I is, or null. Cached per item type in O(1) alist.
 /proc/trade_category(obj/item/I)
 	if(!I)

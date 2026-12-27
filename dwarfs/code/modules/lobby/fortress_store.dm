@@ -290,7 +290,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 /datum/fortress_store/proc/get(id)
 	RETURN_TYPE(/datum/fortress_record)
 	load()
-	return records[id]
+	return istext(id) ? records[id] : null
 
 /datum/fortress_store/proc/new_id()
 	for(var/i in 1 to 100)
@@ -322,7 +322,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	if(!at_lead_limit(key))
 		return null
 	var/limit = CONFIG_GET(number/fortresses_per_owner)
-	return "You already lead [limit == 1 ? "a fortress" : "[limit] fortresses"], the most one player may lead. Hand over the lead from the Fortress roster first."
+	return "You already lead [limit == 1 ? "a fortress" : "[limit] fortresses"], the most one player may lead. Hand over the lead of one on its page in the Fortress Menu first."
 
 /// Makes, saves and queues a fortress. Returns the record, or text saying why not.
 /datum/fortress_store/proc/create(name, owner, list/members, list/site, public, list/tile, world_seed, list/embark, world_stamp)

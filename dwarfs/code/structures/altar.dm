@@ -31,7 +31,7 @@
 /obj/structure/dwarf_altar/proc/summon_dwarf(mob/user)
 	if(!active)
 		return FALSE
-	var/dwarf_ask = tgui_alert(user, "Become a dwarf?", "DIG?", list("Yes", "No"))
+	var/dwarf_ask = tgui_alert(user, "Become a dwarf?", "Altar", list("Yes", "No"))
 	if(dwarf_ask != "Yes" || !src || QDELETED(src) || QDELETED(user) || !user.key)
 		return FALSE
 	if(!active)
@@ -79,7 +79,7 @@
 			to_chat(user, span_warning("[src] is not ready!"))
 			return
 		var/mob/living/carbon/human/M = user
-		var/dwarf_ask = tgui_alert(M, "Become a dwarf?", "DIG?", list("Yes", "No"))
+		var/dwarf_ask = tgui_alert(M, "Become a dwarf?", "Altar", list("Yes", "No"))
 		if(dwarf_ask != "Yes" || !src || QDELETED(src) || QDELETED(M) || !M.Adjacent(src) || !same_storey(M, src) || M.stat != CONSCIOUS || isdwarf(M))
 			return FALSE
 		if(!active)
@@ -146,6 +146,7 @@
 	to_chat(user, span_notice("You finish the ritual."))
 	if(!active)
 		deactivate()
+	SStgui.update_uis(src)
 	return TRUE
 
 /obj/structure/dwarf_altar/proc/generate_rituals()
@@ -156,40 +157,35 @@
 		rite["name"] = initial(R.name)
 		rite["cost"] = initial(R.cost)
 		rite["desc"] = initial(R.desc)
-		rite["path"] = R
+		rite["path"] = "[R]"
+		rite["picture"] = initial(R.shown) ? thing_picture(initial(R.shown)) : null
 		rituals+=list(rite)
 	return rituals
 
 /obj/structure/dwarf_altar/ui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "_DwarfAltar")
+		ui = new(user, src, "_DwarfAltar", name)
 		ui.open()
 
-/obj/structure/dwarf_altar/ui_data(mob/user)
-	var/list/data = list()
-	var/list/rituals = generate_rituals()
-	data["favor"] = resources
-	data["rituals"] = rituals
-	return data
+/obj/structure/dwarf_altar/ui_static_data(mob/user)
+	var/list/offerings = list()
+	for(var/obj/item/kind as anything in allowed_resources)
+		offerings += list(list("name" = initial(kind.name), "favor" = allowed_resources[kind], "picture" = thing_picture(kind)))
+	return list("rituals" = generate_rituals(), "offerings" = offerings)
 
-/obj/structure/dwarf_altar/ui_act(action, params)
+/obj/structure/dwarf_altar/ui_data(mob/user)
+	return list("favor" = resources, "busy" = busy)
+
+/obj/structure/dwarf_altar/ui_act(action, params, datum/tgui/ui)
 	. = ..()
 	if(.)
 		return
-	if(!usr || !isdwarf(usr))
-		return FALSE
-	if(action != "perform_rite")
+	var/mob/user = ui.user
+	if(!isdwarf(user) || busy || action != "perform_rite")
 		return FALSE
 	var/rite_path = istext(params["path"]) ? text2path(params["path"]) : null
 	if(!ispath(rite_path, /datum/ritual) || !(rite_path in available_rituals))
 		return FALSE
-	var/datum/ritual/R = rite_path
-	var/cost = initial(R.cost)
-	if(!isnum(cost) || cost < 0)
-		return FALSE
-	if(cost > resources)
-		to_chat(usr, span_warning("Not enough favor!"))
-		return FALSE
-	. = perform_rite(rite_path, usr, cost)
-	update_icon()
+	INVOKE_ASYNC(src, PROC_REF(perform_rite), rite_path, user)
+	return TRUE

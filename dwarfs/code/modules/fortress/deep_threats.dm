@@ -33,10 +33,12 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 	if(I.tool_behaviour == TOOL_CHISEL && user.a_intent != INTENT_HARM)
 		// An unengraved wall without a slit can be engraved instead (engraving.dm).
 		if(!fortified_dir && !GLOB.fortress.engravings[engraving_key(src)])
-			var/choice = tgui_input_list(user, "What will you carve?", "Chisel", list("Engraving", "Arrow slit"))
+			var/choice = pick_one(user, "Chisel", "What will you carve?", list(
+				pick_line("engraving", "An engraving", "A picture on the wall that people like to look at.", icon = "monument"),
+				pick_line("slit", "An arrow slit", "Shoot out through it. From far away, little comes in.", icon = "bullseye")))
 			if(!choice || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(I) || !user.is_holding(I) || !user.Adjacent(src) || storey_of(user) != 0)
 				return
-			if(choice == "Engraving")
+			if(choice == "engraving")
 				try_engrave(src, I, user)
 				return
 		carve_fortification(I, user)

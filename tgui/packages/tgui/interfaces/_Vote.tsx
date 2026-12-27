@@ -1,233 +1,187 @@
+import { useState } from 'react';
 import {
   Box,
   Button,
-  Collapsible,
-  Icon,
-  LabeledList,
+  Input,
   NoticeBox,
   Section,
-  Stack,
+  TextArea,
 } from 'tgui-core/components';
+import { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { Line, Nothing, plural, sentence } from './common/dwarf/parts';
 
-export const _Vote = (props) => {
-  const { data } = useBackend();
-  const { mode, question, lower_admin } = data as any;
+type Data = {
+  mode: string | null;
+  question: string | null;
+  choices: { name: string; votes: number }[];
+  selected_choice: number | null;
+  time_remaining: number;
+  voting: string[];
+  lower_admin: BooleanLike;
+  upper_admin: BooleanLike;
+  allow_vote_map: BooleanLike;
+  allow_vote_mode: BooleanLike;
+  allow_vote_restart: BooleanLike;
+};
 
-  /**
-   * Adds the voting type to title if there is an ongoing vote.
-   */
-  let windowTitle = 'Voting';
-  if (mode) {
-    windowTitle +=
-      ': ' + (question || mode).replace(/^\w/, (c) => c.toUpperCase());
-  }
-
+const Running = () => {
+  const { act, data } = useBackend<Data>();
+  const { mode, question, choices = [], selected_choice, voting = [] } = data;
+  const all = choices.reduce((sum, choice) => sum + choice.votes, 0);
   return (
-    <Window theme="dwarf" title={windowTitle} width={400} height={550}>
-      <Window.Content>
-        <Stack fill vertical>
-          <Section title="Create Vote">
-            <VoteOptions />
-            {!!lower_admin && <VotersList />}
-          </Section>
-          <ChoicesPanel />
-          <TimePanel />
-        </Stack>
+    <Section
+      title={sentence(question || mode || '')}
+      buttons={
+        !!data.lower_admin && (
+          <Button.Confirm icon="times" onClick={() => act('cancel')}>
+            Call it off
+          </Button.Confirm>
+        )
+      }
+    >
+      {choices.map((choice, i) => {
+        const mine = selected_choice === i + 1;
+        return (
+          <button
+            key={choice.name}
+            type="button"
+            className={`Ballot${mine ? ' Ballot--mine' : ''}`}
+            onClick={() => act('vote', { index: i + 1 })}
+          >
+            <span
+              className="Ballot__part"
+              style={{ width: `${all ? (choice.votes / all) * 100 : 0}%` }}
+            />
+            <span className="Ballot__name">{sentence(choice.name)}</span>
+            <span className="Ballot__votes">
+              {mine ? 'your vote, ' : ''}
+              {plural(choice.votes, 'vote')}
+            </span>
+          </button>
+        );
+      })}
+      <Box className="Depot__hint">
+        {plural(data.time_remaining || 0, 'second')} left. You can change your
+        vote until then.
+        {!!data.lower_admin &&
+          !!voting.length &&
+          ` Looking at it: ${voting.join(', ')}.`}
+      </Box>
+    </Section>
+  );
+};
+
+const KINDS = [
+  ['map', 'Next map', 'map', 'Which map comes next.'],
+  ['restart', 'New round', 'redo', 'Whether to end this round now.'],
+  ['gamemode', 'Kind of round', 'dice', 'Which kind of round comes next.'],
+] as const;
+
+const ALLOWED = {
+  map: 'allow_vote_map',
+  restart: 'allow_vote_restart',
+  gamemode: 'allow_vote_mode',
+} as const;
+
+const OwnVote = () => {
+  const { act } = useBackend<Data>();
+  const [question, setQuestion] = useState('');
+  const [answers, setAnswers] = useState('');
+  const options = answers
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return (
+    <Section title="Ask something else">
+      <Input
+        fluid
+        placeholder="The question"
+        value={question}
+        onChange={setQuestion}
+      />
+      <TextArea
+        fluid
+        mt={1}
+        height="6rem"
+        placeholder="The answers, each on a line of its own, ten at most"
+        value={answers}
+        onChange={setAnswers}
+      />
+      <Button
+        mt={1}
+        icon="vote-yea"
+        disabled={!question.trim() || options.length < 2}
+        onClick={() => act('custom', { question, options })}
+      >
+        Start the vote
+      </Button>
+    </Section>
+  );
+};
+
+const Starting = () => {
+  const { act, data } = useBackend<Data>();
+  const { lower_admin, upper_admin } = data;
+  return (
+    <>
+      <Section title="Start a vote">
+        {KINDS.map(([id, name, icon, text]) => {
+          const allowed = !!data[ALLOWED[id]];
+          return (
+            <Line
+              key={id}
+              icon={icon}
+              name={name}
+              text={allowed ? text : 'Only admins may start this one.'}
+              buttons={
+                <>
+                  {!!upper_admin && (
+                    <Button
+                      tooltip="Whether players may start it"
+                      onClick={() => act(`toggle_${id}`)}
+                    >
+                      {allowed ? 'Open to all' : 'Admins only'}
+                    </Button>
+                  )}
+                  <Button
+                    icon="vote-yea"
+                    disabled={!allowed && !lower_admin}
+                    onClick={() => act(id)}
+                  >
+                    Start
+                  </Button>
+                </>
+              }
+            />
+          );
+        })}
+      </Section>
+      {!!lower_admin && <OwnVote />}
+    </>
+  );
+};
+
+/** The vote that runs, or the ones that can be started. */
+export const _Vote = () => {
+  const { data } = useBackend<Data>();
+  return (
+    <Window theme="dwarf" width={520} height={560}>
+      <Window.Content scrollable>
+        {data.mode ? (
+          <Running />
+        ) : (
+          <>
+            <NoticeBox>No vote is running.</NoticeBox>
+            <Starting />
+          </>
+        )}
+        {!!data.mode && !data.choices?.length && (
+          <Nothing>There is nothing to pick from.</Nothing>
+        )}
       </Window.Content>
     </Window>
-  );
-};
-
-/**
- * The create vote options menu. Only upper admins can disable voting.
- * @returns A section visible to everyone with vote options.
- */
-const VoteOptions = (props) => {
-  const { act, data } = useBackend();
-  const {
-    allow_vote_mode,
-    allow_vote_restart,
-    allow_vote_map,
-    lower_admin,
-    upper_admin,
-  } = data as any;
-
-  return (
-    <Stack.Item>
-      <Collapsible title="Start Poll">
-        <Stack justify="space-between">
-          <Stack.Item>
-            <Stack vertical>
-              <Stack.Item>
-                {!!lower_admin && (
-                  <Button.Checkbox
-                    mr={!allow_vote_map ? 1 : 1.6}
-                    color="red"
-                    checked={!!allow_vote_map}
-                    disabled={!upper_admin}
-                    onClick={() => act('toggle_map')}
-                  >
-                    {allow_vote_map ? 'Enabled' : 'Disabled'}
-                  </Button.Checkbox>
-                )}
-                <Button disabled={!allow_vote_map} onClick={() => act('map')}>
-                  Map
-                </Button>
-              </Stack.Item>
-              <Stack.Item>
-                {!!lower_admin && (
-                  <Button.Checkbox
-                    mr={!allow_vote_restart ? 1 : 1.6}
-                    color="red"
-                    checked={!!allow_vote_restart}
-                    disabled={!upper_admin}
-                    onClick={() => act('toggle_restart')}
-                  >
-                    {allow_vote_restart ? 'Enabled' : 'Disabled'}
-                  </Button.Checkbox>
-                )}
-                <Button
-                  disabled={!allow_vote_restart}
-                  onClick={() => act('restart')}
-                >
-                  Restart
-                </Button>
-              </Stack.Item>
-              <Stack.Item>
-                {!!lower_admin && (
-                  <Button.Checkbox
-                    mr={!allow_vote_mode ? 1 : 1.6}
-                    color="red"
-                    checked={!!allow_vote_mode}
-                    disabled={!upper_admin}
-                    onClick={() => act('toggle_gamemode')}
-                  >
-                    {allow_vote_mode ? 'Enabled' : 'Disabled'}
-                  </Button.Checkbox>
-                )}
-                <Button
-                  disabled={!allow_vote_mode}
-                  onClick={() => act('gamemode')}
-                >
-                  Gamemode
-                </Button>
-              </Stack.Item>
-            </Stack>
-          </Stack.Item>
-          <Stack.Item>
-            {!!lower_admin && (
-              <Button disabled={!lower_admin} onClick={() => act('custom')}>
-                Custom
-              </Button>
-            )}
-          </Stack.Item>
-        </Stack>
-      </Collapsible>
-    </Stack.Item>
-  );
-};
-
-/**
- * View Voters by ckey. Admin only.
- * @returns A collapsible list of voters
- */
-const VotersList = (props) => {
-  const { data } = useBackend();
-  const { voting } = data as any;
-
-  return (
-    <Stack.Item>
-      <Collapsible
-        title={`Voting: ${voting.length ? ` ${voting.length}` : ''}`}
-      >
-        <Section height={8} fill scrollable>
-          {voting.map((voter) => {
-            return <Box key={voter}>{voter}</Box>;
-          })}
-        </Section>
-      </Collapsible>
-    </Stack.Item>
-  );
-};
-
-/**
- * The choices panel which displays all options in the list.
- * @returns A section visible to all users.
- */
-const ChoicesPanel = (props) => {
-  const { act, data } = useBackend();
-  const { choices, selected_choice } = data as any;
-
-  return (
-    <Stack.Item grow>
-      <Section fill scrollable title="Choose!">
-        {choices.length !== 0 ? (
-          <LabeledList>
-            {choices.map((choice, i) => (
-              <Box key={choice.id}>
-                <LabeledList.Item
-                  label={choice.name.replace(/^\w/, (c) => c.toUpperCase())}
-                  textAlign="right"
-                  buttons={
-                    <Button
-                      disabled={i === selected_choice - 1}
-                      onClick={() => {
-                        act('vote', { index: i + 1 });
-                      }}
-                    >
-                      Vote
-                    </Button>
-                  }
-                >
-                  {i === selected_choice - 1 && (
-                    <Icon
-                      style={{ alignSelf: 'right' }}
-                      mr={2}
-                      color="green"
-                      name="vote-yea"
-                    />
-                  )}
-                  {choice.votes} Votes
-                </LabeledList.Item>
-                <LabeledList.Divider />
-              </Box>
-            ))}
-          </LabeledList>
-        ) : (
-          <NoticeBox>No Choice!</NoticeBox>
-        )}
-      </Section>
-    </Stack.Item>
-  );
-};
-
-/**
- * Countdown timer at the bottom. Includes a cancel vote option for admins.
- * @returns A section visible to everyone.
- */
-const TimePanel = (props) => {
-  const { act, data } = useBackend();
-  const { lower_admin, time_remaining } = data as any;
-
-  return (
-    <Stack.Item mt={1}>
-      <Section>
-        <Stack justify="space-between">
-          <Box fontSize={1.5}>Time Left: {time_remaining || 0} seconds</Box>
-          {!!lower_admin && (
-            <Button
-              color="red"
-              disabled={!lower_admin}
-              onClick={() => act('cancel')}
-            >
-              Cancel Vote
-            </Button>
-          )}
-        </Stack>
-      </Section>
-    </Stack.Item>
   );
 };

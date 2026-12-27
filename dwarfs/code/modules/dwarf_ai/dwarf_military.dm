@@ -26,6 +26,7 @@
 
 /// H's squad when it has an order and H is fit to follow it, else null.
 /proc/dwarf_ai_on_duty(mob/living/carbon/human/H)
+	RETURN_TYPE(/datum/squad)
 	var/datum/squad/S = GLOB.fortress?.squad_of(H)
 	if(!S || S.order == SQUAD_ORDER_NONE || !S.order_turf())
 		return null

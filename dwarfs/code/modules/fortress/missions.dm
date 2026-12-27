@@ -1,6 +1,6 @@
 // Squad missions (Fortress Mode), after Dwarf Fortress's missions from the world map.
 //
-// The militia commander sends a squad to a site on the world map, from the Squads window. The
+// The militia commander sends a squad to a site on the world map, from the Squads page. The
 // soldiers gather at the map edge and leave together. From then on they are away: they are kept
 // as records (save_dwarf()), do no work and guard nothing until they walk back in, and some may not.
 //
@@ -36,7 +36,7 @@
 /// How long the first there wait for the others, and how long a squad tries to get there.
 #define MISSION_GATHER_WAIT (45 SECONDS)
 #define MISSION_GATHER_GIVE_UP (4 MINUTES)
-/// Reports kept for the Squads window.
+/// Reports kept for the Squads page.
 #define MISSION_REPORTS 5
 /// Stolen things the fortress remembers.
 #define MISSION_STOLEN_MOST 12
@@ -889,7 +889,7 @@
 
 // ---- the window ----------------------------------------------------------------------------
 
-/// What the Squads window shows of missions.
+/// What the Squads page shows of missions.
 /datum/fortress_state/proc/missions_data(mob/user)
 	. = list()
 	var/list/away = list()

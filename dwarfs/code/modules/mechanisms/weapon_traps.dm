@@ -114,12 +114,11 @@ GLOBAL_LIST_EMPTY(fortress_defences)
 		return TRUE
 	var/list/choices = list()
 	for(var/obj/item/I as anything in weapons())
-		choices["[I.name] ([length(choices) + 1])"] = I
+		choices += list(pick_line(I, I.name, picture = thing_picture(I.type, I.materials)))
 	if(!length(choices))
 		to_chat(user, span_notice("[src] is empty. Put a weapon into it."))
 		return TRUE
-	var/choice = tgui_input_list(user, "Take which weapon out?", "Weapon trap", choices)
-	var/obj/item/taken = choice ? choices[choice] : null
+	var/obj/item/taken = pick_one(user, "Weapon trap", "Which weapon do you take out?", choices)
 	if(!taken || QDELETED(src) || QDELETED(user) || QDELETED(taken) || taken.loc != src || !user.Adjacent(src) || !same_storey(user, src))
 		return TRUE
 	give_back(taken)

@@ -43,6 +43,7 @@
 
 /mob/living/carbon/human/Destroy()
 	QDEL_LIST(bioware)
+	QDEL_NULL(fortress_window)
 	GLOB.human_list -= src
 	GLOB.dwarf_list -= src // adventurers of other races are in it too
 	return ..()
@@ -63,7 +64,7 @@
 /mob/living/carbon/human/get_status_tab_items()
 	. = ..()
 	. += "Intent: [a_intent]"
-	. += "Mode: [m_intent]"
+	. += "Pace: [m_intent]"
 	. += "Date: [GLOB.fortress.date_text()]"
 	var/afflictions = syndrome_status_text()
 	if(afflictions)

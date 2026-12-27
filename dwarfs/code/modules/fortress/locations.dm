@@ -1,11 +1,11 @@
 // Taverns and temples (Fortress Mode), after Dwarf Fortress's locations.
 //
 // A location is a stockpile zone of kind FORTRESS_TAVERN or FORTRESS_TEMPLE, marked out
-// in Stockpiles (IC tab) like any stockpile and saved with them.
+// on the Plan page of the Fortress window like any stockpile and saved with them.
 //
 // - Tavern: dwarves who spend time in a furnished tavern (a table in it) with at least
 //   one other dwarf get a good thought every half minute they are there together.
-// - Temple: Pray (IC tab) inside a temple gives a good thought, once every
+// - Temple: Pray (Character tab) inside a temple gives a good thought, once every
 //   TEMPLE_PRAYER_COOLDOWN. A richer temple gives a better one: under TEMPLE_VALUE it is
 //   a shrine, from TEMPLE_COMPLEX_VALUE a temple complex. Value is what lies and stands
 //   in it (fortress_item_value) plus its engravings.

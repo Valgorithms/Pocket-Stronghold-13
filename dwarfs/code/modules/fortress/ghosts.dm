@@ -222,7 +222,10 @@ GLOBAL_LIST_EMPTY(memorial_slabs)
 	if(!names.len)
 		to_chat(user, span_warning("No dwarf waits for a memorial."))
 		return TRUE
-	var/pick = tgui_input_list(user, "Whose memorial?", "Memorial slab", names)
+	var/list/lines = list()
+	for(var/dead_name in names)
+		lines += list(pick_line(dead_name, dead_name, icon = "cross"))
+	var/pick = pick_one(user, "Memorial slab", "Whose name do you engrave?", lines)
 	if(!pick || QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(I) || !user.is_holding(I) || engraved_name || !user.Adjacent(src) || !same_storey(src, user))
 		return TRUE
 	carve(pick, user)

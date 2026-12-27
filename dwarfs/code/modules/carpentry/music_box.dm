@@ -30,19 +30,18 @@
 
 /obj/item/music_box/attack_self(mob/user)
 	var/datum/approved_music/music = approved_music_service()
-	var/list/choices = list()
-	for(var/id in music.box_tracks(user.ckey))
-		choices[music.tracks[id]["title"]] = id
+	var/list/tunes = list()
 	if(now_playing())
-		choices["Stop the music box"] = null
-	if(!length(choices))
+		tunes += list(pick_line("stop", "Stop the music box", icon = "stop"))
+	for(var/id in music.box_tracks(user.ckey))
+		tunes += list(pick_line(id, music.tracks[id]["title"], icon = "music"))
+	if(!length(tunes))
 		to_chat(user, span_warning("The cylinder has no tunes pinned on it."))
 		return
-	var/choice = tgui_input_list(user, "Choose a tune", name, choices)
-	if(!choice || QDELETED(src) || !user.is_holding(src))
+	var/id = pick_one(user, capitalize(name), "Which tune?", tunes)
+	if(!id || QDELETED(src) || !user.is_holding(src))
 		return
-	var/id = choices[choice]
-	if(!id)
+	if(id == "stop")
 		music.stop_box(src)
 		to_chat(user, span_notice("You stop [src]."))
 		return
@@ -52,7 +51,7 @@
 	var/mob/living/carbon/human/winder = user
 	if(istype(winder))
 		winder.limb_work_for(winder.ground_rest ? "tinker" : "crank", 2 SECONDS)
-	to_chat(user, span_notice("You wind [src], and it plays [choice]."))
+	to_chat(user, span_notice("You wind [src], and it plays [music.tracks[id]["title"]]."))
 
 /obj/item/music_box/Destroy()
 	GLOB.approved_music?.stop_box(src)

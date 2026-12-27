@@ -262,6 +262,7 @@ type BackendState<TData> = {
       size: [number, number];
       fancy: boolean;
       locked: boolean;
+      framed?: boolean;
     };
     client: {
       ckey: string;

@@ -6,7 +6,7 @@ How to tilt and rotate the camera with the 2.5D view renderer, how to play in th
 
 Pocket Stronghold 13 includes the shared **2.5D tilted view** renderer. It lifts walls, mineral doors, tables, chairs, beds, closets, stairs and ladders into a raised perspective with dynamic lighting and depth-ordered moving limbs, and works across multi-storey fortresses.
 
-Use these verbs in the **OOC** tab to control the camera:
+Use these commands in the **View** tab to control the camera:
 
 | Verb | What it does |
 | --- | --- |
@@ -23,13 +23,13 @@ Clicks on tiles, doors, furniture and creatures are remapped automatically while
 
 ## Playing in the browser
 
-The play page in Discord runs the whole of Fortress Mode without the BYOND client. It opens in the fortress lobby, where you can found a fortress, join one or form a party, and it takes you into your fortress as soon as that is running.
+The play page in Discord runs the whole of Fortress Mode without the BYOND client. It opens in the fortress lobby with the same [Fortress Menu](lobby.md) everybody has, where you can found a fortress, join one or form a party, and it takes you into your fortress as soon as that is running.
 
 - **Move** with WASD or the arrow keys, and walk onto stairs to change storeys. On a phone, use the walking buttons.
 - **Click** to use, take or mine, and **right-click** a tile for everything you can do there. Walking away breaks off work you have started.
 - **Tab** lists every command, **T** talks and **?** shows the keys. **B** sits you down on the seat you stand on, or gets you up.
 - **If your dwarf dies**, the page asks whether you want to play another dwarf, return to the lobby or stay with the body. You can also choose later under Commands. In an adventure you can return to the lobby or stay.
-- **Return to Lobby** under Commands leaves the fortress. Your dwarf rests or works while you are away, as set in the roster.
+- **Return to Lobby** under Commands leaves the fortress. Your dwarf rests or works while you are away, as set on the fortress's page.
 
 If you have not linked a BYOND account, other players see you as "Discord player" and four digits.
 

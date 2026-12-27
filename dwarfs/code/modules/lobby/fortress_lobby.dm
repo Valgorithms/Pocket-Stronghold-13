@@ -1,57 +1,19 @@
 // The Fortress Mode lobby (FORTRESS_ROLE lobby): players stay on the lobby screen,
-// form parties, look at the fortress board and embark. Embarking makes a fortress
-// record and queues it; the host starts a slot for it when one is free and tells
+// form parties (lobby_party.dm), look at the fortresses and embark. Embarking makes a
+// fortress record and queues it; the host starts a slot for it when one is free and tells
 // the lobby (the fortresses and fortress_slot lifecycle actions), and the lobby
 // sends the waiting players there.
 //
-// The Ready button opens the Fortress menu here. Embark sites come from the lobby's
-// generated world (dwarfs/code/modules/world/world_gen.dm).
+// Everything is done from the Fortress Menu (fortress_menu.dm), which opens when a player
+// arrives, with the Play board and with the Fortress Menu verb. Embark sites come from the
+// lobby's generated world (dwarfs/code/modules/world/world_gen.dm).
 
-#define FORTRESS_INVITE_TIMEOUT (10 MINUTES)
-#define FORTRESS_PARTY_LIMIT 7
-
-GLOBAL_LIST_EMPTY(fortress_parties)
-
-/datum/fortress_party
-	var/leader
-	var/list/members = list()
-	/// ckey = world.time the invite runs out
-	var/list/invites = list()
-
-/datum/fortress_party/New(leader_key)
-	leader = leader_key
-	members = list(leader_key)
-	GLOB.fortress_parties += src
-
-/datum/fortress_party/Destroy()
-	GLOB.fortress_parties -= src
-	return ..()
-
-/datum/fortress_party/proc/tell(message)
-	for(var/key in members)
-		var/client/C = GLOB.directory[key]
-		if(C)
-			to_chat(C, span_notice(message))
-
-/datum/fortress_party/proc/remove(key)
-	members -= key
-	if(!length(members))
-		qdel(src)
+/// Says something about what the player did: in their Fortress Menu, and in the chat.
+/mob/dead/new_player/proc/lobby_tell(text, good = TRUE)
+	if(fortress_menu)
+		fortress_menu.tell(src, text, good)
 		return
-	if(leader == key)
-		leader = members[1]
-		tell("[leader] now leads the party.")
-
-/datum/fortress_party/proc/invite_open(key)
-	return invites[key] && invites[key] > world.time
-
-/// The party key is in, or null.
-/proc/fortress_party_of(key)
-	RETURN_TYPE(/datum/fortress_party)
-	for(var/datum/fortress_party/party as anything in GLOB.fortress_parties)
-		if(key in party.members)
-			return party
-	return null
+	to_chat(src, good ? span_notice(html_encode(text)) : span_warning(html_encode(text)))
 
 /// A slot came up: send the players waiting for it, and tell the online members.
 /proc/fortress_started(datum/fortress_record/record)
@@ -72,161 +34,26 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		if(C && isnewplayer(C.mob))
 			var/go_href = use_relay ? "byond://?src=[REF(C.mob)];fortress_go=[url_encode(record.id)]" : link
 			to_chat(C, span_notice("[html_encode(record.name)] is running. <a href='[go_href]'>Go there</a>"))
+		else if(!C)
+			tell_account(key, span_notice("[html_encode(record.name)] is running. Go there from the Fortress Menu."))
 
-/// Owners hear about join requests waiting for them when they reach the lobby.
+/// A player reached the lobby: their menu opens, on their party's map when it waits on the road.
 /mob/dead/new_player/proc/fortress_lobby_login()
-	if(!fortress_lobby() || !client)
+	var/key = account_key()
+	if(!fortress_lobby() || !key)
 		return
-	to_chat(src, span_boldnotice("This is the fortress lobby. Press Ready, or use Fortress Menu, to form a party, embark or join a fortress."))
 	fortress_world_ensure()
-	GLOB.fortress_store.note_seen_everywhere(ckey)
-	GLOB.fortress_store.check_leaders()
-	for(var/datum/fortress_record/record as anything in GLOB.fortress_store.owned_by(ckey))
-		for(var/key in record.requests)
-			fortress_request_notice(record, key)
-	for(var/id in GLOB.fortress_store.records)
-		var/datum/fortress_record/record = GLOB.fortress_store.records[id]
-		if(record.on_the_road() && record.is_member(ckey) && record.adventure_may_lead(ckey))
-			adventure_map(record)
-			break
-
-/// Asks the owner, without holding up the caller, to approve or reject a request.
-/mob/dead/new_player/proc/fortress_request_notice(datum/fortress_record/record, key)
-	set waitfor = FALSE
-	var/answer = tgui_alert(src, "[key] asks to join [record.name].", "Join request", list("Approve", "Reject", "Later"), 5 MINUTES)
-	if(QDELETED(src) || !ckey || record.deleted || record.owner != ckey || !(key in record.requests))
-		return
-	if(answer == "Approve" || answer == "Reject")
-		var/approve = answer == "Approve"
-		GLOB.fortress_store.answer_request(record, key, approve)
-		to_chat(src, span_notice("[approve ? "Approved" : "Rejected"] [key] for [html_encode(record.name)]."))
-		var/client/C = GLOB.directory[key]
-		if(C)
-			to_chat(C, span_notice("[ckey] [approve ? "approved" : "rejected"] your request to join [html_encode(record.name)]."))
+	var/datum/fortress_store/store = GLOB.fortress_store
+	store.note_seen_everywhere(key)
+	store.check_leaders()
+	var/datum/fortress_record/road = store.adventure_waiting_on(key)
+	to_chat(src, span_boldnotice("This is the fortress lobby. Everything is in the Fortress Menu. The [client ? "Play board" : "Fortress Menu command"] opens it again."))
+	open_fortress_menu(src, road ? "adventure" : "start")
 
 /mob/dead/new_player/verb/fortress_menu_verb()
 	set name = "Fortress Menu"
 	set category = "Fortress"
-	fortress_menu()
-
-/mob/dead/new_player/proc/fortress_menu()
-	if(!fortress_lobby() || !client)
-		return
-	var/datum/fortress_party/party = fortress_party_of(ckey)
-	var/list/options = list("World map", "Fortress board")
-	if(!party)
-		options += "Create a party"
-		options += "Embark alone"
-	else
-		if(party.leader == ckey)
-			options += "Embark with the party"
-			options += "Invite a player"
-			if(length(party.members) > 1)
-				options += "Remove a player from the party"
-				options += "Hand over the lead"
-		options += "Leave the party"
-	options += "Adventure Mode"
-	options += "Fortress roster"
-	if(check_rights_for(client, R_SERVER))
-		options += "Fortress hosting"
-	var/title = party ? "Fortress - party of [length(party.members)], led by [party.leader]" : "Fortress"
-	var/choice = tgui_input_list(src, "What would you like to do?", title, options)
-	if(!choice || QDELETED(src) || !client)
-		return
-	switch(choice)
-		if("World map")
-			fortress_world_map()
-		if("Fortress board")
-			fortress_board()
-		if("Create a party")
-			if(!fortress_party_of(ckey))
-				new /datum/fortress_party(ckey)
-				to_chat(src, span_notice("You lead a new party. Invite players from the Fortress menu."))
-		if("Embark alone", "Embark with the party")
-			fortress_embark()
-		if("Invite a player")
-			fortress_invite()
-		if("Remove a player from the party")
-			fortress_party_kick()
-		if("Hand over the lead")
-			fortress_party_lead()
-		if("Leave the party")
-			party = fortress_party_of(ckey)
-			if(party)
-				party.remove(ckey)
-				party.tell("[ckey] left the party.")
-				to_chat(src, span_notice("You left the party."))
-		if("Adventure Mode")
-			adventure_menu()
-		if("Fortress roster")
-			fortress_roster()
-		if("Fortress hosting")
-			fortress_hosting()
-
-/mob/dead/new_player/proc/fortress_invite()
-	var/datum/fortress_party/party = fortress_party_of(ckey)
-	if(!party || party.leader != ckey)
-		return
-	if(length(party.members) >= FORTRESS_PARTY_LIMIT)
-		to_chat(src, span_warning("A party has at most [FORTRESS_PARTY_LIMIT] players, one for each dwarf of the first wagon."))
-		return
-	var/list/candidates = list()
-	for(var/mob/dead/new_player/player as anything in GLOB.new_player_list)
-		if(player.client && player != src && !fortress_party_of(player.ckey))
-			candidates += player.ckey
-	if(!length(candidates))
-		to_chat(src, span_notice("Everyone in the lobby is already in a party."))
-		return
-	var/key = tgui_input_list(src, "Invite whom?", "Invite a player", sort_list(candidates))
-	if(!key || QDELETED(src) || !ckey || QDELETED(party) || party.leader != ckey || length(party.members) >= FORTRESS_PARTY_LIMIT || fortress_party_of(key))
-		return
-	party.invites[key] = world.time + FORTRESS_INVITE_TIMEOUT
-	to_chat(src, span_notice("You invited [key]."))
-	var/client/C = GLOB.directory[key]
-	if(C && isnewplayer(C.mob))
-		var/mob/dead/new_player/invitee = C.mob
-		invitee.fortress_invite_notice(party)
-
-/mob/dead/new_player/proc/fortress_invite_notice(datum/fortress_party/party)
-	set waitfor = FALSE
-	var/answer = tgui_alert(src, "[party.leader] invites you to their party.", "Party invite", list("Accept", "Decline"), FORTRESS_INVITE_TIMEOUT)
-	if(QDELETED(src) || !ckey || QDELETED(party) || !party.invite_open(ckey))
-		return
-	party.invites -= ckey
-	if(answer != "Accept")
-		party.tell("[ckey] declined the invite.")
-		return
-	if(fortress_party_of(ckey))
-		to_chat(src, span_warning("You are already in a party."))
-		return
-	if(length(party.members) >= FORTRESS_PARTY_LIMIT)
-		to_chat(src, span_warning("That party is full."))
-		return
-	party.members += ckey
-	party.tell("[ckey] joined the party.")
-
-/mob/dead/new_player/proc/fortress_party_kick()
-	var/datum/fortress_party/party = fortress_party_of(ckey)
-	if(!party || party.leader != ckey)
-		return
-	var/key = tgui_input_list(src, "Remove whom from the party?", "Party", party.members - ckey)
-	if(!key || QDELETED(src) || !ckey || QDELETED(party) || party.leader != ckey || !(key in party.members))
-		return
-	party.remove(key)
-	party.tell("[key] was removed from the party.")
-	var/client/C = GLOB.directory[key]
-	if(C)
-		to_chat(C, span_notice("[ckey] removed you from the party."))
-
-/mob/dead/new_player/proc/fortress_party_lead()
-	var/datum/fortress_party/party = fortress_party_of(ckey)
-	if(!party || party.leader != ckey)
-		return
-	var/key = tgui_input_list(src, "Who should lead?", "Party", party.members - ckey)
-	if(!key || QDELETED(src) || !ckey || QDELETED(party) || party.leader != ckey || !(key in party.members))
-		return
-	party.leader = key
-	party.tell("[key] now leads the party.")
+	open_fortress_menu(src)
 
 /// A fortress name: 2 to 32 letters, digits, spaces, ' and -.
 /proc/fortress_clean_name(text)
@@ -235,252 +62,123 @@ GLOBAL_LIST_EMPTY(fortress_parties)
 		return null
 	return text
 
-/mob/dead/new_player/proc/fortress_embark()
-	var/datum/fortress_party/party = fortress_party_of(ckey)
-	if(party && party.leader != ckey)
-		to_chat(src, span_warning("Only the party leader can embark."))
-		return
-	var/lead_refusal = GLOB.fortress_store.lead_refusal(ckey)
-	if(lead_refusal)
-		to_chat(src, span_warning(lead_refusal))
-		return
-	var/datum/fortress_world/fortress_world = fortress_world()
-	if(!fortress_world)
-		fortress_world_ensure()
-		to_chat(src, span_warning("The world is still being made. Try again in a moment."))
-		return
-	var/list/wants_labels = list("A river" = "river", "Woods" = "wooded", "Mountains to dig into" = "mountain",
-		"Calm and benign" = "calm", "Warm" = "warm", "Far from goblins and towers" = "far_from_enemies")
-	var/list/wants = list()
-	while(length(wants) < length(wants_labels))
-		var/list/left = list("Show me sites")
-		for(var/label in wants_labels)
-			if(!(wants_labels[label] in wants))
-				left += label
-		var/want = tgui_input_list(src, length(wants) ? "Looking for: [jointext(wants, ", ")]. Anything else?" : "What should the site have?", "Find a site in [fortress_world.name]", left)
-		if(!want || QDELETED(src))
-			return
-		if(want == "Show me sites")
-			break
-		wants += wants_labels[want]
-	var/list/occupied = GLOB.fortress_store.occupied(fortress_world)
-	var/list/found = fortress_world.find_sites(wants, occupied)
-	if(!length(found))
-		to_chat(src, span_warning("No free site in [fortress_world.name] has all of that. Ask for less."))
-		return
-	var/list/labels = list()
-	for(var/i in found)
-		var/x = (i - 1) % fortress_world.width + 1
-		var/y = round((i - 1) / fortress_world.width) + 1
-		labels["([x], [y]) [fortress_world.describe(x, y)]"] = i
-	var/label = tgui_input_list(src, "Where will you strike the earth?", "Embark", labels)
-	if(!label || QDELETED(src))
-		return
-	var/picked = labels[label]
-	fortress_embark_at((picked - 1) % fortress_world.width + 1, round((picked - 1) / fortress_world.width) + 1)
+/// Why this player can't set out for their party, or null.
+/mob/dead/new_player/proc/leader_refusal()
+	var/datum/fortress_party/party = fortress_party_of(account_key())
+	if(party && party.leader != account_key())
+		return "Only the party's leader can do that."
+	return null
 
-/// Names the fortress and founds it on a tile of the world (from Find Site or the World Map).
-/mob/dead/new_player/proc/fortress_embark_at(tile_x, tile_y)
-	var/datum/fortress_party/party = fortress_party_of(ckey)
-	if(party && party.leader != ckey)
-		to_chat(src, span_warning("Only the party leader can embark."))
-		return
-	var/lead_refusal = GLOB.fortress_store.lead_refusal(ckey)
-	if(lead_refusal)
-		to_chat(src, span_warning(lead_refusal))
-		return
-	var/datum/fortress_world/fortress_world = fortress_world()
-	if(!fortress_world)
-		return
-	var/first_refusal = fortress_world.embark_refusal(tile_x, tile_y, GLOB.fortress_store.occupied(fortress_world))
-	if(first_refusal)
-		to_chat(src, span_warning(first_refusal))
-		return
-	var/raw_name = tgui_input_text(src, "Name the fortress (2 to 32 letters, digits, spaces, ' and -).", "Embark", fortress_world.site_name(), 32, encode = FALSE)
-	if(isnull(raw_name) || QDELETED(src) || !ckey)
-		return
-	var/name = fortress_clean_name(raw_name)
-	if(!name)
-		to_chat(src, span_warning("That name can't be used."))
-		return
-	var/public = TRUE
-	if(GLOB.fortress_store.allow_private)
-		var/access = tgui_alert(src, "Who may join [name]?", "Embark", list("Anyone", "Only players I approve"))
-		if(!access || QDELETED(src) || !ckey)
-			return
-		public = access != "Only players I approve"
-	if(QDELETED(src) || !ckey)
-		return
-	var/datum/embark_prep_view/prep = new(src, fortress_world, tile_x, tile_y, name, public)
-	prep.ui_interact(src)
+/// Why this player can't found or reclaim a fortress, or null.
+/mob/dead/new_player/proc/embark_refusal()
+	return leader_refusal() || GLOB.fortress_store.lead_refusal(account_key())
 
-/// Founds the party's fortress on a tile with an embark plan. Returns TRUE
-/// when it was founded.
+/// The ones who set out with this player: their party, or they alone.
+/mob/dead/new_player/proc/travellers()
+	RETURN_TYPE(/list)
+	var/datum/fortress_party/party = fortress_party_of(account_key())
+	return party ? party.members.Copy() : list(account_key())
+
+/// The party set out for record: everybody waits for its slot, and the party has done its work.
+/mob/dead/new_player/proc/set_out_for(datum/fortress_record/record, message)
+	for(var/key in travellers())
+		record.wait_for(key)
+		if(key != account_key())
+			tell_account(key, span_notice(html_encode(message)))
+	qdel(fortress_party_of(account_key()))
+	lobby_tell(message)
+
+/// key is sent to this fortress when it starts.
+/datum/fortress_record/proc/wait_for(key)
+	waiting |= key
+	ps13_discord_mark_waiting(key, id)
+
+/// Founds the party's fortress on a tile with an embark plan. Returns null, or why not.
 /mob/dead/new_player/proc/fortress_found(datum/fortress_world/fortress_world, tile_x, tile_y, name, public, datum/embark_plan/plan)
-	var/datum/fortress_party/party = fortress_party_of(ckey)
-	if(party && party.leader != ckey)
-		to_chat(src, span_warning("Only the party leader can embark."))
-		return FALSE
-	var/list/members = party ? party.members.Copy() : list(ckey)
-	if(fortress_world != fortress_world())
-		to_chat(src, span_warning("The world changed while you were choosing. Pick your site again."))
-		return FALSE
-	var/refusal = fortress_world.embark_refusal(tile_x, tile_y, GLOB.fortress_store.occupied(fortress_world))
+	var/refusal = embark_refusal()
 	if(refusal)
-		to_chat(src, span_warning(refusal))
-		return FALSE
+		return refusal
+	if(fortress_world != fortress_world())
+		return "The world changed while you were choosing. Pick your site again."
+	refusal = fortress_world.embark_refusal(tile_x, tile_y, GLOB.fortress_store.occupied(fortress_world))
+	if(refusal)
+		return refusal
 	var/plan_error = plan.from_list(plan.to_list(), fortress_world.embark_points())
 	if(plan_error)
-		to_chat(src, span_warning("The wagon can't leave: [plan_error]."))
-		return FALSE
+		return "The wagon can't leave: [plan_error]."
 	var/list/site = fortress_world.tile_site(tile_x, tile_y)
 	var/list/home = fortress_world.home_for(tile_x, tile_y)
 	if(home)
 		site["home"] = home
 	site["neighbours"] = fortress_world.hostile_neighbours(tile_x, tile_y)
 	site["traders"] = fortress_world.trade_partners(tile_x, tile_y, home ? home["name"] : null)
-	var/result = GLOB.fortress_store.create(name, ckey, members, site, public, list(tile_x, tile_y), fortress_world.seed, plan.to_list(), fortress_world.stamp)
-	if(istext(result))
-		to_chat(src, span_warning(result))
-		return FALSE
-	var/datum/fortress_record/record = result
-	record.waiting |= members
-	var/message = "[ckey] embarked for [html_encode(name)]. It is [record.state_text()]; you'll be sent there when it starts."
-	if(party)
-		party.tell(message)
-		qdel(party)
-	else
-		to_chat(src, span_notice(message))
-	return TRUE
+	var/datum/fortress_record/record = GLOB.fortress_store.create(name, account_key(), travellers(), site, public, list(tile_x, tile_y), fortress_world.seed, plan.to_list(), fortress_world.stamp)
+	if(istext(record))
+		return record
+	set_out_for(record, "[shown_account(account_key())] embarked for [name]. It is [record.state_text()]. You'll be sent there when it starts.")
+	return null
 
-/mob/dead/new_player/proc/fortress_board()
-	var/datum/fortress_store/store = GLOB.fortress_store
-	store.load()
-	var/list/labels = list()
-	for(var/id in store.records)
-		var/datum/fortress_record/record = store.records[id]
-		var/access = record.is_member(ckey) ? "yours" : (record.admits(ckey) ? "open" : "private")
-		if(record.adventure)
-			labels["[record.name] - [record.owner]'s adventure, [length(record.adventure["party"])] in the party, [access], [record.on_the_road() ? "on the road" : "in [record.adventure["place"]["name"]], [record.state_text()]"]"] = id
-			continue
-		if(store.is_fallen(record))
-			labels["[record.name] - fallen, [record.owner]'s fortress"] = id
-			continue
-		labels["[record.name] - [record.owner], [length(record.members)] dwarves, [access], [record.state_text()]"] = id
-	if(!length(labels))
-		to_chat(src, span_notice("No fortress has been founded yet. Embark to found the first."))
-		return
-	var/label = tgui_input_list(src, "Running: [store.running_count()] of [store.max_running].", "Fortress board", sort_list(labels))
-	if(!label || QDELETED(src))
-		return
-	var/datum/fortress_record/record = store.get(labels[label])
-	if(!record)
-		return
-	var/list/actions = list("Read the chronicle")
-	if(store.is_fallen(record))
-		actions.Insert(1, "Reclaim it")
-	else
-		actions.Insert(1, record.admits(ckey) ? "Join" : "Ask to join")
-	var/action = tgui_input_list(src, "[record.name]", "Fortress board", actions)
-	if(!action || QDELETED(src))
-		return
-	if(action == "Read the chronicle")
-		fortress_read_chronicle(record)
-		return
-	if(action == "Reclaim it")
-		fortress_reclaim(record)
-		return
-	if(!record.admits(ckey))
-		if(tgui_alert(src, "[record.name] is private. Ask [record.owner] to let you in?", "Request access", list("Ask", "Cancel")) != "Ask")
-			return
-		if(QDELETED(src) || !ckey || record.deleted)
-			return
-		var/error = store.request_access(record, ckey)
-		if(error)
-			to_chat(src, span_warning(error))
-			return
-		to_chat(src, span_notice("You asked to join [html_encode(record.name)]. You'll hear back when [record.owner] answers."))
-		var/client/owner = GLOB.directory[record.owner]
-		if(owner && isnewplayer(owner.mob))
-			var/mob/dead/new_player/owner_mob = owner.mob
-			owner_mob.fortress_request_notice(record, ckey)
-		else if(owner)
-			to_chat(owner, span_notice("[ckey] asks to join [html_encode(record.name)]. Answer from the Fortress menu in the lobby."))
-		return
-	fortress_join(record)
+/// Sends this player to a running fortress's slot.
+/mob/dead/new_player/proc/fortress_travel(datum/fortress_record/record)
+	if(client)
+		fortress_send_player_async(client, record.slot)
 
-/mob/dead/new_player/proc/fortress_join(datum/fortress_record/record)
-	if(QDELETED(src) || !ckey)
-		return
-	var/datum/fortress_store/store = GLOB.fortress_store
-	if(record.deleted)
-		to_chat(src, span_warning("[html_encode(record.name)] no longer exists."))
-		return
-	if(store.is_fallen(record))
-		to_chat(src, span_warning("[html_encode(record.name)] has fallen. Reclaim it from the Fortress board instead."))
-		return
-	if(!record.admits(ckey))
-		to_chat(src, span_warning("You can't join [html_encode(record.name)]."))
-		return
+/// Why key can't go to a fortress now, or null. A sleeping one wakes when they go.
+/datum/fortress_store/proc/join_refusal(datum/fortress_record/record, key)
+	if(!record || record.deleted)
+		return "That fortress no longer exists."
+	if(!record.admits(key))
+		return "You can't join [record.name]."
 	if(record.stopping())
-		to_chat(src, span_warning("[html_encode(record.name)] is shutting down. Try again once it is asleep."))
-		return
+		return "[record.name] is shutting down. Try again once it is asleep."
 	if(record.state == FORTRESS_STATE_RUNNING && record.update_down)
-		to_chat(src, span_warning("[html_encode(record.name)] is restarting for an update. Try again in a minute or two."))
+		return "[record.name] is restarting for an update. Try again in a minute or two."
+	return record.state == FORTRESS_STATE_PARKED ? record.wake_refusal(key) : null
+
+/// Goes to a fortress, or waits for it to start.
+/mob/dead/new_player/proc/fortress_join(datum/fortress_record/record)
+	var/key = account_key()
+	if(QDELETED(src) || !key)
 		return
-	if(record.state == FORTRESS_STATE_PARKED)
-		var/refusal = record.wake_refusal(ckey)
-		if(refusal)
-			to_chat(src, span_warning(html_encode(refusal)))
-			return
-	if(record.adventure)
-		var/adventure_refusal = store.adventure_join(record, ckey)
-		if(adventure_refusal)
-			to_chat(src, span_warning(html_encode(adventure_refusal)))
-			return
-	record.members |= ckey
-	record.note_seen(ckey, TRUE)
+	var/datum/fortress_store/store = GLOB.fortress_store
+	var/refusal = store.join_refusal(record, key)
+	if(!refusal && store.is_fallen(record))
+		refusal = "[record.name] has fallen. Set out to reclaim it instead."
+	if(!refusal && record.adventure)
+		refusal = store.adventure_join(record, key)
+	if(refusal)
+		lobby_tell(refusal, FALSE)
+		return
+	record.members |= key
+	record.note_seen(key, TRUE)
 	store.save(record)
 	store.push_roster(record)
-	switch(record.state)
-		if(FORTRESS_STATE_RUNNING)
-			to_chat(src, span_boldnotice("Sending you to [html_encode(record.name)]."))
-			if(client)
-				fortress_send_player_async(client, record.slot)
-			return
-		if(FORTRESS_STATE_PARKED)
-			store.wake(record)
-	record.waiting |= ckey
-	to_chat(src, span_notice("[html_encode(record.name)] is [record.state_text()]. You'll be sent there when it starts."))
+	if(record.state == FORTRESS_STATE_RUNNING)
+		lobby_tell("Sending you to [record.name].")
+		fortress_travel(record)
+		return
+	if(record.state == FORTRESS_STATE_PARKED)
+		store.wake(record)
+	record.wait_for(key)
+	lobby_tell("[record.name] is [record.state_text()]. You'll be sent there when it starts.")
 
-/// The host's controls: the next world (World Designer), how many fortresses may run at once and whether private
-/// fortresses are allowed. Saved in the store's hosting.json; the host service reads
-/// the limit from the fortresses lifecycle action.
-/mob/dead/new_player/proc/fortress_hosting()
-	if(!check_rights_for(client, R_SERVER))
-		return
-	var/datum/fortress_store/store = GLOB.fortress_store
-	var/list/queue = store.queue()
-	var/summary = "Running [store.running_count()] of [store.max_running]. [length(queue)] waiting. Recommended limit: [isnull(store.recommended) ? "not reported yet" : store.recommended]. Private fortresses: [store.allow_private ? "allowed" : "not allowed"]."
-	var/datum/fortress_world/current = fortress_world()
-	summary += current ? " World: [current.name] ([current.width]x[current.height], seed [current.seed])." : " The world is being made."
-	var/choice = tgui_input_list(src, summary, "Fortress hosting", list("Change the running limit", store.allow_private ? "Stop allowing private fortresses" : "Allow private fortresses", "World Designer"))
-	if(!choice || !check_rights_for(client, R_SERVER))
-		return
-	if(choice == "World Designer")
-		world_designer()
-		return
-	if(choice == "Change the running limit")
-		var/value = tgui_input_number(src, "How many fortresses may run at once? Lowering it never stops a running fortress; new starts wait.", "Fortress hosting", store.max_running, 64, 0)
-		if(isnull(value) || !check_rights_for(client, R_SERVER))
-			return
-		store.set_max_running(value)
-		log_admin("[key_name(src)] set the running fortress limit to [store.max_running].")
-		message_admins("[key_name_admin(src)] set the running fortress limit to [store.max_running].")
-		return
-	store.set_allow_private(!store.allow_private)
-	log_admin("[key_name(src)] [store.allow_private ? "allowed" : "stopped allowing"] private fortresses.")
-	message_admins("[key_name_admin(src)] [store.allow_private ? "allowed" : "stopped allowing"] private fortresses.")
+/// Asks the leader of a private fortress to be let in. Returns null, or why not.
+/mob/dead/new_player/proc/fortress_ask(datum/fortress_record/record)
+	var/key = account_key()
+	var/error = GLOB.fortress_store.request_access(record, key)
+	if(error)
+		return error
+	var/text = "[shown_account(key)] asks to join [record.name]."
+	var/mob/dead/new_player/owner = lobby_players()[record.owner]
+	if(owner)
+		owner.fortress_menu_notice("start", text)
+	else
+		tell_account(record.owner, span_notice("[html_encode(text)] Answer from the Fortress Menu in the lobby."))
+	return null
 
-#undef FORTRESS_INVITE_TIMEOUT
-#undef FORTRESS_PARTY_LIMIT
+/// The leader lets key in, or not. Returns FALSE when nobody asked.
+/datum/fortress_store/proc/answer_and_tell(datum/fortress_record/record, key, approve, by)
+	if(!answer_request(record, key, approve))
+		return FALSE
+	tell_account(key, span_notice("[shown_account(by)] [approve ? "approved" : "rejected"] your request to join [html_encode(record.name)]."))
+	return TRUE

@@ -19,12 +19,18 @@ import { createDefaultHighlightSetting } from './model';
 
 const defaultHighlightSetting = createDefaultHighlightSetting();
 
+/**
+ * Since version 2 the chat starts in the dwarven look. Before it, 'light' was saved
+ * for everyone who had never picked a theme, so it can't be told from a choice.
+ */
+const SETTINGS_VERSION = 2;
+
 const initialState = {
-  version: 1,
+  version: SETTINGS_VERSION,
   fontSize: 13,
   fontFamily: FONTS[0],
   lineHeight: 1.2,
-  theme: 'light',
+  theme: 'dwarf',
   adminMusicVolume: 0.5,
   // Keep these two state vars for compatibility with other servers
   highlightText: '',
@@ -67,7 +73,11 @@ export function settingsReducer(
         const nextState = {
           ...state,
           ...payload,
+          version: SETTINGS_VERSION,
         };
+        if (payload.version < 2 && payload.theme === 'light') {
+          nextState.theme = state.theme;
+        }
         // Lazy init the list for compatibility reasons
         if (!nextState.highlightSettings) {
           nextState.highlightSettings = [defaultHighlightSetting.id];

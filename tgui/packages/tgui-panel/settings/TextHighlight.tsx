@@ -46,13 +46,12 @@ export function TextHighlightSettings(props) {
                 dispatch(addHighlightSetting());
               }}
             >
-              Add Highlight Setting
+              Add words to highlight
             </Button>
             {highlightSettings.length >= WARN_AFTER_HIGHLIGHT_AMT && (
               <Box inline fontSize="0.9em" ml={1} color="red">
                 <Icon mr={1} name="triangle-exclamation" />
-                Large amounts of highlights can potentially cause performance
-                issues!
+                With this many, the chat can become slow.
               </Box>
             )}
           </Box>
@@ -64,7 +63,7 @@ export function TextHighlightSettings(props) {
           Apply now
         </Button>
         <Box inline fontSize="0.9em" ml={1} color="label">
-          Can freeze the chat for a while.
+          The chat may stop for a moment.
         </Box>
       </Box>
     </Section>
@@ -85,7 +84,7 @@ function TextHighlightSetting(props) {
 
   return (
     <Stack.Item {...rest}>
-      <Stack mb={1} color="label" align="baseline">
+      <Stack mb={1} color="label" align="baseline" wrap>
         <Stack.Item grow>
           <Button
             color="transparent"
@@ -104,7 +103,7 @@ function TextHighlightSetting(props) {
         <Stack.Item>
           <Button.Checkbox
             checked={highlightWholeMessage}
-            tooltip="If this option is selected, the entire message will be highlighted in yellow."
+            tooltip="Marks the whole message, not only the word"
             onClick={() =>
               dispatch(
                 updateHighlightSetting({
@@ -114,14 +113,14 @@ function TextHighlightSetting(props) {
               )
             }
           >
-            Whole Message
+            Whole message
           </Button.Checkbox>
         </Stack.Item>
         <Stack.Item>
           <Button.Checkbox
             checked={matchWord}
             tooltipPosition="bottom-start"
-            tooltip="If this option is selected, only exact matches (no extra letters before or after) will trigger. Not compatible with punctuation. Overriden if regex is used."
+            tooltip="Only the word by itself, not as a part of a longer one. Has no effect on words with punctuation or on a regular expression."
             onClick={() =>
               dispatch(
                 updateHighlightSetting({
@@ -131,12 +130,12 @@ function TextHighlightSetting(props) {
               )
             }
           >
-            Exact
+            Whole word
           </Button.Checkbox>
         </Stack.Item>
         <Stack.Item>
           <Button.Checkbox
-            tooltip="If this option is selected, the highlight will be case-sensitive."
+            tooltip="Capital and small letters must match"
             checked={matchCase}
             onClick={() =>
               dispatch(
@@ -147,7 +146,7 @@ function TextHighlightSetting(props) {
               )
             }
           >
-            Case
+            Capitals
           </Button.Checkbox>
         </Stack.Item>
         <Stack.Item>
@@ -172,7 +171,7 @@ function TextHighlightSetting(props) {
         fluid
         height="3em"
         value={highlightText}
-        placeholder="Put words to highlight here. Separate terms with commas, i.e. (term1, term2, term3)"
+        placeholder="Words to highlight, with commas between them: Urist, migrants, caravan"
         onBlur={(value) =>
           dispatch(
             updateHighlightSetting({

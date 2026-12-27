@@ -6,6 +6,7 @@
 
 - [How to Play](getting-started/how-to-play.md)
 - [The Lobby and Your Fortress](getting-started/lobby.md)
+- [Your Character and Settings](getting-started/character-settings.md)
 - [Worlds and the World Designer](getting-started/worlds.md)
 - [Embarking](getting-started/embark.md)
 - [Adventure Mode](getting-started/adventure.md)
@@ -13,11 +14,13 @@
 
 # The fortress
 
+- [The Fortress Window](fortress/fortress-window.md)
 - [Titles, Wealth and Migrants](fortress/titles-wealth.md)
 - [Positions and the Mayor](fortress/positions.md)
-- [Burrows, Alerts and the Fortress Overview](fortress/burrows-alerts.md)
+- [Burrows and Alerts](fortress/burrows-alerts.md)
 - [Job Board and Work Orders](fortress/job-board.md)
 - [Work Details and the Dwarf AI](fortress/work-details.md)
+- [Making Things](fortress/making-things.md)
 - [Stockpiles, Taverns and Temples](fortress/stockpiles.md)
 - [Seasons and Food](fortress/seasons-food.md)
 - [Storeys: Caves and Hills](fortress/storeys.md)

@@ -36,7 +36,8 @@ a wiki edit; state in the PR that no player-facing wiki update is needed.
 | Start, lobby, worlds, embark, adventure | `getting-started/how-to-play.md`, `lobby.md`, `worlds.md`, `embark.md`, `adventure.md` |
 | 2.5D tilted view, camera, Discord/browser play | `getting-started/camera-and-discord.md` |
 | Titles, wealth, migrants, positions, mayor | `fortress/titles-wealth.md`, `positions.md` |
-| Burrows, alerts, fortress overview | `fortress/burrows-alerts.md` |
+| The Fortress window and its Plan | `fortress/fortress-window.md` |
+| Burrows, alerts | `fortress/burrows-alerts.md` |
 | Job board, work orders, work details, dwarf AI | `fortress/job-board.md`, `work-details.md` |
 | Stockpiles, taverns, temples, seasons, food | `fortress/stockpiles.md`, `seasons-food.md` |
 | Storeys, mechanisms, minecarts, animals | `fortress/storeys.md`, `mechanisms.md`, `animals.md` |
