@@ -1,5 +1,6 @@
 """Draws dwarfs/icons/mob/megabeasts.dmi: the hydra, the roc, the bronze colossus and
-the forgotten beasts, each with an idle loop, a walking loop and a dead picture. The ones
+the forgotten beasts, each with a loop as it stands, a walking loop, a blow ("<beast>_attack"), something
+it does now and then when it has nothing to do ("<beast>_idle") and a dead picture. The ones
 that keep a lair also have a loop asleep.
 
 Run from the repository root:
@@ -34,9 +35,11 @@ import dmi  # noqa: E402
 
 SIZE = (144, 128)
 FRAMES = 6
+# What a beast plays once: how many frames it takes and how long each lasts.
+ONCE = {"attack": (8, 1.1), "idle": (12, 2.5)}
 OUTPUT = os.path.join(HERE, "..", "..", "dwarfs", "icons", "mob", "megabeasts.dmi")
 
-# Icon state: the living beast, the dead one, and how long an idle and a walking frame last.
+# Icon state: the living beast, the dead one, and how long a frame lasts as it stands and as it walks.
 BEASTS = {
     "hydra": (hydra, hydra_dead, 2.5, 1.5),
     "roc": (roc, roc_dead, 3, 1),
@@ -54,20 +57,24 @@ SLEEPERS = {
 }
 
 
-def sides(beast, t, walking):
+def sides(beast, t, doing):
     """One moment of a beast from the south, north, east and west."""
-    south, north, east = (beast(facing, t, walking).image() for facing in ("south", "north", "east"))
+    south, north, east = (beast(facing, t, doing).image() for facing in ("south", "north", "east"))
     return [south, north, east, ImageOps.mirror(east)]
 
 
 def build(names):
     sheet = dmi.Dmi(*SIZE)
     for name in names:
-        alive, dead, idle_delay, walk_delay = BEASTS[name]
-        for walking, delay in ((False, idle_delay), (True, walk_delay)):
-            state = sheet.state(name, dirs=4, movement=walking)
-            state.frames = [image for i in range(FRAMES) for image in sides(alive, i / FRAMES, walking)]
+        alive, dead, stand_delay, walk_delay = BEASTS[name]
+        for doing, delay in (("stand", stand_delay), ("walk", walk_delay)):
+            state = sheet.state(name, dirs=4, movement=doing == "walk")
+            state.frames = [image for i in range(FRAMES) for image in sides(alive, i / FRAMES, doing)]
             state.delays = [delay] * FRAMES
+        for doing, (count, delay) in ONCE.items():
+            state = sheet.state(f"{name}_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
+            state.frames = [image for i in range(count) for image in sides(alive, i / (count - 1), doing)]
+            state.delays = [delay] * count
         sheet.state(name + "_dead").frames = [dead().image()]
         if name in SLEEPERS:
             asleep, count, delay = SLEEPERS[name]
@@ -87,13 +94,27 @@ def cut_off(sheet):
                 yield state.name, "walking" if state.movement else "still", i, box
 
 
+def strips(sheet, folder):
+    """A picture for every movement a beast plays once, its frames beside each other from the east, south and north."""
+    os.makedirs(folder, exist_ok=True)
+    for state in sheet.states:
+        if state.name.rpartition("_")[2] not in ONCE:
+            continue
+        count = len(state.delays)
+        out = Image.new("RGBA", (SIZE[0] * count, SIZE[1] * 3), (98, 104, 92, 255))
+        for i in range(count):
+            for row, side in enumerate((2, 0, 1)):
+                out.alpha_composite(state.frames[i * 4 + side], (i * SIZE[0], row * SIZE[1]))
+        out.save(os.path.join(folder, state.name + ".png"))
+
+
 def preview(sheet, path, zoom=2):
-    """An idle and a walking frame of each beast from every side, and it dead and asleep."""
+    """A standing and a walking frame of each beast from every side, and it dead and asleep."""
     names = [s.name for s in sheet.states if s.name.endswith("_dead")]
     out = Image.new("RGBA", (SIZE[0] * 10, SIZE[1] * len(names)), (98, 104, 92, 255))
     for row, dead_name in enumerate(names):
-        idle, walk = (s for s in sheet.states if s.name == dead_name[:-5])
-        pictures = idle.frames[:4] + walk.frames[4:8] + sheet.get_state(dead_name).frames
+        still, walk = (s for s in sheet.states if s.name == dead_name[:-5])
+        pictures = still.frames[:4] + walk.frames[4:8] + sheet.get_state(dead_name).frames
         pictures += [state.frames[0] for state in sheet.states if state.name == dead_name[:-5] + "_asleep"]
         for col, image in enumerate(pictures):
             out.alpha_composite(image, (col * SIZE[0], row * SIZE[1]))
@@ -104,11 +125,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--only", nargs="*", choices=list(BEASTS), help="draw these alone, for a preview")
     parser.add_argument("--preview", help="also save a picture of every beast here")
+    parser.add_argument("--strips", help="also save the frames of their blows and idle movements in this folder")
     parser.add_argument("--no-write", action="store_true", help="leave the .dmi alone")
     args = parser.parse_args()
     sheet = build(args.only or list(BEASTS))
     if args.preview:
         preview(sheet, args.preview)
+    if args.strips:
+        strips(sheet, args.strips)
     cut = list(cut_off(sheet))
     for entry in cut:
         print("cut off at the edge:", *entry)

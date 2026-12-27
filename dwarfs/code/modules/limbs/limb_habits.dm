@@ -8,9 +8,9 @@
  */
 
 /// Somebody who has stood still for this long starts to look about.
-#define LIMB_IDLE_AFTER (10 SECONDS)
+#define LIMB_IDLE_AFTER (4 SECONDS)
 /// The chance of that each time they breathe, in percent.
-#define LIMB_IDLE_CHANCE 20
+#define LIMB_IDLE_CHANCE 35
 
 /// When this person last took a step, sat down or got up.
 /mob/living/carbon/human/var/tmp/limb_stepped_at = 0

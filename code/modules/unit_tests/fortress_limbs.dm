@@ -403,6 +403,20 @@
 		TEST_ASSERT(QDELETED(beast) || !beast.limb_rig, "And strikes no more")
 		qdel(beast)
 
+	// Those that stand about look around as well, and the big beasts do all of it.
+	for(var/path in list(/mob/living/simple_animal/goat/m, /mob/living/simple_animal/goat/f, /mob/living/simple_animal/chicken, /mob/living/simple_animal/pet/cat, /mob/living/simple_animal/pet/cat/kitten))
+		var/mob/living/simple_animal/beast = seen_beast(base, path)
+		TEST_ASSERT(beast.creature_plays("look"), "[path] ([beast.icon_state]) looks around")
+		qdel(beast)
+	for(var/kind in list("dragon", "hydra", "roc", "bronze colossus"))
+		var/mob/living/simple_animal/hostile/beast = seen_beast(base, megabeast_path(kind))
+		for(var/act in list("attack", "idle"))
+			TEST_ASSERT(beast.creature_plays(act), "[kind] ([beast.icon_state]) has a picture for [act]")
+		qdel(beast)
+	for(var/plan in list("spider", "blob", "brute"))
+		for(var/act in list("attack", "idle"))
+			TEST_ASSERT(limb_has_state('dwarfs/icons/mob/megabeasts.dmi', "forgotten_[plan]_[act]"), "The forgotten [plan] has a picture for [act]")
+
 	// Name of the picture = whether it strikes and whether it passes the time.
 	var/list/drawn = list(
 		/mob/living/simple_animal/goat/m = list(TRUE, TRUE),

@@ -2,7 +2,7 @@
 
 from flat_draw import Sketch, curve, place
 
-from . import EYE, GROUND, step, wave
+from . import EYE, GROUND, blow, glance, step, swell, wave
 
 BRONZE, SHADE, FAR, LINE = (206, 148, 76), (162, 106, 54), (112, 74, 46), (58, 36, 26)
 GLINT = (236, 190, 116)
@@ -43,14 +43,20 @@ def leg_front(half, side, lift, front):
             half.stroke(at([(x, 107), (x, 110)]), LINE)
 
 
-def arm_front(half, side, drop, front):
-    """The left arm hanging from its shoulder, drop pixels lower."""
+def arm_front(half, side, drop, front, out=0.0, bend=0.0):
+    """The left arm hanging from its shoulder, drop pixels lower, held out from the side by so many degrees and bent up
+    at the elbow by so many more."""
     def at(points):
+        if out or bend:
+            if min(y for x, y in points) >= 60:
+                points = place([(x - 41, y - 63) for x, y in points], 41, 63, bend)
+            points = place([(x - 43, y - 43) for x, y in points], 43, 43, out)
+            return [(x, y + drop) for x, y in points]
         return [(x, y + drop * min(1, max(0, (y - 44) / 20))) for x, y in points]
 
     upper = half.shape(at([(37, 44), (50, 44), (47, 64), (36, 64)]), True)
     half.part(upper, BRONZE, LINE, SHADE, (2, 0))
-    patch(half, upper, at([(36, 50), (42, 49), (43, 60), (38, 65)]))
+    patch(half, upper, at([(36, 50), (42, 49), (43, 59), (38, 64)]))
     fore = half.shape(at([(33, 62), (48, 62), (46, 82), (34, 82)]), True)
     half.part(fore, SHADE, LINE)
     for y in (66, 77):
@@ -124,19 +130,46 @@ def torso(s, front):
     patch(s, body, [(56, 58), (62, 62), (66, 67), (56, 67)])
 
 
-def colossus_front(t, walking, front, lit=True):
+def heave(t, doing):
+    """How many pixels the upper body is up."""
+    if doing == "walk":
+        return round(1.5 * abs(wave(t)))
+    if doing == "attack":
+        back, hit = blow(t)
+        return round(back - 4 * hit)
+    return round(0.5 + 0.5 * wave(t))
+
+
+def arms_front(t, doing, side):
+    """How far an arm hangs lower, is held out and is bent: the arguments of arm_front()."""
+    if doing == "attack":
+        # Both fists go up, and come down in front of it.
+        back, hit = blow(t)
+        return 8 * hit, 80 * back ** 1.7 - 14 * hit, 90 * back ** 0.3
+    if doing == "idle":
+        # It lifts one fist before its eyes and clenches it.
+        up = min(1.0, 1.6 * swell(t)) if side == 0 else 0
+        return 0, 24 * up, 118 * up + (6 * wave(4 * t) if up == 1 else 0)
+    return wave(t, 0.25 + side / 2) if doing == "stand" else 0, 0, 0
+
+
+def colossus_front(t, doing, front, lit=True):
     s = Sketch()
-    bob = round(1.5 * abs(wave(t))) if walking else round(0.5 + 0.5 * wave(t))
+    walking = doing == "walk"
+    bob = heave(t, doing)
     lifts = [step(t, shift, 6, 6)[1] if walking else 0 for shift in (0.0, 0.5)]
     legs, top = Sketch(), Sketch()
     legs.both_sides(lambda half, side: leg_front(half, side, lifts[side], front))
-    skirt(top, (52, 60, 68, 76, 84, 92), 1.2 * wave(t) if walking else 0)
+    skirt(top, (52, 60, 68, 76, 84, 92), 1.2 * wave(t) if walking else 0.5 * wave(t))
     torso(top, front)
     top.part(top.shape([(54, 63), (90, 63), (91, 69), (53, 69)], True), PATINA_SHADE, LINE)
-    top.both_sides(lambda half, side: arm_front(half, side, 0 if not walking else -lifts[1 - side] * 0.7, front))
     if front:
         top.part(top.shape([(68, 62), (76, 62), (78, 66), (76, 71), (68, 71), (66, 66)], True), BRONZE, LINE)
-    helm_front(top, 19, front, lit)
+    top.both_sides(lambda half, side: arm_front(half, side, -lifts[1 - side] * 0.7, front) if walking else
+                   arm_front(half, side, arms_front(t, doing, side)[0], front, *arms_front(t, doing, side)[1:]))
+    helm = Sketch()
+    helm_front(helm, 19 + (round(2 * blow(t)[1]) if doing == "attack" else 0), front, lit)
+    top.slide(helm, round(3 * glance(t)) if doing == "idle" else 0)
     s.over(legs)
     lay(s, top, bob)
     return s
@@ -145,7 +178,10 @@ def colossus_front(t, walking, front, lit=True):
 def lay(s, top, bob):
     """The upper body over the legs, bob pixels up."""
     raised = Sketch()
-    raised.pixels[:raised.height - bob] = top.pixels[bob:] if bob else top.pixels
+    if bob >= 0:
+        raised.pixels[:raised.height - bob] = top.pixels[bob:]
+    else:
+        raised.pixels[-bob:] = top.pixels[:bob]
     s.over(raised)
 
 
@@ -168,7 +204,8 @@ def leg_side(s, turn, lift, far):
     s.part(foot, tone, LINE, shade, (0, 2))
 
 
-def arm_side(s, turn, far):
+def arm_side(s, turn, far, bend=-12.0):
+    """An arm swung about its shoulder, with the forearm bent up in front by -bend degrees."""
     tone, shade = (FAR, None) if far else (BRONZE, SHADE)
 
     def at(points, more=0.0):
@@ -177,18 +214,18 @@ def arm_side(s, turn, far):
 
     upper = s.shape(at([(-7, 0), (7, 0), (6, 22), (-6, 22)]), True)
     s.part(upper, tone, LINE, shade, (-2, 0))
-    fore = s.shape(at([(-7, 19), (7, 19), (6, 39), (-5, 39)], -12), True)
+    fore = s.shape(at([(-7, 19), (7, 19), (6, 39), (-5, 39)], bend), True)
     s.part(fore, shade or tone, LINE)
-    fist = s.shape(at([(-6, 37), (6, 37), (8, 43), (6, 51), (-4, 52), (-7, 46)], -12), True)
+    fist = s.shape(at([(-6, 37), (6, 37), (8, 43), (6, 51), (-4, 52), (-7, 46)], bend), True)
     s.part(fist, tone, LINE, shade, (0, 2))
     if far:
         return
     patch(s, upper, at([(-7, 6), (0, 7), (1, 17), (-6, 22)]))
     for low in (23, 34):
-        s.stroke(at([(-5, low), (6, low)], -12), LINE)
+        s.stroke(at([(-5, low), (6, low)], bend), LINE)
     for low in (42, 46):
-        s.stroke(at([(1, low), (7, low)], -12), LINE)
-    s.stroke(at([(3, 25), (3, 31)], -12), GLINT)
+        s.stroke(at([(1, low), (7, low)], bend), LINE)
+    s.stroke(at([(3, 25), (3, 31)], bend), GLINT)
 
 
 def helm_side(s, x, y, degrees=0, eye=EYE):
@@ -211,43 +248,56 @@ def helm_side(s, x, y, degrees=0, eye=EYE):
     patch(s, helm, at([(-11, 0), (-6, -2), (-5, 6), (-11, 13)]))
 
 
-def colossus_east(t, walking):
+def colossus_east(t, doing):
     s = Sketch()
-    bob = round(1.5 * abs(wave(t))) if walking else round(0.5 + 0.5 * wave(t))
+    walking = doing == "walk"
+    bob = heave(t, doing)
     reach = 13 if walking else 0
     near, far = -reach * wave(t, 0.25), -reach * wave(t, 0.75)
     lift_near, lift_far = (5 * max(0.0, wave(t, shift)) if walking else 0 for shift in (0.0, 0.5))
     top, behind = Sketch(), Sketch()
-    arm_side(behind, -near if walking else 0, True)
+    # The far arm, the near one and the head.
+    arms, nod = [(0, -12), (0, -12)], 0
+    if walking:
+        arms = [(-far, -12), (-near, -12)]
+    elif doing == "attack":
+        back, hit = blow(t)
+        arms = [(-88 * back - 52 * hit, -12 - 44 * back)] * 2
+        nod = 12 * hit - 4 * back
+    elif doing == "idle":
+        up = min(1.0, 1.6 * swell(t))
+        arms = [(0, -12), (-22 * up, -12 - 100 * up + (6 * wave(4 * t) if up == 1 else 0))]
+        nod = 6 * glance(t)
+    arm_side(behind, arms[0][0], True, arms[0][1])
     lay(s, behind, bob)
     leg_side(s, far, lift_far, True)
     leg_side(s, near, lift_near, False)
-    skirt(top, (58, 65, 72, 79, 86), 1.2 * wave(t) if walking else 0)
+    skirt(top, (58, 65, 72, 79, 86), 1.2 * wave(t) if walking else 0.5 * wave(t))
     body = top.shape([(60, 38), (66, 33), (80, 33), (87, 41), (88, 50), (84, 66), (60, 66), (57, 52)], True)
     top.part(body, BRONZE, LINE, SHADE, (0, 2))
     top.stroke(curve([(78, 52), (84, 53), (88, 50)]), SHADE)
     top.stroke([(82, 38), (84, 42)], GLINT)
     patch(top, body, [(57, 46), (62, 48), (64, 60), (58, 66)])
     top.part(top.shape([(57, 63), (87, 63), (88, 69), (57, 69)], True), PATINA_SHADE, LINE)
-    arm_side(top, near * -1 if walking else 0, False)
+    arm_side(top, arms[1][0], False, arms[1][1])
     shoulder = top.shape([(59, 46), (61, 37), (70, 33), (80, 37), (83, 46), (76, 53), (65, 53)])
     top.part(shoulder, BRONZE, LINE, SHADE, (0, 3))
     patch(top, shoulder, [(60, 44), (64, 36), (72, 34), (68, 40), (63, 49)])
     rivets(top, ((64, 49), (71, 50), (78, 48)))
-    helm_side(top, 73, 21)
+    helm_side(top, 73, 21, nod)
     lay(s, top, bob)
     return s
 
 
-def colossus(facing, t, walking):
+def colossus(facing, t, doing):
     if facing == "east":
-        return colossus_east(t, walking)
-    return colossus_front(t, walking, facing == "south")
+        return colossus_east(t, doing)
+    return colossus_front(t, doing, facing == "south")
 
 
 def colossus_asleep(t):
     """Standing as still as any statue, with no light in its eyes."""
-    return colossus_front(0.75, False, True, lit=False)
+    return colossus_front(0.75, "asleep", True, lit=False)
 
 
 def colossus_dead():

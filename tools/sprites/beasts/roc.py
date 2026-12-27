@@ -2,7 +2,7 @@
 
 from flat_draw import Sketch, curve, place, swing
 
-from . import EYE, EYE_LOW, GROUND, PUPIL, step, wave
+from . import EYE, EYE_LOW, GROUND, PUPIL, blow, glance, step, swell, wave
 
 BROWN, SHADE, FAR, LINE = (152, 108, 68), (114, 78, 52), (82, 58, 50), (46, 30, 30)
 FLIGHT, FLIGHT_SHADE = (100, 70, 56), (76, 54, 48)
@@ -76,14 +76,27 @@ def head_side(s, x, y, dead=False):
     s.dot(x + 4, y - 4, PUPIL)
 
 
-def pose(t, walking):
-    """How far the wings are raised, in degrees, and how far the body bobs."""
-    return (13 * wave(t), 1.2 * wave(t, 0.5)) if walking else (4 * wave(t), 0.8 * wave(t, 0.4))
+def pose(t, doing, facing):
+    """How far the wings are raised, in degrees, how far the body bobs, and where the head is from where it rests."""
+    if doing == "walk":
+        return 13 * wave(t), 1.2 * wave(t, 0.5), (0, 0)
+    if doing == "attack":
+        # It rears up with its wings high, and hacks down with its beak as they beat.
+        back, hit = blow(t)
+        (ax, ay), (bx, by) = {"east": ((-6, -2), (16, 24)), "south": ((0, -4), (0, 24)), "north": ((0, 3), (0, -5))}[facing]
+        return 15 * back - 11 * hit, 3 * back - 3 * hit, (ax * back + bx * hit, ay * back + by * hit)
+    if doing == "idle":
+        # It shakes out its feathers and looks about.
+        look = glance(t)
+        head = (3 * look, 5 * max(0.0, -look)) if facing == "east" else (3 * look, 0)
+        return 4 + 9 * swell(t) * wave(3 * t), 1.5 * swell(t), head
+    return 6 * wave(t), 1.2 * wave(t, 0.4), (0, 0.8 * wave(t, 0.15))
 
 
-def roc_east(t, walking):
+def roc_east(t, doing):
     s = Sketch()
-    raised, bob = pose(t, walking)
+    walking = doing == "walk"
+    raised, bob, (hx, hy) = pose(t, doing, "east")
     near, far = (step(t, shift, 6, 5) if walking else (0, 0) for shift in (0.0, 0.5))
 
     def up(points):
@@ -94,7 +107,8 @@ def roc_east(t, walking):
     foot_side(s, 78 + far[0], GROUND - 1 - far[1], True)
     for tip in ((22, 86), (20, 93), (24, 100)):
         feather(s, (48, 82 - bob), (tip[0], tip[1] - bob + wave(t, 0.2)), FLIGHT, LINE, 8)
-    s.part(s.shape(up([(74, 72), (80, 50), (88, 38), (99, 42), (99, 54), (96, 72), (86, 90), (72, 92)])), PALE, LINE, PALE_SHADE, (0, 3))
+    s.part(s.shape(up([(74, 72), (80 + hx * 0.4, 50 + hy * 0.4), (88 + hx, 38 + hy), (99 + hx, 42 + hy), (99 + hx * 0.8, 54 + hy * 0.8), (96, 72 + hy * 0.2), (86, 90), (72, 92)])),
+           PALE, LINE, PALE_SHADE, (0, 3))
     body = s.shape(up([(40, 84), (44, 72), (56, 60), (72, 54), (84, 58), (86, 72), (80, 88), (66, 96), (50, 94)]))
     s.part(body, BROWN, LINE, SHADE, (0, 4))
     for x, y in up(((84, 62), (90, 66), (85, 74), (90, 56), (84, 82))):
@@ -104,7 +118,7 @@ def roc_east(t, walking):
     foot_side(s, 67 + near[0], GROUND - near[1])
     s.part(thigh, BROWN, LINE, SHADE, (0, 3), join=s.shape(up([(50, 74), (80, 74), (78, 90), (52, 90)])))
     wing(s, 72, 64 - bob, raised * 0.8 - 4, SIDE_WING, SIDE_COVER, NEAR_WING, 0.95)
-    head_side(s, 94, round(36 - bob * 0.5))
+    head_side(s, 94 + round(hx), round(36 - bob * 0.5 + hy))
     return s
 
 
@@ -116,9 +130,10 @@ def leg_front(half, lift, tone=GOLD):
             half.dot(tip - 1 + dx, round(GROUND - lift), TALON)
 
 
-def roc_south(t, walking):
+def roc_south(t, doing):
     s = Sketch()
-    raised, bob = pose(t, walking)
+    walking = doing == "walk"
+    raised, bob, (hx, hy) = pose(t, doing, "south")
     lifts = [step(t, shift, 6, 5)[1] if walking else 0 for shift in (0.0, 0.5)]
 
     def up(points):
@@ -139,14 +154,15 @@ def roc_south(t, walking):
         half.part(half.shape(up([(52, 80), (60, 78), (67, 84), (65, 95), (58, 98), (52, 92)])), BROWN, LINE, SHADE, (0, 3))
 
     s.both_sides(thigh)
-    y = round(33 - bob * 0.5)
+    y = round(33 - bob * 0.5 + hy)
+    head = Sketch()
 
     def crest(half, side):
         for tip in ((61, y - 13), (58, y - 7), (60, y - 1)):
             half.part(half.shape([(69, y - 8), tip, (65, tip[1] + 6)], True), BROWN, LINE)
 
-    s.both_sides(crest)
-    s.part(s.shape([(63, y - 2), (66, y - 9), (72, y - 11), (78, y - 9), (81, y - 2), (79, y + 6), (75, y + 10), (69, y + 10), (65, y + 6)]),
+    head.both_sides(crest)
+    head.part(head.shape([(63, y - 2), (66, y - 9), (72, y - 11), (78, y - 9), (81, y - 2), (79, y + 6), (75, y + 10), (69, y + 10), (65, y + 6)]),
            PALE, LINE, PALE_SHADE, (0, 2))
 
     def eye(half, side):
@@ -157,33 +173,37 @@ def roc_south(t, walking):
         half.dot(67, y - 3, PUPIL)
         half.dot(67, y - 2, PUPIL)
 
-    s.both_sides(eye)
-    s.part(s.shape([(69, y - 2), (75, y - 2), (77, y + 4), (74, y + 10), (72, y + 13), (70, y + 10), (67, y + 4)]), GOLD, LINE, GOLD_SHADE, (0, 2))
-    s.dot(70, y + 1, LINE)
-    s.dot(73, y + 1, LINE)
+    head.both_sides(eye)
+    head.part(head.shape([(69, y - 2), (75, y - 2), (77, y + 4), (74, y + 10), (72, y + 13), (70, y + 10), (67, y + 4)]), GOLD, LINE, GOLD_SHADE, (0, 2))
+    head.dot(70, y + 1, LINE)
+    head.dot(73, y + 1, LINE)
+    s.slide(head, round(hx))
     return s
 
 
-def roc_north(t, walking):
+def roc_north(t, doing):
     s = Sketch()
-    raised, bob = pose(t, walking)
+    walking = doing == "walk"
+    raised, bob, (hx, hy) = pose(t, doing, "north")
     lifts = [step(t, shift, 6, 5)[1] if walking else 0 for shift in (0.0, 0.5)]
 
     def up(points):
         return [(x, y - bob) for x, y in points]
 
     s.both_sides(lambda half, side: leg_front(half, lifts[side], GOLD_SHADE))
-    y = round(33 - bob * 0.5)
+    y = round(33 - bob * 0.5 + hy)
+    head = Sketch()
 
     def crest(half, side):
         for tip in ((61, y - 13), (58, y - 7), (60, y - 1)):
             half.part(half.shape([(69, y - 8), tip, (65, tip[1] + 6)], True), BROWN, LINE)
 
-    s.both_sides(crest)
-    s.part(s.shape([(63, y - 2), (66, y - 9), (72, y - 11), (78, y - 9), (81, y - 2), (81, y + 12), (84, y + 24), (72, y + 28), (60, y + 24), (63, y + 12)]),
+    head.both_sides(crest)
+    head.part(head.shape([(63, y - 2), (66, y - 9), (72, y - 11), (78, y - 9), (81, y - 2), (81, y + 12), (84, y + 24), (72, y + 28), (60, y + 24), (63, y + 12)]),
            PALE, LINE)
     for x, low in ((67, 2), (75, 2), (71, 8), (66, 14), (76, 14)):
-        s.stroke([(x, y + low), (x + 1, y + low + 2), (x + 2, y + low)], PALE_SHADE)
+        head.stroke([(x, y + low), (x + 1, y + low + 2), (x + 2, y + low)], PALE_SHADE)
+    s.slide(head, round(hx))
     s.both_sides(lambda half, side: wing(half, 61, 58 - bob, raised, OPEN_WING, OPEN_COVER, NEAR_WING, 0.92))
     body = s.shape(up([(54, 62), (62, 54), (72, 57), (82, 54), (90, 62), (89, 80), (82, 94), (72, 97), (62, 94), (55, 80)]))
     s.part(body, BROWN, LINE, SHADE, (0, 3))
@@ -196,8 +216,8 @@ def roc_north(t, walking):
     return s
 
 
-def roc(facing, t, walking):
-    return {"south": roc_south, "north": roc_north, "east": roc_east}[facing](t, walking)
+def roc(facing, t, doing):
+    return {"south": roc_south, "north": roc_north, "east": roc_east}[facing](t, doing)
 
 
 def roc_asleep(t):

@@ -66,7 +66,7 @@
 	if(!I || I.tool_behaviour)
 		return null
 	// Whatever holds a liquid is poured out of.
-	if(use_act && istype(I, /obj/item/reagent_containers/glass) && I.reagents?.total_volume)
+	if((use_act || is_refillable()) && istype(I, /obj/item/reagent_containers/glass) && I.reagents?.total_volume)
 		return "tip in"
 	return use_act
 

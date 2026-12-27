@@ -5,7 +5,8 @@
  *   do: they walk in a manner of their own, and strike and flinch with the core's movements. A new one needs a plan in
  *   tools/sprites/create_creature_masks.py, a /datum/limb_joints here, and limb_masks and limb_joints_type on its type.
  * - The others have moving pictures. BYOND itself shows the "movement" state of their icon while they glide, and
- *   an attack plays the state "[icon_state]_attack" once. tools/sprites/create_creature_gaits.py draws both.
+ *   an attack plays the state "[icon_state]_attack" once. With nothing to do they play "[icon_state]_idle" or "_look".
+ *   tools/sprites/create_creature_gaits.py draws these, and create_megabeasts.py those of the big beasts.
  */
 
 /// How long a creature that takes a single step is on its way.
@@ -15,8 +16,10 @@
 /// Above these, in pixels per tenth of a second, a big creature runs, and then sprints.
 #define CREATURE_WALK_PACE 9
 #define CREATURE_RUN_PACE 14
-/// How likely one with nothing to do shifts about, each time it is looked at.
-#define CREATURE_IDLE_CHANCE 8
+/// How likely one with nothing to do shifts about, each time it is looked at, which is every two seconds.
+#define CREATURE_IDLE_CHANCE 35
+/// How long one of its own pictures plays at most. It starts no other in that time.
+#define CREATURE_IDLE_TIME (4 SECONDS)
 
 /mob/living/simple_animal
 	/// The masks that cut this creature into moving limbs, or null for one that has none.
@@ -34,6 +37,8 @@
 	var/tmp/stepped_at = 0
 	/// Set while it may be grazing, pecking or the like, which a step breaks off.
 	var/tmp/passing_time = FALSE
+	/// Until when it may be.
+	var/tmp/passing_until = 0
 
 /mob/living/simple_animal/hostile/troll
 	limb_masks = 'dwarfs/icons/effects/limb_masks_troll.dmi'
@@ -349,7 +354,11 @@
 	if(stat != CONSCIOUS || client || pulledby || world.time < stepped_at + CREATURE_WALK_GAP || !prob(CREATURE_IDLE_CHANCE) || !isturf(loc) || !limbs_seen())
 		return FALSE
 	if(!length(limb_fidgets))
-		passing_time = creature_plays("idle")
+		if(world.time < passing_until)
+			return FALSE
+		passing_time = prob(50) && creature_plays("look") || creature_plays("idle")
+		if(passing_time)
+			passing_until = world.time + CREATURE_IDLE_TIME
 		return passing_time
 	return (!limb_rig || limb_rig.mode == LIMBS_IDLE) && limb_act(pick(limb_fidgets))
 
@@ -361,3 +370,4 @@
 #undef CREATURE_WALK_PACE
 #undef CREATURE_RUN_PACE
 #undef CREATURE_IDLE_CHANCE
+#undef CREATURE_IDLE_TIME

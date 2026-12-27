@@ -37,13 +37,15 @@ People walk, work and fight on limbs cut from the picture they already have, wit
   head across its handle, a barrel or an edge.
 - A new people needs masks from `tools/sprites/create_limb_masks.py`, and `limb_masks` and `limb_joints_type` on its species.
 - Creatures (`limb_creatures.dm`): one on two legs is cut like a person, with masks from `tools/sprites/create_creature_masks.py` and
-  `limb_masks` on its type. Any other has a movement state in its icon for walking, and `<state>_attack` and `<state>_idle` where it
-  has them, all drawn by `tools/sprites/create_creature_gaits.py`. The browser page shows the walks and the limbs, but no `flick()`.
+  `limb_masks` on its type. Any other has a movement state in its icon for walking, and `<state>_attack`, `<state>_idle` and
+  `<state>_look` where it has them, drawn by `tools/sprites/create_creature_gaits.py`, or by `create_megabeasts.py` for the big beasts.
 
 Things that move of themselves live in `dwarfs/code/modules/motion/`, their art in `tools/sprites/`:
 
 - The thing itself changes at once and only its picture travels: `thing.come_from(dx, dy)`, `thing.go_to(target)`,
-  `raise_dust(T, storey, "dig_dust")`, `give_off_smoke(kind, amount)`.
+  `raise_dust(T, storey, "dig_dust")`, `give_off_smoke(kind, amount)`. Two people who trade: `user.limb_trade(other, given, got)`,
+  with `handed_look("purse")` for coins. Something tipped out: `target.show_pouring(bucket, user)` before it is empty.
+- A new crop needs a `<species>-cut` state (`tools/sprites/create_cut_plants.py`) for its stubble.
 - A structure with `gives_way` gets `brushed(mob)` when somebody walks through it on its storey.
 - Play an icon state once with `show_flick(state, thing)`, not `flick()`: the browser page shows it too. The page also shows
   animated states, movement states and particles, but nothing that `animate()` moves.

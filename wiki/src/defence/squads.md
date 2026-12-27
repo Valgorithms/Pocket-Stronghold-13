@@ -18,7 +18,7 @@ Members get an arrow on screen pointing at the spot or the enemy until the order
 
 AI dwarves in a squad follow orders like players: they pick up loose uniform pieces and a weapon, travel across storeys via stairs and ladders to reach their station, hold it, and fight any enemy they see instead of running. A badly hurt soldier still retreats to a hospital bed.
 
-- **Ranged soldiers**: an AI soldier carrying a bow or crossbow with matching arrows or bolts (in hand, pockets or a quiver) loads, wields and fires at conscious enemies on the same storey within 8 tiles (at least 2 tiles away) with clear line of sight before closing to melee.
+- **Ranged soldiers**: an AI soldier carrying a bow or crossbow with matching arrows or bolts (in hand, pockets or a quiver) loads, wields and fires at conscious enemies on the same storey within 8 tiles (at least 2 tiles away) with clear line of sight before closing to melee. Loading takes them as long as it takes you, and they stand still for it, so give them time and distance.
 - **Civilian alerts**: squad soldiers stay on duty when a [Civilian Alert](../fortress/burrows-alerts.md) calls non-squad civilians into a shelter burrow.
 
 ## Training
