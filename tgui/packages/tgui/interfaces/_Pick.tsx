@@ -42,7 +42,7 @@ export const _Pick = () => {
   return (
     <Window theme="dwarf" width={440} height={heightFor(lines.length)}>
       <Window.Content scrollable>
-        {few && (
+        {!!few && (
           <KeyListener
             onKeyDown={({ event }) => {
               const i = Number(event.key) - 1;
@@ -84,7 +84,7 @@ export const _Pick = () => {
               <span className="Pick__name">{sentence(name)}</span>
               {!!text && <span className="Pick__text">{text}</span>}
             </span>
-            {few && <span className="Answer__key">{i + 1}</span>}
+            {!!few && <span className="Answer__key">{i + 1}</span>}
           </button>
         ))}
         {!shown.length && <Nothing>Nothing by that name.</Nothing>}

@@ -136,14 +136,14 @@ const MemberLine = (props: {
       name={
         <>
           {member.name}
-          {member.you && <Chip tone="quiet">you</Chip>}
-          {member.leader && <Chip>leads</Chip>}
+          {!!member.you && <Chip tone="quiet">you</Chip>}
+          {!!member.leader && <Chip>leads</Chip>}
         </>
       }
       text={`${seen(member)}, ${plural(member.visits, 'visit')}`}
       buttons={
         <>
-          {!adventure && (roster.manage || member.you) && (
+          {!adventure && !!(roster.manage || member.you) && (
             <Button
               icon={member.works ? 'hammer' : 'bed'}
               tooltip="What this player's dwarf does while they are away"
@@ -154,7 +154,7 @@ const MemberLine = (props: {
               {member.works ? 'Dwarf works' : 'Dwarf sleeps'}
             </Button>
           )}
-          {roster.manage && !member.leader && (
+          {!!roster.manage && !member.leader && (
             <>
               <Button.Confirm
                 icon="crown"
@@ -213,7 +213,7 @@ const PlayersTab = (props: { fortress: FortressPage; roster: Roster }) => {
   const { id } = fortress;
   return (
     <>
-      {roster.manage && roster.requests.length > 0 && (
+      {!!roster.manage && roster.requests.length > 0 && (
         <Section title="Asking to join">
           {roster.requests.map(({ key, name, when }) => (
             <Line
@@ -263,7 +263,7 @@ const PlayersTab = (props: { fortress: FortressPage; roster: Roster }) => {
               </>
             }
             buttons={
-              roster.manage && (
+              !!roster.manage && (
                 <>
                   <Button.Confirm
                     icon="user-minus"
@@ -280,13 +280,13 @@ const PlayersTab = (props: { fortress: FortressPage; roster: Roster }) => {
             }
           />
         ))}
-        {roster.manage && <InviteForm id={id} />}
+        {!!roster.manage && <InviteForm id={id} />}
         <Box mt={1} color="label">
           When the leader stays away for {plural(roster.away_days, 'day')}, the
           member who came most often takes the lead.
         </Box>
       </Section>
-      {roster.manage && roster.banned.length > 0 && (
+      {!!roster.manage && roster.banned.length > 0 && (
         <Section title="Banned">
           {roster.banned.map(({ key, name, when }) => (
             <Line
@@ -431,10 +431,10 @@ const SettingsTab = (props: { fortress: FortressPage; roster: Roster }) => {
     act(action, { id, value });
   return (
     <>
-      {roster.manage && (
+      {!!roster.manage && (
         <Section title="Settings">
           <LabeledList>
-            {roster.allow_private && (
+            {!!roster.allow_private && (
               <LabeledList.Item label="Who may join">
                 <Either
                   value={roster.open_to_all}
@@ -465,7 +465,7 @@ const SettingsTab = (props: { fortress: FortressPage; roster: Roster }) => {
           </LabeledList>
         </Section>
       )}
-      {roster.admin && <AdminSection id={id} roster={roster} />}
+      {!!roster.admin && <AdminSection id={id} roster={roster} />}
     </>
   );
 };
@@ -488,7 +488,7 @@ const FortressDetail = (props: { fortress: FortressPage }) => {
         buttons={
           <>
             <FortressButton row={fortress} />
-            {roster?.members.some((m) => m.you && !m.leader) && (
+            {!!roster?.members.some((m) => m.you && !m.leader) && (
               <Button.Confirm
                 icon="sign-out-alt"
                 tooltip="Leave it for good"
@@ -501,7 +501,7 @@ const FortressDetail = (props: { fortress: FortressPage }) => {
         }
       >
         {rowText(fortress)}
-        {fortress.private && <Chip tone="quiet">private</Chip>}
+        {!!fortress.private && <Chip tone="quiet">private</Chip>}
         {!!fortress.refusal && (
           <Box mt={0.5} color="average">
             {fortress.refusal}
@@ -522,7 +522,7 @@ const FortressDetail = (props: { fortress: FortressPage }) => {
           >
             Chronicle
           </Tabs.Tab>
-          {(roster.manage || roster.admin) && (
+          {!!(roster.manage || roster.admin) && (
             <Tabs.Tab
               selected={shown === 'settings'}
               onClick={() => setTab('settings')}

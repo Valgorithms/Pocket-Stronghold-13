@@ -92,9 +92,9 @@ export const FortressLine = (props: { row: FortressRow }) => {
       name={
         <>
           {row.name}
-          {row.mine && <Chip>you lead</Chip>}
-          {row.running && <Chip tone="good">running</Chip>}
-          {row.private && <Chip tone="quiet">private</Chip>}
+          {!!row.mine && <Chip>you lead</Chip>}
+          {!!row.running && <Chip tone="good">running</Chip>}
+          {!!row.private && <Chip tone="quiet">private</Chip>}
         </>
       }
       text={

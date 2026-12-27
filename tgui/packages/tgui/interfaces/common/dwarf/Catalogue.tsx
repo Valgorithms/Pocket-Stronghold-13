@@ -158,7 +158,7 @@ export const Needs = (props: {
             {props.have
               ? `${there} of ${need.amount}`
               : `${need.amount}${need.liquid ? (need.amount === 1 ? ' unit' : ' units') : ''}`}
-            {!!props.have && enough && <Icon name="check" ml={0.5} mr={0} />}
+            {!!props.have && !!enough && <Icon name="check" ml={0.5} mr={0} />}
           </Box>
         </Box>
       );

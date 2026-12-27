@@ -90,7 +90,7 @@ const SiteView = (props: {
         <>
           {sentence(site.about)}, {plural(site.minutes, 'minute')} away. About{' '}
           {plural(site.guards, 'guard')}.
-          {ready &&
+          {!!ready &&
             ` The watch is ${mission.watch_odds[site.name]}. The garrison is ${mission.garrison_odds[site.name]}.`}
           {!site.hostile &&
             ' An attack means war, and so may a raid that is seen.'}
@@ -143,7 +143,7 @@ const ReportView = (props: { title: string; lines: string[] }) => {
         </Button>
       }
     >
-      {open &&
+      {!!open &&
         lines.map((line, index) => (
           <Box key={`${index} ${line}`} mt={0.5}>
             {line}

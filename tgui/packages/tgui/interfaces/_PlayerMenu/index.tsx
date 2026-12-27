@@ -76,7 +76,7 @@ export const _PlayerMenu = () => {
           {hub.note.text}
         </NoticeBox>
       )}
-      {!!hub.fortress && own && (
+      {!!hub.fortress && !!own && (
         <NoticeBox info>
           {hub.page === 'trade'
             ? 'In Fortress Mode you wake as a dwarf of the fortress, one with this trade if there is one. Your skills count in rounds of Pocket Stronghold.'

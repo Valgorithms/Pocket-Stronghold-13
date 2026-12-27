@@ -14,6 +14,9 @@ import { NoblesPage } from './_Fortress/Nobles';
 import { OrdersPage } from './_Fortress/Orders';
 import { OverviewPage } from './_Fortress/Overview';
 import { SquadsPage } from './_Fortress/Squads';
+import { FortressesPage } from './_FortressMenu/Fortresses';
+import { StartPage } from './_FortressMenu/Start';
+import { WorldPage } from './_FortressMenu/World';
 import { _JobBoard as JobBoard } from './_JobBoard';
 import { _Notes as Notes } from './_Notes';
 import { _Pick as Pick, heightFor } from './_Pick';
@@ -113,6 +116,13 @@ jest.mock('../layouts', () => {
   Window.Content = ({ children }: any) => children;
   return { Window };
 });
+
+// The map itself is drawn on a canvas, which this test has none of.
+jest.mock('./common/WorldCanvas', () => ({
+  LayerButtons: () => null,
+  Legends: () => null,
+  WorldCanvas: () => null,
+}));
 
 describe('PS13 TGUI interfaces', () => {
   beforeEach(() => {
@@ -883,5 +893,86 @@ describe('PS13 TGUI interfaces', () => {
     expect(html).toContain('Held there: Urist Taken.');
     expect(html).toContain('Free captives');
     expect(html).toContain('An older raid');
+  });
+
+  it('shows no stray 0 in the lobby where the game sends FALSE as 0', () => {
+    const stray = /[a-z.]0|>0</i;
+    const row = {
+      id: 'a',
+      name: 'Rigoth',
+      owner: 'erib',
+      mine: 0,
+      member: 0,
+      players: 2,
+      state: 'asleep',
+      running: 0,
+      private: 0,
+      fallen: 0,
+      place: null,
+      action: 'none',
+      refusal: null,
+    };
+    const player = { key: 'b', name: 'erib', leader: 0, you: 0 };
+    const roster = {
+      manage: 0,
+      admin: 0,
+      allow_private: 0,
+      away_days: 30,
+      status: 'parked',
+      stopping: 0,
+      updating: 0,
+      open_to_all: 0,
+      leader_only: 0,
+      ai_work: 0,
+      members: [{ ...player, online: 0, days: 3, visits: 2, works: 0 }],
+      invited: [{ key: 'c', name: 'urist', when: null }],
+      requests: [],
+      banned: [],
+    };
+    mockData = {
+      party: { leads: 0, members: [player], invited: [player], limit: 7 },
+      invites: [],
+      requests: [],
+      lobby: [],
+      fortresses: [row, { ...row, id: 'd', fallen: 1 }],
+      found_refusal: null,
+    };
+    const start = renderToStaticMarkup(<StartPage />);
+    expect(start).toContain('Rigoth');
+    expect(start).toContain('erib led it.');
+    expect(start).not.toMatch(stray);
+
+    for (const manage of [0, 1]) {
+      mockData = {
+        fortress: { ...row, chronicle: [], roster: { ...roster, manage } },
+      };
+      const detail = renderToStaticMarkup(<FortressesPage />);
+      expect(detail).toContain('urist');
+      expect(detail).not.toMatch(stray);
+    }
+
+    mockData = {
+      making: 0,
+      map: {},
+      fortresses: [],
+      found: [],
+      wants: [],
+      suggestion: 'Rigoth',
+      refusal: null,
+      allow_private: 0,
+      selected: {
+        x: 1,
+        y: 1,
+        description: 'a wood',
+        river: 'none',
+        refusal: null,
+        neighbours: [],
+        home: null,
+        told: [],
+      },
+    };
+    const world = renderToStaticMarkup(<WorldPage />);
+    expect(world).toContain('Pack the wagon');
+    expect(world).not.toMatch(stray);
   });
 });

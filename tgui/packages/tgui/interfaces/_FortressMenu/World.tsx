@@ -160,7 +160,7 @@ const Settle = (props: { panel: Panel }) => {
         <LabeledList.Item label="Name">
           <Input fluid maxLength={32} value={name} onChange={setName} />
         </LabeledList.Item>
-        {data.allow_private && (
+        {!!data.allow_private && (
           <LabeledList.Item label="Who may join">
             <Box className="Choices">
               <Button selected={open} onClick={() => setOpen(true)}>
