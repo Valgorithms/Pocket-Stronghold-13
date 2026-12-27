@@ -28,13 +28,15 @@
 #define BB_DWARF_BUSY_UNTIL "dwarf_busy_until"
 #define BB_DWARF_NEXT_THINK "dwarf_next_think"
 
-#define DWARF_AI_SIGHT 12
+#define DWARF_AI_SIGHT 18
 #define DWARF_AI_FLEE_RANGE 7
 #define DWARF_AI_HURT 0.6
 /// How far a soldier on orders looks for enemies.
 #define DWARF_AI_SOLDIER_SIGHT 10
 #define DWARF_AI_HEALED 0.9
 #define DWARF_AI_FAIL_TIME (1 MINUTES)
+#define DWARF_AI_FIRE_SIGHT 14
+#define DWARF_AI_HUB_RANGE 8
 
 /// May the AI run H now? (Ignores whether a player is in it.)
 /proc/dwarf_ai_allowed(mob/living/carbon/human/H)
@@ -51,7 +53,7 @@
 
 /// TRUE when nobody plays H and the AI runs it.
 /proc/dwarf_ai_running(mob/living/carbon/human/H)
-	return istype(H?.ai_controller, /datum/ai_controller/dwarf) && !H.client && H.ai_controller.ai_status == AI_STATUS_ON
+	return istype(H?.ai_controller, /datum/ai_controller/dwarf) && !H.client && !ps13_discord_mob_played(H) && H.ai_controller.ai_status == AI_STATUS_ON
 
 /// Every half minute: hands unplayed dwarves to the AI, or puts them to sleep when
 /// the AI may not run them.
@@ -133,7 +135,7 @@
 /datum/ai_controller/dwarf/able_to_run()
 	. = ..()
 	var/mob/living/L = pawn
-	if(!. || L.stat == DEAD)
+	if(!. || L.stat == DEAD || ps13_discord_mob_played(L))
 		return FALSE
 
 /datum/ai_controller/dwarf/proc/update_movespeed(mob/living/L)
@@ -217,6 +219,9 @@
 	if(dwarf_ai_rescue_or_tend(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(dwarf_ai_extinguish_fire(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	// What a dwarf may be given is settled by the fortress's work details
 	// (work_details.dm). A dwarf that may not go out still works, and the other
 	// way round: a rung it may not have is skipped, not waited on.
@@ -270,7 +275,150 @@
 		if(food)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/eat, food)
 			return TRUE
+		// Nothing loose or crated in sight: forage a ripe wild plant nearby.
+		var/obj/structure/plant/wild = dwarf_ai_find_wild_food(H, controller)
+		if(wild)
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_harvest, wild)
+			return TRUE
 	return FALSE
+
+/// The atom H should walk adjacent to in order to reach target (its crate if packed inside one).
+/proc/dwarf_ai_move_target(atom/target)
+	if(istype(target) && istype(target.loc, /obj/structure/closet/crate))
+		return target.loc
+	return target
+
+/// TRUE when crate C is an unlocked crate on H's storey that H may draw supplies from.
+/proc/dwarf_ai_crate_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/closet/crate/C)
+	if(QDELETED(C) || !isturf(C.loc) || !same_storey(H, C) || C.locked)
+		return FALSE
+	if(controller?.has_failed(C))
+		return FALSE
+	return C.opened || C.can_open(H)
+
+/// TRUE when item is either loose on a turf or inside an accessible crate on H's storey.
+/proc/dwarf_ai_item_accessible(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/I)
+	if(QDELETED(I) || !istype(I) || I.anchored || controller?.has_failed(I))
+		return FALSE
+	if(isturf(I.loc))
+		return same_storey(H, I)
+	if(istype(I.loc, /obj/structure/closet/crate))
+		return dwarf_ai_crate_usable(H, controller, I.loc)
+	return FALSE
+
+/// Frees one hand on H without losing keep_item or a currently hauled item.
+/// Prefers an empty hand, then stowing an unneeded item into worn storage, then dropping safely.
+/proc/dwarf_ai_free_hand(mob/living/carbon/human/H, obj/item/keep_item = null, datum/ai_controller/dwarf/controller = null)
+	if(!H)
+		return FALSE
+	var/obj/item/haul_item = controller?.blackboard["dwarf_haul_item"]
+	var/two_handed_blocking = FALSE
+	for(var/obj/item/held in H.held_items)
+		if(!QDELETED(held) && HAS_TRAIT(held, TRAIT_WIELDED))
+			two_handed_blocking = TRUE
+			break
+	if(!two_handed_blocking && length(H.get_empty_held_indexes()))
+		return TRUE
+	// First try stowing an unneeded held item into worn storage (backpack/belt/pockets).
+	for(var/obj/item/held in H.held_items)
+		if(QDELETED(held) || held == keep_item || held == haul_item)
+			continue
+		if(H.equip_to_appropriate_slot(held))
+			return TRUE
+		for(var/slot in list(ITEM_SLOT_BELT, ITEM_SLOT_BACK))
+			var/obj/item/container = H.get_item_by_slot(slot)
+			if(!container)
+				continue
+			if(SEND_SIGNAL(container, COMSIG_CONTAINS_STORAGE) && SEND_SIGNAL(container, COMSIG_TRY_STORAGE_INSERT, held, H, TRUE, FALSE))
+				return TRUE
+	// Fallback: safely drop the least critical unneeded item to H's turf and storey.
+	for(var/obj/item/held in H.held_items)
+		if(QDELETED(held) || held == keep_item || held == haul_item)
+			continue
+		if(H.dropItemToGround(held))
+			held.set_storey(storey_of(H))
+			return TRUE
+	return FALSE
+
+/// Picks up item from a turf or unlocked crate into H's hands, freeing a hand if both are full.
+/proc/dwarf_ai_take_item(mob/living/carbon/human/H, obj/item/I, datum/ai_controller/dwarf/controller = null)
+	if(QDELETED(H) || QDELETED(I) || !istype(I))
+		return FALSE
+	if(I in H.held_items)
+		return TRUE
+	if(I.loc == H)
+		return dwarf_ai_wield(H, I)
+	if(istype(I.loc, /obj/structure/closet/crate))
+		var/obj/structure/closet/crate/C = I.loc
+		if(!dwarf_ai_crate_usable(H, controller, C))
+			return FALSE
+		if(!C.opened && !C.open(H))
+			return FALSE
+		if(QDELETED(I) || QDELETED(H))
+			return FALSE
+		if(!dwarf_ai_free_hand(H, I, controller))
+			return FALSE
+		if(I.loc == C)
+			I.forceMove(get_turf(C))
+			I.set_storey(storey_of(C))
+		return H.put_in_hands(I)
+	if(!isturf(I.loc) || !same_storey(H, I))
+		return FALSE
+	if(!dwarf_ai_free_hand(H, I, controller))
+		return FALSE
+	return H.put_in_hands(I)
+
+/// The closest usable fortress fire on H's storey to extinguish, or null.
+/proc/dwarf_ai_extinguish_fire(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	if(!length(GLOB.fortress_fires) || H.health < H.maxHealth * 0.5)
+		return FALSE
+	var/obj/effect/fortress_fire/best
+	var/best_dist = INFINITY
+	for(var/obj/effect/fortress_fire/F as anything in GLOB.fortress_fires)
+		if(QDELETED(F) || !isturf(F.loc) || F.z != H.z || !same_storey(H, F) || controller.has_failed(F))
+			continue
+		var/dist = get_dist(H, F)
+		if(dist > DWARF_AI_FIRE_SIGHT || dist >= best_dist)
+			continue
+		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, F.loc, storey_of(F)))
+			continue
+		best_dist = dist
+		best = F
+	if(!best)
+		return FALSE
+	controller.queue_behavior(/datum/ai_behavior/dwarf_need/extinguish_fire, best)
+	return TRUE
+
+/// Returns the fortress's main gathering center (embark wagon, trade depot, or null) on H's z and storey.
+/proc/dwarf_ai_hub(mob/living/carbon/human/H)
+	if(!H)
+		return null
+	var/my_storey = storey_of(H)
+	var/best
+	var/best_dist = INFINITY
+	for(var/obj/structure/embark_wagon/wagon as anything in GLOB.embark_wagons)
+		if(QDELETED(wagon) || !isturf(wagon.loc) || wagon.z != H.z || !same_storey(H, wagon))
+			continue
+		var/dist = get_dist(H, wagon)
+		if(dist < best_dist)
+			best_dist = dist
+			best = wagon
+	if(best)
+		return best
+	for(var/obj/structure/trade_depot/depot as anything in GLOB.trade_depots)
+		if(QDELETED(depot) || !isturf(depot.loc) || depot.z != H.z || !same_storey(H, depot))
+			continue
+		var/dist = get_dist(H, depot)
+		if(dist < best_dist)
+			best_dist = dist
+			best = depot
+	if(best)
+		return best
+	if(my_storey == 0)
+		for(var/datum/stockpile/S as anything in GLOB.fortress?.stockpiles)
+			if(S.z == H.z && S.storey == my_storey && (S.kind == FORTRESS_TAVERN || S.kind == FORTRESS_TEMPLE))
+				return locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z)
+	return null
 
 /// A hostile creature H can see on its storey within range, closest first, or null.
 /proc/dwarf_ai_threat(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
@@ -297,9 +445,14 @@
 			continue
 		. += M
 
-/// TRUE when H may use thing for a need.
+/// TRUE when H may use thing for a need (loose on a turf or inside an accessible crate).
 /proc/dwarf_ai_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/movable/thing)
-	if(QDELETED(thing) || !isturf(thing.loc) || !same_storey(H, thing) || controller.has_failed(thing))
+	if(QDELETED(thing) || controller.has_failed(thing))
+		return FALSE
+	if(isitem(thing))
+		if(!dwarf_ai_item_accessible(H, controller, thing))
+			return FALSE
+	else if(!isturf(thing.loc) || !same_storey(H, thing))
 		return FALSE
 	if(istype(thing, /obj/item/food))
 		var/obj/item/food/F = thing
@@ -312,16 +465,27 @@
 		return container.reagents?.total_volume > 0 && container.is_drainable()
 	return TRUE
 
-/// The closest usable thing of type H can see, or null.
+/// The closest usable thing of type H can see (loose first, or inside unlocked crates on H's storey), or null.
 /proc/dwarf_ai_find(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, type)
 	var/best_dist = INFINITY
 	for(var/atom/movable/thing in oview(DWARF_AI_SIGHT, H))
-		if(!istype(thing, type) || !dwarf_ai_usable(H, controller, thing))
+		if(!same_storey(H, thing))
 			continue
-		var/dist = get_dist(H, thing)
-		if(dist < best_dist)
-			best_dist = dist
-			. = thing
+		if(istype(thing, type) && dwarf_ai_usable(H, controller, thing))
+			var/dist = get_dist(H, thing)
+			if(dist < best_dist)
+				best_dist = dist
+				. = thing
+			continue
+		if(istype(thing, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, thing))
+			var/dist = get_dist(H, thing)
+			if(dist >= best_dist)
+				continue
+			for(var/atom/movable/inner in thing.contents)
+				if(istype(inner, type) && dwarf_ai_usable(H, controller, inner))
+					best_dist = dist
+					. = inner
+					break
 
 /// The closest water H can drink from, or a drink lying nearby.
 /proc/dwarf_ai_find_drink(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -348,11 +512,14 @@
 	if(drink && get_dist(H, drink) < best_dist)
 		return drink
 
-/// One step in a random direction onto ground the dwarf can stand on.
+/// One step in a random direction (biased toward the embark hub when drifted far) onto ground the dwarf can stand on.
 /proc/dwarf_ai_wander(mob/living/carbon/human/H)
 	if(H.buckled || H.pulledby || !isturf(H.loc))
 		return
 	var/direction = pick(GLOB.cardinals)
+	var/atom/hub = dwarf_ai_hub(H)
+	if(hub && get_dist(H, hub) > DWARF_AI_HUB_RANGE && prob(70))
+		direction = get_dir(H, hub)
 	var/turf/T = get_step(H, direction)
 	var/my_storey = storey_of(H)
 	if(!storey_walkable(T, my_storey) || T.is_blocked_turf(TRUE, storey = my_storey))
@@ -406,13 +573,14 @@
 	. = ..()
 	if(QDELETED(target))
 		return FALSE
-	controller.current_movement_target = target
+	controller.current_movement_target = dwarf_ai_move_target(target)
 	controller.blackboard[BB_DWARF_TARGET] = target
 
 /datum/ai_behavior/dwarf_need/perform(delta_time, datum/ai_controller/dwarf/controller, atom/target)
 	. = ..()
 	var/mob/living/carbon/human/H = controller.pawn
-	if(QDELETED(target) || !usable(H, controller, target) || !H.Adjacent(target))
+	var/atom/reach = dwarf_ai_move_target(target)
+	if(QDELETED(target) || !usable(H, controller, target) || !H.Adjacent(reach))
 		finish_action(controller, FALSE)
 		return
 	finish_action(controller, use(H, controller, target))
@@ -433,7 +601,7 @@
 	return ..()
 
 /datum/ai_behavior/dwarf_need/eat/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/food/food)
-	if(!H.put_in_hands(food))
+	if(!dwarf_ai_take_item(H, food, controller))
 		return FALSE
 	// Eating takes a few seconds (do_mob), so it runs on its own and the planner waits.
 	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 8 SECONDS
@@ -462,10 +630,26 @@
 		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
 		return TRUE
 	var/obj/item/reagent_containers/drink = target
-	if(!H.put_in_hands(drink))
+	if(!dwarf_ai_take_item(H, drink, controller))
 		return FALSE
 	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 5 SECONDS
 	INVOKE_ASYNC(drink, TYPE_PROC_REF(/obj/item, melee_attack_chain), H, H)
+	return TRUE
+
+/datum/ai_behavior/dwarf_need/extinguish_fire/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/effect/fortress_fire/F)
+	return !QDELETED(F) && isturf(F.loc) && same_storey(H, F)
+
+/datum/ai_behavior/dwarf_need/extinguish_fire/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/effect/fortress_fire/F)
+	if(QDELETED(F) || !isturf(F.loc) || !same_storey(H, F))
+		return FALSE
+	var/turf/T = F.loc
+	var/own_storey = storey_of(F)
+	H.face_atom(F)
+	H.limb_touch(F)
+	if(!put_out_fortress_fire(T, own_storey))
+		return FALSE
+	H.visible_message(span_notice("[H] beats out the flames on [T]."))
+	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 2 SECONDS
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/rest/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
@@ -485,3 +669,5 @@
 #undef DWARF_AI_SOLDIER_SIGHT
 #undef DWARF_AI_HEALED
 #undef DWARF_AI_FAIL_TIME
+#undef DWARF_AI_FIRE_SIGHT
+#undef DWARF_AI_HUB_RANGE

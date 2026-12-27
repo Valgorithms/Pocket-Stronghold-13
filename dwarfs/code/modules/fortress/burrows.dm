@@ -209,7 +209,7 @@
 /// The burrow currently restricting AI dwarf H, or null.
 /// Squad soldiers are exempt from the civilian alert and exempt while on military duty.
 /datum/fortress_state/proc/active_burrow_for(mob/living/carbon/human/H)
-	if(!istype(H) || H.client)
+	if(!istype(H) || H.client || ps13_discord_mob_played(H))
 		return null
 	var/in_squad = !!squad_of(H)
 	if(civilian_alert_active && active_alert_burrow && !in_squad)
