@@ -76,6 +76,7 @@
 #include "fortress_audit_fixes.dm"
 #include "fortress_calendar.dm"
 #include "fortress_cave_adaptation.dm"
+#include "first_steps.dm"
 #include "fortress_dwarf_ai.dm"
 #include "fortress_dwarf_farming.dm"
 #include "fortress_dwarf_hauling.dm"

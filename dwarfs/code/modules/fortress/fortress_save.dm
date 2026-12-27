@@ -273,6 +273,7 @@
 	designations_save_record(record)
 	visitors_save_record(record)
 	adventure_save_record(record)
+	first_steps_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -322,6 +323,7 @@
 	designations_load_record(record)
 	visitors_load_record(record)
 	adventure_load_record(record)
+	first_steps_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])

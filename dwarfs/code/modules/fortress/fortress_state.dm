@@ -191,6 +191,7 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_siege()
 	fort.check_stockpiles()
 	fort.tick_work_orders()
+	fort.check_first_steps()
 	fort.check_fallen()
 	if(fort.election)
 		if(world.time >= fort.election.ends_at)
@@ -309,6 +310,7 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 	for(var/i in start_idx to length(fort.chronicle))
 		recent += list(fort.chronicle[i])
 	data["chronicle"] = recent
+	data["first_steps"] = fort.first_steps_ui_data()
 	return data
 
 /datum/fortress_overview_panel/ui_act(action, params)
@@ -317,7 +319,15 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 		return
 	var/mob/living/user = usr
 	var/datum/fortress_state/fort = GLOB.fortress
-	if(!user || !fort?.can_manage_stockpiles(user))
+	if(!user)
+		return FALSE
+	if(action == "open_wiki")
+		var/page = istext(params["page"]) ? params["page"] : ""
+		var/url = ps13_wiki_url("", page)
+		if(user.client && url)
+			user.client << link(url)
+		return TRUE
+	if(!fort?.can_manage_stockpiles(user))
 		return FALSE
 	switch(action)
 		if("create_burrow")
