@@ -321,6 +321,8 @@
 /// martial practice, a good meal, a drink it finds itself) return FALSE here.
 /proc/dwarf_ai_meet_need(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, id)
 	var/datum/fortress_state/fort = GLOB.fortress
+	if(H.vampire && (id == NEED_DRINK || id == NEED_EAT_WELL))
+		return FALSE
 	switch(id)
 		if(NEED_PRAY)
 			if(!fort.prayer_ready(H))

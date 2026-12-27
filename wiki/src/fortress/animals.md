@@ -6,6 +6,6 @@ The **Animals** page of the [Fortress window](fortress-window.md) keeps the anim
 - **Companions**: a dwarf can have a tame animal, bred in the fortress or tamed from a cage trap, follow them, and tell it to stay. Tame hostile animals fight for the fortress. A dwarf grieves when its companion dies.
 - **Eggs**: fertile eggs hatch only lying on the ground.
 
-Animals walk with their own legs. Goats also graze and butt, hens peck and cats flick their tails. Trolls, kobolds, plump men, bears and the undead swing their arms and paws when they strike.
+Animals walk with their own legs. Goats also graze and butt, hens peck, cats flick their tails, and all of them look round while they stand. Trolls, kobolds, plump men, bears and the undead swing their arms and paws when they strike.
 
 Wild animals appear around players as they explore, on each storey, rather than living everywhere at once.

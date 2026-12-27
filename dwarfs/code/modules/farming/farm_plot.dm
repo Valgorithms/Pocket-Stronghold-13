@@ -40,6 +40,7 @@
 /obj/structure/farm_plot/proc/take_plant(obj/structure/plant/P)
 	myplant = P
 	P.plot = src
+	clear_stubble(loc, storey)
 	// A save keeps no timers, so weeds are back when the place is.
 	if(weed_timerid)
 		deltimer(weed_timerid)

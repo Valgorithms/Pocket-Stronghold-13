@@ -50,7 +50,7 @@
 		"ranged weapons and ammo" = list(/obj/item/gun/bow, /obj/item/gun/crossbow, /obj/item/ammo_casing, /obj/item/storage/quiver),
 		"shields" = list(/obj/item/shield),
 		"clothing and armour" = list(/obj/item/clothing),
-		"medical" = list(/obj/item/stack/bandage),
+		"medical" = list(/obj/item/stack/bandage, /obj/item/stack/splint, /obj/item/crutch, /obj/item/wooden_limb, /obj/item/soap),
 		"food" = list(/obj/item/food, /obj/item/growable, /obj/item/cheese),
 		"drink" = list(/obj/item/reagent_containers),
 		"tools" = list(/obj/item/pickaxe, /obj/item/axe, /obj/item/shovel, /obj/item/chisel, /obj/item/hoe, /obj/item/smithing_hammer, /obj/item/builder_hammer, /obj/item/tongs, /obj/item/trowel),

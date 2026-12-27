@@ -209,6 +209,7 @@
 /turf/open/floor/tilled/proc/take_plant(obj/structure/plant/P)
 	myplant = P
 	P.plot = src
+	clear_stubble(src)
 	P.update_appearance()
 	RegisterSignal(P, COMSIG_PLANT_DAMAGE_TICK, PROC_REF(on_damage))
 	RegisterSignal(P, COMSIG_PLANT_EAT_TICK, PROC_REF(on_eat))

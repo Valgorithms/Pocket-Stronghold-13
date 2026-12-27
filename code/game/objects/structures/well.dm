@@ -49,7 +49,7 @@
 			return
 		working = TRUE//busy!!
 		to_chat(user, span_notice("You start working at [src]..."))
-		flick("well_working", src)
+		show_flick("well_working", src)
 		user.limb_work_as("pull rope")
 		if(do_after(user, work_time, src))
 			if(!QDELETED(B) && (B in contents) && B.reagents)

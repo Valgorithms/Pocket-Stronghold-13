@@ -209,6 +209,8 @@
 		icon_state = icon_dead
 	else if(harvestable)
 		icon_state = icon_ripe
+	else if(picked)
+		icon_state = cut_state()
 	else if(growthstage > 0)
 		icon_state = "[species]-[growthstage]"
 
@@ -268,7 +270,7 @@
 	// spawn seeds separately, we don't want those in produced list
 	if(seed_type)
 		for(var/i in 1 to rand(1+min_mod, 1+max_mod))
-			storey_new(seed_type, drop, own_storey)
+			gathered_to(storey_new(seed_type, drop, own_storey))
 	// spawn all produced items
 	for(var/_P in produced)
 		var/obj/item/growable/P = _P
@@ -277,7 +279,7 @@
 			harvested += 3
 		if(harvested)
 			for(var/i in 1 to harvested)
-				storey_new(P, drop, own_storey)
+				gathered_to(storey_new(P, drop, own_storey))
 			to_chat(user, span_notice("You harvest [initial(P.name)] from [src]."))
 			user.adjust_experience(/datum/skill/farming, harvested*8)
 		else
@@ -285,6 +287,11 @@
 			user.adjust_experience(/datum/skill/farming, 5)
 	START_PROCESSING(SSplants, src)
 	update_appearance()
+
+/// Shows I coming from this plant to where it was laid.
+/obj/structure/plant/proc/gathered_to(obj/item/I)
+	if(isturf(loc) && isturf(I?.loc))
+		I.come_from((x - I.x) * world.icon_size, (y - I.y) * world.icon_size, rand(3, 4), 8, rand(0, 3))
 
 /obj/structure/plant/attack_hand(mob/user)
 	if(dead)

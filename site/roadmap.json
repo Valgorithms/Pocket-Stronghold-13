@@ -222,7 +222,7 @@
     {
       "id": "world-and-neighbours",
       "title": "A living world around the fortress",
-      "summary": "Every fortress belongs to a home civilization that sends migrants and a liaison. Hostile neighbours on the world map send goblin raids and sieges of the dead, and named megabeasts come from their lairs.",
+      "summary": "Every fortress belongs to a home civilization that sends migrants and a liaison. Hostile neighbours on the world map send goblin raids and sieges of the dead, and named megabeasts come from their lairs. Thieves, snatchers and ambushes creep in unseen, and a werebeast or a vampire may live among the dwarves.",
       "status": "completed",
       "evidence": [
         {
@@ -247,6 +247,12 @@
           "repository": "Valgorithms/Pocket-Stronghold-13",
           "number": 93,
           "label": "Siege variety and retreats",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 230,
+          "label": "Thieves, snatchers, ambushes, werebeasts and vampires",
           "state": "merged"
         }
       ],
@@ -363,7 +369,7 @@
     {
       "id": "defence-and-justice",
       "title": "Defence, danger and justice",
-      "summary": "Squads with uniforms that train, patrol and hunt on order, arrow slits, drawbridges, cage traps and levers hold the gates. Cave-ins, fire, forgotten beasts and restless ghosts keep it dangerous, and the sheriff judges crimes, questions suspects and uncovers plots.",
+      "summary": "Squads with uniforms that train, patrol and hunt on order, arrow slits, drawbridges, portcullises, traps, ballistas and catapults hold the gates. Cave-ins, fire, forgotten beasts and restless ghosts keep it dangerous, and the sheriff judges crimes, questions suspects and uncovers plots.",
       "status": "completed",
       "evidence": [
         {
@@ -419,6 +425,12 @@
           "number": 219,
           "label": "Barracks, sparring, patrols and kill orders",
           "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 232,
+          "label": "Weapon traps, gates, ballistas and catapults",
+          "state": "merged"
         }
       ],
       "wiki": "defence/squads.html"
@@ -426,7 +438,7 @@
     {
       "id": "dwarf-life",
       "title": "Dwarves with personality, needs and friends",
-      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt, food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun.",
+      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt with splints, soap, surgery and wooden limbs. Food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun.",
       "status": "completed",
       "evidence": [
         {
@@ -481,6 +493,12 @@
           "repository": "Valgorithms/Pocket-Stronghold-13",
           "number": 216,
           "label": "Sleep and assigned rooms",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 223,
+          "label": "Splints, surgery and wooden limbs",
           "state": "merged"
         }
       ],

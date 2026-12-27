@@ -100,21 +100,21 @@
 			client.cmd_admin_say(text)
 
 /// Puts it over the lower part of the game view. It stays where the player drags it to, until the
-/// game's own window is moved.
+/// game's own window is moved or gets another size.
 /datum/speech_bar/proc/place()
 	set waitfor = FALSE
-	var/list/main = params2list(winget(client, "mainwindow", "pos;inner-size"))
-	if(!client || main["pos"] == placed_for)
+	if(!client || !window.is_ready())
 		return
-	placed_for = main["pos"]
-	var/list/sizes = params2list(winget(client, "split;mapwindow", "size"))
-	if(!client)
+	var/found = winget(client, "mainwindow;split;mapwindow", "pos;size")
+	if(!client || found == placed_for)
 		return
-	var/list/corner = splittext("[main["pos"]]", ",")
-	var/list/whole = splittext("[sizes["split.size"]]", "x")
-	var/list/view = splittext("[sizes["mapwindow.size"]]", "x")
+	var/list/where = params2list(found)
+	var/list/corner = splittext("[where["mainwindow.pos"]]", ",")
+	var/list/whole = splittext("[where["split.size"]]", "x")
+	var/list/view = splittext("[where["mapwindow.size"]]", "x")
 	if(length(corner) != 2 || length(whole) != 2 || length(view) != 2)
 		return
+	placed_for = found
 	var/x = text2num(corner[1]) + (text2num(view[1]) - SPEECH_BAR_WIDTH) / 2
 	if(client.prefs?.w_toggles & SCREEN_HORIZ_INV)
 		x += text2num(whole[1]) - text2num(view[1])

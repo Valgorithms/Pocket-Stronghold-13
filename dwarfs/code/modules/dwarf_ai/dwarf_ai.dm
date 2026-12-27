@@ -3,7 +3,8 @@
 // A dwarf the AI runs decides, in this order:
 // 1. danger: run from a hostile creature it can see on its storey, striking back when
 //    caught (a squad member on orders fights it instead, dwarf_military.dm);
-// 2. hurt: lie in a free hospital bed until mostly healed;
+// 2. hurt: lie in a free hospital bed until mostly healed (broken bones, infections and
+//    surgery are in dwarf_medicine.dm, right before work);
 // 3. thirst: drink from open water or a drink lying nearby;
 // 4. hunger: eat food lying nearby (rotten food is left alone);
 // 5. squad duty: put on the uniform, then go where the squad is ordered (dwarf_military.dm).
@@ -60,7 +61,7 @@
 /// the AI may not run them.
 /datum/fortress_state/proc/check_dwarf_ai()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.client || H.adventurer || ps13_discord_mob_played(H))
+		if(H.stat == DEAD || H.client || H.adventurer || H.beast_form || H.snatched || ps13_discord_mob_played(H))
 			continue
 		if(dwarf_ai_allowed(H))
 			dwarf_ai_take(H)
@@ -190,6 +191,8 @@
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat)
+		if(H.resting) // It was lying on a surgery table.
+			H.set_resting(FALSE, TRUE)
 		controller.blackboard[BB_DWARF_THREAT] = threat
 		controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
 		return SUBTREE_RETURN_FINISH_PLANNING
@@ -226,7 +229,16 @@
 	if(dwarf_ai_rescue_or_tend(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(dwarf_ai_medicine(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_extinguish_fire(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(!duty && dwarf_ai_siege_engines(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(H.vampire && dwarf_ai_vampire(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if((!duty || training) && dwarf_ai_sleep(H, controller))
@@ -259,12 +271,12 @@
 		dwarf_ai_wander(H)
 	return SUBTREE_RETURN_FINISH_PLANNING
 
-/// TRUE while H lies in a hospital bed and still needs it; gets it up once healed.
+/// TRUE while H lies in a hospital bed or on a surgery table and still needs it; gets it up once healed.
 /proc/dwarf_ai_resting(mob/living/carbon/human/H)
 	var/obj/structure/bed/hospital/bed = H.buckled
 	if(!istype(bed))
-		return FALSE
-	if(H.health < H.maxHealth * DWARF_AI_HEALED)
+		return dwarf_ai_on_surgery_table(H)
+	if(H.health < H.maxHealth * DWARF_AI_HEALED || dwarf_ai_awaiting_care(H))
 		return TRUE
 	bed.unbuckle_mob(H)
 	return FALSE
@@ -340,7 +352,7 @@
 		return TRUE
 	// First try stowing an unneeded held item into worn storage (backpack/belt/pockets).
 	for(var/obj/item/held in H.held_items)
-		if(QDELETED(held) || held == keep_item || held == haul_item)
+		if(QDELETED(held) || held == keep_item || held == haul_item || dwarf_ai_leans_on(H, held))
 			continue
 		if(H.equip_to_appropriate_slot(held))
 			return TRUE
@@ -351,12 +363,13 @@
 			if(SEND_SIGNAL(container, COMSIG_CONTAINS_STORAGE) && SEND_SIGNAL(container, COMSIG_TRY_STORAGE_INSERT, held, H, TRUE, FALSE))
 				return TRUE
 	// Fallback: safely drop the least critical unneeded item to H's turf and storey.
-	for(var/obj/item/held in H.held_items)
-		if(QDELETED(held) || held == keep_item || held == haul_item)
-			continue
-		if(H.dropItemToGround(held))
-			held.set_storey(storey_of(H))
-			return TRUE
+	for(var/leaned_on in list(FALSE, TRUE)) // The crutch it walks on goes last.
+		for(var/obj/item/held in H.held_items)
+			if(QDELETED(held) || held == keep_item || held == haul_item || dwarf_ai_leans_on(H, held) != leaned_on)
+				continue
+			if(H.dropItemToGround(held))
+				held.set_storey(storey_of(H))
+				return TRUE
 	return FALSE
 
 /// Returns items stored inside H's belt or back storage containers (never worn clothes/armor).
@@ -495,7 +508,10 @@
 /proc/dwarf_ai_threats(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	. = list()
 	for(var/mob/living/M in oview(range, H))
-		if(M.stat != CONSCIOUS || M.lurking || !same_storey(H, M))
+		if(M.stat != CONSCIOUS || M.lurking || M.skulking == SKULK_HIDDEN || !same_storey(H, M))
+			continue
+		if(M.skulking) // A thief or a snatcher that was seen.
+			. += M
 			continue
 		// Goblins and their war bands are people too, and share the "neutral" faction
 		// every person starts with, so what counts is whose side they fight for.

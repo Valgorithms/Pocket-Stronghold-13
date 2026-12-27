@@ -389,6 +389,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	var/desired_width = round(height * aspect_ratio)
 	if (text2num(map_size[1]) == desired_width)
 		// Nothing to do
+		speech_bar?.place()
 		return
 
 	var/split_size = splittext(sizes["mainwindow.split.size"], "x")
@@ -414,6 +415,7 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 
 		if (got_width == desired_width)
 			// success
+			speech_bar?.place()
 			return
 		else if (isnull(delta))
 			// calculate a probable delta value based on the difference

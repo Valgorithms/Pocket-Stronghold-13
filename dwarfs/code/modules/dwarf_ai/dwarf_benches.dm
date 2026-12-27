@@ -936,6 +936,7 @@
 		return FALSE
 	H.face_atom(dest)
 	H.limb_use(dest, src_item)
+	dest.show_pouring(src_item, H)
 	var/trans = src_item.reagents.trans_to(dest, min(src_item.reagents.total_volume, 40), transfered_by = H)
 	src_item.update_appearance()
 	dest.update_appearance()

@@ -2,10 +2,28 @@
 
 from flat_draw import Sketch, curve, place, swing
 
-from . import BONE, BONE_SHADE, GROUND, step, wave
+from . import BONE, BONE_SHADE, GROUND, blow, step, swell, wave
 
 HIDE, SHADE, FAR, LINE = (152, 142, 160), (116, 106, 126), (82, 74, 94), (38, 32, 46)
 MOUTH, GUM = (96, 34, 44), (150, 66, 70)
+
+
+def pose(t, doing):
+    """How far the body is up, how far the head is besides, and how wide its jaws are."""
+    if doing == "attack":
+        back, hit = blow(t)
+        return 2 * back - 3 * hit, 3 * back - 4 * hit, 1.5 + 6 * back
+    bob = 1.8 * abs(wave(t)) if doing == "walk" else 0.9 + 0.9 * wave(t)
+    if doing == "idle":
+        # It yawns and shakes its head.
+        return bob, 3 * swell(t) + 1.5 * swell(t) * wave(4 * t), 1.5 + 7 * swell(t) ** 2
+    return bob, 1.4 * wave(t, 0.2), 1.5 + 1.5 * wave(t, 0.3)
+
+
+def striking(t, side):
+    """How far forward and up the arm is that it strikes with."""
+    back, hit = blow(t)
+    return (-6 * back + 12 * hit, 30 * back) if side == 0 else (0, 0)
 
 
 def claws(s, places, far=False):
@@ -54,11 +72,13 @@ def leg_front(half, side, lift, front):
     claws(half, [(x, 111 - lift) for x in (48, 54, 60)], front)
 
 
-def brute_south(t, walking):
+def brute_south(t, doing):
     s = Sketch()
-    bob = 1.8 * abs(wave(t)) if walking else 0.6 + 0.6 * wave(t)
+    walking = doing == "walk"
+    bob, nod, gape = pose(t, doing)
+    nod += bob
     lifts = [step(t, shift, 6, 6)[1] if walking else 0 for shift in (0.0, 0.5)]
-    gape = 1.5 + 1.5 * wave(t, 0.3)
+    arms = [striking(t, side)[1] for side in (0, 1)] if doing == "attack" else lifts
 
     def up(points):
         return [(x, y - bob) for x, y in points]
@@ -73,8 +93,7 @@ def brute_south(t, walking):
         ribs(half, [up(points) for points in ([(66, 78), (54, 76), (45, 68)], [(67, 86), (56, 85), (47, 78)], [(68, 93), (59, 93), (52, 87)])])
 
     s.both_sides(cage)
-    s.both_sides(lambda half, side: arm_front(half, side, lifts[side], True))
-    nod = bob + 0.8 * wave(t, 0.2)
+    s.both_sides(lambda half, side: arm_front(half, side, arms[side], True))
 
     def horns(half, side):
         horn(half, [(60, 46 - nod), (42, 44 - nod), (33, 32 - nod), (40, 18 - nod)], [11, 10, 7, 2])
@@ -105,17 +124,20 @@ def brute_south(t, walking):
     return s
 
 
-def brute_north(t, walking):
+def brute_north(t, doing):
     s = Sketch()
-    bob = 1.8 * abs(wave(t)) if walking else 0.6 + 0.6 * wave(t)
+    walking = doing == "walk"
+    bob, nod, gape = pose(t, doing)
+    nod += bob
     lifts = [step(t, shift, 6, 6)[1] if walking else 0 for shift in (0.0, 0.5)]
+    arms = [striking(t, side)[1] for side in (0, 1)] if doing == "attack" else lifts
 
     def up(points):
         return [(x, y - bob) for x, y in points]
 
     s.both_sides(lambda half, side: horn(half, up([(58, 34), (42, 34), (33, 22), (40, 8)]), [11, 10, 7, 2]))
     s.part(s.shape(up([(56, 36), (62, 24), (72, 21), (82, 24), (88, 36), (80, 44), (64, 44)])), SHADE, LINE)
-    s.both_sides(lambda half, side: arm_front(half, side, lifts[side], False))
+    s.both_sides(lambda half, side: arm_front(half, side, arms[side], False))
     body = s.shape(up([(38, 48), (50, 34), (72, 29), (94, 34), (106, 48), (102, 70), (94, 88), (84, 97), (60, 97), (50, 88), (42, 70)]))
     s.part(body, HIDE, LINE, SHADE, (0, 4))
 
@@ -133,11 +155,14 @@ def brute_north(t, walking):
     return s
 
 
-def brute_east(t, walking):
+def brute_east(t, doing):
     s = Sketch()
-    bob = 1.8 * abs(wave(t)) if walking else 0.6 + 0.6 * wave(t)
+    walking = doing == "walk"
+    bob, nod, gape = pose(t, doing)
+    nod += bob
     feet = [step(t, shift, 7, 6) if walking else (0, 0) for shift in (0.5, 0.0, 0.0, 0.5)]  # far leg, far arm, near leg, near arm
-    gape = 1.5 + 1.5 * wave(t, 0.3)
+    if doing == "attack":
+        feet[3] = striking(t, 0)
 
     def up(points):
         return [(x, y - bob) for x, y in points]
@@ -153,7 +178,6 @@ def brute_east(t, walking):
     body = s.shape(up([(26, 80), (28, 64), (40, 46), (58, 34), (78, 30), (94, 36), (102, 50), (98, 68), (84, 82), (62, 88), (44, 92), (32, 90)]))
     s.part(body, HIDE, LINE, SHADE, (0, 4))
     ribs(s, [up(points) for points in ([(46, 47), (40, 64), (47, 82)], [(57, 41), (51, 60), (58, 80)], [(68, 38), (63, 56), (68, 76)])])
-    nod = bob + 0.8 * wave(t, 0.2)
     horn(s, [(104, 46 - nod), (116, 38 - nod), (122, 26 - nod), (118, 12 - nod)], [10, 9, 6, 2], True)
     jaw = s.shape([(90, 68 - nod), (104, 72 - nod), (122, 72 - nod + gape), (130, 70 - nod + gape), (129, 78 - nod + gape), (118, 84 - nod + gape), (100, 82 - nod + gape / 2)])
     s.part(jaw, SHADE, LINE)
@@ -181,8 +205,8 @@ def brute_east(t, walking):
     return s
 
 
-def brute(facing, t, walking):
-    return {"south": brute_south, "north": brute_north, "east": brute_east}[facing](t, walking)
+def brute(facing, t, doing):
+    return {"south": brute_south, "north": brute_north, "east": brute_east}[facing](t, doing)
 
 
 def brute_dead():

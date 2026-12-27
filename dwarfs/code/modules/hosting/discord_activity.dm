@@ -707,6 +707,10 @@
 		return TRUE
 	return FALSE
 
+/datum/discord_activity/ps13/flick_look(atom/movable/AM, state)
+	var/obj/effect/gate_leaf/leaf = AM
+	return istype(leaf) && leaf.gate ? leaf.alone(state) : ..()
+
 /datum/discord_activity/ps13/atom_glide_ds(datum/discord_watch/W, atom/movable/AM, mob/M)
 	if(AM == M && W.last_walk_delay > 0)
 		return round(clamp(W.last_walk_delay, 0.5, 10), 0.1)
@@ -814,6 +818,7 @@
 	var/list/view_cells = alist()
 	var/list/new_mob_tiles = alist()
 	var/list/visible_rigs = list()
+	var/list/giving = W.whole ? alist() : null
 
 	if(center)
 		var/list/scan = tiles || block(locate(x1, y1, z), locate(x2, y2, z))
@@ -859,8 +864,13 @@
 					var/mob/MO = AM
 					if(istype(MO.limb_rig, /obj/effect/limb_rig/person/dweller))
 						visible_rigs[id_key] = MO.limb_rig
+				if(giving)
+					note_particles(W, AM, tid, giving)
 				var/glide = atom_glide_ds(W, AM, M)
 				row += list(obj_app, AM.step_x || 0, AM.step_y || 0, tid, glide)
+				var/obj/structure/gate/G = AM
+				if(istype(G) && G.open && G.lower_gate)
+					row += list(D.app_index(G.lower_gate.alone()), 0, 0, W.register_thing(G.lower_gate), 0)
 			if(sinfo && PW)
 				var/dark_app = dark_app_index(PW, D, sinfo[5])
 				if(dark_app)
@@ -983,6 +993,8 @@
 		out["turf_names"] = W.new_turf_names
 		W.new_turf_names = list()
 	if(extra_frame_fields(W, M, out, new_cells))
+		changed = TRUE
+	if(add_movements(W, out, giving))
 		changed = TRUE
 
 	if(!changed)

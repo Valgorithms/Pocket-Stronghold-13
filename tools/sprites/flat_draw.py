@@ -80,6 +80,13 @@ class Sketch:
         there = other.pixels[:, :, 3] > 0
         self.pixels[there] = other.pixels[there]
 
+    def slide(self, other, dx):
+        """The same, dx to the right."""
+        there = other.pixels[:, :, 3].nonzero()
+        for y, x in zip(*there):
+            if 0 <= x + dx < self.width:
+                self.pixels[y, x + dx] = other.pixels[y, x]
+
     def both_sides(self, draw):
         """Calls draw(sketch, side) for side 0 and 1, and lays the second on the other way round,
         so a pair of limbs is described once, on the left."""

@@ -21,6 +21,7 @@
 	var/datum/ai_controller/dwarf/controller = H.ai_controller
 	controller.CancelActions()
 	controller.blackboard["dwarf_failed"] = list()
+	controller.failed_planning_cooldown = 0 // the live AI sets it when it finds nothing to do
 	controller.blackboard["dwarf_next_think"] = 0
 	controller.blackboard["dwarf_busy_until"] = 0
 	controller.blackboard["dwarf_social_at"] = world.time
@@ -140,8 +141,18 @@
 	var/obj/item/ammo_casing/arrow = controller.current_movement_target
 	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_need/take_ammo) in controller.current_behaviors, "an archer without arrows fetches one")
 	var/datum/ai_behavior/dwarf_need/take_ammo/fetch = GET_AI_BEHAVIOR(/datum/ai_behavior/dwarf_need/take_ammo)
-	TEST_ASSERT(istype(arrow) && fetch.use(recruit, controller, arrow), "it picks the arrow up")
+	recruit.put_in_hands(allocate(/obj/item/ingot))
+	TEST_ASSERT(istype(arrow) && fetch.use(recruit, controller, arrow), "it picks the arrow up, though both hands were full")
+	TEST_ASSERT(recruit.is_holding(bow) && recruit.is_holding(arrow), "and keeps the bow")
 	recruit.next_move = 0
+	plan(recruit)
+	TEST_ASSERT(LAZYACCESS(recruit.do_afters, bow), "it draws the bow")
+	for(var/i in 1 to 100)
+		if(bow.chambered)
+			break
+		sleep(1)
+	recruit.next_move = 0
+	recruit.next_practice = 0
 	plan(recruit)
 	for(var/i in 1 to 30)
 		if(recruit.get_skill_exp(bow.ranged_skill) > 2)

@@ -10,6 +10,7 @@
 
 /datum/reagent/grain/barley
 	name = "barley grain"
+	color = "#dcb768"
 	flour_type = /datum/reagent/flour/barley
 
 /datum/reagent/grain/cave_wheat

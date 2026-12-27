@@ -228,6 +228,8 @@ window "output_legacy"
 		size = 640x456
 		anchor1 = 0,0
 		anchor2 = 100,100
+		background-color = #171412
+		text-color = #ece1d0
 		is-default = true
 		saved-params = ""
 
@@ -289,9 +291,13 @@ window "tgui_say"
 		anchor1 = 50,50
 		anchor2 = 50,50
 		is-visible = false
+		background-color = #171412
 		saved-params = ""
+		titlebar = false
 		statusbar = false
+		can-close = false
 		can-minimize = false
+		can-resize = false
 	elem "browser"
 		type = BROWSER
 		pos = 0,0

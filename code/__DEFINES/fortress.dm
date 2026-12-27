@@ -131,6 +131,24 @@
 /// Trait source that keeps an unplayed dwarf asleep until a player takes it.
 #define FORTRESS_ASLEEP_TRAIT "fortress_asleep"
 
+// Hidden threats (hidden_threats.dm): /mob/living/var/skulking.
+/// Nobody has seen it yet.
+#define SKULK_HIDDEN 1
+/// It was seen, and runs.
+#define SKULK_SEEN 2
+/// Over the storeys' own invisibility (STOREY_INVISIBILITY), under what ghosts see.
+#define SKULK_INVISIBILITY 45
+/// Things kobold thieves have to get away with before kobolds come in bands.
+#define THEFTS_FOR_AMBUSH 4
+/// What a vampire has, and what somebody in a snatcher's sack has.
+#define VAMPIRE_TRAIT "vampire"
+#define SNATCHED_TRAIT "snatched"
+
+// Standing orders of a siege engine (siege_engines.dm).
+#define SIEGE_ORDER_IDLE 0
+#define SIEGE_ORDER_LOADED 1
+#define SIEGE_ORDER_FIRE 2
+
 // Work details (work_details.dm), after Dwarf Fortress's labors: who may do what.
 // A skill is how well a dwarf does a job; a labor is whether it may do it at all.
 #define FORTRESS_LABOR_WORKSHOP "workshop"
@@ -139,6 +157,7 @@
 #define FORTRESS_LABOR_HAUL "haul"
 #define FORTRESS_LABOR_TIDY "tidy"
 #define FORTRESS_LABOR_SOCIALISE "socialise"
+#define FORTRESS_LABOR_DEFENCE "defence"
 
 /// A detail's mode, as DF assigns work details.
 #define WORK_DETAIL_ONLY "only"
@@ -171,3 +190,15 @@
 #define STRESS_BREAKDOWN_MELANCHOLY "melancholy"
 #define STRESS_BREAKDOWN_TANTRUM "tantrum"
 #define STRESS_BREAKDOWN_BERSERK "berserk"
+
+// Medicine (medicine.dm)
+#define BROKEN_BONE_TRAIT "broken_bone"
+/// Seconds an arm or a leg left alone takes to knit.
+#define BONE_KNIT_TIME 2400
+/// From this much on an infection is cut out on a surgery table.
+#define INFECTION_DEEP 20
+#define INFECTION_GRAVE 60
+#define INFECTION_MAX 100
+#define SURGERY_SET "set"
+#define SURGERY_CLEAN "clean"
+#define SURGERY_FIT "fit"

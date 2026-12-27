@@ -2,7 +2,7 @@
 
 from flat_draw import Sketch, curve, moved, place, swing, width_at
 
-from . import BONE, BONE_SHADE, EYE, EYE_LOW, GROUND, PUPIL, step, wave
+from . import BONE, BONE_SHADE, EYE, EYE_LOW, GROUND, PUPIL, blow, step, swell, wave
 
 BASE, SHADE, FAR = (112, 156, 98), (80, 122, 84), (58, 92, 74)
 LINE, FAR_LINE = (32, 54, 50), (40, 66, 58)
@@ -86,7 +86,7 @@ def head_front(s, x, y, look):
             half.dot(72 - tooth, y + 10, look["bone"])
 
     layer.both_sides(face)
-    slide(s, layer, x - 72)
+    s.slide(layer, x - 72)
 
 
 def head_back(s, x, y, look):
@@ -102,15 +102,7 @@ def head_back(s, x, y, look):
     layer.part(skull, look["tone"], look["line"], look["shade"], (0, 2))
     for low in (-5, 0):
         layer.stroke(at([(-4, low), (-0.5, low + 3), (3, low)]), look["shade"])
-    slide(s, layer, x - 72)
-
-
-def slide(s, layer, dx):
-    """Lays layer over s, dx to the right."""
-    there = layer.pixels[:, :, 3].nonzero()
-    for y, x in zip(*there):
-        if 0 <= x + dx < s.width:
-            s.pixels[y, x + dx] = layer.pixels[y, x]
+    s.slide(layer, x - 72)
 
 
 def neck(s, points, widths, look, belly=None):
@@ -147,15 +139,45 @@ def scales(s, places):
             s.dot(x + dx, y + dy, SHADE)
 
 
-def sway(t, i, walking):
+# How each head draws back and then strikes, by the side it is seen from: 0 to 3 are the near ones, 7 the one in the middle.
+BLOWS = {
+    "east": {0: ((-9, 1), (18, 16)), 1: ((-14, -4), (5, 16)), 2: ((-16, -8), (1, 4)), 3: ((-14, -6), (1, 5)),
+             4: ((-7, 3), (16, 10)), 5: ((-12, 4), (12, 12)), 6: ((-12, -4), (1, 10))},
+    "south": {0: ((9, -8), (-1, 16)), 1: ((9, -8), (-1, 16)), 2: ((9, -5), (-3, 15)), 3: ((9, -5), (-3, 15)),
+              4: ((3, -4), (-3, 16)), 5: ((3, -4), (-3, 16)), 7: ((0, 2), (0, 26))},
+    "north": {0: ((8, 6), (-1, -10)), 1: ((8, 6), (-1, -10)), 2: ((8, 8), (-3, -10)), 3: ((8, 8), (-3, -10)),
+              4: ((3, 8), (-3, -7)), 5: ((3, 8), (-3, -7)), 7: ((0, 12), (0, 2))},
+}
+
+
+def sway(t, i, doing, facing):
     """How far head i is from where it rests, and how wide its jaws are."""
-    far = 1.4 if walking else 2.0
-    return far * wave(t, i * 0.37), far * 0.7 * wave(t, i * 0.37 + 0.3), max(0.0, 4 * wave(t, i * 0.29))
+    if doing == "attack":
+        # They don't all strike at once.
+        back, hit = blow(t, 0.05 * (i * 3 % 5))
+        (ax, ay), (bx, by) = BLOWS[facing][i]
+        return ax * back + bx * hit, ay * back + by * hit, 9 * back + 4 * hit
+    if doing == "walk":
+        return 1.4 * wave(t, i * 0.37), wave(t, i * 0.37 + 0.3), max(0.0, 4 * wave(t, i * 0.29))
+    # They weave about, and now and then more than that. The picture ends where the outer ones rest, so these go inwards.
+    far = 2.8 + (3 * swell(t) if doing == "idle" else 0)
+    inwards = 0 if i in (4, 5, 7) else -0.6 * (far - 1.4) if facing == "east" else 0.6 * (far - 1.4)
+    dx, dy = far * wave(t, i * 0.37) + inwards * 1.6, far * 0.6 * wave(t if doing == "stand" else 2 * t, i * 0.37 + 0.3)
+    return dx, dy + 0.65 * (far - 1.4), max(0.0, (4 if doing == "stand" else 8 * swell(t)) * wave(t, i * 0.29))
 
 
-def hydra_east(t, walking):
+def heave(t, doing):
+    """How far the body is up."""
+    if doing == "attack":
+        back, hit = blow(t)
+        return 3 * back - 2 * hit
+    return abs(wave(t)) if doing == "walk" else 0.8 + 0.8 * wave(t)
+
+
+def hydra_east(t, doing):
     s = Sketch()
-    bob = abs(wave(t)) if walking else 0.5 + 0.5 * wave(t)
+    walking = doing == "walk"
+    bob = heave(t, doing)
     feet = [step(t, shift) if walking else (0, 0) for shift in (0.5, 0.0, 0.0, 0.5)]  # far hind, far fore, near hind, near fore
 
     def up(points):
@@ -170,7 +192,7 @@ def hydra_east(t, walking):
     for i, (points, head, degrees) in enumerate((([(82, 68), (72, 50), (60, 42), (60, 30)], (62, 25), -8),
                                                  ([(86, 66), (94, 48), (88, 32), (96, 20)], (99, 16), 0),
                                                  ([(90, 70), (106, 62), (106, 48), (116, 44)], (120, 42), 10))):
-        dx, dy, _ = sway(t, i + 4, walking)
+        dx, dy, _ = sway(t, i + 4, doing, "east")
         neck(s, up(moved(points, (dx, dy), (dx / 2, dy / 2))), [15, 11, 9, 8], AWAY)
         head_side(s, head[0] + dx, head[1] + dy - bob, degrees + dy * 2, AWAY)
     body = s.shape(up([(32, 76), (36, 64), (48, 57), (64, 57), (80, 54), (94, 60), (98, 74), (90, 88), (72, 93), (52, 92), (38, 88)]))
@@ -180,7 +202,7 @@ def hydra_east(t, walking):
                                                  ([(88, 66), (100, 56), (100, 40), (110, 30)], (113, 26), 6),
                                                  ([(92, 72), (108, 74), (110, 64), (118, 64)], (120, 64), 10),
                                                  ([(90, 76), (102, 86), (112, 88), (117, 86)], (119, 87), 14))):
-        dx, dy, jaw = sway(t, i, walking)
+        dx, dy, jaw = sway(t, i, doing, "east")
         neck(s, up(moved(points, (dx, dy), (dx / 2, dy / 2))), [17, 13, 10, 9], NEAR, 1)
         head_side(s, head[0] + dx, head[1] + dy - bob, degrees + dy * 2, NEAR, jaw)
     s.fill(s.shape(up([(74, 62), (86, 58), (94, 66), (92, 78), (80, 82), (72, 74)])), BASE)
@@ -203,9 +225,10 @@ def hydra_east(t, walking):
     return s
 
 
-def hydra_south(t, walking):
+def hydra_south(t, doing):
     s = Sketch()
-    bob = abs(wave(t)) if walking else 0.5 + 0.5 * wave(t)
+    walking = doing == "walk"
+    bob = heave(t, doing)
     lifts = [step(t, shift)[1] if walking else 0 for shift in (0.0, 0.5)]
 
     def up(points):
@@ -216,7 +239,7 @@ def hydra_south(t, walking):
     def back(half, side):
         hind = swing([(50, 74), (58, 74), (56, 92), (58, 106), (42, 106), (46, 90)], 74, 106, 0, lifts[1 - side])
         half.part(half.shape(hind), FAR, FAR_LINE)
-        dx, dy, _ = sway(t, side + 4, walking)
+        dx, dy, _ = sway(t, side + 4, doing, "south")
         neck(half, up(moved([(66, 74), (46, 66), (42, 46), (47, 36)], (dx, dy), (dx / 2, 0))), [15, 12, 10, 9], AWAY, 0)
         head_front(half, 47 + dx, 26 + dy - bob, SECOND)
 
@@ -228,10 +251,10 @@ def hydra_south(t, walking):
         s.stroke(up([(ends[0], y), (ends[1], y)]), BELLY_SHADE)
 
     def front(half, side):
-        dx, dy, jaw = sway(t, side, walking)
+        dx, dy, jaw = sway(t, side, doing, "south")
         neck(half, up(moved([(62, 78), (44, 84), (34, 78), (26, 66)], (dx, dy), (dx / 2, dy / 2))), [17, 13, 10, 9], NEAR, 1)
         head_side(half, 24 + dx, 62 + dy - bob, -6 - dy * 2, NEAR, jaw, left=True)
-        dx, dy, jaw = sway(t, side + 2, walking)
+        dx, dy, jaw = sway(t, side + 2, doing, "south")
         neck(half, up(moved([(64, 72), (48, 60), (36, 56), (30, 42)], (dx, dy), (dx / 2, dy / 2))), [16, 12, 10, 9], NEAR, 1)
         head_side(half, 27 + dx, 36 + dy - bob, -10 - dy * 2, NEAR, jaw, left=True)
         lift = lifts[side]
@@ -244,34 +267,35 @@ def hydra_south(t, walking):
         half.stroke(curve([(50, 85), (52, 82), (56, 81)]), SHADE)
 
     s.both_sides(front)
-    dx, dy, _ = sway(t, 7, walking)
+    dx, dy, _ = sway(t, 7, doing, "south")
     neck(s, up(moved([(72, 80), (72, 60), (72, 41), (72, 27)], (dx, dy), (dx / 2, 0))), [20, 14, 11, 10], NEAR, 0)
     head_front(s, 72 + dx, 21 + dy - bob, NEAR)
     return s
 
 
-def hydra_north(t, walking):
+def hydra_north(t, doing):
     s = Sketch()
-    bob = abs(wave(t)) if walking else 0.5 + 0.5 * wave(t)
+    walking = doing == "walk"
+    bob = heave(t, doing)
     lifts = [step(t, shift)[1] if walking else 0 for shift in (0.0, 0.5)]
 
     def up(points):
         return [(x, y - bob) for x, y in points]
 
-    dx, dy, _ = sway(t, 7, walking)
+    dx, dy, _ = sway(t, 7, doing, "north")
     neck(s, up(moved([(72, 70), (72, 56), (72, 41), (72, 27)], (dx, dy), (dx / 2, 0))), [18, 13, 11, 10], SECOND)
     head_back(s, 72 + dx, 21 + dy - bob, SECOND)
 
     def front(half, side):
-        dx, dy, jaw = sway(t, side, walking)
+        dx, dy, jaw = sway(t, side, doing, "north")
         neck(half, up(moved([(62, 74), (46, 82), (35, 77), (27, 66)], (dx, dy), (dx / 2, dy / 2))), [17, 13, 10, 9], SECOND)
         head_side(half, 24 + dx, 62 + dy - bob, -6 - dy * 2, SECOND, jaw, left=True)
-        dx, dy, jaw = sway(t, side + 2, walking)
+        dx, dy, jaw = sway(t, side + 2, doing, "north")
         neck(half, up(moved([(64, 70), (48, 60), (36, 56), (30, 42)], (dx, dy), (dx / 2, dy / 2))), [16, 12, 10, 9], NEAR)
         head_side(half, 27 + dx, 36 + dy - bob, -10 - dy * 2, NEAR, jaw, left=True)
         fore = swing([(50, 74), (58, 74), (57, 92), (58, 105), (42, 105), (47, 90)], 74, 105, 0, lifts[1 - side])
         half.part(half.shape(fore), FAR, FAR_LINE)
-        dx, dy, _ = sway(t, side + 4, walking)
+        dx, dy, _ = sway(t, side + 4, doing, "north")
         neck(half, up(moved([(65, 72), (50, 58), (45, 46), (47, 34)], (dx, dy), (dx / 2, 0))), [16, 13, 11, 10], NEAR)
         head_back(half, 47 + dx, 27 + dy - bob, NEAR)
 
@@ -296,8 +320,8 @@ def hydra_north(t, walking):
     return s
 
 
-def hydra(facing, t, walking):
-    return {"south": hydra_south, "north": hydra_north, "east": hydra_east}[facing](t, walking)
+def hydra(facing, t, doing):
+    return {"south": hydra_south, "north": hydra_north, "east": hydra_east}[facing](t, doing)
 
 
 def hydra_dead():

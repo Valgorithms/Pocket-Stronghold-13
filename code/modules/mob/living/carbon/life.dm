@@ -17,6 +17,7 @@
 	if(.) //not dead
 		handle_blood(delta_time, times_fired)
 		handle_hydration(delta_time, times_fired)
+		injury_life(delta_time)
 
 	if(stat == DEAD)
 		stop_sound_channel(CHANNEL_HEARTBEAT)

@@ -11,6 +11,13 @@
 		return FALSE
 	return TRUE
 
+/obj/structure/plant/garden/perennial/harvest(mob/user)
+	. = ..()
+	if(!.)
+		return
+	stand_picked()
+	update_appearance(UPDATE_ICON)
+
 /obj/structure/plant/garden/perennial/sweet_pod
 	name = "sweet pod"
 	desc = "Crop treasured for it sweet fruits, which can be made into sweet syrup."
