@@ -10,7 +10,8 @@
 //   lies about outside every stockpile, at least STOCKPILE_HAUL_MIN of them.
 //
 // A stockpile of kind FORTRESS_PASTURE is a pasture for animals (husbandry.dm); of kind
-// FORTRESS_TAVERN or FORTRESS_TEMPLE, a location (locations.dm). These zones hold no goods.
+// FORTRESS_TAVERN or FORTRESS_TEMPLE, a location (locations.dm); of kind FORTRESS_BEDROOM,
+// FORTRESS_OFFICE or FORTRESS_TOMB, a room of one dwarf's (rooms.dm). These zones hold no goods.
 //
 // Stockpiles are saved with the fortress and drawn again when it loads. On a storey
 // map a stockpile lies on one storey (the marker's), and only counts goods there.
@@ -47,7 +48,7 @@
 
 /datum/stockpile/proc/tint()
 	var/static/list/colors = list("metal bars" = "#c0c0c0", "weapons" = "#c04040", "ranged weapons and ammo" = "#a04040", "shields" = "#c08040", "clothing and armour" = "#a060c0", "medical" = "#f06060",
-		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", "drink" = "#4080c0", "tools" = "#e0c040", "gems" = "#40d0e0", "cloth and leather" = "#c09070", "stone and wood" = "#a07850")
+		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", FORTRESS_BEDROOM = "#6080c0", FORTRESS_OFFICE = "#c0a060", FORTRESS_TOMB = "#808090", "drink" = "#4080c0", "tools" = "#e0c040", "gems" = "#40d0e0", "cloth and leather" = "#c09070", "stone and wood" = "#a07850")
 	return colors[kind] || "#ffffff"
 
 /// Draws the stockpile's floor tint.
@@ -76,7 +77,11 @@
 				stockpile_count_item(inner, .)
 
 /datum/stockpile/proc/to_list()
-	return list("name" = name, "kind" = kind, "x1" = x1, "y1" = y1, "x2" = x2, "y2" = y2, "z" = z, "storey" = storey)
+	. = list("name" = name, "kind" = kind, "x1" = x1, "y1" = y1, "x2" = x2, "y2" = y2, "z" = z, "storey" = storey)
+	if(owner_name)
+		.["owner_key"] = owner_key
+		.["owner_name"] = owner_name
+		.["occupied"] = occupied
 
 /datum/stockpile/proc/from_list(list/data)
 	if(!islist(data) || !istext(data["name"]))
@@ -92,15 +97,19 @@
 	y2 = data["y2"]
 	z = data["z"]
 	storey = STOREY_VALID(data["storey"]) ? data["storey"] : 0
+	if(stockpile_is_room(kind) && istext(data["owner_name"]))
+		owner_name = data["owner_name"]
+		owner_key = istext(data["owner_key"]) ? data["owner_key"] : null
+		occupied = !!data["occupied"]
 	return x2 >= x1 && y2 >= y1 && x2 - x1 < STOCKPILE_MAX_SIDE && y2 - y1 < STOCKPILE_MAX_SIDE && z >= 1 && z <= world.maxz
 
 /// kind if a stockpile may be of it, else STOCKPILE_ANYTHING.
 /proc/stockpile_kind(kind)
 	return (stockpile_is_zone(kind) || (kind in trade_categories())) ? kind : STOCKPILE_ANYTHING
 
-/// TRUE for the kinds of stockpile that hold no goods: pastures, taverns and temples.
+/// TRUE for the kinds of stockpile that hold no goods: pastures, taverns, temples and rooms.
 /proc/stockpile_is_zone(kind)
-	return kind == FORTRESS_PASTURE || kind == FORTRESS_TAVERN || kind == FORTRESS_TEMPLE
+	return kind == FORTRESS_PASTURE || kind == FORTRESS_TAVERN || kind == FORTRESS_TEMPLE || stockpile_is_room(kind)
 
 /// Adds I to a kind-to-count list, stacks by amount.
 /proc/stockpile_count_item(obj/item/I, list/counts)
@@ -143,7 +152,7 @@
 
 /// Makes a stockpile from corner (x, y, z), width by height. Returns it, or why not.
 /datum/fortress_state/proc/add_stockpile(name, kind, x, y, z, width, height, storey = 0)
-	if(length(stockpiles) >= STOCKPILE_MAX_COUNT)
+	if(!zone_fits(stockpile_kind(kind), STOCKPILE_MAX_COUNT))
 		return "The fortress has as many stockpiles as it can keep track of."
 	width = clamp(round(width), 1, STOCKPILE_MAX_SIDE)
 	height = clamp(round(height), 1, STOCKPILE_MAX_SIDE)
@@ -190,7 +199,7 @@
 		return
 	for(var/list/data in saved)
 		var/datum/stockpile/S = new
-		if(length(stockpiles) < STOCKPILE_MAX_COUNT && S.from_list(data))
+		if(S.from_list(data) && zone_fits(S.kind, STOCKPILE_MAX_COUNT))
 			stockpiles += S
 		else
 			qdel(S)
@@ -247,8 +256,8 @@
 		lines += "<p>The fortress has no stockpiles yet.</p>"
 	var/list/totals = list()
 	for(var/datum/stockpile/S as anything in stockpiles)
-		if(S.kind == FORTRESS_TAVERN || S.kind == FORTRESS_TEMPLE)
-			lines += "<p><b>[html_encode(S.name)]</b> ([location_words(S)], [S.x2 - S.x1 + 1]x[S.y2 - S.y1 + 1] at [S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""])</p>"
+		if(S.kind == FORTRESS_TAVERN || S.kind == FORTRESS_TEMPLE || stockpile_is_room(S.kind))
+			lines += "<p><b>[html_encode(S.name)]</b> ([stockpile_is_room(S.kind) ? S.room_words() : location_words(S)], [S.x2 - S.x1 + 1]x[S.y2 - S.y1 + 1] at [S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""])</p>"
 			continue
 		var/list/counts = S.kind == FORTRESS_PASTURE ? pasture_animal_counts(S) : S.count()
 		var/list/parts = list()
@@ -271,7 +280,7 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/list/choices = list("See the stocks")
 	if(fort.can_manage_stockpiles(src))
-		choices += list("Mark out a stockpile here", "Remove the stockpile here", "Post hauling orders")
+		choices += list("Mark out a stockpile here", "Remove the stockpile here", "Post hauling orders", "Assign the room here")
 	var/choice = tgui_input_list(src, "Stockpiles", "Stockpiles", choices)
 	if(QDELETED(src))
 		return
@@ -287,7 +296,7 @@
 			if(!T || fort.stockpile_at(T, storey_of(src)))
 				to_chat(src, span_warning("Stand where the stockpile's south-west corner should be, outside any other stockpile."))
 				return
-			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories() + list(FORTRESS_PASTURE, FORTRESS_TAVERN, FORTRESS_TEMPLE))
+			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories() + list(FORTRESS_PASTURE, FORTRESS_TAVERN, FORTRESS_TEMPLE, FORTRESS_BEDROOM, FORTRESS_OFFICE, FORTRESS_TOMB))
 			if(!kind || QDELETED(src) || !fort.can_manage_stockpiles(src))
 				return
 			var/width = tgui_input_number(src, "How wide (east from here)?", "New stockpile", 3, STOCKPILE_MAX_SIDE, 1)
@@ -315,6 +324,27 @@
 				return
 			to_chat(src, span_notice("The [S.name] stockpile is no more."))
 			fort.remove_stockpile(S)
+		if("Assign the room here")
+			var/datum/stockpile/S = fort.stockpile_at(get_turf(src), storey_of(src))
+			if(!fort.can_manage_stockpiles(src))
+				return
+			if(!S || !stockpile_is_room(S.kind))
+				to_chat(src, span_warning("Stand in a bedroom, an office or a tomb."))
+				return
+			if(S.occupied)
+				to_chat(src, span_warning("[S.owner_name] rests here."))
+				return
+			var/list/dwarves = list("Nobody" = null)
+			for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+				if(H.stat != DEAD)
+					dwarves[avoid_assoc_duplicate_keys(H.real_name, dwarves)] = H
+			var/pick = tgui_input_list(src, "Whose [S.kind] is the [S.name]? Now: [S.owner_name || "nobody"].", "Assign a room", dwarves)
+			if(!pick || QDELETED(src) || stat != CONSCIOUS || QDELETED(S) || !fort.can_manage_stockpiles(src))
+				return
+			if(fort.assign_room(S, dwarves[pick]))
+				to_chat(src, span_notice("The [S.name] now belongs to [S.owner_name || "nobody"]."))
+			else
+				to_chat(src, span_warning("The [S.name] can't be given to them now."))
 		if("Post hauling orders")
 			if(!fort.can_manage_stockpiles(src))
 				return

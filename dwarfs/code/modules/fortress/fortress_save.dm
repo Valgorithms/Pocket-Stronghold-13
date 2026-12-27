@@ -69,6 +69,8 @@
 	if(H.fortress_wave)
 		record["wave"] = H.fortress_wave
 	record["uid"] = fortress_identity_key(H)
+	if(H.awake_minutes > 0)
+		record["awake"] = round(H.awake_minutes, 0.1)
 	if(H.cave_adaptation > 0)
 		record["cave_adaptation"] = round(H.cave_adaptation, 0.1)
 	var/list/look = list()
@@ -159,6 +161,8 @@
 		H.set_nutrition(record["nutrition"])
 	if(isnum(record["hydration"]))
 		H.hydration = record["hydration"]
+	if(isnum(record["awake"]))
+		H.awake_minutes = max(record["awake"], 0)
 	if(isnum(record["cave_adaptation"]))
 		H.cave_adaptation = clamp(record["cave_adaptation"], 0, CAVE_ADAPTATION_MAX_MINUTES)
 	var/brute = isnum(record["brute"]) ? max(record["brute"], 0) : 0
@@ -415,6 +419,9 @@
 	if(old_key in work_overrides)
 		work_overrides[new_key] = work_overrides[old_key]
 		work_overrides -= old_key
+	for(var/datum/stockpile/S as anything in stockpiles)
+		if(S.owner_key == old_key)
+			S.owner_key = new_key
 	if(old_key in dwarf_needs)
 		dwarf_needs[new_key] = dwarf_needs[old_key]
 		dwarf_needs -= old_key

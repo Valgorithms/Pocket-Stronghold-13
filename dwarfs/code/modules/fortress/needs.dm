@@ -201,6 +201,8 @@
 /// A dwarf's needs and focus, as readable lines for the status tab.
 /datum/fortress_state/proc/needs_status_lines(mob/living/carbon/human/H)
 	var/list/lines = list()
+	if(!GLOB.adventure)
+		lines += "Sleep: [H.sleep_words()]"
 	lines += "Focus: [need_focus(H)]% ([focus_words(need_focus(H))])"
 	for(var/id in personality_needs())
 		var/datum/personality_need/N = personality_need(id)
