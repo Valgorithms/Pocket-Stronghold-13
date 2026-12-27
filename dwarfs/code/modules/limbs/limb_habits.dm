@@ -44,7 +44,7 @@
 		return prob(60) && limb_aside("shout")
 	return prob(50) && limb_aside("talk")
 
-/// Two people talk: they turn to each other, and one speaks while the other nods.
+/// Two people talk: this one turns to the other and speaks, and the other nods. A player who is spoken to is not turned.
 /mob/living/carbon/human/proc/limbs_chat(mob/living/carbon/human/other)
 	if(!istype(other) || !limbs_seen())
 		return
@@ -52,7 +52,7 @@
 		var/mob/living/carbon/human/partner = H == src ? other : src
 		if(H.stat != CONSCIOUS || !H.limbs_at_rest())
 			continue
-		if(!H.buckled && !H.ground_rest && get_turf(partner) != H.loc)
+		if((H == src || !H.client) && !H.buckled && !H.ground_rest && get_turf(partner) != H.loc)
 			H.face_atom(partner)
 		H.limb_aside(H == src ? "talk" : "nod")
 
@@ -118,7 +118,9 @@
 
 /mob/living/carbon/human/limb_reach_into(atom/bag)
 	if(!bag || bag.loc == src)
-		return limb_dressed(limb_worn_slot(bag))
+		var/slot = limb_worn_slot(bag)
+		// One hand goes into the bag that the other holds.
+		return slot || !bag ? limb_dressed(slot) : limb_aside("work search")
 	return isturf(bag.loc) && limb_act_at(bag, storey_locate(/obj/structure/table, bag.loc, bag) ? "reach" : "put low")
 
 /// Shows somebody setting down what they hold.
@@ -210,6 +212,8 @@
 
 /// Shows somebody with nothing to do as they stand there. Called from Life().
 /mob/living/carbon/human/proc/limb_idle()
+	if(!limb_stepped_at) // they have only just come into the world
+		limb_stepped_at = world.time
 	if(stat != CONSCIOUS || world.time < limb_stepped_at + LIMB_IDLE_AFTER || a_intent == INTENT_HARM || pulledby || pulling || !prob(LIMB_IDLE_CHANCE))
 		return FALSE
 	if(!limbs_at_rest() || body_position == LYING_DOWN || !limbs_can() || !limbs_seen())

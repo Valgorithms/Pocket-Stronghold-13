@@ -221,5 +221,6 @@
 	visible_message(span_notice("<b>[src]</b> takes [I] from <b>[offerer]</b>.") , \
 					span_notice("You take [I] from <b>[offerer]</b>."))
 	put_in_hands(I)
-	offerer.limb_hand_over(src)
+	if(get_dir(offerer, src) & offerer.dir) // nobody is turned round by somebody else
+		offerer.limb_hand_over(src)
 	limb_greet(offerer, "reach")

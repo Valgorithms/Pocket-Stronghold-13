@@ -17,13 +17,13 @@
 #define LIMBS_WALK_PACE 8.5
 #define LIMBS_JOG_PACE 13
 
-/mob/living/carbon/human
-	/// Whether a player was near enough to see this person when last asked, and when that was.
+/mob/living
+	/// Whether a player was near enough to see this mob when last asked, and when that was.
 	var/tmp/limbs_watched = FALSE
 	var/tmp/limbs_watched_at = -LIMBS_WATCH_TIME
 
-/// TRUE when a player is near enough to see this person.
-/mob/living/carbon/human/proc/limbs_seen()
+/// TRUE when a player is near enough to see this mob.
+/mob/living/proc/limbs_seen()
 	if(client)
 		return TRUE
 	if(world.time < limbs_watched_at + LIMBS_WATCH_TIME)
@@ -41,8 +41,8 @@
 			limbs_watched = TRUE
 	return limbs_watched
 
-/// TRUE while this person can be drawn with limbs of their own: awake and standing in the open.
-/mob/living/carbon/human/proc/limbs_can()
+/// TRUE while this mob can be drawn with limbs of its own: awake and standing in the open.
+/mob/living/proc/limbs_can()
 	return stat == CONSCIOUS && isturf(loc) && !HAS_TRAIT(src, TRAIT_KNOCKEDOUT)
 
 /// The rig of a dwarf, a goblin or a human.
@@ -72,16 +72,16 @@
 		M.creature_depth_retarget()
 
 /obj/effect/limb_rig/person/dweller/watched()
-	var/mob/living/carbon/human/H = owner
-	return H?.limbs_seen()
+	var/mob/living/L = owner
+	return L?.limbs_seen()
 
 /obj/effect/limb_rig/person/dweller/can_show()
-	var/mob/living/carbon/human/H = owner
-	return H?.limbs_can()
+	var/mob/living/L = owner
+	return L?.limbs_can()
 
 /obj/effect/limb_rig/person/dweller/held_shape(s)
 	var/mob/living/carbon/human/H = owner
-	var/obj/item/I = H?.limb_held(s)
+	var/obj/item/I = istype(H) ? H.limb_held(s) : null
 	return I ? I.limb_shape : 0
 
 /// What is in this person's right ("r") or left ("l") hand.

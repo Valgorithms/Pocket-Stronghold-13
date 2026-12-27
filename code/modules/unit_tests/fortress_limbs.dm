@@ -370,8 +370,95 @@
 			break
 	TEST_ASSERT(fidgets && moved(person), "Whoever stands about moves now and then")
 
+/// Creatures: those on two legs walk and strike with limbs cut from their picture, the others have moving pictures.
+/datum/unit_test/fortress_limbs/creatures/Run()
+	var/turf/base = locate(run_loc_floor_bottom_left.x + 1, run_loc_floor_bottom_left.y + 1, run_loc_floor_bottom_left.z)
+	var/turf/beside = get_step(base, EAST)
+	for(var/path in list(
+		/mob/living/simple_animal/hostile/troll,
+		/mob/living/simple_animal/hostile/retaliate/kobold,
+		/mob/living/simple_animal/hostile/retaliate/plumpman,
+		/mob/living/simple_animal/hostile/undead,
+		/mob/living/simple_animal/hostile/undead/zombie,
+		/mob/living/simple_animal/hostile/bear,
+	))
+		var/mob/living/simple_animal/beast = seen_beast(base, path)
+		for(var/part in list("torso", "head", "r_upper", "r_fore", "l_upper", "l_fore", "r_thigh", "r_shin", "l_thigh", "l_shin", "fill", "solid", "shadow"))
+			TEST_ASSERT(limb_has_state(beast.limb_masks, part), "The masks of [path] have the [part]")
+		for(var/act in beast.limb_blows + beast.limb_fidgets)
+			for(var/way in list(EAST, SOUTH, NORTH))
+				TEST_ASSERT(length(limb_act_moves(act, way, FALSE)), "[path] knows how to [act]")
+		TEST_ASSERT(beast.Move(beside, EAST), "[path] can take a step")
+		var/obj/effect/limb_rig/rig = beast.limb_rig
+		TEST_ASSERT(istype(rig) && rig.mode == LIMBS_GAIT && !beast.alpha, "[path] walks on moving legs")
+		qdel(rig)
+		TEST_ASSERT_EQUAL(beast.alpha, 255, "[path] is whole again without its limbs")
+		beast.do_attack_animation(base)
+		TEST_ASSERT_EQUAL(beast.dir, WEST, "[path] looks at what it strikes")
+		TEST_ASSERT(moved(beast), "[path] strikes with its limbs")
+		beast.limb_act(beast.limb_blows[1])
+		beast.death()
+		TEST_ASSERT(QDELETED(beast) || !beast.limb_rig, "A dead [path] lies there as one picture")
+		beast.limb_act(beast.limb_blows[1])
+		TEST_ASSERT(QDELETED(beast) || !beast.limb_rig, "And strikes no more")
+		qdel(beast)
+
+	// Name of the picture = whether it strikes and whether it passes the time.
+	var/list/drawn = list(
+		/mob/living/simple_animal/goat/m = list(TRUE, TRUE),
+		/mob/living/simple_animal/goat/f = list(TRUE, TRUE),
+		/mob/living/simple_animal/goat/baby = list(TRUE, TRUE),
+		/mob/living/simple_animal/chicken = list(FALSE, TRUE),
+		/mob/living/simple_animal/chicken/baby = list(FALSE, TRUE),
+		/mob/living/simple_animal/pet/cat = list(FALSE, TRUE),
+		/mob/living/simple_animal/pet/cat/kitten = list(FALSE, TRUE),
+		/mob/living/simple_animal/hostile/giant_spider = list(TRUE, TRUE),
+		/mob/living/simple_animal/hostile/retaliate/furmogus = list(TRUE, FALSE),
+		/mob/living/simple_animal/hostile/cave_dragon = list(TRUE, TRUE),
+	)
+	for(var/path in drawn)
+		var/mob/living/simple_animal/beast = seen_beast(base, path)
+		TEST_ASSERT(length(icon_states(icon(beast.icon, beast.icon_state, moving = TRUE))), "[path] ([beast.icon_state]) has a picture for walking")
+		TEST_ASSERT_EQUAL(beast.creature_plays("attack"), drawn[path][1], "[path] ([beast.icon_state]) strikes as it should")
+		TEST_ASSERT_EQUAL(beast.creature_plays("idle"), drawn[path][2], "[path] ([beast.icon_state]) passes the time as it should")
+		beast.passing_time = TRUE
+		TEST_ASSERT(beast.Move(beside, EAST), "[path] can take a step")
+		TEST_ASSERT(!beast.passing_time && !beast.limb_rig, "[path] stops grazing or the like to walk")
+		TEST_ASSERT(beast.glide_size < 32, "[path] walks to the next tile and doesn't dart there")
+		qdel(beast)
+
+	// A look that changes in the middle of a walk shows at once, also when its pieces were cut before.
+	var/mob/living/simple_animal/hostile/bear/walker = seen_beast(base, /mob/living/simple_animal/hostile/bear)
+	var/obj/effect/limb_rig/rig = walker.limbs()
+	var/datum/limb_outfit/plain = rig.outfit
+	TEST_ASSERT(plain.icon || plain.cut(TRUE), "The look of a bear can be cut")
+	plain.ready = 0
+	qdel(rig)
+	walker.overlays += image('icons/effects/blood.dmi', "splatter1")
+	walker.Move(beside, EAST)
+	rig = walker.limb_rig
+	TEST_ASSERT(rig?.mode == LIMBS_GAIT && rig.outfit != plain && !rig.cut_up, "The bear sets out with blood on it")
+	walker.overlays.Cut()
+	walker.limbs_dress()
+	TEST_ASSERT_EQUAL(rig.outfit, plain, "The limbs know that it is clean")
+	TEST_ASSERT(!rig.cut_up && length(rig.source?.overlays) == 1, "A bear cleaned in the middle of a walk is clean at once")
+	TEST_ASSERT(rig.cuts_due, "The cut pieces wait for the end of the walk")
+	rig.settle()
+	TEST_ASSERT(rig.cut_up, "And take over when it ends")
+
+/// A creature that only does what the test has it do, which the game takes to be watched by a player.
+/datum/unit_test/fortress_limbs/proc/seen_beast(turf/T, path)
+	var/mob/living/simple_animal/beast = allocate(path, T)
+	beast.toggle_ai(AI_OFF)
+	beast.wander = FALSE
+	beast.stop_automated_movement = TRUE
+	beast.limbs_watched = TRUE
+	beast.limbs_watched_at = world.time + 1 HOURS
+	beast.limbs_after = 0
+	return beast
+
 /// TRUE when H's limbs play a movement. Ends it.
-/datum/unit_test/fortress_limbs/proc/moved(mob/living/carbon/human/H)
+/datum/unit_test/fortress_limbs/proc/moved(mob/living/H)
 	var/obj/effect/limb_rig/person/rig = H.limb_rig
 	. = istype(rig) && rig.acting
 	qdel(rig)

@@ -308,6 +308,7 @@
 	waiting = FALSE
 	toggle_ai(AI_ON)
 	flick("skeleton_rise", src)
+	limbs_after = world.time + 1.4 SECONDS
 
 /// It heard a fight at T: it goes there, out of its sarcophagus if it lies in one.
 /mob/living/simple_animal/hostile/undead/proc/stir(turf/T)

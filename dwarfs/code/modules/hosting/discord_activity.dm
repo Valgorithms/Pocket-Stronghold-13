@@ -19,9 +19,7 @@
 #define PS13_DISCORD_LIMBS_WINDOW 50
 #define PS13_DISCORD_TRANSFER_TTL (30 SECONDS)
 #define PS13_DISCORD_DARK_LAYER 100
-#define PS13_DISCORD_DWARF_MASKS "dwarfs/icons/effects/limb_masks_dwarf.dmi"
-#define PS13_DISCORD_GOBLIN_MASKS "dwarfs/icons/effects/limb_masks_goblin.dmi"
-#define PS13_DISCORD_HUMAN_MASKS "dwarfs/icons/effects/limb_masks_human.dmi"
+#define PS13_DISCORD_LIMB_MASKS(kind) ("dwarfs/icons/effects/limb_masks_" + kind + ".dmi")
 
 /mob/living
 	/// Discord user ID that claimed or spawned this mob via browser play (when unlinked or direct).
@@ -113,14 +111,13 @@
 /proc/ps13_limb_numbers(matrix/M)
 	return list(round(M.a, 0.001), round(M.b, 0.001), round(M.c, 0.01), round(M.d, 0.001), round(M.e, 0.001), round(M.f, 0.01))
 
-/// Maps a rig's mask_icon file to its mask_sets key ("dwarf", "goblin", or "human").
+/// Maps a rig's mask_icon file to its mask_sets key: "goblin" for limb_masks_goblin.dmi.
 /proc/ps13_limb_mask_set_key(mask_icon)
-	var/path = replacetext("[mask_icon]", "\\", "/")
-	if(findtext(path, "limb_masks_goblin"))
-		return "goblin"
-	if(findtext(path, "limb_masks_human"))
-		return "human"
-	return "dwarf"
+	var/static/list/kept = list()
+	. = kept[mask_icon]
+	if(!.)
+		var/static/regex/kind = regex(@"limb_masks_(\w+)\.dmi$")
+		. = kept[mask_icon] = kind.Find("[mask_icon]") ? kind.group[1] : "dwarf"
 
 // ---------------------------------------------------------------------------
 // Per-watcher PS13 session state
@@ -146,7 +143,8 @@
 	var/list/limb_held = null
 	var/list/limb_rows = null
 	var/list/limbs_told = null
-	var/limb_masks_sent = FALSE
+	/// The sets of masks this page has, by their keys.
+	var/list/limb_masks_sent = null
 
 /datum/discord_watch/ps13/start_over()
 	..()
@@ -159,7 +157,7 @@
 	storey_dark_apps = alist()
 	last_storey = 0
 	limbs_over()
-	limb_masks_sent = FALSE
+	limb_masks_sent = list()
 
 /datum/discord_watch/ps13/hear_file(sound/S, default_falloff = SOUND_RANGE)
 	return ..(S, default_falloff)
@@ -238,6 +236,7 @@
 		return
 	.["facing"] = R.facing
 	.["masks"] = ps13_limb_mask_set_key(R.mask_icon)
+	.["fill"] = R.joints.fill_shift
 	if(R.outfit)
 		.["look"] = list(
 			dump.app_index(R.outfit.look, R.outfit.look),
@@ -1621,7 +1620,7 @@
 		W.near_hud = null
 		W.busy = FALSE
 
-	// Moving limbs delta emission (multi-species masks: dwarf / goblin / human)
+	// Moving limbs delta emission
 	if(PW && (length(visible_rigs) || length(PW.limbs_told)))
 		var/list/lnews = PW.limb_news(visible_rigs)
 		if(length(lnews))
@@ -1630,14 +1629,17 @@
 			if(length(PW.limb_rows))
 				out["tracks"] = PW.limb_rows
 				PW.limb_rows = list()
-			if(!PW.limb_masks_sent)
-				PW.limb_masks_sent = TRUE
-				out["limb_masks"] = PS13_DISCORD_DWARF_MASKS
-				out["mask_sets"] = list(
-					"dwarf" = PS13_DISCORD_DWARF_MASKS,
-					"goblin" = PS13_DISCORD_GOBLIN_MASKS,
-					"human" = PS13_DISCORD_HUMAN_MASKS,
-				)
+			if(!length(PW.limb_masks_sent))
+				out["limb_masks"] = PS13_DISCORD_LIMB_MASKS("dwarf") // for whoever has no set of their own
+			// The page gets the masks of a kind when it first sees one of them.
+			var/list/sets = list()
+			for(var/id in lnews)
+				var/kind = lnews[id] && lnews[id]["masks"]
+				if(kind && !(kind in PW.limb_masks_sent))
+					PW.limb_masks_sent += kind
+					sets[kind] = PS13_DISCORD_LIMB_MASKS(kind)
+			if(length(sets))
+				out["mask_sets"] = sets
 
 	var/list/news = build_play_news(W, M)
 	if(news)
@@ -2987,6 +2989,4 @@
 #undef PS13_DISCORD_LIMBS_WINDOW
 #undef PS13_DISCORD_TRANSFER_TTL
 #undef PS13_DISCORD_DARK_LAYER
-#undef PS13_DISCORD_DWARF_MASKS
-#undef PS13_DISCORD_GOBLIN_MASKS
-#undef PS13_DISCORD_HUMAN_MASKS
+#undef PS13_DISCORD_LIMB_MASKS

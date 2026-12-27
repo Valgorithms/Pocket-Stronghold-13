@@ -1436,6 +1436,7 @@
 #include "dwarfs\code\modules\hosting\serverdata.dm"
 #include "dwarfs\code\modules\hosting\voice_chat.dm"
 #include "dwarfs\code\modules\limbs\limb_bodies.dm"
+#include "dwarfs\code\modules\limbs\limb_creatures.dm"
 #include "dwarfs\code\modules\limbs\limb_fights.dm"
 #include "dwarfs\code\modules\limbs\limb_floor.dm"
 #include "dwarfs\code\modules\limbs\limb_habits.dm"

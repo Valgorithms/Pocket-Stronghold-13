@@ -976,6 +976,8 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 #endif
 #endif
 
+	limbs_send_masks(src)
+
 	spawn (10) //removing this spawn causes all clients to not get verbs.
 
 		//load info on what assets the client has
