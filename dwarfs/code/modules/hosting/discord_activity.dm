@@ -288,8 +288,11 @@
 /proc/pick_account(mob/user, message, title, list/keys)
 	var/list/by_name = list()
 	for(var/key in sort_list(keys))
-		var/name = shown_account(key)
-		by_name[by_name[name] ? "[name] ([key])" : name] = key
+		var/shown = shown_account(key)
+		var/name = shown
+		for(var/copy = 2, by_name[name], copy++) // two ids can end in the same digits
+			name = "[shown] ([copy])"
+		by_name[name] = key
 	var/picked = tgui_input_list(user, message, title, by_name)
 	return picked && by_name[picked]
 
@@ -1279,7 +1282,7 @@
 		fail("elsewhere", dest)
 	if(fortress_lobby() && istype(PW) && PW.waiting_fortress_id)
 		var/datum/fortress_record/rec = GLOB.fortress_store?.get(PW.waiting_fortress_id)
-		if(!rec || rec.deleted)
+		if(!rec || rec.deleted || rec.state == FORTRESS_STATE_PARKED) // gone, or an admin took it out of the line
 			PW.waiting_fortress_id = null
 		else if(rec.state == FORTRESS_STATE_RUNNING && rec.slot && !rec.stopping() && !rec.update_down)
 			var/slot_port = "[rec.slot]"
@@ -2341,7 +2344,7 @@
 			for(var/client/C as anything in GLOB.clients)
 				names |= "<b>[html_encode(C.key)]</b>"
 			for(var/key in ps13_discord_player_keys())
-				names |= "<b>[html_encode(shown_account(key))]</b> (browser)"
+				names += "<b>[html_encode(shown_account(key))]</b> (browser)"
 			W.push_line("<b>Current Players:</b> [length(names) ? jointext(names, ", ") : "None"] (Total: [length(names)])")
 			return TRUE
 		if("discord_ooc")

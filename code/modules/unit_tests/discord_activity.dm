@@ -461,9 +461,14 @@
 	W.next_speech = 0
 	W.lines = list()
 	DA.apply_play_input(W, dwarf, list("do" = "say", "text" = "Ore < gold & gems"))
+	var/heard = FALSE
 	for(var/list/line in W.lines)
+		if(findtext(line[2], "Ore &lt; gold &amp; gems"))
+			heard = TRUE
 		if(findtext(line[2], "&amp;lt;") || findtext(line[2], "&amp;amp;"))
 			return "speech should be made safe once, not twice (got [line[2]])"
+	if(!heard)
+		return "a player should hear their own words as typed (got [json_encode(W.lines)])"
 
 	if(!("prone" in DA.offered_presses(W, dwarf)) || ("craft" in DA.offered_presses(W, dwarf)))
 		return "the page should be told which buttons this game has a use for"
@@ -481,14 +486,18 @@
 	if(!DA.play_another(W, dwarf))
 		return "a dead player should be able to go on as another dwarf"
 	var/mob/living/carbon/human/next = W.target_mob()
+	. = check_next_dwarf(DA, W, dwarf, next)
+	if(next != dwarf)
+		qdel(next)
+	W.set_target(dwarf)
+
+/datum/unit_test/discord_activity/proc/check_next_dwarf(datum/discord_activity/ps13/DA, datum/discord_watch/ps13/W, mob/living/carbon/human/dwarf, mob/living/carbon/human/next)
 	if(!istype(next) || next == dwarf || next.stat == DEAD || next.fortress_owner != W.account_key)
 		return "going on as another dwarf should move the player to a living dwarf of theirs"
 	if(W.told != 5)
 		return "a new dwarf should not repeat the chat"
 	if(DA.play_another(W, next))
 		return "a living player should not be able to swap dwarves"
-	qdel(next)
-	W.set_target(dwarf)
 	return null
 
 /datum/unit_test/discord_activity/proc/check_storey_tgui_limbs(datum/discord_activity/ps13/DA, datum/agent_api/ps13/api, token)
