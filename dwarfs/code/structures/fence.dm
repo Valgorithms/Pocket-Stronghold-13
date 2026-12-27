@@ -48,6 +48,8 @@
 	if(istype(I, /obj/item/flashlight/fueled/lantern))
 		if(length(contents))
 			return ..()
+		if(I.loc == user && !user.temporarilyRemoveItemFromInventory(I))
+			return
 		to_chat(user, span_notice("You place [I] on \the [src]."))
 		I.forceMove(src)
 		update_appearance(UPDATE_OVERLAYS)
@@ -111,6 +113,12 @@
 	lower_gate.layer = ABOVE_MOB_LAYER
 	lower_gate.icon_state = "[src::icon_state]_l_open"
 
+/obj/structure/gate/Destroy()
+	if(lower_gate)
+		vis_contents -= lower_gate
+		QDEL_NULL(lower_gate)
+	return ..()
+
 /// TRUE when the gate is in the way of somebody going in direction: off its tile, or onto
 /// it. An open one still can't be walked through sideways.
 /obj/structure/gate/proc/bars(direction, leaving)
@@ -167,6 +175,7 @@
 	playsound(src, open ? soundOpen : soundClose, 60, TRUE)
 	if(open)
 		vis_contents += lower_gate
+		storey_hung_changed(src)
 	else
 		vis_contents -= lower_gate
 	return TRUE
@@ -176,6 +185,7 @@
 	. = ..()
 	if(open)
 		vis_contents |= lower_gate
+		storey_hung_changed(src)
 
 /obj/structure/gate/attack_hand(mob/user)
 	. = ..()

@@ -33,7 +33,7 @@
 
 /obj/structure/sapling_pot/proc/on_grow(obj/structure/plant/source)
 	SIGNAL_HANDLER
-	spawn(20) update_appearance() // update appearance after parent proc finishes processing
+	addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, update_appearance)), 2 SECONDS, TIMER_UNIQUE) // update appearance after parent proc finishes processing
 	if(!waterlevel)
 		// Completely block growing when there's no water
 		return COMPONENT_CANCEL_PLANT_GROW
@@ -95,6 +95,8 @@
 			if((!is_surface_plant && is_above_ground) || (is_surface_plant && !is_above_ground))
 				to_chat(user, span_warning("This will not grow here!"))
 				return
+			if(!user.temporarilyRemoveItemFromInventory(S))
+				return
 			to_chat(user, span_notice("You plant [S]."))
 			var/obj/structure/plant/P = new S.plant()
 			qdel(S)
@@ -110,14 +112,16 @@
 			to_chat(user, span_warning("[capitalize(src.name)] already has seeds in it!"))
 			return
 	else if(O.tool_behaviour == TOOL_SHOVEL)
+		if(!myplant)
+			to_chat(user, span_warning("There is nothing planted in [src]."))
+			return
 		user.visible_message(span_notice("[user] starts digging out [src]'s plants...") ,
 			span_notice("You start digging out [src]'s plants..."))
-		if(O.use_tool(src, user, 50, volume=50) || !myplant)
+		if(O.use_tool(src, user, 50, volume=50) && !QDELETED(src) && myplant)
 			user.visible_message(span_notice("[user] digs out the plants in [src]!") , span_notice("You dig out all of [src]'s plants!"))
-			if(myplant) //Could be that they're just using it as a de-weeder
-				QDEL_NULL(myplant)
-				name = initial(name)
-				desc = initial(desc)
+			QDEL_NULL(myplant)
+			name = initial(name)
+			desc = initial(desc)
 			update_appearance()
 			return
 	else if(istype(O, /obj/item/stack/dirt))

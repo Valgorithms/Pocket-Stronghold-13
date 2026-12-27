@@ -42,8 +42,13 @@
 	. = ..()
 	if(bag)
 		bag = FALSE // in case somehow it gets revived
-		var/obj/item/I = contents[1]
-		I.forceMove(get_turf(src))
+		var/obj/item/I = locate(/obj/item/storage/goat) in contents
+		if(I)
+			var/turf/drop = get_turf(src)
+			I.forceMove(drop)
+			if(drop && storey_of(src))
+				I.set_storey(storey_of(src))
+		update_appearance()
 
 /mob/living/simple_animal/goat/update_overlays()
 	. = ..()
@@ -52,11 +57,13 @@
 
 /mob/living/simple_animal/goat/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/storage/goat))
-		if(isstrictlytype(src, /mob/living/simple_animal/goat/baby))
+		if(stat == DEAD || isstrictlytype(src, /mob/living/simple_animal/goat/baby))
 			to_chat(user, span_warning("Cannot mount a bag on [src]!"))
 			return
 		if(bag)
 			to_chat(user, span_warning("[src] already has a bag mounted!"))
+			return
+		if(I.loc == user && !user.temporarilyRemoveItemFromInventory(I))
 			return
 		to_chat(user, span_notice("You mount [I] onto [src]."))
 		I.forceMove(src)
@@ -70,6 +77,8 @@
 			qdel(G)
 			fed = TRUE
 	else if(I.is_refillable())
+		if(stat == DEAD)
+			return ..()
 		if(gender != FEMALE)
 			to_chat(user, span_warning("What are you trying to milk?"))
 			return
@@ -83,6 +92,8 @@
 		user.limb_work_as("milk")
 		if(!do_after(user, 6 SECONDS, src))
 			return
+		if(QDELETED(src) || QDELETED(user) || QDELETED(I) || stat == DEAD || !milk || !I.reagents || (I.loc != user && !user.Adjacent(I)))
+			return
 		I.reagents.add_reagent(/datum/reagent/consumable/milk, rand(10, 30))
 		milk = FALSE
 		to_chat(user, span_notice("You milk [src]."))
@@ -92,12 +103,13 @@
 		. = ..()
 
 /mob/living/simple_animal/goat/attack_hand(mob/living/carbon/human/M)
-	if(bag && M.a_intent == INTENT_HELP)
-		var/obj/item/I = contents[1]
-		var/datum/component/storage/S = I.GetComponent(/datum/component/storage/concrete)
-		S.show_to(M)
-	else
-		. = ..()
+	if(bag && !stat && M.a_intent == INTENT_HELP)
+		var/obj/item/I = locate(/obj/item/storage/goat) in contents
+		var/datum/component/storage/S = I?.GetComponent(/datum/component/storage/concrete)
+		if(S)
+			S.show_to(M)
+			return
+	. = ..()
 
 /mob/living/simple_animal/goat/m
 /mob/living/simple_animal/goat/m/Initialize(mapload, _gender, _color)
@@ -119,9 +131,11 @@
 	addtimer(CALLBACK(src, PROC_REF(grow_up)), 4 MINUTES)
 
 /mob/living/simple_animal/goat/baby/proc/grow_up()
-	if(!src)
+	if(QDELETED(src) || stat == DEAD || !isturf(loc))
 		return
-	new /mob/living/simple_animal/goat(get_turf(src), gender, color_txt)
+	var/mob/living/simple_animal/goat/G = new(loc, gender, color_txt)
+	if(storey_of(src))
+		G.set_storey(storey_of(src))
 	qdel(src)
 
 
@@ -131,6 +145,8 @@
 
 	var/count = 0
 	for(var/mob/living/simple_animal/goat/goat in range(MAX_GOATS_RANGE, src))
+		if(!same_storey(src, goat))
+			continue
 		if(count > MAX_GOATS_NEARBY)
 			return
 		count++
@@ -139,6 +155,8 @@
 
 /mob/living/simple_animal/goat/Life(delta_time, times_fired)
 	. = ..()
+	if(stat == DEAD)
+		return
 	make_babies()
 	if(DT_PROB(1, (world.time-last_produced_milk)/10) && gender == FEMALE && !milk)
 		milk = TRUE

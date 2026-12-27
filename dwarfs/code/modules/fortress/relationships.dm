@@ -275,6 +275,8 @@
 	set desc = "See who you know in the fortress, propose marriage to a kindred spirit, or talk to a dwarf beside you."
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/choice = tgui_input_list(src, "Relationships", "Relationships", list("See my relationships", "Propose marriage", "Talk to someone"))
+	if(!choice || QDELETED(src))
+		return
 	switch(choice)
 		if("See my relationships")
 			var/datum/browser/popup = new(src, "fortress_relationships", "Relationships", 400, 400)
@@ -348,6 +350,9 @@
 /datum/mood_event/grief/grudge
 	mood_change = -2
 	description = span_notice("Even my grudgee is dead.\n")
+
+/datum/mood_event/grief/grudge/add_effects(name, words)
+	description = span_notice("Even my grudge, [name], is dead.\n")
 
 /datum/mood_event/grief/pet
 	mood_change = -2

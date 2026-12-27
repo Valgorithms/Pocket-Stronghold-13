@@ -23,7 +23,7 @@
 	if(istype(I, /obj/item/shovel) && locked)
 		to_chat(user, span_notice("You start opening [src]..."))
 		user.limb_work_as("pry")
-		if(do_after(user, 30 SECONDS, src))
+		if(do_after(user, 30 SECONDS, src) && !QDELETED(src) && !QDELETED(user) && locked)
 			anchored = FALSE
 			locked = FALSE
 			open(user)

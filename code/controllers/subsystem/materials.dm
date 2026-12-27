@@ -4,19 +4,26 @@ SUBSYSTEM_DEF(materials)
 	init_order = INIT_ORDER_MATERIALS
 
 	var/list/palettes = list()
+	/// Pre-extracted 9-color lists per palette state so apply_palette avoids repeated GetPixel() calls.
+	var/list/palette_colors = alist()
 	var/list/materials = list()
 	// typelist for different item parts
 	var/list/parts = list()
 	var/list/alloy_recipes = list()
 	var/list/smithing_recipes = list()
 	var/list/smithing_recipes_type = list()
-	var/list/material_icons = list()
+	var/list/material_icons = alist()
 
 /datum/controller/subsystem/materials/Initialize(start_timeofday)
 	var/icon/P = icon('dwarfs/icons/palettes.dmi')
 	var/list/states = P.IconStates()
 	for(var/state in states)
-		palettes[state] = icon('dwarfs/icons/palettes.dmi', state)
+		var/icon/pal_icon = icon('dwarfs/icons/palettes.dmi', state)
+		palettes[state] = pal_icon
+		var/list/colors = new /list(9)
+		for(var/x in 1 to 9)
+			colors[x] = pal_icon.GetPixel(x, 1)
+		palette_colors[state] = colors
 
 	for(var/material_type in subtypesof(/datum/material))
 		var/datum/material/M = new material_type

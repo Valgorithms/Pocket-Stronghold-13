@@ -21,13 +21,33 @@
 
 /obj/structure/stove/Initialize()
 	. = ..()
-	START_PROCESSING(SSprocessing, src)
+	if(working)
+		START_PROCESSING(SSprocessing, src)
 	set_light_on(working)
 	update_light()
 
 /obj/structure/stove/Destroy()
-	. = ..()
+	remove_timer(3)
 	STOP_PROCESSING(SSprocessing, src)
+	left_item = null
+	right_item = null
+	return ..()
+
+/obj/structure/stove/world_save_loaded()
+	. = ..()
+	left_item = null
+	right_item = null
+	for(var/obj/item/reagent_containers/glass/G in contents)
+		if(!left_item)
+			left_item = G
+		else if(!right_item)
+			right_item = G
+	set_light_on(working)
+	update_light()
+	update_appearance()
+	if(working)
+		START_PROCESSING(SSprocessing, src)
+		start_cooking()
 
 /obj/structure/stove/build_material_icon(_file, state)
 	return apply_palettes(..(), list(materials[PART_INGOT], materials[PART_STONE]))
@@ -88,7 +108,8 @@
 		if(left_item)
 			to_chat(user, span_warning("This place is already occupied by [left_item]."))
 			return TRUE
-		I.forceMove(src)
+		if(!user.transferItemToLoc(I, src))
+			return TRUE
 		left_item = I
 		update_appearance()
 		if(working)
@@ -104,6 +125,7 @@
 			to_chat(user, span_warning("[src] is already lit."))
 			return TRUE
 		working = TRUE
+		START_PROCESSING(SSprocessing, src)
 		set_light_on(TRUE)
 		update_light()
 		update_appearance()
@@ -113,6 +135,8 @@
 	else if(I.get_fuel())
 		if(!open)
 			to_chat(user, span_warning("[src] has to be opened first."))
+			return
+		if(!user.temporarilyRemoveItemFromInventory(I))
 			return
 		fuel += I.get_fuel()
 		user.visible_message(span_notice("[user] throws [I] into [src]."), span_notice("You throw [I] into [src]."))
@@ -125,6 +149,7 @@
 		to_chat(user, span_notice("You extinguish \the [src]."))
 		playsound(src, 'dwarfs/sounds/effects/extinguish.ogg', 60, TRUE)
 		working = FALSE
+		STOP_PROCESSING(SSprocessing, src)
 		set_light_on(FALSE)
 		update_light()
 		update_appearance()
@@ -138,7 +163,8 @@
 		if(right_item)
 			to_chat(user, span_warning("This place is already occupied by [right_item]."))
 			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
-		I.forceMove(src)
+		if(!user.transferItemToLoc(I, src))
+			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 		right_item = I
 		update_appearance()
 		if(working)
@@ -149,9 +175,11 @@
 /obj/structure/stove/attack_hand(mob/user)
 	if(!left_item)
 		return
-	if(!user.put_in_active_hand(left_item, FALSE, FALSE))
-		user.dropItemToGround(left_item)
-		return
+	var/obj/item/taken = left_item
+	if(!user.put_in_active_hand(taken, FALSE, FALSE))
+		taken.forceMove(get_turf(src))
+		if(storey_of(src))
+			taken.set_storey(storey_of(src))
 	left_item = null
 	update_appearance()
 	remove_timer(1)
@@ -160,9 +188,11 @@
 	. = SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 	if(!right_item)
 		return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
-	if(!user.put_in_active_hand(right_item, FALSE, FALSE))
-		user.dropItemToGround(right_item)
-		return
+	var/obj/item/taken = right_item
+	if(!user.put_in_active_hand(taken, FALSE, FALSE))
+		taken.forceMove(get_turf(src))
+		if(storey_of(src))
+			taken.set_storey(storey_of(src))
 	right_item = null
 	update_appearance()
 	remove_timer(2)
@@ -180,7 +210,7 @@
 
 /obj/structure/stove/process(delta_time)
 	if(!working)
-		return
+		return PROCESS_KILL
 	if(prob(20))
 		playsound(src, 'dwarfs/sounds/effects/fire_cracking_short.ogg', 100, TRUE)
 	if(!fuel)
@@ -190,35 +220,41 @@
 		visible_message(span_notice("[src]'s flames die out."))
 		update_appearance()
 		remove_timer(3)
-		return
-	fuel = max(fuel-fuel_consumption, 0)
+		return PROCESS_KILL
+	fuel = max(fuel - fuel_consumption * delta_time, 0)
 
 /obj/structure/stove/proc/remove_timer(item_slot)
-	if(active_timers)
-		switch(item_slot)
-			if(1,2)
-				if(timers[item_slot])
-					deltimer(timers[item_slot])
-					timers[item_slot] = null
-			if(3)
-				for(var/i=1;i<=2;i++)
-					if(timers[i])
-						deltimer(timers[i])
-						timers[i] = null
-	else
-		timers = list(null, null)
+	switch(item_slot)
+		if(1,2)
+			if(timers[item_slot])
+				deltimer(timers[item_slot])
+				timers[item_slot] = null
+		if(3)
+			for(var/i=1;i<=2;i++)
+				if(timers[i])
+					deltimer(timers[i])
+					timers[i] = null
 
 
 /obj/structure/stove/proc/start_cooking(obj/item/I=null, item_slot=null, mob/user)
 	if(item_slot && I)
+		remove_timer(item_slot)
 		timers[item_slot] = addtimer(CALLBACK(src, PROC_REF(try_cook), I, user), cook_time, TIMER_STOPPABLE)
 	else
 		if(left_item)
+			remove_timer(1)
 			timers[1] = addtimer(CALLBACK(src, PROC_REF(try_cook), left_item, user), cook_time, TIMER_STOPPABLE)
 		if(right_item)
+			remove_timer(2)
 			timers[2] = addtimer(CALLBACK(src, PROC_REF(try_cook), right_item, user), cook_time, TIMER_STOPPABLE)
 
 /obj/structure/stove/proc/try_cook(obj/item/I, mob/user)
+	if(left_item == I)
+		timers[1] = null
+	else if(right_item == I)
+		timers[2] = null
+	if(QDELETED(src) || QDELETED(I) || I.loc != src || !working)
+		return
 	var/list/possible_recipes = list()
 	if(istype(I, /obj/item/reagent_containers/glass/cooking_pot))
 		possible_recipes = subtypesof(/datum/cooking_recipe/pot)
@@ -227,7 +263,8 @@
 	var/datum/cooking_recipe/R = find_recipe(possible_recipes, I.contents, I.reagents.reagent_list)
 	if(!R?.result)
 		return
-	QDEL_LAZYLIST(I.contents)
+	for(var/atom/movable/AM as anything in I.contents.Copy())
+		qdel(AM)
 	I.reagents.clear_reagents()
 	update_appearance()
 	I.update_appearance()

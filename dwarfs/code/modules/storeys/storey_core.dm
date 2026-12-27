@@ -17,8 +17,47 @@
 		return TRUE
 	return storey_of(A) == storey_of(B)
 
+/// Turfs holding at least one movable with storey_opaque == TRUE: turf -> count.
+GLOBAL_LIST_INIT(storey_opaque_turfs, alist())
+/// Turfs holding at least one movable with storey_floor == TRUE: turf -> count.
+GLOBAL_LIST_INIT(storey_floor_turfs, alist())
+
+/atom/movable/var/tmp/turf/storey_opaque_tracked_turf
+/atom/movable/var/tmp/turf/storey_floor_tracked_turf
+
+/// Keeps GLOB.storey_opaque_turfs in sync with src.storey_opaque and src.loc. Idempotent.
+/atom/movable/proc/storey_opaque_sync()
+	var/turf/want = (storey_opaque && isturf(loc)) ? loc : null
+	if(want == storey_opaque_tracked_turf)
+		return
+	if(storey_opaque_tracked_turf)
+		var/prev = GLOB.storey_opaque_turfs[storey_opaque_tracked_turf] - 1
+		if(prev > 0)
+			GLOB.storey_opaque_turfs[storey_opaque_tracked_turf] = prev
+		else
+			GLOB.storey_opaque_turfs -= storey_opaque_tracked_turf
+	storey_opaque_tracked_turf = want
+	if(want)
+		GLOB.storey_opaque_turfs[want] = (GLOB.storey_opaque_turfs[want] || 0) + 1
+
+/// Keeps GLOB.storey_floor_turfs in sync with src.storey_floor and src.loc. Idempotent.
+/atom/movable/proc/storey_floor_sync()
+	var/turf/want = (storey_floor && isturf(loc)) ? loc : null
+	if(want == storey_floor_tracked_turf)
+		return
+	if(storey_floor_tracked_turf)
+		var/prev = GLOB.storey_floor_turfs[storey_floor_tracked_turf] - 1
+		if(prev > 0)
+			GLOB.storey_floor_turfs[storey_floor_tracked_turf] = prev
+		else
+			GLOB.storey_floor_turfs -= storey_floor_tracked_turf
+	storey_floor_tracked_turf = want
+	if(want)
+		GLOB.storey_floor_turfs[want] = (GLOB.storey_floor_turfs[want] || 0) + 1
+
 /// Returns the first piece of type on T on storey, or null.
 /proc/storey_piece_at(turf/T, storey, type = /obj/structure/storey)
+	STOREY_ENSURE(T, storey)
 	for(var/obj/structure/storey/P as anything in storey_pieces_on(T, storey))
 		if(istype(P, type) && !QDELETED(P))
 			return P
@@ -40,6 +79,7 @@
 		return FALSE
 	if(!storey)
 		return !isopenspace(T) || storey_floor_thing(T, 0)
+	STOREY_ENSURE(T, storey)
 	for(var/obj/structure/storey/P as anything in storey_pieces_on(T, storey))
 		if(!P.floor || QDELETED(P))
 			continue
@@ -55,6 +95,8 @@
 
 /// TRUE when T has a thing on storey that is walked on as a floor (a lowered drawbridge): storey_floor set.
 /proc/storey_floor_thing(turf/T, storey)
+	if(!GLOB.storey_floor_turfs[T])
+		return FALSE
 	for(var/atom/movable/AM as anything in T)
 		if(AM.storey_floor && AM.storey == storey)
 			return TRUE
@@ -83,12 +125,30 @@
 		return FALSE
 	if(!storey)
 		return !T.density
-	if(storey_wall_at(T, storey))
-		return FALSE
-	var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
-	if(D?.fluid == "lava")
-		return FALSE
-	return storey_floor_at(T, storey)
+	STOREY_ENSURE(T, storey)
+	var/has_floor = FALSE
+	for(var/obj/structure/storey/P as anything in storey_pieces_on(T, storey))
+		if(QDELETED(P))
+			continue
+		if(istype(P, /obj/structure/storey/wall))
+			return FALSE
+		if(istype(P, /obj/structure/storey/dug))
+			var/obj/structure/storey/dug/D = P
+			if(D.fluid == "lava")
+				return FALSE
+			if(D.floor && D.storey == storey)
+				has_floor = TRUE
+			continue
+		if(!P.floor)
+			continue
+		if(istype(P, /obj/structure/storey/stairs))
+			var/obj/structure/storey/stairs/S = P
+			if(S.from_storey == storey)
+				has_floor = TRUE
+			continue
+		if(P.storey == storey)
+			has_floor = TRUE
+	return has_floor || storey_floor_thing(T, storey)
 
 /// Returns the first atom of type on T on who's storey, or null.
 /proc/storey_locate(type, turf/T, atom/who)
@@ -104,6 +164,7 @@
 		return null
 	if(!GLOB.storey_pieces_count)
 		return locate(type) in T
+	STOREY_ENSURE(T, storey)
 	for(var/atom/movable/A as anything in T)
 		if(istype(A, type) && !QDELETED(A) && A.storey == storey)
 			return A
@@ -115,6 +176,7 @@
 		return T
 	. = list()
 	var/own = storey_of(who)
+	STOREY_ENSURE(T, own)
 	for(var/atom/movable/A as anything in T)
 		if(A.storey == own)
 			. += A
@@ -165,6 +227,7 @@
 		return FALSE
 	var/low = min(a, b)
 	for(var/turf/T as anything in list(get_turf(A), get_turf(B)))
+		STOREY_ENSURE(T, low)
 		for(var/obj/structure/storey/P as anything in storey_pieces_on(T, low))
 			if((istype(P, /obj/structure/storey/stairs) || istype(P, /obj/structure/storey/ladder)) && P.storey == low + 1)
 				return TRUE
@@ -196,6 +259,8 @@
 		return FALSE
 	if(new_storey == storey)
 		return TRUE
+	if(new_storey && isturf(loc))
+		STOREY_ENSURE(loc, new_storey)
 	var/old = storey
 	storey = new_storey
 	storey_visibility_update()

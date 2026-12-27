@@ -11,6 +11,8 @@ SUBSYSTEM_DEF(ai_controllers)
 	var/list/ai_subtrees = list()
 	///List of all ai controllers currently running
 	var/list/active_ai_controllers = list()
+	///Current tick's snapshot for resumable iteration
+	var/list/currentrun = list()
 
 /datum/controller/subsystem/ai_controllers/Initialize(timeofday)
 	setup_subtrees()
@@ -23,7 +25,14 @@ SUBSYSTEM_DEF(ai_controllers)
 		ai_subtrees[subtree_type] = subtree
 
 /datum/controller/subsystem/ai_controllers/fire(resumed)
-	for(var/datum/ai_controller/ai_controller as anything in active_ai_controllers)
+	if(!resumed)
+		currentrun = active_ai_controllers.Copy()
+	var/list/current = currentrun
+	while(length(current))
+		var/datum/ai_controller/ai_controller = current[length(current)]
+		current.len--
+		if(QDELETED(ai_controller))
+			continue
 		if(!COOLDOWN_FINISHED(ai_controller, failed_planning_cooldown))
 			continue
 
@@ -31,3 +40,5 @@ SUBSYSTEM_DEF(ai_controllers)
 			ai_controller.SelectBehaviors(wait * 0.1)
 			if(!LAZYLEN(ai_controller.current_behaviors)) //Still no plan
 				COOLDOWN_START(ai_controller, failed_planning_cooldown, AI_FAILED_PLANNING_COOLDOWN)
+		if(MC_TICK_CHECK)
+			return

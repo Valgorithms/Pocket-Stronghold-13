@@ -13,6 +13,7 @@ GLOBAL_VAR_INIT(ps13_core_hooks_set, ps13_core_hooks_choose())
 	host_lifecycle_type = /datum/host_lifecycle/ps13
 	serverdata_writer_type = /datum/serverdata_writer/ps13
 	agent_api_type = /datum/agent_api/ps13
+	discord_activity_type = /datum/discord_activity/ps13
 	return TRUE
 
 /// Configures the core Discord services from the loaded server config and approved-links list.
@@ -59,3 +60,6 @@ GLOBAL_VAR_INIT(ps13_core_hooks_set, ps13_core_hooks_choose())
 
 /datum/core_hooks/ps13/http_request(method, url, body = "", list/headers = null)
 	return core_http_client().request(method, url, body, headers)
+
+/datum/core_hooks/ps13/limb_tracks_watched()
+	return ps13_discord_limbs_watched()

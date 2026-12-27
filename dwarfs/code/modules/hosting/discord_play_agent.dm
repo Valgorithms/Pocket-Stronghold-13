@@ -12,6 +12,7 @@
 // with X-Webhook-Key, matching Civilizationbot's Notices::validate().
 
 #define PS13_AGENT_CONTROL_CONFIG "config/agent-control.txt"
+#define PS13_AGENT_CONTROL_RELOAD_INTERVAL (10 SECONDS)
 #define PS13_DISCORD_VIEW_MAX_RADIUS 7
 #define PS13_DISCORD_VIEW_PART_CHARS 24000
 #define PS13_DISCORD_VIEW_MAX_BYTES 4000000
@@ -25,7 +26,29 @@
 
 /// Loads loopback-only agent API settings from path (if present) without logging secrets.
 /proc/ps13_configure_agent_api(path = PS13_AGENT_CONTROL_CONFIG)
-	return agent_api().load_config_file(path)
+	var/datum/agent_api/ps13/api = agent_api()
+	var/ok = api.load_config_file(path)
+	if(istype(api))
+		api.last_config_reload = world.time
+		api.last_config_raw = fexists(path) ? file2text(path) : null
+	return ok
+
+/// Throttled config check so live token provisioning in config/agent-control.txt works without restart.
+/proc/ps13_refresh_agent_api_config(path = PS13_AGENT_CONTROL_CONFIG, force = FALSE)
+	var/datum/agent_api/ps13/api = agent_api()
+	if(!istype(api))
+		return FALSE
+	var/unconfigured = !length(api.agents)
+	if(!force && !unconfigured && (world.time - api.last_config_reload) < PS13_AGENT_CONTROL_RELOAD_INTERVAL)
+		return FALSE
+	api.last_config_reload = world.time
+	if(!fexists(path))
+		return FALSE
+	var/raw = file2text(path)
+	if(!istext(raw) || raw == api.last_config_raw)
+		return FALSE
+	api.last_config_raw = raw
+	return api.configure(raw)
 
 /// Allowed PS13 player notice kinds (subset of Civilizationbot Notices::KINDS).
 /proc/ps13_player_notice_kinds()
@@ -106,9 +129,16 @@
 /datum/agent_api/ps13
 	var/tmp/list/discord_views = null
 	var/tmp/discord_view_id = 0
+	var/tmp/last_config_reload = 0
+	var/tmp/last_config_raw = null
 
 /datum/agent_api/ps13/extra_scopes()
-	return list("discord_bridge")
+	return list("discord_bridge", "discord_watch", "discord_play")
+
+/datum/agent_api/ps13/rate_limit_for(datum/agent_identity/A)
+	if(A && (("discord_watch" in A.scopes) || ("discord_play" in A.scopes)))
+		return 500
+	return ..()
 
 /datum/agent_api/ps13/away_mob(key)
 	var/resolved = discord_link_resolve_ckey(key)
@@ -128,7 +158,7 @@
 		out["fortress_name"] = site.fortress_name
 
 /datum/agent_api/ps13/protected_var(target, name)
-	if(name in list("discord_views", "fortress_link_token"))
+	if(name in list("discord_views", "fortress_link_token", "last_config_raw", "watches"))
 		return TRUE
 	return ..()
 
@@ -309,7 +339,7 @@
 	var/y1 = max(1, here.y - radius)
 	var/x2 = min(world.maxx, here.x + radius)
 	var/y2 = min(world.maxy, here.y + radius)
-	var/datum/discord_appearance_table/D = new
+	var/datum/discord_appearance_table/D = discord_activity().new_appearance_table()
 	D.max_runtime_icons = PS13_DISCORD_VIEW_MAX_RUNTIME_ICONS
 	D.max_icon_bytes = PS13_DISCORD_VIEW_MAX_ICON_BYTES
 	var/list/cells = list()
@@ -474,7 +504,7 @@
 		"season" = fort ? season_name(fort.calendar_season()) : "spring",
 		"year" = fort ? fort.calendar_year() : 1,
 		"population" = fort ? fort.population() : 0,
-		"players" = length(GLOB.clients),
+		"players" = length(GLOB.clients) + ps13_discord_playing_count(),
 		"wealth" = fort ? round(fort.created_wealth) : 0,
 		"stockpiles" = stockpile_rows,
 		"squads" = squad_rows,
@@ -587,6 +617,7 @@
 	return list("cancelled" = TRUE, "id" = order_id)
 
 #undef PS13_AGENT_CONTROL_CONFIG
+#undef PS13_AGENT_CONTROL_RELOAD_INTERVAL
 #undef PS13_DISCORD_VIEW_MAX_RADIUS
 #undef PS13_DISCORD_VIEW_PART_CHARS
 #undef PS13_DISCORD_VIEW_MAX_BYTES

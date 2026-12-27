@@ -276,4 +276,5 @@
 	private = TRUE
 
 /datum/world_topic/agent_control/Run(list/input)
+	ps13_refresh_agent_api_config()
 	return agent_api().handle(input, addr)

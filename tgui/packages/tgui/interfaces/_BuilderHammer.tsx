@@ -11,11 +11,14 @@ import { Window } from '../layouts';
 
 export const _BuilderHammer = (props) => {
   const { act, data } = useBackend();
-  const { blueprints, activeBlueprint } = data as any;
+  const { blueprints = [] } = data as any;
   const [tabIndex, setTabIndex] = useLocalState('tabIndex', 0);
   const [bpIndex, setBpIndex] = useLocalState('bpIndex', -1);
   const [previewOrientation, setPreviewOrientation] = useLocalState('previewOrientation', 0);
-  const activeBlueprintObject = blueprints[tabIndex].blueprints[bpIndex];
+  const activeCategory = blueprints[tabIndex];
+  const activeBlueprints = activeCategory?.blueprints || [];
+  const activeBlueprintObject =
+    bpIndex >= 0 ? activeBlueprints[bpIndex] : undefined;
   return (
     <Window title="Building Menu" theme="dwarf" width={756} height={600}>
       <Window.Content>
@@ -40,7 +43,7 @@ export const _BuilderHammer = (props) => {
                   {blueprints.map((cat, i) => (
                     <Tabs.Tab
                       selected={i === tabIndex}
-                      key={cat}
+                      key={cat.name}
                       onClick={() => {
                         setBpIndex(0);
                         setTabIndex(i);
@@ -57,9 +60,9 @@ export const _BuilderHammer = (props) => {
                   padding: '6px',
                 }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-                  {blueprints[tabIndex].blueprints.map((bp, i) => (
+                  {activeBlueprints.map((bp, i) => (
                     <div
-                      key={bp.name}
+                      key={bp.path || bp.name}
                       style={{
                         border: `3px solid ${
                           i === bpIndex ? 'gray' : 'transparent'
@@ -136,7 +139,7 @@ export const _BuilderHammer = (props) => {
               height: '100%',
               backgroundColor: 'rgba(0,0,0,0.3)',
             }}>
-            {bpIndex > -1 && (
+            {activeBlueprintObject && (
               <div
                 style={{
                   margin: '0',
@@ -206,9 +209,9 @@ export const _BuilderHammer = (props) => {
                       'display': 'flex',
                       'flexDirection': 'column',
                     }}>
-                    {activeBlueprintObject.reqs.map((req) => (
+                    {(activeBlueprintObject.reqs || []).map((req) => (
                       <div
-                        key={req}
+                        key={req.name}
                         style={{ 'display': 'flex', 'alignItems': 'center' }}>
                         <img
                           style={{

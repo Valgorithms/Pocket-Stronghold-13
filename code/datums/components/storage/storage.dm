@@ -391,7 +391,7 @@
 	closer.screen_loc = "[screen_start_x + cols]:[screen_pixel_x],[screen_start_y]:[screen_pixel_y]"
 
 /datum/component/storage/proc/show_to(mob/M)
-	if(!M.client)
+	if(!M.client && !ps13_discord_watch_for_mob(M))
 		return FALSE
 	var/atom/real_location = real_location()
 	if(M.active_storage != src && (M.stat == CONSCIOUS))
@@ -401,9 +401,10 @@
 	if(M.active_storage)
 		M.active_storage.hide_from(M)
 	orient2hud()
-	M.client.screen |= boxes
-	M.client.screen |= closer
-	M.client.screen |= real_location.contents
+	if(M.client)
+		M.client.screen |= boxes
+		M.client.screen |= closer
+		M.client.screen |= real_location.contents
 	M.set_active_storage(src)
 	LAZYOR(is_using, M)
 	RegisterSignal(M, COMSIG_PARENT_QDELETING, PROC_REF(mob_deleted))
@@ -499,7 +500,7 @@
 /datum/component/storage/proc/can_see_contents()
 	var/list/cansee = list()
 	for(var/mob/M in is_using)
-		if(M.active_storage == src && M.client)
+		if(M.active_storage == src && (M.client || ps13_discord_watch_for_mob(M)))
 			cansee |= M
 		else
 			LAZYREMOVE(is_using, M)

@@ -6,7 +6,7 @@ import { Window } from '../layouts';
 
 export const _SkillPrefs = (props) => {
   const { act, data } = useBackend();
-  const { skills, available, per_skill } = data as any;
+  const { skills = [], available = 0, per_skill = 0 } = data as any;
   return (
     <Window title="Skills" theme="dwarf" width={700} height={600}>
       <Window.Content scrollable>
@@ -15,7 +15,7 @@ export const _SkillPrefs = (props) => {
         </Box>
         <ul>
           {skills.map((skill, index) => (
-            <li key={index}
+            <li key={skill.path || index}
               style={{
                 'padding': '8px',
                 'marginTop': '10px',

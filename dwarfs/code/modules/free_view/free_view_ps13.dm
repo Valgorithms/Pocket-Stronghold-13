@@ -212,6 +212,8 @@
 	return null
 
 /datum/free_view/ps13/fv_tile_parts(turf/T)
+	if(GLOB.storey_lazy_pending && T)
+		storey_lazy_ensure_sky(T)
 	var/list/walls = list()
 	var/list/openings = list()
 	var/list/floors = list()
@@ -244,7 +246,12 @@
 	return list(walls, openings, floors, top, null, ground)
 
 /datum/free_view/ps13/fv_tile_light(turf/T)
-	if(!T || !T.lighting_object)
+	if(!T)
+		return "#ffffff"
+	if(!T.lighting_object)
+		var/area/our_area = T.loc
+		if(our_area?.static_lighting && our_area.base_lighting_alpha < 255)
+			return BlendRGB("#000000", our_area.base_lighting_color || "#ffffff", our_area.base_lighting_alpha / 255)
 		return "#ffffff"
 	var/r = 0
 	var/g = 0
@@ -276,7 +283,12 @@
 	return rgb(round(r * 255), round(g * 255), round(b * 255))
 
 /datum/free_view/ps13/fv_tile_has_lighting(turf/T)
-	return !!(T && T.lighting_object)
+	if(!T)
+		return FALSE
+	if(T.lighting_object)
+		return TRUE
+	var/area/our_area = T.loc
+	return !!(our_area?.static_lighting && our_area.base_lighting_alpha < 255)
 
 /datum/free_view/ps13/fv_solid_shape(atom/A)
 	if(istype(A, /obj/structure/table))

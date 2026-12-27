@@ -225,7 +225,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 
 /mob/living/Hear(message, atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, list/spans, list/message_mods = list())
 	SEND_SIGNAL(src, COMSIG_MOVABLE_HEAR, args)
-	if(!client)
+	if(!client && !ps13_discord_watch_for_mob(src))
 		return
 
 	var/deaf_message
@@ -297,7 +297,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 			if(HAS_TRAIT(mute, TRAIT_HANDS_BLOCKED) || HAS_TRAIT(mute, TRAIT_EMOTEMUTE))
 				to_chat(src, "<span class='warning'>You can't sign at the moment!</span.?>")
 				return FALSE
-	if(client) //client is so that ghosts don't have to listen to mice
+	if(client || ps13_discord_watch_for_mob(src)) //client is so that ghosts don't have to listen to mice
 		for(var/_M in GLOB.player_list)
 			var/mob/M = _M
 			if(QDELETED(M))	//Some times nulls and deleteds stay in this list. This is a workaround to prevent ic chat breaking for everyone when they do.

@@ -46,7 +46,7 @@
 	user.visible_message(span_notice("[user] works at the chain on [H]."), span_notice("You work at the chain on [H]..."))
 	user.face_atom(H)
 	user.limb_work_as("pry")
-	if(!do_after(user, CHAIN_TIME, chain) || H.buckled != chain || !H.is_adventure_captive())
+	if(!do_after(user, CHAIN_TIME, chain) || QDELETED(H) || QDELETED(user) || QDELETED(chain) || H.buckled != chain || !H.is_adventure_captive())
 		return FALSE
 	chain.unbuckle_mob(H, TRUE)
 	playsound(chain, 'sound/effects/break_stone.ogg', 40, TRUE)

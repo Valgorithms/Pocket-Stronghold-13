@@ -35,10 +35,18 @@
 		flick("skeleton_rise", src)
 	gear_up()
 
+/mob/living/simple_animal/hostile/undead/Destroy()
+	if(masterstaff)
+		masterstaff.controlled -= src
+		masterstaff = null
+	master = null
+	return ..()
+
 /mob/living/simple_animal/hostile/undead/death(gibbed)
 	. = ..()
 	if(masterstaff)
 		masterstaff.controlled -= src
+		masterstaff = null
 
 /mob/living/simple_animal/hostile/undead/proc/gear_up()
 	var/obj/item/clothing/helmet = pick(
@@ -49,7 +57,6 @@
 		50; null)
 	if(helmet)
 		var/icon/I_h = create_material_icon(helmet, 'dwarfs/icons/mob/undead/undead_clothing.dmi', helmet::worn_icon_state, helmet::materials)
-		mutable_appearance()
 		add_overlay(I_h)
 
 	var/obj/item/clothing/chest = pick(

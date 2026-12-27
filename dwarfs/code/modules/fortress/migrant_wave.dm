@@ -30,17 +30,21 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/wealth = fort.home ? fort.reported_wealth : fort.created_wealth
 	spawns = clamp(2 + round(wealth / 3000), 2, 6)
-	// The next wave waits for the fortress to grow by half again, and at least 1000.
-	fort.next_migrant_wealth = wealth + max(1000, round(wealth / 2))
-	var/obj/landmark = pick(GLOB.start_landmarks_map_edge)
+	var/obj/landmark = length(GLOB.start_landmarks_map_edge) ? pick(GLOB.start_landmarks_map_edge) : null
 	spawn_turf = get_turf(landmark)
 
 /datum/round_event/ghost_role/migrant_wave/spawn_role()
 	if(!spawn_turf)
 		return MAP_ERROR
-	if(GLOB.fortress.home) // Fortress Mode: migrants from the home civilization arrive asleep
-		spawned_mobs = GLOB.fortress.send_migrants(spawns)
-		return length(spawned_mobs) ? SUCCESSFUL_SPAWN : NOT_ENOUGH_PLAYERS
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/wealth = fort.home ? fort.reported_wealth : fort.created_wealth
+	if(fort.home) // Fortress Mode: migrants from the home civilization arrive asleep
+		spawned_mobs = fort.send_migrants(spawns)
+		if(!length(spawned_mobs))
+			return NOT_ENOUGH_PLAYERS
+		// The next wave waits for the fortress to grow by half again, and at least 1000.
+		fort.next_migrant_wealth = wealth + max(1000, round(wealth / 2))
+		return SUCCESSFUL_SPAWN
 	var/list/candidates = get_candidates("Dwarf", null, FALSE)
 	if(!candidates.len)
 		return NOT_ENOUGH_PLAYERS
@@ -63,8 +67,9 @@
 		arrived++
 	if(!arrived)
 		return NOT_ENOUGH_PLAYERS
+	fort.next_migrant_wealth = wealth + max(1000, round(wealth / 2))
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.stat != DEAD && !(H in spawned_mobs))
 			to_chat(H, span_notice("A band of [arrived] migrant[arrived == 1 ? "" : "s"] has been seen heading for the fortress."))
-	GLOB.fortress.add_chronicle("[arrived] migrant[arrived == 1 ? "" : "s"] arrived.")
+	fort.add_chronicle("[arrived] migrant[arrived == 1 ? "" : "s"] arrived.")
 	return SUCCESSFUL_SPAWN

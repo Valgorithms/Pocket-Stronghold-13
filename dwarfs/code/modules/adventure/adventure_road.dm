@@ -155,14 +155,17 @@
 		return
 	to_chat(user, span_notice("You look into [src]..."))
 	GLOB.adventure?.spring_ambush(user)
-	if(!do_after(user, 3 SECONDS, src))
+	if(!do_after(user, 3 SECONDS, src) || QDELETED(src) || QDELETED(user) || !(locate(/obj/item) in src))
 		return
 	user.visible_message(span_notice("[user] pulls the last goods out of [src]."), span_notice("You pull the last goods out of [src]."))
 	unload(user.drop_location())
 
 /obj/structure/embark_wagon/broken/proc/unload(turf/T)
-	for(var/obj/item/thing in src)
+	var/own_storey = storey_of(src)
+	for(var/obj/item/thing in contents.Copy())
 		thing.forceMove(T)
+		if(own_storey)
+			thing.set_storey(own_storey)
 
 /obj/structure/embark_wagon/broken/break_up(obj/item/I, mob/living/user)
 	unload(drop_location())

@@ -30,7 +30,12 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 	RETURN_TYPE(/datum/fortress_world)
 	if(!GLOB.fortress_world && fexists(WORLD_FILE))
 		var/datum/fortress_world/loaded = new
-		var/error = loaded.from_list(json_decode(file2text(WORLD_FILE)))
+		var/list/decoded
+		try
+			decoded = json_decode(file2text(WORLD_FILE))
+		catch
+			decoded = null
+		var/error = loaded.from_list(decoded)
 		if(error)
 			log_world("ERROR: [WORLD_FILE]: [error]. A new world will be generated.")
 		else
@@ -762,7 +767,7 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 		return FALSE
 	rustg_file_write(text, path)
 	fdel("[path].tmp")
-	return TRUE
+	return file2text(path) == text
 
 #undef WORLD_FILE
 #undef WORLD_FORMAT

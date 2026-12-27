@@ -184,15 +184,23 @@
 /obj/item/reagent_containers/glass/plate/bowl/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/kitchen/knife))
 		var/datum/cooking_recipe/R = find_recipe(subtypesof(/datum/cooking_recipe/bowl), contents, reagents.reagent_list)
-		var/mob/living/carbon/human/H = user
+		if(!R?.result)
+			to_chat(user, span_warning("There is nothing in [src] to mix."))
+			return TRUE
 		reagents.clear_reagents()
-		contents.Cut()
-		var/obj/item/food/F = new R.result
+		for(var/atom/movable/AM as anything in contents.Copy())
+			qdel(AM)
+		update_appearance()
+		var/own_storey = storey_of(user) || storey_of(src)
+		var/obj/item/food/F = storey_new(R.result, get_turf(user) || get_turf(src), own_storey)
 		F.apply_material(materials)
 		user.adjust_experience(/datum/skill/cooking, R.exp_gain)
 		if(R.consume_container)
 			qdel(src)
-		H.put_in_hands(F)
+		if(ishuman(user))
+			var/mob/living/carbon/human/H = user
+			H.put_in_hands(F)
+		return TRUE
 	else
 		. = ..()
 

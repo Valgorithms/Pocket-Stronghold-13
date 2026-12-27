@@ -615,12 +615,13 @@ Recharging stations are available in robotics, the dormitory bathrooms, and the 
 // Re-render all alerts - also called in /datum/hud/show_hud() because it's needed there
 /datum/hud/proc/reorganize_alerts(mob/viewmob)
 	var/mob/screenmob = viewmob || mymob
-	if(!screenmob.client)
+	if(!screenmob.client && !ps13_discord_watch_for_mob(screenmob))
 		return
 	var/list/alerts = mymob.alerts
 	if(!hud_shown)
-		for(var/i in 1 to alerts.len)
-			screenmob.client.screen -= alerts[alerts[i]]
+		if(screenmob.client)
+			for(var/i in 1 to alerts.len)
+				screenmob.client.screen -= alerts[alerts[i]]
 		return 1
 	for(var/i in 1 to alerts.len)
 		var/atom/movable/screen/alert/alert = alerts[alerts[i]]
@@ -640,14 +641,15 @@ Recharging stations are available in robotics, the dormitory bathrooms, and the 
 			else
 				. = ""
 		alert.screen_loc = .
-		screenmob.client.screen |= alert
+		if(screenmob.client)
+			screenmob.client.screen |= alert
 	if(!viewmob)
 		for(var/M in mymob.observers)
 			reorganize_alerts(M)
 	return 1
 
 /atom/movable/screen/alert/Click(location, control, params)
-	if(!usr || !usr.client)
+	if(!usr || (!usr.client && !ps13_discord_watch_for_mob(usr)))
 		return FALSE
 	if(usr != owner)
 		return FALSE
@@ -656,7 +658,9 @@ Recharging stations are available in robotics, the dormitory bathrooms, and the 
 		to_chat(usr, span_boldnotice("[name]</span> - <span class='info'>[desc]"))
 		return FALSE
 	if(master && click_master)
-		return usr.client.Click(master, location, control, params)
+		if(usr.client)
+			return usr.client.Click(master, location, control, params)
+		return master.Click(location, control, params)
 
 	return TRUE
 

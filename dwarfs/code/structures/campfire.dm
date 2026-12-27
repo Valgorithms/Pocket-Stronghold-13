@@ -49,11 +49,12 @@
 
 /obj/structure/campfire/Initialize(mapload)
 	. = ..()
-	START_PROCESSING(SSobj, src)
 	set_burning(burning)
 
 /obj/structure/campfire/Destroy(force)
 	STOP_PROCESSING(SSobj, src)
+	pot = null
+	cook = null
 	return ..()
 
 /obj/structure/campfire/world_save_loaded()
@@ -63,6 +64,10 @@
 
 /obj/structure/campfire/proc/set_burning(now)
 	burning = now && fuel > 0
+	if(burning)
+		START_PROCESSING(SSobj, src)
+	else
+		STOP_PROCESSING(SSobj, src)
 	set_light_on(burning)
 	update_light()
 	update_appearance()
@@ -176,7 +181,10 @@
 	if(!pot)
 		return ..()
 	var/obj/item/taken = pot
-	user.put_in_hands(taken)
+	if(!user.put_in_hands(taken))
+		taken.forceMove(drop_location())
+		if(storey_of(src))
+			taken.set_storey(storey_of(src))
 	to_chat(user, span_notice("You take [taken] off [src]."))
 	return TRUE
 
@@ -196,12 +204,17 @@
 /// What was in the pot is done.
 /obj/structure/campfire/proc/cook_pot()
 	cooked = 0
+	if(QDELETED(pot) || pot.loc != src)
+		return
 	var/kind = istype(pot, /obj/item/reagent_containers/glass/pan) ? /datum/cooking_recipe/pan : /datum/cooking_recipe/pot
 	var/datum/cooking_recipe/recipe = find_recipe(subtypesof(kind), pot.contents, pot.reagents.reagent_list)
-	QDEL_LAZYLIST(pot.contents)
+	if(!recipe?.result)
+		return
+	for(var/atom/movable/AM as anything in pot.contents.Copy())
+		qdel(AM)
 	pot.reagents.clear_reagents()
 	pot.update_appearance()
-	var/obj/item/food/meal = new recipe.result(drop_location())
+	var/obj/item/food/meal = storey_new(recipe.result, drop_location(), storey_of(src))
 	meal.apply_material(pot.materials)
 	visible_message(span_notice("[meal] is done."))
 	var/mob/living/who = cook?.resolve()

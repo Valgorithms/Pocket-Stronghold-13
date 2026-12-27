@@ -48,7 +48,7 @@
 	generate_rest()
 
 ///This proc will be ran by areas on Initialize
-/datum/map_generator/proc/generate_turfs()
+/datum/map_generator/proc/generate_turfs(list/shared_allowed)
 	return
 
 /datum/map_generator/proc/generate_rest()

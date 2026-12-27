@@ -13,6 +13,16 @@
 	/// Tracking range. Depends on grade
 	var/tracking_range = 300
 
+/obj/item/compass/Destroy()
+	if(core)
+		UnregisterSignal(core, COMSIG_PARENT_QDELETING)
+		core = null
+	if(tracking && tracking_user)
+		tracking_user.clear_alert("compass")
+	tracking = FALSE
+	tracking_user = null
+	return ..()
+
 /obj/item/compass/build_material_icon(_file, state)
 	return apply_palettes(..(), materials[PART_PLANKS])
 
@@ -85,6 +95,7 @@
 
 /atom/movable/screen/alert/compass/Destroy()
 	STOP_PROCESSING(SSprocessing, src)
+	core = null
 	return ..()
 
 /atom/movable/screen/alert/compass/process()

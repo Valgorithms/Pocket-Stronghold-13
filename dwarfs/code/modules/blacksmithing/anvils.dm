@@ -23,6 +23,10 @@
 	. = ..()
 	current_ingot = locate() in src
 
+/obj/structure/anvil/Destroy()
+	current_ingot = null
+	return ..()
+
 /obj/structure/anvil/update_overlays()
 	. = ..()
 	if(current_ingot)
@@ -34,7 +38,7 @@
 	. = ..()
 	if(.)
 		return .
-	if(!ishuman(usr) || usr.stat != CONSCIOUS || usr.incapacitated() || !same_storey(usr, src) || !usr.is_holding_tool(TOOL_SMITHING_HAMMER) || !(usr in view(1, src)))
+	if(!ishuman(usr) || usr.stat != CONSCIOUS || usr.incapacitated() || !within_reach(usr, src, 1) || !usr.is_holding_tool(TOOL_SMITHING_HAMMER))
 		usr << browse(null, "window=Anvil")
 		return
 	var/obj/item/hammer = usr.is_holding_tool(TOOL_SMITHING_HAMMER)
@@ -212,6 +216,8 @@
 					to_chat(user, span_warning("You are already holding \a [current_ingot]."))
 					return
 				var/obj/item/ingot/N = I.contents[I.contents.len]
+				if(!istype(N))
+					return
 				N.forceMove(src)
 				current_ingot = N
 				to_chat(user, span_notice("You place \the [current_ingot] onto \the [src]."))

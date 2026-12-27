@@ -222,14 +222,25 @@ SUBSYSTEM_DEF(world_economy)
 	current.economy_minutes = 0
 	GLOB.fortress_store.load()
 	for(var/id in GLOB.fortress_store.records)
+		var/datum/fortress_record/record = GLOB.fortress_store.records[id]
+		if(record.adventure || !current.holds(record))
+			continue // adventures are taken in on park; skip fortresses from older worlds
 		var/path = "[GLOB.fortress_store.root][id]/save/relations.json"
-		if(fexists(path))
-			var/list/relations = json_decode(file2text(path))
-			var/datum/fortress_record/record = GLOB.fortress_store.records[id]
-			if(record.adventure)
-				continue // taken in when its slot parks (adventure_store.dm)
-			current.absorb_fortress_trade(id, relations)
-			current.absorb_fortress_slain(relations, record.name)
+		if(!fexists(path))
+			continue
+		var/raw = file2text(path)
+		if(!length(raw))
+			continue
+		var/list/relations
+		try
+			relations = json_decode(raw)
+		catch
+			log_world("ERROR: world economy: could not decode [path]; skipped.")
+			continue
+		if(!islist(relations))
+			continue
+		current.absorb_fortress_trade(id, relations)
+		current.absorb_fortress_slain(relations, record.name)
 	current.run_season()
 	current.save()
 

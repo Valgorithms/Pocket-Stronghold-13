@@ -13,33 +13,50 @@
 /// Most storeys a single path search may climb or descend from the start.
 #define DWARF_PATH_MAX_STOREY_DELTA 4
 
+/// TRUE when ladder destination on other_storey at T is blocked (surface wall, undug rock, or storey wall).
+/proc/dwarf_ai_ladder_blocked(turf/T, other_storey)
+	if(!T)
+		return TRUE
+	if(!other_storey)
+		return T.density
+	if(STOREY_IS_ROCK(other_storey) && !storey_dug(T, other_storey))
+		return TRUE
+	return !!storey_wall_at(T, other_storey)
+
 /// TRUE when mover, on storey, may step from cur onto T (including via stairs).
-/proc/dwarf_ai_can_step(atom/movable/mover, turf/cur, turf/T, storey)
+/proc/dwarf_ai_can_step(atom/movable/mover, turf/cur, turf/T, storey, dest_storey = null)
 	if(!T)
 		return FALSE
-	var/dest_storey = GLOB.storey_pieces_count ? storey_step_from(storey, cur, T) : storey
+	var/has_storeys = GLOB.storey_pieces_count
+	if(isnull(dest_storey))
+		dest_storey = has_storeys ? storey_step_from(storey, cur, T) : storey
 	if(!storey_floor_at(T, dest_storey))
 		return FALSE
 	var/list/doors
-	for(var/obj/structure/mineral_door/door in T)
-		if(!GLOB.storey_pieces_count || door.storey == dest_storey)
-			var/datum/component/lock/lock = door.GetComponent(/datum/component/lock)
-			if(lock?.locked)
+	var/check_astar = (!dest_storey && !storey)
+	var/reverse_dir = check_astar ? get_dir(T, cur) : 0
+	for(var/atom/movable/AM as anything in T) // any storey: checked per-atom below
+		if(istype(AM, /obj/structure/mineral_door))
+			if(!has_storeys || AM.storey == dest_storey)
+				var/datum/component/lock/lock = AM.GetComponent(/datum/component/lock)
+				if(lock?.locked)
+					return FALSE
+				LAZYADD(doors, AM)
+			continue
+		if(isliving(AM))
+			var/mob/living/L = AM
+			// Nobody swaps places with somebody on a chair.
+			if(L.buckled && L.density && L != mover && (!has_storeys || storey_of(L) == dest_storey))
 				return FALSE
-			LAZYADD(doors, door)
-	if(T.is_blocked_turf(TRUE, mover, doors, storey = dest_storey))
-		return FALSE
-	if(!dest_storey && !storey) // off the surface storey_floor_at() and is_blocked_turf() have seen to it
-		var/reverse_dir = get_dir(T, cur)
-		for(var/obj/O in T) // any storey: checked below
-			if((O in doors) || (GLOB.storey_pieces_count && !storey_shares(O, storey)))
+			continue
+		if(check_astar && isobj(AM))
+			var/obj/O = AM
+			if(has_storeys && !storey_shares(O, storey))
 				continue
 			if(!O.CanAStarPass(reverse_dir, mover))
 				return FALSE
-	// Nobody swaps places with somebody on a chair.
-	for(var/mob/living/L in T) // any storey: checked below
-		if(L.buckled && L.density && L != mover && (!GLOB.storey_pieces_count || storey_of(L) == dest_storey))
-			return FALSE
+	if(T.is_blocked_turf(TRUE, mover, doors, storey = dest_storey))
+		return FALSE
 	return !dwarf_ai_fenced(cur, T, storey, dest_storey)
 
 /// TRUE when a fence stands between cur, on storey, and T, on dest_storey, or a gate that can't
@@ -165,7 +182,7 @@
 			var/prev_g = g_score[next_key]
 			if(!isnull(prev_g) && next_g >= prev_g)
 				continue
-			if(!dwarf_ai_can_step(mover, cur, next, cur_storey))
+			if(!dwarf_ai_can_step(mover, cur, next, cur_storey, next_storey))
 				continue
 			g_score[next_key] = next_g
 			came_from[next_key] = cur_key
@@ -200,7 +217,7 @@
 				var/other_storey = (L.from_storey == cur_storey) ? L.storey : ((L.storey == cur_storey) ? L.from_storey : null)
 				if(isnull(other_storey) || other_storey == cur_storey || abs(other_storey - start_storey) > DWARF_PATH_MAX_STOREY_DELTA)
 					continue
-				if(storey_wall_at(cur, other_storey))
+				if(dwarf_ai_ladder_blocked(cur, other_storey))
 					continue
 				var/other_key = DWARF_STATE_KEY(cur, other_storey)
 				var/prev_lg = g_score[other_key]
@@ -241,6 +258,7 @@
 
 /datum/ai_movement/dwarf
 	max_pathing_attempts = 4
+	var/list/pending_controllers = list()
 
 /datum/ai_movement/dwarf/start_moving_towards(datum/ai_controller/controller, atom/current_movement_target)
 	controller.movement_path = null
@@ -249,10 +267,18 @@
 /datum/ai_movement/dwarf/stop_moving_towards(datum/ai_controller/controller)
 	controller.movement_path = null
 	controller.blackboard["dwarf_target_storey"] = null
+	pending_controllers -= controller
 	return ..()
 
 /datum/ai_movement/dwarf/process(delta_time)
-	for(var/datum/ai_controller/controller as anything in moving_controllers)
+	if(!length(pending_controllers))
+		pending_controllers = moving_controllers.Copy()
+	var/list/pending = pending_controllers
+	while(length(pending))
+		var/datum/ai_controller/controller = pending[length(pending)]
+		pending.len--
+		if(QDELETED(controller) || !moving_controllers[controller])
+			continue
 		if(!COOLDOWN_FINISHED(controller, movement_cooldown))
 			continue
 		COOLDOWN_START(controller, movement_cooldown, controller.movement_delay)
@@ -280,11 +306,13 @@
 				var/turf/ladder_turf = next_entry[1]
 				var/dest_storey = next_entry[2]
 				var/obj/structure/storey/ladder/ladder = storey_piece_at(ladder_turf, storey_of(movable_pawn), /obj/structure/storey/ladder)
-				if(get_turf(movable_pawn) == ladder_turf && ladder && (ladder.from_storey == dest_storey || ladder.storey == dest_storey) && !storey_wall_at(ladder_turf, dest_storey))
+				if(get_turf(movable_pawn) == ladder_turf && ladder && (ladder.from_storey == dest_storey || ladder.storey == dest_storey) && !dwarf_ai_ladder_blocked(ladder_turf, dest_storey))
 					if(istype(L))
 						L.limb_work_as("climb")
 					movable_pawn.set_storey(dest_storey)
 					controller.movement_path.Cut(1, 2)
+					if(TICK_CHECK)
+						return
 					continue
 			else
 				var/turf/next_step = next_entry
@@ -294,6 +322,8 @@
 					var/list/round = dwarf_ai_path(movable_pawn, target, minimum_distance, target_storey, list(next_step))
 					if(length(round))
 						controller.movement_path = round
+						if(TICK_CHECK)
+							return
 						continue // the way round may begin with a ladder
 				dwarf_ai_open_doors(movable_pawn, next_step, step_storey)
 				var/turf/left = movable_pawn.loc
@@ -303,9 +333,13 @@
 					dwarf_ai_shut_gate(controller, left)
 					if(length(GLOB.memorial_slabs))
 						dwarf_ai_pass_memorial(controller) // ghosts.dm
+					if(TICK_CHECK)
+						return
 					continue
 				var/obj/structure/mineral_door/door = storey_locate_at(/obj/structure/mineral_door, next_step, step_storey)
 				if(door?.isSwitchingStates)
+					if(TICK_CHECK)
+						return
 					continue // wait for it to open
 
 		// No path yet, or the step failed: search again, a few times at most.
@@ -319,6 +353,8 @@
 		controller.movement_path = dwarf_ai_path(movable_pawn, target, minimum_distance, target_storey)
 		if(isnull(controller.movement_path))
 			controller.CancelActions()
+		if(TICK_CHECK)
+			return
 
 /// TRUE when somebody stands on T, on storey, whom mover should walk round: they are at work
 /// there, or they won't swap places.

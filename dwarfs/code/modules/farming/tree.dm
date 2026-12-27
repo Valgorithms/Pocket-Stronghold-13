@@ -74,7 +74,8 @@
 	var/channel = playsound(src.loc, 'dwarfs/sounds/tools/axe/axe_chop_long.ogg', 50, TRUE)
 	if(tool.use_tool(src, user, cutting_time, used_skill=/datum/skill/logging))
 		stop_sound_channel_nearby(src, channel)
-
+		if(QDELETED(src) || QDELETED(user))
+			return
 		user.adjust_experience(/datum/skill/logging, 3.6)
 		if(chops >= required_chops[growthstage])
 			to_chat(user, span_notice("You chop down [src]."))
@@ -84,43 +85,48 @@
 			to_chat(user, span_notice("You cut a fine notch into [src]."))
 			chops++
 			update_appearance(UPDATE_ICON)
-	else
+	else if(!QDELETED(src))
 		stop_sound_channel_nearby(src, channel)
 
 /obj/structure/plant/tree/proc/chop_tree(turf/my_turf, spawn_seeds=FALSE)
+	var/own_storey = storey_of(src)
 	if(spawn_seeds && seed_type)
 		for(var/i in 1 to rand(1, 2))
-			new seed_type(my_turf)
+			storey_new(seed_type, my_turf, own_storey)
 	if(small_log_type)
 		for(var/i in 1 to small_log_amount[growthstage])
-			var/obj/L = new small_log_type(my_turf)
+			var/obj/L = storey_new(small_log_type, my_turf, own_storey)
 			L.apply_material(materials)
 	if(large_log_type)
 		for(var/i in 1 to large_log_amount[growthstage])
-			var/obj/L = new large_log_type(my_turf)
+			var/obj/L = storey_new(large_log_type, my_turf, own_storey)
 			L.apply_material(materials)
 			L.setDir(pick(SOUTH, EAST))
 
 /obj/structure/plant/tree/attack_hand(mob/user)
-	if(user.a_intent == INTENT_HARM && (locate(/mob/living) in get_step(src, NORTH)) && user.CanReach(get_step(src, NORTH)))
+	var/turf/north_turf = get_step(src, NORTH)
+	if(user.a_intent == INTENT_HARM && north_turf && user.CanReach(north_turf))
 		var/list/possible_targets = list()
-		for(var/mob/living/L in get_step(src, NORTH))
+		for(var/mob/living/L in storey_contents(north_turf, src))
 			possible_targets += L
-		var/mob/selected_target = pick(possible_targets)
-		//UnarmedAttack doesn't check for next_move
-		if(user.next_move > world.time)
-			return
-		user.changeNext_move(CLICK_CD_MELEE)
-		return user.UnarmedAttack(selected_target)
+		if(length(possible_targets))
+			var/mob/selected_target = pick(possible_targets)
+			//UnarmedAttack doesn't check for next_move
+			if(user.next_move > world.time)
+				return
+			user.changeNext_move(CLICK_CD_MELEE)
+			return user.UnarmedAttack(selected_target)
 	. = ..()
 
 /obj/structure/plant/tree/attackby(obj/item/I, mob/user, params)
-	if(user.a_intent == INTENT_HARM && (locate(/mob/living) in get_step(src, NORTH)) && user.CanReach(get_step(src, NORTH), I))
+	var/turf/north_turf = get_step(src, NORTH)
+	if(user.a_intent == INTENT_HARM && north_turf && user.CanReach(north_turf, I))
 		var/list/possible_targets = list()
-		for(var/mob/living/L in get_step(src, NORTH))
+		for(var/mob/living/L in storey_contents(north_turf, src))
 			possible_targets += L
-		var/mob/selected_target = pick(possible_targets)
-		return I.melee_attack_chain(user, selected_target, params)
+		if(length(possible_targets))
+			var/mob/selected_target = pick(possible_targets)
+			return I.melee_attack_chain(user, selected_target, params)
 	else if(I.tool_behaviour == TOOL_AXE)
 		try_chop(I, user)
 	else

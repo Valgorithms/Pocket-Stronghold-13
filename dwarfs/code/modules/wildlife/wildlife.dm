@@ -157,7 +157,7 @@ SUBSYSTEM_DEF(wildlife)
 		return FALSE
 	if(!istype(T.loc, /area/cavesgen) && !istype(T.loc, /area/surface))
 		return FALSE
-	return !(locate(/mob/living) in T)
+	return !storey_locate_at(/mob/living, T, 0)
 
 /// A free site in the ring around visitor turf V on storey, out of every player's
 /// sight, or null.

@@ -37,6 +37,8 @@
 			if(there && there.z == here.z && get_dist(here, there) <= LIMBS_WATCH_RANGE)
 				limbs_watched = TRUE
 				break
+		if(!limbs_watched && ps13_discord_mob_seen(src, LIMBS_WATCH_RANGE))
+			limbs_watched = TRUE
 	return limbs_watched
 
 /// TRUE while this person can be drawn with limbs of their own: awake and standing in the open.
@@ -114,9 +116,14 @@
 /mob/living/carbon/human/proc/limb_gait(pace)
 	if(body_position == LYING_DOWN)
 		return "crawl"
-	var/turf/open/water/water = loc
-	if(istype(water) && !water.frozen)
-		return "wade"
+	if(!storey)
+		var/turf/open/water/water = loc
+		if(istype(water) && !water.frozen)
+			return "wade"
+	else if(STOREY_IS_ROCK(storey) && isturf(loc))
+		var/obj/structure/storey/dug/dug = storey_piece_at(loc, storey, /obj/structure/storey/dug)
+		if(dug?.fluid == "water")
+			return "wade"
 	if(pulling && isturf(pulling.loc))
 		var/hand = limb_held("r") && !limb_held("l") ? " l" : ""
 		return (isliving(pulling) || pulling.density ? "haul" : "tow") + hand

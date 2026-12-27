@@ -57,7 +57,7 @@
 /// the AI may not run them.
 /datum/fortress_state/proc/check_dwarf_ai()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.client || H.adventurer)
+		if(H.stat == DEAD || H.client || H.adventurer || ps13_discord_mob_played(H))
 			continue
 		if(dwarf_ai_allowed(H))
 			dwarf_ai_take(H)
@@ -66,7 +66,7 @@
 
 /// Hands an unplayed dwarf to the AI, waking it if it was asleep.
 /proc/dwarf_ai_take(mob/living/carbon/human/H)
-	if(H.client || H.stat == DEAD)
+	if(H.client || H.stat == DEAD || ps13_discord_mob_played(H))
 		return FALSE
 	if(HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 		REMOVE_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
@@ -82,14 +82,14 @@
 /proc/dwarf_ai_release(mob/living/carbon/human/H)
 	if(istype(H.ai_controller, /datum/ai_controller/dwarf))
 		QDEL_NULL(H.ai_controller)
-	if(!H.client && !H.key && H.stat != DEAD && !HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
+	if(!H.client && !H.key && !ps13_discord_mob_played(H) && H.stat != DEAD && !HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 		if(H.buckled)
 			H.buckled.unbuckle_mob(H)
 		fortress_put_to_sleep(H)
 
 /// A dwarf nobody plays that a player may take: asleep, or run by the AI.
 /proc/fortress_dwarf_free(mob/living/carbon/human/H)
-	if(H.client || H.stat == DEAD)
+	if(H.client || H.stat == DEAD || ps13_discord_mob_played(H))
 		return FALSE
 	return HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT) || istype(H.ai_controller, /datum/ai_controller/dwarf)
 
@@ -471,7 +471,8 @@
 /datum/ai_behavior/dwarf_need/rest/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/bed/hospital/bed)
 	if(length(bed.buckled_mobs))
 		return FALSE
-	return bed.buckle_mob(H, check_loc = FALSE)
+	bed.buckle_mob(H, check_loc = FALSE)
+	return H.buckled == bed
 
 #undef BB_DWARF_THREAT
 #undef BB_DWARF_TARGET

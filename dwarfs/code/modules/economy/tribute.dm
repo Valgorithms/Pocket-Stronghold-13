@@ -30,13 +30,13 @@
 	/// Civilization name to the caravan_minutes when tribute was last demanded of it.
 	var/list/tribute_demands = list()
 
-/// A dwarf holding or wearing a weapon.
+/// A dwarf holding or wearing a melee or ranged weapon.
 /proc/dwarf_is_armed(mob/living/carbon/human/H)
 	for(var/obj/item/I in H.held_items)
-		if(trade_category(I) == "weapons")
+		if(trade_category(I) == "weapons" || istype(I, /obj/item/gun/bow) || istype(I, /obj/item/gun/crossbow))
 			return TRUE
 	for(var/obj/item/I in H.get_equipped_items(TRUE))
-		if(trade_category(I) == "weapons")
+		if(trade_category(I) == "weapons" || istype(I, /obj/item/gun/bow) || istype(I, /obj/item/gun/crossbow))
 			return TRUE
 	return FALSE
 

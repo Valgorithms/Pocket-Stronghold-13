@@ -87,18 +87,25 @@
 	. = ..()
 	if(isopenturf(target) && proximity_flag)
 		var/turf/O = target
-		if(isopenspace(O) && !(locate(/obj/structure/lattice) in O))
+		var/own_storey = storey_of(user)
+		if(isopenspace(O) && !storey_locate_at(/obj/structure/lattice, O, own_storey))
 			return
 		if(!selected_blueprint)
 			to_chat(user, span_warning("[src] doesn't have a blueprint selected!"))
 			return
+		var/x_end = O.x + initial(selected_blueprint.x_size) - 1
+		var/y_end = O.y + initial(selected_blueprint.y_size) - 1
+		if(x_end > world.maxx || y_end > world.maxy)
+			to_chat(user, span_warning("You have to free the space required to place the blueprint first!"))
+			return
 		var/target_structure = initial(selected_blueprint.target_structure)
-		if(!ispath(target_structure, /turf/open))
-			var/list/turfs = block(O.x, O.y, O.z, O.x+initial(selected_blueprint.x_size)-1, O.y+initial(selected_blueprint.y_size)-1, O.z)
-			for(var/turf/T in turfs)
-				if(T.is_blocked_turf())
-					to_chat(user, span_warning("You have to free the space required to place the blueprint first!"))
-					return
+		var/list/turfs = block(O.x, O.y, O.z, x_end, y_end, O.z)
+		for(var/turf/T in turfs)
+			if(storey_locate_at(/obj/structure/blueprint, T, own_storey) || (!ispath(target_structure, /turf/open) && T.is_blocked_turf(storey = own_storey)))
+				to_chat(user, span_warning("You have to free the space required to place the blueprint first!"))
+				return
 		var/obj/structure/blueprint/new_blueprint = new selected_blueprint(O)
+		if(own_storey)
+			new_blueprint.set_storey(own_storey)
 		new_blueprint.dir = user.dir
 		new_blueprint.update_appearance()

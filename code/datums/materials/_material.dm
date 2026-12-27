@@ -135,6 +135,15 @@
 /datum/material/proc/apply_palette(icon/I, template_name, palette_name=null)
 	palette_name = palette_name ? palette_name : palettes[1]
 	. = I
+	var/list/template_colors = SSmaterials.palette_colors[template_name]
+	var/list/material_colors = SSmaterials.palette_colors[palette_name]
+	if(template_colors && material_colors)
+		for(var/x in 1 to 9)
+			var/color_old = template_colors[x]
+			var/color_new = material_colors[x]
+			if(color_old && color_old != color_new)
+				I.SwapColor(color_old, color_new)
+		return
 	var/icon/template_palette = SSmaterials.palettes[template_name]
 	var/icon/material_palette = SSmaterials.palettes[palette_name]
 

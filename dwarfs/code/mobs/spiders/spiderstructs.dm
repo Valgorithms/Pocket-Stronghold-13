@@ -26,24 +26,33 @@
 	icon_state = "stickyweb[rand(1,2)]"
 
 /obj/structure/spider/stickyweb/Destroy()
-	. = ..()
-	UnregisterSignal(get_turf(src),COMSIG_ATOM_ENTERED)
-	UnregisterSignal(get_turf(src),COMSIG_ATOM_EXITED)
+	var/turf/T = get_turf(src)
+	if(T)
+		UnregisterSignal(T, list(COMSIG_ATOM_ENTERED, COMSIG_ATOM_EXITED))
+	web_sensed = null
+	web_unsensed = null
+	return ..()
 
 /obj/structure/spider/stickyweb/proc/register_spider(enter_callback,leave_callback)
+	var/turf/T = get_turf(src)
+	if(!T)
+		return
 	web_sensed = enter_callback
 	web_unsensed = leave_callback
-	RegisterSignal(get_turf(src), COMSIG_ATOM_ENTERED, PROC_REF(on_entered))
-	RegisterSignal(get_turf(src), COMSIG_ATOM_EXITED, PROC_REF(on_exited))
+	RegisterSignal(T, COMSIG_ATOM_ENTERED, PROC_REF(on_entered))
+	RegisterSignal(T, COMSIG_ATOM_EXITED, PROC_REF(on_exited))
 
 /obj/structure/spider/stickyweb/proc/on_entered(datum/source, atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	SIGNAL_HANDLER
-	if(web_sensed)
+	if(web_sensed && same_storey(src, arrived))
 		web_sensed.InvokeAsync(arrived)
 
 /obj/structure/spider/stickyweb/proc/on_exited(atom/movable/source, atom/movable/gone, direction)
 	SIGNAL_HANDLER
-	if(web_unsensed && !locate(/obj/structure/spider/stickyweb) in get_step(src,direction))
+	if(!web_unsensed || !same_storey(src, gone))
+		return
+	var/turf/next_turf = get_step(src, direction)
+	if(!next_turf || !storey_locate(/obj/structure/spider/stickyweb, next_turf, src))
 		web_unsensed.InvokeAsync(gone)
 
 /obj/structure/spider/stickyweb/CanAllowThrough(atom/movable/mover, turf/target)
@@ -60,10 +69,12 @@
 /obj/structure/spider/stickyweb/attack_hand(mob/user)
 	to_chat(user, span_notice("You start collecting [src]..."))
 	user.limb_work_as("gather")
-	if(!do_after(user, 5 SECONDS, src))
+	if(!do_after(user, 5 SECONDS, src) || QDELETED(src) || QDELETED(user))
 		return
 	to_chat(user, span_notice("You collect some webs."))
 	var/obj/item/stack/sheet/string/string = new(get_turf(src), rand(1, 3))
+	if(storey_of(src))
+		string.set_storey(storey_of(src))
 	string.apply_material(/datum/material/cloth/silk)
 	qdel(src)
 
@@ -87,11 +98,18 @@
 	icon_state = "cocoon[rand(1,4)]"
 
 /obj/structure/spider/cocoon/Destroy()
-	prey?.forceMove(src.loc)
-	. = ..()
+	if(prey && !QDELETED(prey) && prey.loc == src)
+		var/turf/drop = get_turf(src)
+		prey.forceMove(drop)
+		if(drop && storey_of(src))
+			prey.set_storey(storey_of(src))
+	prey = null
+	return ..()
 
 /obj/structure/spider/cocoon/proc/hatch()
-	if(src && child)
-		new child(src.loc)
-		prey?.gib(TRUE, FALSE,FALSE, TRUE)
+	if(!QDELETED(src) && child && isturf(loc))
+		storey_new(child, loc, storey_of(src))
+		if(prey && !QDELETED(prey))
+			prey.gib(TRUE, FALSE, FALSE, TRUE)
+		prey = null
 		qdel(src)

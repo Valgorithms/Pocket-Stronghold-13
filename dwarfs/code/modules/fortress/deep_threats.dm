@@ -34,7 +34,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 		// An unengraved wall without a slit can be engraved instead (engraving.dm).
 		if(!fortified_dir && !GLOB.fortress.engravings[engraving_key(src)])
 			var/choice = tgui_input_list(user, "What will you carve?", "Chisel", list("Engraving", "Arrow slit"))
-			if(!choice || !user.Adjacent(src))
+			if(!choice || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(I) || !user.is_holding(I) || !user.Adjacent(src) || storey_of(user) != 0)
 				return
 			if(choice == "Engraving")
 				try_engrave(src, I, user)
@@ -47,7 +47,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 /turf/closed/wall/stone/proc/carve_fortification(obj/item/I, mob/user)
 	if(fortified_dir)
 		to_chat(user, span_notice("You start filling in the arrow slit..."))
-		if(!I.use_tool(src, user, FORTIFICATION_CARVE_TIME / 2, volume=50, used_skill=/datum/skill/masonry) || !fortified_dir)
+		if(!I.use_tool(src, user, FORTIFICATION_CARVE_TIME / 2, volume=50, used_skill=/datum/skill/masonry) || QDELETED(user) || !fortified_dir || storey_of(user) != 0)
 			return
 		set_fortified(0)
 		to_chat(user, span_notice("You fill in the arrow slit."))
@@ -57,7 +57,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 		to_chat(user, span_warning("Stand straight in front of [src] to carve an arrow slit through it."))
 		return
 	to_chat(user, span_notice("You start carving an arrow slit through [src]..."))
-	if(!I.use_tool(src, user, FORTIFICATION_CARVE_TIME, volume=50, used_skill=/datum/skill/masonry) || fortified_dir)
+	if(!I.use_tool(src, user, FORTIFICATION_CARVE_TIME, volume=50, used_skill=/datum/skill/masonry) || QDELETED(user) || fortified_dir || storey_of(user) != 0)
 		return
 	set_fortified(face)
 	user.adjust_experience(/datum/skill/masonry, rand(4, 8))
