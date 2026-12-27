@@ -517,6 +517,9 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		SSloadouts.update_panel()
 
 	discord_voice().detach(src)
+#ifdef CORE_HAS_ASSETS
+	ps13_asset_on_disconnect(src)
+#endif
 	GLOB.clients -= src
 	GLOB.directory -= ckey
 	log_access("Logout: [key_name(src)]")
@@ -952,12 +955,25 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 /// Send resources to the client.
 /// Sends both game resources and browser assets.
 /client/proc/send_resources()
+#ifdef CORE_HAS_ASSETS
+	if(ps13_asset_streaming_active())
+		ps13_asset_sync_client(src)
+#if (PRELOAD_RSC == 0)
+	else
+		var/static/next_external_rsc = 0
+		var/list/external_rsc_urls = CONFIG_GET(keyed_list/external_rsc_urls)
+		if(length(external_rsc_urls))
+			next_external_rsc = WRAP(next_external_rsc+1, 1, external_rsc_urls.len+1)
+			preload_rsc = external_rsc_urls[next_external_rsc]
+#endif
+#else
 #if (PRELOAD_RSC == 0)
 	var/static/next_external_rsc = 0
 	var/list/external_rsc_urls = CONFIG_GET(keyed_list/external_rsc_urls)
 	if(length(external_rsc_urls))
 		next_external_rsc = WRAP(next_external_rsc+1, 1, external_rsc_urls.len+1)
 		preload_rsc = external_rsc_urls[next_external_rsc]
+#endif
 #endif
 
 	spawn (10) //removing this spawn causes all clients to not get verbs.
