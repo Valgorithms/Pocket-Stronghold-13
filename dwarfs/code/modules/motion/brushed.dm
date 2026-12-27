@@ -11,7 +11,7 @@
 /mob/living/proc/brush_past()
 	if(!isturf(loc) || (movement_type & (FLYING|FLOATING)))
 		return
-	for(var/obj/structure/S in loc)
+	for(var/obj/structure/S in loc) // any storey: asked last, below, as few things give way
 		if(!S.density && S.gives_way && same_storey(S, src))
 			S.brushed(src)
 
