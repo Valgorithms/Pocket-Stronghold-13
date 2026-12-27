@@ -645,6 +645,17 @@
 	light = storey_light_map(D, -2, 5)
 	var/past_nothing = !!light[B]
 	SSstorey_views.views -= "unit test"
+	// With nobody looking, too: players in a browser are lit by the same maps.
+	var/obj/structure/mineral_door/door = allocate(/obj/structure/mineral_door, C)
+	door.set_storey(-2)
+	light = storey_light_map(D, -2, 5)
+	var/past_door = !!light[B]
+	qdel(door)
+	light = storey_light_map(D, -2, 5)
+	var/past_no_door = !!light[B]
+	wall = allocate(/obj/structure/storey/wall, C, -2)
+	light = storey_light_map(D, -2, 5)
+	var/past_new_wall = !!light[B]
 
 	TEST_ASSERT(hidden_before, "a person on the storey above is hidden")
 	TEST_ASSERT(shown_after, "coming down, they show at once")
@@ -653,3 +664,5 @@
 	TEST_ASSERT(dark_when_near < dark_at_first, "the light moves with who carries it")
 	TEST_ASSERT(wall_stale > moved_stale, "a wall that goes up has all of the view drawn again")
 	TEST_ASSERT(!past_wall && past_nothing, "a light stops at a wall, and shines on when it is gone")
+	TEST_ASSERT(!past_door && past_no_door, "a light shines on where a shut door is taken away")
+	TEST_ASSERT(!past_new_wall, "and stops at a new wall when nobody looks")

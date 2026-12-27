@@ -134,6 +134,8 @@
 
 	if(opacity)
 		RemoveElement(/datum/element/light_blocking)
+	if(storey_opaque)
+		storey_sight_changed(get_turf(src), storey)
 
 	invisibility = INVISIBILITY_ABSTRACT
 
