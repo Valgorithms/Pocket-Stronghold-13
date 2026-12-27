@@ -62,7 +62,7 @@
 		owner.limbs_restore_body()
 
 // Somebody who looks from between two quarters may have to be shown another picture of this person now.
-/mob/living/carbon/human/limbs_view_changed()
+/mob/living/limbs_view_changed()
 	creature_depth_retarget()
 
 /// TRUE when the view may draw this person's limbs as they are, without a hidden picture: nothing bends or colours the whole of them.

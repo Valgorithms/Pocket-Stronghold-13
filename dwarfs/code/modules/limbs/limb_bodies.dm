@@ -6,7 +6,7 @@
  * It asks the game through /datum/core_hooks: which masks, where the joints are, what is worn and held.
  *
  * The masks are cut from the naked bodies by tools/sprites/create_limb_masks.py. A new people needs a line there
- * and a /datum/limb_joints here.
+ * and a /datum/limb_joints here. Creatures on two legs are in limb_creatures.dm.
  */
 
 /// How a person moves on limbs of this kind: the masks that cut them and where they bend. Species without one stay whole.
@@ -81,12 +81,16 @@
 /datum/core_hooks/ps13
 
 /datum/core_hooks/ps13/limb_mask_icon(mob/living/carbon/human/H)
+	var/mob/living/simple_animal/beast = H
+	if(istype(beast))
+		return beast.limb_masks
 	return istype(H) ? H.dna?.species?.limb_masks : null
 
 /datum/core_hooks/ps13/limb_joints(mob/living/carbon/human/H)
 	/// Kind of joints = the one copy of it everybody of that kind shares.
 	var/static/list/kept = list()
-	var/kind = istype(H) ? H.dna?.species?.limb_joints_type : null // a turned view asks about beasts as well
+	var/mob/living/simple_animal/beast = H // a turned view asks about those without limbs as well
+	var/kind = istype(beast) ? beast.limb_masks && beast.limb_joints_type : (istype(H) ? H.dna?.species?.limb_joints_type : null)
 	if(!kind)
 		return null
 	if(!kept[kind])
@@ -94,13 +98,16 @@
 	return kept[kind]
 
 /datum/core_hooks/ps13/limb_rig_type(mob/M)
-	return /obj/effect/limb_rig/person/dweller
+	return isanimal(M) ? /obj/effect/limb_rig/person/dweller/creature : /obj/effect/limb_rig/person/dweller
 
 /datum/core_hooks/ps13/limb_gaits()
-	return limb_way_sizes()
+	return limb_way_sizes() + limb_creature_gaits()
 
 /// People are drawn with overlays alone: the bodyparts, the clothes over them, and in HANDS_LAYER what they hold.
 /datum/core_hooks/ps13/limb_state(mob/living/carbon/human/H)
+	var/mob/living/simple_animal/beast = H
+	if(istype(beast))
+		return beast.limb_look()
 	if(!istype(H))
 		return null
 	var/datum/limb_state/state = new

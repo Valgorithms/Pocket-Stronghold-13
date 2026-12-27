@@ -275,8 +275,8 @@
 	var/datum/storey_view/SV = under_ground()
 	if(SV)
 		return under_light(T, SV)
+	var/area/our_area = T.loc
 	if(!T.lighting_object)
-		var/area/our_area = T.loc
 		if(our_area?.static_lighting && our_area.base_lighting_alpha < 255)
 			return BlendRGB("#000000", our_area.base_lighting_color || "#ffffff", our_area.base_lighting_alpha / 255)
 		return "#ffffff"
@@ -304,9 +304,12 @@
 		g += L.lum_g
 		b += L.lum_b
 	var/dyn = T.dynamic_lumcount
-	r = clamp(r * 0.25 + dyn, 0, 1)
-	g = clamp(g * 0.25 + dyn, 0, 1)
-	b = clamp(b * 0.25 + dyn, 0, 1)
+	// Lamps shine on top of the daylight.
+	var/day = our_area?.base_lighting_alpha / 255
+	var/list/sky = rgb2num(day && our_area.base_lighting_color || "#ffffff")
+	r = clamp(r * 0.25 + dyn + day * sky[1] / 255, 0, 1)
+	g = clamp(g * 0.25 + dyn + day * sky[2] / 255, 0, 1)
+	b = clamp(b * 0.25 + dyn + day * sky[3] / 255, 0, 1)
 	return rgb(round(r * 255), round(g * 255), round(b * 255))
 
 /datum/free_view/ps13/fv_tile_has_lighting(turf/T)

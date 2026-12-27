@@ -208,6 +208,7 @@
 	. = ..()
 	if(staminaloss > 0)
 		adjustStaminaLoss(-stamina_recovery * delta_time, FALSE, TRUE)
+	creature_idle()
 
 /mob/living/simple_animal/Destroy()
 	GLOB.simple_animals[AIStatus] -= src
@@ -367,6 +368,7 @@
 			new i(loc)
 
 /mob/living/simple_animal/death(gibbed)
+	qdel(limb_rig) // it falls as one picture
 	if(nest)
 		nest.spawned_mobs -= src
 		nest = null

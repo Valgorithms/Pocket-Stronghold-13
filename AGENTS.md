@@ -36,6 +36,9 @@ People walk, work and fight on limbs cut from the picture they already have, wit
 - A new weapon strikes by its `atck_type`; override `limb_blow()` for another blow. Set `limb_shape` when it has a
   head across its handle, a barrel or an edge.
 - A new people needs masks from `tools/sprites/create_limb_masks.py`, and `limb_masks` and `limb_joints_type` on its species.
+- Creatures (`limb_creatures.dm`): one on two legs is cut like a person, with masks from `tools/sprites/create_creature_masks.py` and
+  `limb_masks` on its type. Any other has a movement state in its icon for walking, and `<state>_attack` and `<state>_idle` where it
+  has them, all drawn by `tools/sprites/create_creature_gaits.py`. The browser page shows the walks and the limbs, but no `flick()`.
 
 ## Storey maps
 

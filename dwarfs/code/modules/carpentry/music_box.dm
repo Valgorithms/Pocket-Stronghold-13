@@ -51,7 +51,7 @@
 		return
 	var/mob/living/carbon/human/winder = user
 	if(istype(winder))
-		winder.limb_work_for("crank", 2 SECONDS)
+		winder.limb_work_for(winder.ground_rest ? "tinker" : "crank", 2 SECONDS)
 	to_chat(user, span_notice("You wind [src], and it plays [choice]."))
 
 /obj/item/music_box/Destroy()

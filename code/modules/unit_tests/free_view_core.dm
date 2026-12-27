@@ -40,6 +40,18 @@
 	TEST_ASSERT_EQUAL(length(parts), 6, "fv_tile_parts returns 6-element tuple")
 	TEST_ASSERT(istext(V.fv_tile_light(T)), "fv_tile_light returns hex color text")
 
+	// Daylight counts where a tile has lamps of its own as well: whoever stands by a lantern at noon isn't dark.
+	var/area/ground = T.loc
+	var/old_light = ground.base_lighting_alpha
+	var/had_object = T.lighting_object
+	ground.base_lighting_alpha = 255
+	T.lighting_ensure_object(TRUE)
+	TEST_ASSERT(T.lighting_object, "The test tile has a light of its own")
+	TEST_ASSERT_EQUAL(V.fv_tile_light(T), "#ffffff", "Whoever stands in full daylight is bright")
+	ground.base_lighting_alpha = old_light
+	if(!had_object)
+		qdel(T.lighting_object, TRUE)
+
 	// Multi-storey wall detection and upper-storey fv_wall_beside (opacity == FALSE, storey_opaque == TRUE)
 	var/obj/structure/storey/wall/SW = allocate(/obj/structure/storey/wall, T, 1)
 	TEST_ASSERT_EQUAL(V.fv_storey_of(SW), 1, "fv_storey_of delegates to storey_of()")
