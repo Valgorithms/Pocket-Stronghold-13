@@ -2,8 +2,22 @@
  * Moving limbs, part four: blows, parries and hits taken, each in the arm or the body that does it.
  *
  * Every attack goes through do_attack_animation() and every hit through do_damaged_animation(), so a new weapon
- * strikes a fitting blow by itself: by what its edge does (atck_type) and whether both hands are on it.
+ * strikes a fitting blow by itself: by what its edge does (atck_type) and whether both hands are on it. A weapon
+ * with a blow of its own names it in limb_strike.
  */
+
+/// The core's movement this weapon strikes with ("smash"), or null for the common one of its edge. Both hands join in when it is wielded.
+/obj/item/var/limb_strike
+
+/obj/item/zwei/limb_strike = "great cut"
+/obj/item/battleaxe/limb_strike = "cleave"
+/obj/item/warhammer/limb_strike = "smash"
+/obj/item/halberd/limb_strike = "hook"
+/obj/item/flail/limb_strike = "flail"
+/obj/item/club/limb_strike = "bash"
+/obj/item/scepter/limb_strike = "rap"
+/obj/item/pickaxe/limb_strike = "spike"
+/obj/item/magicstaff/limb_strike = "staff"
 
 /// Which fist jabs next.
 /mob/living/carbon/human/var/tmp/limb_jab_left = FALSE
@@ -24,6 +38,8 @@
 /// The blow this strikes when it hits something.
 /obj/item/proc/limb_blow()
 	var/both = HAS_TRAIT(src, TRAIT_WIELDED)
+	if(limb_strike)
+		return both ? "[limb_strike] both" : limb_strike
 	switch(atck_type)
 		if(PIERCE)
 			return both || reach > 1 ? "thrust both" : (limb_shape & LIMB_HELD_HAFT ? "chop" : "thrust")
@@ -43,8 +59,13 @@
 /obj/item/gun/limb_blow()
 	return "butt"
 
-/obj/item/pickaxe/limb_blow()
-	return HAS_TRAIT(src, TRAIT_WIELDED) ? "chop both" : "chop"
+// In one hand it is held over the shoulder, which leaves room for a shield.
+/obj/item/spear/limb_blow()
+	return HAS_TRAIT(src, TRAIT_WIELDED) ? "thrust both" : "overhand"
+
+// Too light to be wielded, but a free hand always comes along.
+/obj/item/magicstaff/limb_blow()
+	return "[limb_strike] both"
 
 /// Strikes at target with what is in the hand in use, or with the fists. Returns TRUE when it shows.
 /mob/living/carbon/human/proc/limb_blow_at(atom/target, visual_effect_icon)
