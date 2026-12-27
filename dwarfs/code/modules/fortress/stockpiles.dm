@@ -11,7 +11,8 @@
 //
 // A stockpile of kind FORTRESS_PASTURE is a pasture for animals (husbandry.dm); of kind
 // FORTRESS_TAVERN or FORTRESS_TEMPLE, a location (locations.dm); of kind FORTRESS_BEDROOM,
-// FORTRESS_OFFICE or FORTRESS_TOMB, a room of one dwarf's (rooms.dm). These zones hold no goods.
+// FORTRESS_OFFICE or FORTRESS_TOMB, a room of one dwarf's (rooms.dm); of kind FORTRESS_BARRACKS,
+// where squads train (training.dm). These zones hold no goods.
 //
 // Stockpiles are saved with the fortress and drawn again when it loads. On a storey
 // map a stockpile lies on one storey (the marker's), and only counts goods there.
@@ -48,7 +49,7 @@
 
 /datum/stockpile/proc/tint()
 	var/static/list/colors = list("metal bars" = "#c0c0c0", "weapons" = "#c04040", "ranged weapons and ammo" = "#a04040", "shields" = "#c08040", "clothing and armour" = "#a060c0", "medical" = "#f06060",
-		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", FORTRESS_BEDROOM = "#6080c0", FORTRESS_OFFICE = "#c0a060", FORTRESS_TOMB = "#808090", "drink" = "#4080c0", "tools" = "#e0c040", "gems" = "#40d0e0", "cloth and leather" = "#c09070", "stone and wood" = "#a07850")
+		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", FORTRESS_BEDROOM = "#6080c0", FORTRESS_OFFICE = "#c0a060", FORTRESS_TOMB = "#808090", FORTRESS_BARRACKS = "#906040", "drink" = "#4080c0", "tools" = "#e0c040", "gems" = "#40d0e0", "cloth and leather" = "#c09070", "stone and wood" = "#a07850")
 	return colors[kind] || "#ffffff"
 
 /// Draws the stockpile's floor tint.
@@ -107,9 +108,9 @@
 /proc/stockpile_kind(kind)
 	return (stockpile_is_zone(kind) || (kind in trade_categories())) ? kind : STOCKPILE_ANYTHING
 
-/// TRUE for the kinds of stockpile that hold no goods: pastures, taverns, temples and rooms.
+/// TRUE for the kinds of stockpile that hold no goods: pastures, taverns, temples, barracks and rooms.
 /proc/stockpile_is_zone(kind)
-	return kind == FORTRESS_PASTURE || kind == FORTRESS_TAVERN || kind == FORTRESS_TEMPLE || stockpile_is_room(kind)
+	return kind == FORTRESS_PASTURE || kind == FORTRESS_TAVERN || kind == FORTRESS_TEMPLE || kind == FORTRESS_BARRACKS || stockpile_is_room(kind)
 
 /// Adds I to a kind-to-count list, stacks by amount.
 /proc/stockpile_count_item(obj/item/I, list/counts)
@@ -256,7 +257,7 @@
 		lines += "<p>The fortress has no stockpiles yet.</p>"
 	var/list/totals = list()
 	for(var/datum/stockpile/S as anything in stockpiles)
-		if(S.kind == FORTRESS_TAVERN || S.kind == FORTRESS_TEMPLE || stockpile_is_room(S.kind))
+		if(S.kind == FORTRESS_TAVERN || S.kind == FORTRESS_TEMPLE || S.kind == FORTRESS_BARRACKS || stockpile_is_room(S.kind))
 			lines += "<p><b>[html_encode(S.name)]</b> ([stockpile_is_room(S.kind) ? S.room_words() : location_words(S)], [S.x2 - S.x1 + 1]x[S.y2 - S.y1 + 1] at [S.x1], [S.y1][S.storey ? ", [storey_name(S.storey)]" : ""])</p>"
 			continue
 		var/list/counts = S.kind == FORTRESS_PASTURE ? pasture_animal_counts(S) : S.count()
@@ -296,7 +297,7 @@
 			if(!T || fort.stockpile_at(T, storey_of(src)))
 				to_chat(src, span_warning("Stand where the stockpile's south-west corner should be, outside any other stockpile."))
 				return
-			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories() + list(FORTRESS_PASTURE, FORTRESS_TAVERN, FORTRESS_TEMPLE, FORTRESS_BEDROOM, FORTRESS_OFFICE, FORTRESS_TOMB))
+			var/kind = tgui_input_list(src, "What goes in it?", "New stockpile", list(STOCKPILE_ANYTHING) + trade_categories() + list(FORTRESS_PASTURE, FORTRESS_TAVERN, FORTRESS_TEMPLE, FORTRESS_BARRACKS, FORTRESS_BEDROOM, FORTRESS_OFFICE, FORTRESS_TOMB))
 			if(!kind || QDELETED(src) || !fort.can_manage_stockpiles(src))
 				return
 			var/width = tgui_input_number(src, "How wide (east from here)?", "New stockpile", 3, STOCKPILE_MAX_SIDE, 1)

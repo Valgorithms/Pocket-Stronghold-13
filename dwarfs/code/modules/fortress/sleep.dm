@@ -11,7 +11,8 @@
 //
 // A dwarf the AI runs goes to bed when it is tired: its own bedroom, else a bedroom
 // nobody owns, which becomes its own, else any bed outside the bedrooms. With no bed
-// to be had it lies down where it is once it is very tired. A soldier on orders stays up.
+// to be had it lies down where it is once it is very tired. Beds in a barracks are left to the
+// squads. A soldier on orders stays up, unless the order is to train.
 //
 // Adventurers don't tire. A dwarf parked asleep until its player returns doesn't either.
 
@@ -217,6 +218,9 @@ GLOBAL_LIST_EMPTY(sleeping_beds)
 		if(dist > SLEEP_BED_RANGE || abs(storey_of(H) - bed_storey) > SLEEP_BED_STOREYS)
 			continue
 		if(!fort.burrow_allows_tile(H, bed.loc, bed_storey))
+			continue
+		// Beds in a barracks are the soldiers'.
+		if(fort.location_at(bed.loc, bed_storey, FORTRESS_BARRACKS) && !fort.squad_of(H))
 			continue
 		var/score = dist
 		var/datum/stockpile/room = fort.location_at(bed.loc, bed_storey, FORTRESS_BEDROOM)

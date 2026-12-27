@@ -73,6 +73,8 @@
 #define FORTRESS_BEDROOM "bedroom"
 #define FORTRESS_OFFICE "office"
 #define FORTRESS_TOMB "tomb"
+/// The kind of zone squads train in (training.dm).
+#define FORTRESS_BARRACKS "barracks"
 
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"
@@ -131,6 +133,9 @@
 #define SQUAD_ORDER_NONE "none"
 #define SQUAD_ORDER_STATION "station"
 #define SQUAD_ORDER_ARMS "call to arms"
+#define SQUAD_ORDER_TRAIN "train"
+#define SQUAD_ORDER_PATROL "patrol"
+#define SQUAD_ORDER_KILL "kill"
 
 /// How many "flame1".. states icons/effects/fire.dmi has: the same flame, each at its own pace.
 #define FIRE_FLAME_STATES 5

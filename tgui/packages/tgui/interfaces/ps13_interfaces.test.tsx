@@ -11,6 +11,7 @@ import { _JobBoard as JobBoard } from './_JobBoard';
 import { _Sign as Sign } from './_Sign';
 import { _SkillPanel as SkillPanel } from './_SkillPanel';
 import { _SkillPrefs as SkillPrefs } from './_SkillPrefs';
+import { _Squads as Squads } from './_Squads';
 import { _TradeDepot as TradeDepot } from './_TradeDepot';
 
 const mockAct = jest.fn();
@@ -331,5 +332,41 @@ describe('PS13 TGUI interfaces', () => {
     const html = renderToStaticMarkup(<FortressOverview />);
     expect(html).toContain('New Fortress Checklist (2/6)');
     expect(html).toContain('Open Player Wiki');
+  });
+
+  it('renders _Squads with orders, a route and enemies in sight', () => {
+    const squad = {
+      id: '1',
+      name: 'Axe Guard',
+      members: [],
+      uniform: [],
+      order: 'kill',
+      where: '3 tiles west',
+      patrol: 1,
+      target: 'the troll',
+      mine: false,
+      can_order: true,
+    };
+    mockData = {
+      squads: [squad],
+      commander: true,
+      commander_name: 'Urist',
+      max_squads: 1,
+      max_members: 10,
+      free: [],
+    };
+    const html = renderToStaticMarkup(<Squads />);
+    expect(html).toContain('kill the troll: 3 tiles west');
+    expect(html).toContain('1 spot on the route');
+    expect(html).toContain('You see no enemy to kill.');
+
+    mockData = {
+      ...mockData,
+      squads: [{ ...squad, can_order: false, order: 'none', target: null }],
+      targets: [{ name: 'troll, 3 tiles west', ref: '[0x1]' }],
+    };
+    const outsider = renderToStaticMarkup(<Squads />);
+    expect(outsider).not.toContain('Patrol');
+    expect(outsider).toContain('None');
   });
 });
