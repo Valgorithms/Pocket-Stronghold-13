@@ -11,6 +11,7 @@ GLOBAL_VAR_INIT(ps13_core_hooks_set, ps13_core_hooks_choose())
 	discord_voice_type = /datum/discord_voice/ps13
 	host_countdown_type = /datum/host_countdown/ps13
 	host_lifecycle_type = /datum/host_lifecycle/ps13
+	region_directory_type = /datum/region_directory/ps13
 	serverdata_writer_type = /datum/serverdata_writer/ps13
 	agent_api_type = /datum/agent_api/ps13
 	discord_activity_type = /datum/discord_activity/ps13
