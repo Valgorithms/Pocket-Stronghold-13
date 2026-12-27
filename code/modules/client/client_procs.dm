@@ -512,10 +512,6 @@ GLOBAL_LIST_INIT(blacklisted_builds, list(
 		if (!stealth_admin)
 			deadchat_broadcast(" disconnected.", "<b>[mob][mob.get_realname_string()]</b>", follow_target = mob, turf_target = get_turf(mob), message_type = DEADCHAT_LOGIN_LOGOUT, admin_only=!announce_join)
 
-	if(isnewplayer(mob))
-		SSloadouts.update_counter(prefs.loadout, null)
-		SSloadouts.update_panel()
-
 	discord_voice().detach(src)
 #ifdef CORE_HAS_ASSETS
 	ps13_asset_on_disconnect(src)

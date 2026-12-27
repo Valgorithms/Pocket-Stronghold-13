@@ -4,7 +4,7 @@ How the Fortress Menu works: parties, public and private fortresses, join reques
 
 ## The Fortress Menu
 
-The menu opens when you arrive in the lobby. **Ready** opens it again, and so does **Fortress Menu** in the Fortress tab.
+The menu opens when you arrive in the lobby. The **Play** board opens it again, and so does **Fortress Menu** in the Fortress tab.
 
 ![The first page of the Fortress Menu, with three ways to begin, your fortresses and your party](../images/fortress-menu.png)
 

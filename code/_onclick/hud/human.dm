@@ -1,5 +1,5 @@
 /atom/movable/screen/human
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 
 /atom/movable/screen/human/toggle
 	name = "toggle"

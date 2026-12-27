@@ -128,6 +128,7 @@
 #include "gameplay_audit.dm"
 #include "home_civ.dm"
 #include "host_lifecycle.dm"
+#include "lobby_screen.dm"
 #include "emoting.dm"
 #include "fortress_mechanics.dm"
 #include "keybinding_init.dm"

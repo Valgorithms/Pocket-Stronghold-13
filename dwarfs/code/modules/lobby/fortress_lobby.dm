@@ -5,7 +5,7 @@
 // sends the waiting players there.
 //
 // Everything is done from the Fortress Menu (fortress_menu.dm), which opens when a player
-// arrives, with the Ready button and with the Fortress Menu verb. Embark sites come from the
+// arrives, with the Play board and with the Fortress Menu verb. Embark sites come from the
 // lobby's generated world (dwarfs/code/modules/world/world_gen.dm).
 
 /// Says something about what the player did: in their Fortress Menu, and in the chat.
@@ -47,7 +47,7 @@
 	store.note_seen_everywhere(key)
 	store.check_leaders()
 	var/datum/fortress_record/road = store.adventure_waiting_on(key)
-	to_chat(src, span_boldnotice("This is the fortress lobby. Everything is in the Fortress Menu. The [client ? "Ready button" : "Fortress Menu command"] opens it again."))
+	to_chat(src, span_boldnotice("This is the fortress lobby. Everything is in the Fortress Menu. The [client ? "Play board" : "Fortress Menu command"] opens it again."))
 	open_fortress_menu(src, road ? "adventure" : "start")
 
 /mob/dead/new_player/verb/fortress_menu_verb()

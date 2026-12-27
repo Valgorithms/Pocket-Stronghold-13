@@ -75,7 +75,7 @@ SUBSYSTEM_DEF(asset_prefetch)
 				'dwarfs/icons/effects/fortress.dmi',
 				'dwarfs/icons/items/storage.dmi',
 				'dwarfs/icons/structures/sign.dmi',
-				'icons/hud/screen_midnight.dmi',
+				'icons/hud/screen_dwarf.dmi',
 				'dwarfs/sounds/tools/anvil/anvil_hit.ogg',
 				'dwarfs/sounds/tools/hammer/hammer_hit.ogg',
 			)

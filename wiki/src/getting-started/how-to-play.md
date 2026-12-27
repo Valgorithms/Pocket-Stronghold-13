@@ -16,7 +16,7 @@ You arrive in the Fortress Mode lobby, and the **Fortress Menu** opens. Its firs
 - **Join a fortress**: look through the ones others have founded;
 - **Go on an adventure**: walk the world as an adventurer in [Adventure Mode](adventure.md).
 
-Invite friends to your party on the same page before you set out, and they come along. **Ready** opens the menu again after you close it, and so does **Fortress Menu** in the Fortress tab. See [The Lobby and Your Fortress](lobby.md) for every page.
+Invite friends to your party on the same page before you set out, and they come along. The **Play** board opens the menu again after you close it, and so does **Fortress Menu** in the Fortress tab. See [The Lobby and Your Fortress](lobby.md) for every page.
 
 ## Your dwarf
 
