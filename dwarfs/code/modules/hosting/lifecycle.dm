@@ -66,6 +66,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle/ps13, host_lifecycle())
 	// it ends it, while a saving world (1) is asked to save_shutdown.
 	state["persistence_mode"] = CONFIG_GET(flag/persistent_world) ? 1 : 0
 	state["shutdown_warning"] = TRUE
+	state["assets"] = ps13_asset_telemetry()
 	var/browser_players = ps13_discord_playing_count()
 	if(browser_players)
 		state["clients"] = (isnum(state["clients"]) ? state["clients"] : length(GLOB.clients)) + browser_players

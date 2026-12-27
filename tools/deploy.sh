@@ -41,3 +41,25 @@ cp -r tgui/packages/tgfont/dist/* $1/tgui/packages/tgfont/dist/
 if [ "$(uname -o)" = "Msys" ]; then
 	cp ./*.dll $1/
 fi
+
+# Optional content-hashed asset packing & manifest sync (opt-in via ASSET_PACK_OUT).
+# Serve packs/* and ui/* with: Cache-Control: public, max-age=31536000, immutable
+# Serve manifest.json with:   Cache-Control: no-cache
+# BYOND 516 TLS note: verify Dream Seeker preload_rsc .zip downloads on https:// endpoints (TLS 1.2+).
+if [ -n "${ASSET_PACK_OUT:-}" ] && [ -f "core/tools/assets/build_packs.py" ] && [ -f "config/assets.json" ]; then
+	PY_BIN="${PYTHON_BIN:-python3}"
+	PACK_ARGS=(--config config/assets.json --root . --out-dir "$ASSET_PACK_OUT" --clean)
+	if [ -n "${ASSET_PACK_BASE_URL:-}" ]; then
+		PACK_ARGS+=(--base-url "$ASSET_PACK_BASE_URL")
+		case "$ASSET_PACK_BASE_URL" in
+			https://*)
+				echo "WARNING: BYOND 516 preload_rsc .zip URLs over HTTPS require TLS 1.2 compatibility; verify Dream Seeker downloads." >&2
+				;;
+		esac
+	fi
+	"$PY_BIN" core/tools/assets/build_packs.py "${PACK_ARGS[@]}"
+	MANIFEST_DEST="${ASSET_MANIFEST_DEST:-$1/data/assets/manifest.json}"
+	mkdir -p "$(dirname "$MANIFEST_DEST")"
+	cp "$ASSET_PACK_OUT/manifest.json" "$MANIFEST_DEST.tmp"
+	mv -f "$MANIFEST_DEST.tmp" "$MANIFEST_DEST"
+fi

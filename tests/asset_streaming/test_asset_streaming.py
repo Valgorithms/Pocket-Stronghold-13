@@ -64,6 +64,28 @@ class Ps13AssetStreamingTests(unittest.TestCase):
             tgui_files = manifest_a["ui_groups"]["tgui"]["files"]
             self.assertIn("tgui.html", tgui_files)
             self.assertTrue((out_a / tgui_files["tgui.html"]).is_file())
+            self.assertLessEqual(manifest_a["packs"]["starter"]["size_bytes"], 5 * 1024 * 1024)
+            self.assertGreaterEqual(len(manifest_a["packs"]), 10)
+            packed_entries = set()
+            for pack_id, meta in manifest_a["packs"].items():
+                self.assertLessEqual(meta["size_bytes"], 52428800, f"pack {pack_id} exceeds 50 MB")
+                for entry in meta["entries"]:
+                    self.assertNotIn(entry, packed_entries, f"duplicate entry: {entry}")
+                    packed_entries.add(entry)
+
+    def test_telemetry_and_deploy_hook_wired(self) -> None:
+        adapter = ADAPTER_PATH.read_text(encoding="utf-8")
+        self.assertIn("/proc/ps13_asset_telemetry()", adapter)
+        for counter in ("browse_sent_count", "browse_dedup_count", "webroot_resolved_count"):
+            self.assertIn(counter, adapter)
+        lifecycle = (REPO_ROOT / "dwarfs" / "code" / "modules" / "hosting" / "lifecycle.dm").read_text(encoding="utf-8")
+        agent = (REPO_ROOT / "dwarfs" / "code" / "modules" / "hosting" / "discord_play_agent.dm").read_text(encoding="utf-8")
+        self.assertIn("ps13_asset_telemetry()", lifecycle)
+        self.assertIn("ps13_asset_telemetry()", agent)
+        deploy = (REPO_ROOT / "tools" / "deploy.sh").read_text(encoding="utf-8")
+        self.assertIn("ASSET_PACK_OUT", deploy)
+        self.assertIn("build_packs.py", deploy)
+        self.assertIn("manifest.json", deploy)
 
     def test_adapter_compiled_literals_exist_and_no_fcopy_rsc(self) -> None:
         src = _strip_dm_comments(ADAPTER_PATH.read_text(encoding="utf-8"))
