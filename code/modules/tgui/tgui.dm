@@ -39,6 +39,8 @@
 	COOLDOWN_DECLARE(refresh_cooldown)
 	/// Are byond mouse events beyond the window passed in to the ui
 	var/mouse_hooked = FALSE
+	/// Virtual window id while open for a clientless browser/Discord Activity player.
+	var/discord_window_id = null
 
 /**
  * public
@@ -82,8 +84,10 @@
  * return bool - TRUE if a new pooled window is opened, FALSE in all other situations including if a new pooled window didn't open because one already exists.
  */
 /datum/tgui/proc/open()
-	if(!user.client)
+	if(!user)
 		return FALSE
+	if(!user.client)
+		return ps13_discord_open_tgui(src)
 	if(window)
 		return FALSE
 	process_status()
@@ -146,6 +150,11 @@
 		window.close(can_be_suspended)
 		src_object.ui_close(user)
 		SStgui.on_close(src)
+	else if(discord_window_id)
+		ps13_discord_close_tgui(src)
+		discord_window_id = null
+		src_object?.ui_close(user)
+		SStgui.on_close(src)
 	state = null
 	qdel(src)
 
@@ -192,6 +201,8 @@
  */
 /datum/tgui/proc/send_asset(datum/asset/asset)
 	if(!window)
+		if(discord_window_id)
+			return FALSE
 		CRASH("send_asset() was called either without calling open() first or when open() did not return TRUE.")
 	return window.send_asset(asset)
 
@@ -204,7 +215,12 @@
  * optional force bool Send an update even if UI is not interactive.
  */
 /datum/tgui/proc/send_full_update(custom_data, force)
-	if(!user.client || !initialized || closing)
+	if(!initialized || closing)
+		return
+	if(!user.client)
+		if(discord_window_id)
+			var/should_update_virtual = force || status >= UI_UPDATE
+			ps13_discord_update_tgui(src, should_update_virtual ? custom_data : null, TRUE, should_update_virtual)
 		return
 	if(!COOLDOWN_FINISHED(src, refresh_cooldown))
 		refreshing = TRUE
@@ -227,7 +243,12 @@
  * optional force bool Send an update even if UI is not interactive.
  */
 /datum/tgui/proc/send_update(custom_data, force)
-	if(!user.client || !initialized || closing)
+	if(!initialized || closing)
+		return
+	if(!user.client)
+		if(discord_window_id)
+			var/should_update_virtual = force || status >= UI_UPDATE
+			ps13_discord_update_tgui(src, should_update_virtual ? custom_data : null, FALSE, should_update_virtual)
 		return
 	var/should_update_data = force || status >= UI_UPDATE
 	window.send_message("update", get_payload(
@@ -254,13 +275,13 @@
 		"window" = list(
 			"key" = window_key,
 			"size" = window_size,
-			"fancy" = user.client.prefs.tgui_fancy,
-			"locked" = user.client.prefs.tgui_lock,
+			"fancy" = user.client ? user.client.prefs.tgui_fancy : FALSE,
+			"locked" = user.client ? user.client.prefs.tgui_lock : FALSE,
 		),
 		"client" = list(
-			"ckey" = user.client.ckey,
-			"address" = user.client.address,
-			"computer_id" = user.client.computer_id,
+			"ckey" = user.client ? user.client.ckey : ps13_discord_account_key_for(user),
+			"address" = user.client ? user.client.address : "127.0.0.1",
+			"computer_id" = user.client ? user.client.computer_id : "discord",
 		),
 		"user" = list(
 			"name" = "[user]",
@@ -288,7 +309,10 @@
 		return
 	var/datum/host = src_object.ui_host(user)
 	// If the object or user died (or something else), abort.
-	if(QDELETED(src_object) || QDELETED(host) || QDELETED(user) || QDELETED(window))
+	if(QDELETED(src_object) || QDELETED(host) || QDELETED(user) || (!discord_window_id && QDELETED(window)))
+		close(can_be_suspended = FALSE)
+		return
+	if(discord_window_id && !ps13_discord_watch_for_mob(user))
 		close(can_be_suspended = FALSE)
 		return
 	// Validate ping
@@ -308,7 +332,10 @@
 		close()
 		return
 	if(needs_update)
-		window.send_message("update", get_payload())
+		if(discord_window_id)
+			ps13_discord_update_tgui(src, null, FALSE, FALSE)
+		else
+			window.send_message("update", get_payload())
 
 /**
  * private
@@ -361,5 +388,9 @@
 /datum/tgui/proc/on_act_message(act_type, payload, state)
 	if(QDELETED(src) || QDELETED(src_object))
 		return
+	var/old_usr = usr
+	if(!usr && discord_window_id && user)
+		usr = user
 	if(src_object.ui_act(act_type, payload, src, state))
 		SStgui.update_uis(src_object)
+	usr = old_usr

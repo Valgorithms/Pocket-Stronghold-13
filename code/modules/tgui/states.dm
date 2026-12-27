@@ -32,6 +32,8 @@
 			var/clientviewlist = getviewsize(user.client.view)
 			if(get_dist(src_object, user) < max(clientviewlist[1], clientviewlist[2]))
 				. = max(., UI_UPDATE)
+		else if(ps13_discord_watch_for_mob(user) && get_dist(src_object, user) < 15)
+			. = max(., UI_UPDATE)
 
 	// Check if the state allows interaction
 	var/result = state.can_use_topic(src_object, user)
@@ -61,7 +63,7 @@
  */
 /mob/proc/shared_ui_interaction(src_object)
 	// Close UIs if mindless.
-	if(!client && !HAS_TRAIT(src, TRAIT_PRESERVE_UI_WITHOUT_CLIENT))
+	if(!client && !HAS_TRAIT(src, TRAIT_PRESERVE_UI_WITHOUT_CLIENT) && !ps13_discord_watch_for_mob(src))
 		return UI_CLOSE
 	// Disable UIs if unconscious.
 	else if(stat)

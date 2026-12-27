@@ -108,10 +108,12 @@ SUBSYSTEM_DEF(bot_bridge)
 	if(!GLOB.ooc_allowed)
 		return
 	log_ooc("DISCORD: [sender]: [message]")
+	var/ooc_line = span_ooc(span_prefix("DISCORD:</span> <EM>[sender]:</EM> <span class='message linkify'>[message]"))
 	for(var/client/C as anything in GLOB.clients)
 		if(C.prefs && !(C.prefs.chat_toggles & CHAT_OOC))
 			continue
-		to_chat(C, span_ooc(span_prefix("DISCORD:</span> <EM>[sender]:</EM> <span class='message linkify'>[message]")))
+		to_chat(C, ooc_line)
+	ps13_discord_capture_chat(world, ooc_line)
 
 /proc/bot_bridge_asay(sender, message)
 	sender = bot_bridge_clean(sender, BOT_BRIDGE_NAME_LEN)

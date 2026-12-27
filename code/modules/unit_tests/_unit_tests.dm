@@ -63,6 +63,7 @@
 #include "connect_loc.dm"
 // #include "create_and_destroy.dm"
 // Disabled due to being very inconsistent with random atoms getting false positives(?) Likely due to some kind of race conditions
+#include "discord_activity.dm"
 #include "discord_bridge.dm"
 #include "discord_play_agent.dm"
 #include "dwarf_ai_gates.dm"

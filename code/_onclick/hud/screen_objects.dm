@@ -260,9 +260,11 @@
 	usr.a_intent_change(INTENT_HOTKEY_RIGHT)
 
 /atom/movable/screen/act_intent/segmented/Click(location, control, params)
-	if(usr.client.prefs.toggles & INTENT_STYLE)
-		var/_x = text2num(params2list(params)["icon-x"])
-		var/_y = text2num(params2list(params)["icon-y"])
+	var/list/modifiers = params2list(params)
+	var/use_segments = usr.client ? (usr.client.prefs.toggles & INTENT_STYLE) : (istext(modifiers["icon-x"]) && istext(modifiers["icon-y"]))
+	if(use_segments)
+		var/_x = text2num(modifiers["icon-x"])
+		var/_y = text2num(modifiers["icon-y"])
 
 		if(_x<=16 && _y<=16)
 			usr.a_intent_change(INTENT_HARM)

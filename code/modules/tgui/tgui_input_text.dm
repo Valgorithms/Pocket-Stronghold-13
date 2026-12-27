@@ -26,6 +26,8 @@
 			return null
 
 	if(isnull(user.client))
+		if(ps13_discord_watch_for_mob(user))
+			return ps13_discord_input_text(user, message, title, default, max_length, multiline, encode)
 		return null
 
 	// Client does NOT have tgui_input on: Returns regular input
