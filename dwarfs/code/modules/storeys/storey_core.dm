@@ -272,6 +272,10 @@ GLOBAL_LIST_INIT(storey_floor_turfs, alist())
 		if(length(light_sources) || length(affected_dynamic_lights))
 			storey_light_changed(get_turf(src), old) // its light left there
 	SEND_SIGNAL(src, COMSIG_MOVABLE_STOREY_CHANGED, old, new_storey)
+#ifdef CORE_HAS_ASSETS
+	if(ismob(src))
+		ps13_asset_on_zone_transition(src, null, new_storey)
+#endif
 	// What it carries is on its storey through storey_of(); what stands with it (buckled, pulled) follows.
 	for(var/atom/movable/buckled as anything in buckled_mobs)
 		buckled.set_storey(new_storey)

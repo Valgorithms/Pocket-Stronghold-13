@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "starter_pack": "starter",
+  "packs": {
+    "starter": {
+      "priority": 100,
+      "keep_time": -1,
+      "include": [
+        "dwarfs/icons/turf/floors.dmi",
+        "dwarfs/icons/turf/walls_stone.dmi",
+        "dwarfs/icons/turf/walls_wooden.dmi",
+        "dwarfs/icons/effects/fortress.dmi",
+        "dwarfs/icons/items/storage.dmi",
+        "dwarfs/icons/structures/sign.dmi",
+        "icons/hud/screen_midnight.dmi",
+        "dwarfs/sounds/tools/anvil/anvil_hit.ogg",
+        "dwarfs/sounds/tools/hammer/hammer_hit.ogg"
+      ]
+    },
+    "surface": {
+      "priority": 80,
+      "keep_time": 600,
+      "selectors": {
+        "zones": ["surface", "fortress"]
+      },
+      "include": [
+        "dwarfs/icons/turf/grass.dmi",
+        "dwarfs/icons/turf/water.dmi",
+        "dwarfs/icons/mob/animals.dmi",
+        "dwarfs/sounds/tools/axe/axe_chop.ogg",
+        "dwarfs/sounds/tools/hoe/hoe_dig.ogg"
+      ]
+    },
+    "caverns": {
+      "priority": 75,
+      "keep_time": 600,
+      "selectors": {
+        "zones": ["caverns"]
+      },
+      "include": [
+        "dwarfs/icons/turf/walls_cavern.dmi",
+        "dwarfs/icons/effects/rockfall.dmi",
+        "dwarfs/icons/mob/hostile.dmi",
+        "dwarfs/sounds/effects/collapse.ogg",
+        "dwarfs/sounds/structures/web_hit.ogg"
+      ]
+    },
+    "deep_caverns": {
+      "priority": 85,
+      "keep_time": 600,
+      "selectors": {
+        "zones": ["deep_caverns"]
+      },
+      "include": [
+        "dwarfs/icons/turf/lava.dmi",
+        "dwarfs/icons/mob/megabeasts.dmi",
+        "dwarfs/icons/effects/magiceffects.dmi",
+        "dwarfs/sounds/mobs/troll/troll_death.ogg",
+        "dwarfs/sounds/effects/ignite.ogg"
+      ]
+    },
+    "adventure": {
+      "priority": 90,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["adventure"]
+      },
+      "include": [
+        "dwarfs/icons/turf/grass.dmi",
+        "dwarfs/icons/mob/hostile.dmi",
+        "dwarfs/icons/ui/minigame/bg.dmi",
+        "dwarfs/sounds/weapons/shield/shield_parry.ogg",
+        "dwarfs/sounds/tools/bow/shot.wav"
+      ]
+    }
+  },
+  "ui_groups": {
+    "tgui": {
+      "include": [
+        "tgui/public/tgui.html",
+        "tgui/public/tgui-polyfill.min.js"
+      ]
+    }
+  }
+}

@@ -36,3 +36,23 @@ ASSET_SIMPLE_PRELOAD
 # for best results the webserver powering this should return a long cache validity time, as all assets sent via this transport use hash based urls
 # if you want to test this locally, you simpily run the `localhost-asset-webroot-server.py` python3 script to host assets stored in `data/asset-store/` via http://localhost:58715/
 #ASSET_CDN_URL http://localhost:58715/
+
+
+############################
+# Shared-Core Asset Stream #
+############################
+# Opt-in world icon/sound pack streaming and manifest-backed UI offloading via civ13-core
+# (core/modules/assets/). Build versioned content-hashed .zip packs and manifest.json with:
+#   python3 core/tools/assets/build_packs.py --config config/assets.json --root . --out dist/assets --base-url https://cdn.example.com/ps13
+
+# Base HTTP(S) URL serving manifest packs and UI bundles (overrides manifest base_url; set "off" to disable CDN).
+#ASSET_STREAM_CDN_URL https://cdn.example.com/ps13
+
+# Path to the manifest.json emitted by core/tools/assets/build_packs.py.
+#ASSET_STREAM_MANIFEST data/assets/manifest.json
+
+# Numeric fallback for client.preload_rsc when no CDN pack URL applies (-1 = keep compile-time PRELOAD_RSC, 0 = none, 1 = compiled, 2 = all).
+#ASSET_STREAM_PRELOAD_POLICY -1
+
+# UI asset delivery mode for shared-core UI groups (auto, webroot, browse_rsc).
+#ASSET_STREAM_UI_MODE auto

@@ -7,6 +7,9 @@ SUBSYSTEM_DEF(assets)
 	var/datum/asset_transport/transport = new()
 
 /datum/controller/subsystem/assets/OnConfigLoad()
+#ifdef CORE_HAS_ASSETS
+	ps13_asset_reload_manifest()
+#endif
 	var/newtransporttype = /datum/asset_transport
 	switch (CONFIG_GET(string/asset_transport))
 		if ("webroot")

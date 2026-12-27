@@ -55,6 +55,7 @@
 #include "adventure_visit.dm"
 #include "anchored_mobs.dm"
 #include "approved_music.dm"
+#include "asset_streaming.dm"
 #include "bespoke_id.dm"
 #include "binary_insert.dm"
 #include "bloody_footprints.dm"
