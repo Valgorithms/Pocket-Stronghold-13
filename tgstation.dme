@@ -1392,6 +1392,7 @@
 #include "dwarfs\code\modules\fortress\food_decay.dm"
 #include "dwarfs\code\modules\fortress\fortress_save.dm"
 #include "dwarfs\code\modules\fortress\fortress_state.dm"
+#include "dwarfs\code\modules\fortress\first_steps.dm"
 #include "dwarfs\code\modules\fortress\ghosts.dm"
 #include "dwarfs\code\modules\fortress\home_civ.dm"
 #include "dwarfs\code\modules\fortress\hospital.dm"

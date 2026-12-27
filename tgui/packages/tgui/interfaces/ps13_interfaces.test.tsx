@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { _BuilderHammer as BuilderHammer } from './_BuilderHammer';
 import { _DwarfAltar as DwarfAltar } from './_DwarfAltar';
 import { _EmoteMenu as EmoteMenu } from './_EmoteMenu';
+import { _FortressOverview as FortressOverview } from './_FortressOverview';
 import { _JobBoard as JobBoard } from './_JobBoard';
 import { _Sign as Sign } from './_Sign';
 import { _SkillPanel as SkillPanel } from './_SkillPanel';
@@ -238,5 +239,54 @@ describe('PS13 TGUI interfaces', () => {
     expect(renderToStaticMarkup(<JobBoard />)).toContain(
       'A hamlet of 5 dwarves',
     );
+  });
+
+  it('renders _FortressOverview First Steps checklist for a new outpost', () => {
+    mockData = {
+      can_manage: true,
+      title: 'Outpost',
+      title_rank: 1,
+      population: 5,
+      peak_population: 5,
+      created_wealth: 0,
+      exported_wealth: 0,
+      trade_enabled: false,
+      artifacts: [],
+      next_title: null,
+      positions: [],
+      election_active: false,
+      mandates: [],
+      civilian_alert_active: false,
+      active_alert_burrow: null,
+      max_burrows: 8,
+      max_side: 30,
+      current_pos: { x: 10, y: 10, z: 1, storey: 0 },
+      dwarves: [],
+      burrows: [],
+      chronicle: [],
+      first_steps: {
+        done: 2,
+        total: 6,
+        steps: [
+          {
+            id: 'shelter',
+            title: 'Shelter',
+            tip: 'Dig stairs into underground rock.',
+            wiki: 'fortress/storeys.html',
+            done: true,
+          },
+          {
+            id: 'food',
+            title: 'Food',
+            tip: 'Plant an underground farm plot.',
+            wiki: 'fortress/stockpiles.html',
+            done: true,
+          },
+        ],
+      },
+    };
+    const html = renderToStaticMarkup(<FortressOverview />);
+    expect(html).toContain('New Fortress Checklist (2/6)');
+    expect(html).toContain('Open Player Wiki');
   });
 });

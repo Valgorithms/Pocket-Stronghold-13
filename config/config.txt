@@ -171,7 +171,7 @@ USEWHITELIST
 #FORUMURL YOURURLHERE
 
 ## Wiki address
-#WIKIURL YOURURLHERE
+WIKIURL https://valgorithms.github.io/Pocket-Stronghold-13/wiki/
 
 ## Rules address
 #RULESURL YOURURLHERE
