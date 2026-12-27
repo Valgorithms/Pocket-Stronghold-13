@@ -289,6 +289,8 @@
 	var/obj/effect/limb_rig/person/R = limbs()
 	if(!istype(R) || !R.ready())
 		return FALSE
+	if(seated)
+		limbs_seat_first(R)
 	R.perform(show, beat)
 	return TRUE
 
