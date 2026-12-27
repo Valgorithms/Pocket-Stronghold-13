@@ -470,4 +470,5 @@
 	H.limbs_watched = TRUE
 	H.limbs_watched_at = world.time + 1 HOURS
 	H.limb_stepped_at = world.time + 1 HOURS // nor do they fidget
+	GLOB.dwarf_list -= H // twice a minute the game gives dwarves nobody plays a will of their own, and they stroll off
 	return H
