@@ -99,6 +99,8 @@
 /// The party (or a lone player) sets out to reclaim a fallen fortress.
 /mob/dead/new_player/proc/fortress_reclaim(datum/fortress_record/record)
 	var/datum/fortress_store/store = GLOB.fortress_store
+	if(!record || record.deleted)
+		return FALSE
 	var/datum/fortress_party/party = fortress_party_of(ckey)
 	if(party && party.leader != ckey)
 		to_chat(src, span_warning("Only the party leader can set out to reclaim a fortress."))
@@ -115,7 +117,14 @@
 		return FALSE
 	if(tgui_alert(src, "Set out to reclaim [record.name]? Your party becomes its new dwarves, among the ruins and the dead of the old fortress.", "Reclaim", list("Reclaim", "Cancel")) != "Reclaim")
 		return FALSE
-	if(QDELETED(src) || !store.is_fallen(record))
+	if(QDELETED(src) || !ckey || record.deleted || !store.is_fallen(record))
+		return FALSE
+	if(record.state == FORTRESS_STATE_RUNNING || record.state == FORTRESS_STATE_LOADING)
+		to_chat(src, span_warning("[html_encode(record.name)] is still running. Try again once it has been put away."))
+		return FALSE
+	party = fortress_party_of(ckey)
+	if(party && party.leader != ckey)
+		to_chat(src, span_warning("Only the party leader can set out to reclaim a fortress."))
 		return FALSE
 	refusal = store.lead_refusal(ckey)
 	if(refusal)
@@ -127,6 +136,7 @@
 		party.tell(message)
 		for(var/key in party.members)
 			record.waiting |= key
+		qdel(party)
 	else
 		to_chat(src, span_notice(message))
 		record.waiting |= ckey
@@ -139,8 +149,14 @@
 	var/seen = (islist(data) && isnum(data["reclaims"])) ? data["reclaims"] : 0
 	record.site["reclaim"] = max(reclaim, seen) + 1
 	record.owner = new_owner
-	record.members = uniqueList(new_members)
+	record.members = uniqueList(list(new_owner) + (islist(new_members) ? new_members : list()))
+	record.whitelist = list()
 	record.requests = list()
+	record.banned = list()
+	record.ai_rest = list()
+	record.activity = list()
+	record.leader_only = FALSE
+	record.note_seen(new_owner)
 	var/datum/embark_plan/plan = new
 	plan.play_now()
 	record.embark = plan.to_list()

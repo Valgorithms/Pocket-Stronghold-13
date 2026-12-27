@@ -169,7 +169,7 @@
 	if(length(near) > 8)
 		near.Cut(9)
 	panel["neighbours"] = near
-	var/list/home = w.civ_of_race("dwarf")
+	var/list/home = w.home_for(x, y)
 	panel["home"] = home ? home["name"] : null
 	return panel
 

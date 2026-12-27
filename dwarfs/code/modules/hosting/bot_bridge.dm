@@ -55,6 +55,18 @@ SUBSYSTEM_DEF(bot_bridge)
 		return FALSE
 	return ckey(key) == key || is_discord_account_key(key)
 
+/// Canonicalizes a BYOND ckey or preserves a valid "d:<DiscordID>" account key. Returns null when invalid.
+/proc/normalize_fortress_account_key(key)
+	if(!istext(key))
+		return null
+	var/trimmed = trim(key)
+	if(!length(trimmed))
+		return null
+	if(is_discord_account_key(trimmed))
+		return trimmed
+	var/normalized = ckey(trimmed)
+	return length(normalized) ? normalized : null
+
 /// Resolves a "d:<DiscordID>" account key back to its linked BYOND ckey, or returns normalized key.
 /proc/discord_link_resolve_ckey(account_key)
 	return discord_link().resolve_account_ckey(account_key)

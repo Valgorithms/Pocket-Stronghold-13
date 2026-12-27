@@ -149,6 +149,8 @@
 		if(!from)
 			liaison_arrives()
 		return null
+	if(caravan)
+		QDEL_NULL(caravan)
 	caravan = new
 	caravan.civ_name = civ
 	if(from)
@@ -299,6 +301,7 @@
 	base_pixel_x = -16
 	anchored = TRUE
 	density = TRUE
+	world_save_tracked = FALSE
 	resistance_flags = INDESTRUCTIBLE
 	materials = /datum/material/wood/pine/treated
 

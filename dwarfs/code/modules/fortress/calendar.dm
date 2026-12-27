@@ -128,6 +128,8 @@
 			var/turf/open/floor/dirt/grass/G = T
 			G.set_snowy(frozen)
 		for(var/storey in T.storey_pieces)
+			if(text2num(storey) <= 0)
+				continue
 			for(var/obj/structure/storey/floor/F in T.storey_pieces[storey])
 				if(F.icon == grass_icon && (F.icon_state == bare || F.icon_state == "snow-0"))
 					F.icon_state = frozen ? "snow-0" : bare

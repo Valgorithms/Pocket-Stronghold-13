@@ -80,6 +80,9 @@
 			to_chat(L, span_userdanger("Your side has lost. Fall back to the edge of the map."))
 			continue
 		QDEL_NULL(L.ai_controller)
+		if(istype(L, /mob/living/simple_animal/hostile))
+			var/mob/living/simple_animal/hostile/beast = L
+			beast.LoseTarget()
 		qdel(L.GetComponent(/datum/component/siege_march))
 		if(landmark)
 			L.AddComponent(/datum/component/siege_march, get_turf(landmark))
@@ -164,16 +167,18 @@
 	if(!length(spots))
 		spots += arrival
 	var/elf = trader["race"] == "elf"
+	var/dwarf = trader["race"] == "dwarf"
+	var/race_label = elf ? "elven" : (dwarf ? "dwarven" : "human")
 	var/faction_name = "war_[trader["civ"]]"
 	for(var/n in 1 to count)
 		var/mob/living/carbon/human/soldier = new(pick(spots))
-		soldier.set_species(/datum/species/human)
+		soldier.set_species(dwarf ? /datum/species/dwarf : /datum/species/human)
 		if(n == 1)
 			soldier.equipOutfit(elf ? /datum/outfit/war_captain/elf : /datum/outfit/war_captain)
 		else
 			soldier.equipOutfit(elf ? /datum/outfit/war_soldier/elf : /datum/outfit/war_soldier)
-		if(elf)
-			soldier.real_name = "elven [n == 1 ? "captain" : "warrior"] [soldier.real_name]"
+		if(elf || dwarf)
+			soldier.real_name = "[race_label] [n == 1 ? "captain" : "warrior"] [soldier.real_name]"
 			soldier.name = soldier.real_name
 		soldier.faction |= faction_name
 		soldier.a_intent = INTENT_HARM
@@ -185,7 +190,7 @@
 		var/datum/ai_controller/goblin/controller = soldier.ai_controller
 		for(var/mob/living/other as anything in . - soldier)
 			controller.add_teammate(other)
-	GLOB.fortress.start_siege(trader["civ"], elf ? "elven" : "human", ., TRUE)
+	GLOB.fortress.start_siege(trader["civ"], race_label, ., TRUE)
 	GLOB.fortress.add_chronicle("An army of [length(.)] came from [trader["civ"]].")
 	log_game("War siege of [length(.)] from [trader["civ"]].")
 

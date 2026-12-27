@@ -170,7 +170,7 @@
 	if(!D || D.open || D.fluid || D.icon_state != initial(rough.icon_state) || storey_wall_at(T, storey))
 		return FALSE
 	to_chat(user, span_notice("You start carving stone floor..."))
-	if(!I.use_tool(T, user, STOREY_TILE_TIME, volume = 50, used_skill = /datum/skill/masonry) || QDELETED(D) || D.icon_state != initial(rough.icon_state))
+	if(!I.use_tool(T, user, STOREY_TILE_TIME, volume = 50, used_skill = /datum/skill/masonry) || QDELETED(user) || QDELETED(D) || storey_of(user) != storey || storey_wall_at(T, storey) || D.icon_state != initial(rough.icon_state))
 		return TRUE
 	storey_build_turf(T, storey, istype(I) && I.chisel_bigtiles ? /turf/open/floor/bigtiles : /turf/open/floor/tiles, D.materials || /datum/material/stone)
 	to_chat(user, span_notice("You finish carving stone floor."))
@@ -189,10 +189,10 @@
 		to_chat(user, span_warning("[stone] is already engraved."))
 		return TRUE
 	var/subject = tgui_input_list(user, "What will you engrave?", "Engrave", fort.engraving_subjects())
-	if(!subject || !user.Adjacent(T))
+	if(!subject || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(I) || !user.is_holding(I) || !user.Adjacent(T) || storey_of(user) != storey || !can_engrave(T, storey))
 		return TRUE
 	to_chat(user, span_notice("You start engraving [stone]..."))
-	if(!I.use_tool(T, user, ENGRAVING_TIME, volume = 50, used_skill = /datum/skill/masonry))
+	if(!I.use_tool(T, user, ENGRAVING_TIME, volume = 50, used_skill = /datum/skill/masonry) || QDELETED(user) || storey_of(user) != storey || !can_engrave(T, storey))
 		return TRUE
 	var/grade = fort.engraving_grade(user)
 	if(!fort.engrave(T, user, subject, grade, storey))

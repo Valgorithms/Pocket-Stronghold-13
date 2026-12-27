@@ -184,16 +184,19 @@
 		to_chat(owner, span_warning("The fortress has no positions to fill yet."))
 		return FALSE
 	var/id = tgui_input_list(owner, "Which position?", "Appoint", ids)
-	if(!id)
+	if(!id || QDELETED(owner) || owner.stat != CONSCIOUS || !fort.is_leader(owner))
 		return FALSE
 	var/list/choices = list("Nobody" = null)
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(H.stat != DEAD && H.client)
 			choices[H.real_name] = H
 	var/pick = tgui_input_list(owner, "Who should be the fortress's [id]?", "Appoint", choices)
-	if(!pick || !fort.is_leader(owner))
+	if(!pick || QDELETED(owner) || owner.stat != CONSCIOUS || !fort.is_leader(owner))
 		return FALSE
-	fort.set_position(id, choices[pick])
+	var/mob/living/chosen = choices[pick]
+	if(chosen && (QDELETED(chosen) || chosen.stat == DEAD))
+		return FALSE
+	fort.set_position(id, chosen)
 	return TRUE
 
 // ---- mayor elections ---------------------------------------------------------
@@ -228,7 +231,7 @@
 
 /// Records a vote. Each voter has one vote and may change it.
 /datum/fortress_state/proc/cast_vote(mob/voter, mob/candidate)
-	if(!election || voter.stat == DEAD)
+	if(!election || !voter || voter.stat == DEAD || !candidate || QDELETED(candidate) || candidate.stat == DEAD)
 		return FALSE
 	var/candidate_key = fortress_member_key(candidate)
 	if(!election.candidates[candidate_key])
@@ -309,7 +312,9 @@
 		if(M && M.stat != DEAD)
 			choices[M.real_name] = M
 	var/pick = tgui_input_list(owner, "Who should be mayor?", "Mayor election", choices)
-	if(pick && fort.cast_vote(owner, choices[pick]))
+	if(!pick || QDELETED(owner) || owner.stat != CONSCIOUS)
+		return FALSE
+	if(fort.cast_vote(owner, choices[pick]))
 		to_chat(owner, span_notice("You vote for [pick]."))
 	return TRUE
 
@@ -329,8 +334,9 @@
 	return choices
 
 /datum/fortress_state/proc/issue_mandate(mob/issuer, item_name, item_path, needed)
-	if(mandates.len >= MANDATE_MAX_ACTIVE || !item_path || needed < 1)
+	if(mandates.len >= MANDATE_MAX_ACTIVE || !item_path || !isnum(needed) || needed < 1)
 		return null
+	needed = clamp(round(needed), 1, 10)
 	var/datum/fortress_mandate/mandate = new
 	mandate.item_name = item_name
 	mandate.item_path = item_path
@@ -404,10 +410,10 @@
 		return FALSE
 	var/list/choices = fort.mandate_choices()
 	var/item_name = tgui_input_list(owner, "What must the fortress make?", "Mandate", choices)
-	if(!item_name)
+	if(!item_name || QDELETED(owner) || owner.stat != CONSCIOUS || !fort.holds_position(owner, FORTRESS_POSITION_MAYOR))
 		return FALSE
 	var/needed = tgui_input_number(owner, "How many?", "Mandate", 3, 10, 1)
-	if(!needed || !fort.holds_position(owner, FORTRESS_POSITION_MAYOR))
+	if(!needed || QDELETED(owner) || owner.stat != CONSCIOUS || !fort.holds_position(owner, FORTRESS_POSITION_MAYOR))
 		return FALSE
 	return !!fort.issue_mandate(owner, item_name, choices[item_name], needed)
 

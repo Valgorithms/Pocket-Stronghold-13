@@ -280,10 +280,10 @@ GLOBAL_LIST_EMPTY(job_boards)
 		to_chat(src, span_warning("No order on the board is yours to change."))
 		return
 	var/datum/job_order/order = choices[tgui_input_list(src, "Which order?", "Work order rules", choices)]
-	if(!order)
+	if(!order || QDELETED(src) || stat != CONSCIOUS || fort.orders[order.id] != order || order.state == JOB_ORDER_DONE || !fort.can_manage_order(src, order))
 		return
 	var/frequency = tgui_input_list(src, "How often does it come round again?", "Work order rules", list(WORK_FREQUENCY_ONE_TIME, WORK_FREQUENCY_DAILY, WORK_FREQUENCY_MONTHLY, WORK_FREQUENCY_SEASONALLY, WORK_FREQUENCY_YEARLY))
-	if(!frequency)
+	if(!frequency || QDELETED(src) || stat != CONSCIOUS || fort.orders[order.id] != order || order.state == JOB_ORDER_DONE)
 		return
 	if(!fort.set_order_frequency(src, order, frequency))
 		to_chat(src, span_warning("The fortress already keeps [WORK_ORDER_MAX_REPEATING] repeat orders."))
@@ -291,21 +291,25 @@ GLOBAL_LIST_EMPTY(job_boards)
 	while(length(order.conditions) < WORK_ORDER_MAX_CONDITIONS)
 		if(tgui_alert(src, "Add a condition the order waits for? It reads: [order_rule_text(order)].", "Work order rules", list("Add a condition", "Done")) != "Add a condition")
 			break
+		if(QDELETED(src) || stat != CONSCIOUS || fort.orders[order.id] != order || order.state == JOB_ORDER_DONE)
+			return
 		var/check = tgui_input_list(src, "Where does it count the goods?", "Work order rules", list(WORK_CHECK_STOCKPILE, WORK_CHECK_ANYWHERE))
-		if(!check)
+		if(!check || QDELETED(src) || stat != CONSCIOUS)
 			break
 		var/kind = tgui_input_list(src, "What kind of goods?", "Work order rules", trade_categories())
-		if(!kind)
+		if(!kind || QDELETED(src) || stat != CONSCIOUS)
 			break
 		var/comparison = tgui_input_list(src, "How many?", "Work order rules", list(WORK_COMP_AT_LEAST, WORK_COMP_AT_MOST, WORK_COMP_GREATER, WORK_COMP_LESS, WORK_COMP_EXACTLY, WORK_COMP_NOT))
-		if(!comparison)
+		if(!comparison || QDELETED(src) || stat != CONSCIOUS)
 			break
 		var/amount = tgui_input_number(src, "How many [kind]?", "Work order rules", 10, WORK_CONDITION_MAX_AMOUNT, 0)
-		if(isnull(amount))
+		if(isnull(amount) || QDELETED(src) || stat != CONSCIOUS || fort.orders[order.id] != order || order.state == JOB_ORDER_DONE)
 			break
 		if(!fort.can_manage_order(src, order) || !fort.add_order_condition(order, check, kind, comparison, amount))
 			to_chat(src, span_warning("That condition could not be added."))
 			break
+	if(QDELETED(src))
+		return
 	to_chat(src, span_notice("The order now reads: [order_rule_text(order)]."))
 	for(var/obj/structure/job_board/board in GLOB.job_boards)
 		board.update_appearance()

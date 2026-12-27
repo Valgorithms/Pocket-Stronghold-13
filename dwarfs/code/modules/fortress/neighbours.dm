@@ -73,7 +73,7 @@
 	if(!.)
 		return FALSE
 	var/list/tower = fortress_nearest_neighbour("necromancer")
-	if(!tower || GLOB.fortress.title < FORTRESS_TITLE_VILLAGE)
+	if(!tower || GLOB.fortress.title < FORTRESS_TITLE_VILLAGE || GLOB.fortress.siege)
 		return FALSE
 	// A far tower waits longer between sieges.
 	return world.time >= next_occurrence + tower["distance"] * 1 MINUTES
@@ -104,13 +104,17 @@
 			spots += T
 	if(!length(spots))
 		spots += arrival
+	var/list/undead = list()
 	for(var/n in 1 to count)
 		var/path = prob(35) ? /mob/living/simple_animal/hostile/undead/zombie : /mob/living/simple_animal/hostile/undead
 		var/mob/living/simple_animal/hostile/undead/dead = new path(pick(spots))
 		dead.faction |= "necromancer"
 		dead.AddComponent(/datum/component/siege_march)
+		undead += dead
 		if(n == 1)
 			announce_to_ghosts(dead)
+	if(length(undead))
+		GLOB.fortress.start_siege(tower ? tower["name"] : null, "undead", undead, TRUE)
 	GLOB.fortress.add_chronicle("A siege of [count] undead came[fortress_neighbour_from(tower)].")
 	ps13_notify_fortress_members("siege", "A siege of [count] undead came[fortress_neighbour_from(tower)].")
 	log_game("Necromancer siege of [count] undead[fortress_neighbour_from(tower)].")

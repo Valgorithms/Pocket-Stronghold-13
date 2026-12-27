@@ -121,7 +121,7 @@
 	return caravan?.liaison && !caravan.signed && user && is_leader(user)
 
 /datum/fortress_state/proc/set_draft_request(mob/user, id, level)
-	if(!may_agree(user) || !embark_supplies()[id])
+	if(!may_agree(user) || !embark_supplies()[id] || !isnum(level))
 		return FALSE
 	level = clamp(round(level), 0, LIAISON_REQUEST_MAX)
 	if(level)

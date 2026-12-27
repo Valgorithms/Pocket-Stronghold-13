@@ -5,7 +5,7 @@
 	max_occurrences = INFINITY
 	earliest_start = 30 MINUTES
 	delay = 20 MINUTES
-	min_players = 10
+	min_players = 1
 
 /datum/round_event_control/goblin_raid/canSpawnEvent(players_amt, gamemode)
 	. = ..()
@@ -14,8 +14,8 @@
 	// In Fortress Mode goblins only come from a goblin neighbour in raid range.
 	if(fortress_neighbours() && !fortress_nearest_neighbour("goblin"))
 		return FALSE
-	// Goblins do not set out in winter.
-	if(GLOB.fortress.is_winter())
+	// Goblins do not set out in winter, or during another active siege.
+	if(GLOB.fortress.is_winter() || GLOB.fortress.siege)
 		return FALSE
 	// Goblins leave outposts alone and start raiding once the fortress is a hamlet.
 	return GLOB.fortress.title >= FORTRESS_TITLE_HAMLET
@@ -58,19 +58,29 @@
 			leader_outfit = /datum/outfit/goblin_raid_leader/hard
 			warrior_outfit = /datum/outfit/goblin_raid_warrior/hard
 
-	var/obj/landmark = pick(GLOB.start_landmarks_map_edge)
+	var/obj/landmark = length(GLOB.start_landmarks_map_edge) ? pick(GLOB.start_landmarks_map_edge) : null
 	spawn_turf = get_turf(landmark)
 
 /datum/round_event/ghost_role/goblin_raid/proc/select_spawn(x, y)
-	var/turf/T = locate(spawn_turf.x +x, spawn_turf.y+y, spawn_turf.z)
-	return T
+	if(!spawn_turf)
+		return null
+	var/turf/T = locate(clamp(spawn_turf.x + x, 1, world.maxx), clamp(spawn_turf.y + y, 1, world.maxy), spawn_turf.z)
+	return (T && !isclosedturf(T) && !T.is_blocked_turf()) ? T : spawn_turf
 
 /datum/round_event/ghost_role/goblin_raid/spawn_role()
+	if(!spawn_turf)
+		return MAP_ERROR
+	var/list/spots = list()
+	for(var/turf/T in range(5, spawn_turf))
+		if(!isclosedturf(T) && !T.is_blocked_turf())
+			spots += T
+	if(!length(spots))
+		spots += spawn_turf
 	var/list/candidates = get_candidates("Goblin", null, FALSE)
 	var/list/goblins = list()
 	while(spawns > 1)
 		var/client/C = pick_n_take(candidates)
-		var/mob/living/carbon/human/species/goblin/warrior = new(select_spawn(rand(-5,5), rand(-5,5)))
+		var/mob/living/carbon/human/species/goblin/warrior = new(pick(spots))
 		warrior.equipOutfit(warrior_outfit)
 		warrior.a_intent = INTENT_HARM
 		if(C)
@@ -83,7 +93,7 @@
 		to_chat(warrior, span_announce("You are a goblin raider[fortress_neighbour_from(source)]. Your tribe spotted a nearby fortress and sent out your group to deal with it."))
 		spawns--
 	var/client/C = pick_n_take(candidates)
-	var/mob/living/carbon/human/species/goblin/leader = new(select_spawn(rand(-5,5), rand(-5,5)))
+	var/mob/living/carbon/human/species/goblin/leader = new(pick(spots))
 	leader.equipOutfit(leader_outfit)
 	if(C)
 		leader.key = C.key
@@ -93,12 +103,12 @@
 	leader.a_intent = INTENT_HARM
 	spawned_mobs += leader
 	goblins += leader
-	to_chat(leader, span_announce("You and yor group were tasked to raid a nearby fortress."))
+	to_chat(leader, span_announce("You and your group were tasked to raid a nearby fortress."))
 
 	// Sieges bring trolls to break down walls, one more for each title past town.
 	if(GLOB.fortress.title >= FORTRESS_TITLE_TOWN)
 		for(var/n in 1 to 1 + GLOB.fortress.title - FORTRESS_TITLE_TOWN)
-			var/mob/living/simple_animal/hostile/troll/siege/troll = new(select_spawn(rand(-5,5), rand(-5,5)))
+			var/mob/living/simple_animal/hostile/troll/siege/troll = new(pick(spots))
 			troll.AddComponent(/datum/component/siege_march)
 			goblins += troll
 
