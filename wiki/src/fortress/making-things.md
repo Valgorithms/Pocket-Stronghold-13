@@ -18,11 +18,26 @@ Every one of these opens the same kind of window: pictures of what you can make 
 
 1. Heat an ingot in a forge, take it with your tongs and put it on the anvil.
 2. Click the anvil with a smithing hammer and pick what to make. The window shows only what the metal is good for. Many weapons and tools are forged in parts and put together at a workbench.
-3. A mark runs along the bar. Press Space or **Strike** while it is over one of the two bright fields. A better smith and a better hammer have wider fields.
-4. The ingot cools as you work. When it is cold, heat it in the forge again. Too many bad blows break it.
-5. After the last blow, take the ingot with your tongs and cool it in a barrel of water. **Go on for finer work** gives a better piece instead, for a few more blows with a faster mark.
+3. The hammer moves to and fro over the metal. Press Space, **Strike** or the picture when it is over one of the two thick spots. The strip in the side of the anvil shows how wide each spot is.
+4. The ingot cools as you work, and the spots get narrower. When it is cold, take it with your tongs and heat it in the forge again.
+5. When the work is done, take the piece with your tongs and cool it in a barrel of water.
 
-![The anvil: the mark between the two bright fields](../images/making-anvil.png)
+![The anvil: a half finished sword blade with two thick spots, and the hammer over it](../images/making-anvil.png)
+
+What a blow does depends on where it falls:
+
+| Blow | What it does |
+| --- | --- |
+| In the middle of a spot | Counts double |
+| On the side of a spot | Counts once |
+| Just beside a spot | Glances off and does nothing |
+| Anywhere else | Cracks the metal |
+
+The sixth crack breaks the ingot. Cracks stay when you heat it again. A better smith and a better hammer have wider spots.
+
+### Better quality
+
+A piece you have finished is poorly-crafted. **Go on for finer work** starts another round on it and makes it one grade better, up to exceptional. The hammer gets faster each time, a round takes a few more blows, and the piece can't be cooled before the round is done. After exceptional every further round adds 10% to the chance that the water turns it into a masterwork, rolled for each thing the ingot gives. Steel always comes out the same.
 
 ## Building
 
