@@ -539,6 +539,22 @@
 		qdel(test_fort)
 		return "surface frame must include Surface Ingot and hide Cavern Ingot (got [surf_names])"
 
+	// What plays once, the half of an open gate that hangs in front, and smoke.
+	var/obj/structure/gate/wooden/gate = allocate(/obj/structure/gate/wooden, T)
+	allocate(/obj/structure/campfire/lit, T)
+	gate.toggle_open()
+	var/list/w_move = watch_frame(api, token, list("discord" = did, "watch" = watch_id))
+	var/list/f_move = w_move["frame"]
+	var/list/looks = list()
+	for(var/list/look in f_move && f_move["appearances"])
+		looks += look["icon_state"]
+	if(length(f_move?["flicks"]) != 2 || !("wooden_gate_opening" in looks) || !("wooden_gate_l_opening" in looks) || !("wooden_gate_l_open" in looks))
+		qdel(test_fort)
+		return "an opening gate and its lower half should play on the page (got [json_encode(f_move?["flicks"])] of [json_encode(looks)])"
+	if(length(f_move["giving_off"]) != 1 || length(f_move["particles"]) != 1)
+		qdel(test_fort)
+		return "a lit campfire should smoke on the page (got [json_encode(f_move["giving_off"])])"
+
 	// Move dwarf to rock storey -1 and step 1 tile east to verify storey redraw + scrolled-out gone eviction.
 	if(step_east)
 		dwarf.forceMove(step_east)

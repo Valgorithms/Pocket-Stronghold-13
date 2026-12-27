@@ -210,7 +210,7 @@
 		return TRUE
 	thrown = !thrown
 	update_appearance()
-	flick(thrown ? "lever_throwing" : "lever_returning", src)
+	show_flick(thrown ? "lever_throwing" : "lever_returning", src)
 	user.visible_message(span_notice("[user] throws [src] [thrown ? "over" : "back"]."), span_notice("You throw [src] [thrown ? "over" : "back"]."))
 	pull(thrown)
 	return TRUE
@@ -247,7 +247,7 @@
 		return
 	if(world.time < next_pull || !storey_shares(arrived, storey) || !presses(arrived))
 		return
-	flick("pressure_plate_press", src)
+	show_flick("pressure_plate_press", src)
 	pull(null)
 
 /obj/structure/stone_fall_trap
@@ -271,7 +271,7 @@
 		return FALSE
 	loaded = FALSE
 	update_appearance()
-	flick("rock_drop_falling", src)
+	show_flick("rock_drop_falling", src)
 	playsound(src, 'sound/effects/break_stone.ogg', 70, TRUE)
 	visible_message(span_danger("Stones crash down from [src]!"))
 	for(var/mob/living/L in get_turf(src))
@@ -292,10 +292,10 @@
 		return TRUE
 	user.visible_message(span_notice("[user] starts hauling the stones back up into [src]."), span_notice("You start hauling the stones back up."))
 	user.limb_work_as("haul")
-	flick("rock_drop_hauling", src)
+	show_flick("rock_drop_hauling", src)
 	if(!do_after(user, STONE_FALL_RESET_TIME, src) || QDELETED(src) || QDELETED(user) || !same_storey(user, src) || loaded)
 		if(!QDELETED(src) && !loaded)
-			flick("rock_drop_empty", src) // the stones slip back down
+			show_flick("rock_drop_empty", src) // the stones slip back down
 		return TRUE
 	loaded = TRUE
 	update_appearance()

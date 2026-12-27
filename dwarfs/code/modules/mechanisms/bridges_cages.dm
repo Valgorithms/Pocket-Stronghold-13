@@ -96,7 +96,7 @@
 	set_opacity(raised)
 	layer = raised ? ABOVE_MOB_LAYER : LOW_OBJ_LAYER
 	update_appearance()
-	flick(raised ? "raising" : "lowering", src)
+	show_flick(raised ? "raising" : "lowering", src)
 	storey_floor = !raised
 	storey_floor_sync()
 	if(raised)

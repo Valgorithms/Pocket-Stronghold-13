@@ -274,7 +274,7 @@
 	stepped_at = world.time
 	if(passing_time)
 		passing_time = FALSE
-		flick(icon_state, src)
+		show_flick(icon_state, src)
 	if(limb_masks)
 		creature_step(loc.x - from.x, loc.y - from.y)
 
@@ -327,7 +327,7 @@
 /mob/living/simple_animal/proc/creature_plays(what)
 	if(stat != CONSCIOUS || !limb_has_state(icon, "[icon_state]_[what]"))
 		return FALSE
-	flick("[icon_state]_[what]", src)
+	show_flick("[icon_state]_[what]", src)
 	return TRUE
 
 // The arm or the jaw strikes, so the body need not tip over.

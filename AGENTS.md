@@ -45,7 +45,8 @@ Things that move of themselves live in `dwarfs/code/modules/motion/`, their art 
 - The thing itself changes at once and only its picture travels: `thing.come_from(dx, dy)`, `thing.go_to(target)`,
   `raise_dust(T, storey, "dig_dust")`, `give_off_smoke(kind, amount)`.
 - A structure with `gives_way` gets `brushed(mob)` when somebody walks through it on its storey.
-- The browser page plays animated states and movement states, but no `flick()` and no particles.
+- Play an icon state once with `show_flick(state, thing)`, not `flick()`: the browser page shows it too. The page also shows
+  animated states, movement states and particles, but nothing that `animate()` moves.
 - Keep it slow and soft: nothing flashes, and light changes by a shade or two.
 
 ## Storey maps
