@@ -15,9 +15,15 @@ Dwarves nobody is playing look after themselves with a scripted AI. In order, a 
 
 The AI runs unclaimed dwarves (unless the leader turns that off in the roster) and players' dwarves while their players are away (unless the player set their dwarf to rest). A dwarf the AI may not run sleeps where it stands. When its player comes back, or a new player claims it, the AI steps aside at once.
 
+### Cross-storey navigation and burrows
+
+AI dwarves use stairs and ladders to move between rock storeys, the surface and sky storeys when hauling, digging, farming, tending patients, following squad orders or visiting the tavern.
+
+When a fortress-wide **Civilian Alert** is active, non-squad civilian AI dwarves retreat into the alert burrow and restrict their work and wandering inside it until the alert is lifted. Squad soldiers ignore civilian alerts so they stay free to defend the fortress. See [Burrows, Alerts and the Fortress Overview](burrows-alerts.md).
+
 ## Work details
 
-A skill is how well a dwarf does a job. A **labor** is whether it may do that kind of job at all. **Work Details** (IC tab) sets labors for the dwarves the AI runs, so a fortress can say "only Urist farms".
+A skill is how well a dwarf does a job. A **labor** is whether it may do that kind of job at all. **Work Details** (IC tab) opens a window that sets labors for the dwarves the AI runs, so a fortress can say "only Urist farms".
 
 A work detail lists labors, the dwarves ticked into it, and one mode:
 

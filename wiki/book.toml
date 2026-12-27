@@ -11,6 +11,7 @@ create-missing = false
 default-theme = "coal"
 preferred-dark-theme = "coal"
 additional-css = ["theme/ps13.css"]
+additional-js = ["theme/nav.js"]
 git-repository-url = "https://github.com/Valgorithms/Pocket-Stronghold-13/tree/master/wiki"
 edit-url-template = "https://github.com/Valgorithms/Pocket-Stronghold-13/edit/master/wiki/{path}"
 site-url = "/Pocket-Stronghold-13/wiki/"

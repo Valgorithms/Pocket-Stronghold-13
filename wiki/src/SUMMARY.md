@@ -9,11 +9,13 @@
 - [Worlds and the World Designer](getting-started/worlds.md)
 - [Embarking](getting-started/embark.md)
 - [Adventure Mode](getting-started/adventure.md)
+- [2.5D View and Discord Play](getting-started/camera-and-discord.md)
 
 # The fortress
 
 - [Titles, Wealth and Migrants](fortress/titles-wealth.md)
 - [Positions and the Mayor](fortress/positions.md)
+- [Burrows, Alerts and the Fortress Overview](fortress/burrows-alerts.md)
 - [Job Board and Work Orders](fortress/job-board.md)
 - [Work Details and the Dwarf AI](fortress/work-details.md)
 - [Stockpiles, Taverns and Temples](fortress/stockpiles.md)

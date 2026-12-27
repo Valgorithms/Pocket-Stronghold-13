@@ -1,22 +1,103 @@
-# Pocket Stronghold 13 Wiki
+<section class="ps13-hero">
+  <div class="ps13-kicker">Player Handbook</div>
+  <h1>Pocket Stronghold 13 Wiki</h1>
+  <p>Pocket Stronghold 13 is a multiplayer fortress and adventure game in BYOND, after Dwarf Fortress. Embark with your friends on a generated world, dig a multi-storey stronghold into the rock, and keep it alive against hunger, goblins, beasts from the deep and your own dwarves' tempers.</p>
+  <div class="ps13-actions">
+    <a class="ps13-button" href="getting-started/how-to-play.html">Start Playing</a>
+    <a class="ps13-button ps13-button-quiet" href="getting-started/adventure.html">Adventure Mode</a>
+    <a class="ps13-button ps13-button-quiet" href="../roadmap.html">Roadmap</a>
+    <a class="ps13-button ps13-button-quiet" href="../index.html">Main Website</a>
+  </div>
+</section>
 
-Pocket Stronghold 13 is a multiplayer fortress game in BYOND, after Dwarf Fortress. You and your friends embark on a site of a generated world, dig a fortress into the rock and keep it alive against hunger, goblins, beasts from the deep and your own dwarves' tempers.
+<form class="ps13-search" action="index.html" method="get" role="search">
+  <label for="ps13-home-search">Search the wiki</label>
+  <input id="ps13-home-search" name="search" type="search" placeholder="Search guides (e.g. burrows, 2.5D view, caravans, strange moods)...">
+  <button type="submit">Search</button>
+</form>
 
-New here? Start with [How to Play](getting-started/how-to-play.md).
+## First steps in the mountain
 
-## Find a guide
+<ol class="ps13-steps">
+  <li>
+    <strong>Join &amp; Embark</strong>
+    <p>Form a party in the <a href="getting-started/lobby.html">lobby</a>, design or pick a <a href="getting-started/worlds.html">world</a>, and load your <a href="getting-started/embark.html">embark wagon</a>.</p>
+  </li>
+  <li>
+    <strong>Dig &amp; Organise</strong>
+    <p>Carve halls across <a href="fortress/storeys.html">rock and sky storeys</a>, mark <a href="fortress/stockpiles.html">stockpiles</a>, and set <a href="fortress/work-details.html">work details</a> for the dwarf AI.</p>
+  </li>
+  <li>
+    <strong>Grow &amp; Defend</strong>
+    <p>Trade with <a href="trade/caravans.html">caravans</a>, raise <a href="defence/squads.html">squads</a>, set <a href="fortress/burrows-alerts.html">burrows and alerts</a>, and hold the gates.</p>
+  </li>
+</ol>
 
-| If you want to... | Read |
-| --- | --- |
-| Join the game and found a fortress | [How to Play](getting-started/how-to-play.md), [The Lobby and Your Fortress](getting-started/lobby.md), [Embarking](getting-started/embark.md) |
-| Organise the work | [Job Board and Work Orders](fortress/job-board.md), [Work Details and the Dwarf AI](fortress/work-details.md), [Stockpiles, Taverns and Temples](fortress/stockpiles.md) |
-| Grow the fortress | [Titles, Wealth and Migrants](fortress/titles-wealth.md), [Positions and the Mayor](fortress/positions.md), [Caravans and Trade](trade/caravans.md) |
-| Dig and build | [Storeys: Caves and Hills](fortress/storeys.md), [Mechanisms and Minecarts](fortress/mechanisms.md) |
-| Keep your dwarf happy | [Personality, Needs and Focus](dwarf/needs-focus.md), [Stress and Strange Moods](dwarf/stress-moods.md), [Friends, Grudges and Marriage](dwarf/relationships.md) |
-| Stay alive | [Health and Healing](dwarf/health.md), [Squads](defence/squads.md), [Raids, Sieges and Beasts](defence/threats.md) |
+## Browse by topic
 
-Most fortress windows open from verbs in the **IC** tab: Stockpiles, Work Details, Work Order Rules, Squads, Justice, Relationships, Animals, Pray and Home Civilization.
+<div class="ps13-topic-grid">
+  <section class="ps13-topic">
+    <h3>Getting Started</h3>
+    <p>Join the server, manage parties, generate worlds, set out in Adventure Mode, or tilt into 2.5D view.</p>
+    <ul>
+      <li><a href="getting-started/how-to-play.html">How to Play</a></li>
+      <li><a href="getting-started/lobby.html">Lobby &amp; Fortress</a></li>
+      <li><a href="getting-started/worlds.html">Worlds</a></li>
+      <li><a href="getting-started/embark.html">Embarking</a></li>
+      <li><a href="getting-started/adventure.html">Adventure Mode</a></li>
+      <li><a href="getting-started/camera-and-discord.html">2.5D View &amp; Discord</a></li>
+    </ul>
+  </section>
 
-Pocket Stronghold is a game mode of the Civ13 community; the [Civ13 wiki](https://civ13.github.io/Civ13/wiki/) covers Civ13 and its other modes.
+  <section class="ps13-topic ps13-topic-fortress">
+    <h3>The Fortress</h3>
+    <p>Run the stronghold: titles, noble offices, burrows, work orders, dwarf AI, storeys, food and machines.</p>
+    <ul>
+      <li><a href="fortress/titles-wealth.html">Titles &amp; Wealth</a></li>
+      <li><a href="fortress/positions.html">Positions &amp; Mayor</a></li>
+      <li><a href="fortress/burrows-alerts.html">Burrows &amp; Overview</a></li>
+      <li><a href="fortress/job-board.html">Job Board</a></li>
+      <li><a href="fortress/work-details.html">Work Details &amp; AI</a></li>
+      <li><a href="fortress/stockpiles.html">Stockpiles &amp; Zones</a></li>
+      <li><a href="fortress/seasons-food.html">Seasons &amp; Food</a></li>
+      <li><a href="fortress/storeys.html">Storeys</a></li>
+      <li><a href="fortress/mechanisms.html">Mechanisms</a></li>
+      <li><a href="fortress/animals.html">Animals</a></li>
+    </ul>
+  </section>
 
-Back to the [website](../index.html). The [roadmap](../roadmap.html) shows what is built and what is planned.
+  <section class="ps13-topic ps13-topic-dwarf">
+    <h3>Your Dwarf</h3>
+    <p>Master skills and item quality, balance needs and stress, form bonds, and mend wounds in the hospital.</p>
+    <ul>
+      <li><a href="dwarf/skills-quality.html">Skills &amp; Quality</a></li>
+      <li><a href="dwarf/needs-focus.html">Needs &amp; Focus</a></li>
+      <li><a href="dwarf/stress-moods.html">Stress &amp; Moods</a></li>
+      <li><a href="dwarf/relationships.html">Relationships</a></li>
+      <li><a href="dwarf/health.html">Health &amp; Healing</a></li>
+    </ul>
+  </section>
+
+  <section class="ps13-topic ps13-topic-defence">
+    <h3>Defence &amp; Danger</h3>
+    <p>Equip melee and ranged squads, survive goblin sieges and forgotten beasts, and uncover tavern plots.</p>
+    <ul>
+      <li><a href="defence/squads.html">Squads</a></li>
+      <li><a href="defence/threats.html">Raids &amp; Beasts</a></li>
+      <li><a href="defence/justice.html">Justice &amp; Plots</a></li>
+    </ul>
+  </section>
+
+  <section class="ps13-topic ps13-topic-trade">
+    <h3>Trade &amp; Community</h3>
+    <p>Haggle with caravans, negotiate liaison agreements, demand tribute, or help expand these guides.</p>
+    <ul>
+      <li><a href="trade/caravans.html">Caravans &amp; Trade</a></li>
+      <li><a href="contributing.html">Editing the Wiki</a></li>
+    </ul>
+  </section>
+</div>
+
+> **Tip:** Most fortress windows open from verbs in the **IC** tab: **Fortress Overview**, **Stockpiles**, **Work Details**, **Work Order Rules**, **Squads**, **Justice**, **Relationships**, **Animals**, **Pray** and **Home Civilization**. Camera controls (**Toggle 2.5D Tilted View**, **Turn View Left**, **Turn View Right**, **Reset View North**) live in the **OOC** tab.
+
+Pocket Stronghold is a game mode of the Civ13 community; the [Civ13 wiki](https://civ13.github.io/Civ13/wiki/) covers Civ13 and its other modes. Back to the [website](../index.html) or the [roadmap](../roadmap.html).

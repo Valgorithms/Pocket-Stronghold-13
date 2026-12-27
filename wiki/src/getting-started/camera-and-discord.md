@@ -1,0 +1,37 @@
+# 2.5D View and Discord Play
+
+How to tilt and rotate the camera with the 2.5D view renderer, and how to check on your fortress or post job board orders from Discord while you are away.
+
+## 2.5D tilted view
+
+Pocket Stronghold 13 includes the shared **2.5D tilted view** renderer. It lifts walls, mineral doors, tables, chairs, beds, closets, stairs and ladders into a raised perspective with dynamic lighting and depth-ordered moving limbs, and works across multi-storey fortresses.
+
+Use these verbs in the **OOC** tab to control the camera:
+
+| Verb | What it does |
+| --- | --- |
+| **Toggle 2.5D Tilted View** | Switches between the flat top-down view and the 2.5D tilted perspective. |
+| **Turn View Left** | Rotates the camera 45 degrees counter-clockwise. |
+| **Turn View Right** | Rotates the camera 45 degrees clockwise. |
+| **Reset View North** | Squares the camera back to north. |
+
+Clicks on tiles, doors, furniture and creatures are remapped automatically while the view is tilted or rotated, so you can mine, build, fight and open containers normally from any angle.
+
+> **Tip:** If a corridor or staircase feels hard to read from one angle, turn the view 45 degrees left or right to look around walls and pillars, then use **Reset View North** whenever you want standard orientation back.
+
+## Async Discord Play
+
+When your BYOND account is linked to the community Discord (see [How to Play](how-to-play.md)), you can check on your fortress from Discord even when you are not logged into the game client:
+
+- **Fortress summary**: read live status for your stronghold, including title, population, wealth and active threats.
+- **Map snapshots**: view a storey-aware 15x15 snapshot of the area around your dwarf, rendered from the live fortress.
+- **Job board orders**: list open orders on your fortress's job board, post new orders (if you are authorized to post orders), or cancel orders you posted (or any order if you are the leader or manager).
+
+## Discord player notices
+
+While you are away from the game, the server can send you Discord notices when major events happen to your dwarf or your fortress:
+
+- **Your dwarf**: when your dwarf is **hurt** or has **died**.
+- **Fortress events**: when a **siege** begins, a **megabeast** arrives, a **caravan** reaches the depot, a job board **order is filled**, or the server **restarts**.
+
+> **Note:** OOC chat, fortress chronicle entries and adminhelps are also bridged with the community Discord while Fortress Mode is running.
