@@ -381,7 +381,8 @@ export const _JobBoard = (props) => {
     <Window theme="dwarf" width={560} height={640}>
       <Window.Content scrollable>
         <Box textAlign="center" mb={1}>
-          A {title} of {population} dwarves, worth about {wealth}
+          {/^[aeiou]/i.test(title) ? 'An' : 'A'} {title} of {population}{' '}
+          dwarves, worth about {wealth}
         </Box>
         <Tabs>
           <Tabs.Tab selected={tab === 0} onClick={() => setTab(0)}>

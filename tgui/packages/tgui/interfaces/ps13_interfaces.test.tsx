@@ -6,9 +6,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { _BuilderHammer as BuilderHammer } from './_BuilderHammer';
 import { _DwarfAltar as DwarfAltar } from './_DwarfAltar';
 import { _EmoteMenu as EmoteMenu } from './_EmoteMenu';
+import { _JobBoard as JobBoard } from './_JobBoard';
 import { _Sign as Sign } from './_Sign';
 import { _SkillPanel as SkillPanel } from './_SkillPanel';
 import { _SkillPrefs as SkillPrefs } from './_SkillPrefs';
+import { _TradeDepot as TradeDepot } from './_TradeDepot';
 
 const mockAct = jest.fn();
 let mockData: Record<string, any> = {};
@@ -51,6 +53,9 @@ jest.mock(
         props.buttons,
         props.children,
       );
+    const Button: any = divWrap('button');
+    Button.Checkbox = divWrap('button');
+    Button.Confirm = divWrap('button');
     const Stack: any = divWrap('div');
     Stack.Item = divWrap('div');
     const Tabs: any = divWrap('div');
@@ -60,9 +65,13 @@ jest.mock(
     return {
       BlockQuote: divWrap('blockquote'),
       Box: divWrap('div'),
-      Button: divWrap('button'),
+      Button,
+      Dropdown: divWrap('div'),
       Icon: divWrap('span'),
+      Input: divWrap('div'),
       LabeledList,
+      NoticeBox: divWrap('div'),
+      NumberInput: divWrap('div'),
       ProgressBar: divWrap('div'),
       Section: divWrap('section'),
       Stack,
@@ -202,5 +211,32 @@ describe('PS13 TGUI interfaces', () => {
     const html = renderToStaticMarkup(<SkillPrefs />);
     expect(html).toContain('Available skill points: 5');
     expect(html).toContain('Mining');
+  });
+
+  it('renders _TradeDepot goods nobody wants without a stray 0', () => {
+    const good = { value: '5', weight: 1, offered: false, note: null };
+    mockData = {
+      caravan: 'the mountain homes',
+      ours: [
+        { ...good, ref: 'a', name: 'cup', wanted: 0 },
+        { ...good, ref: 'b', name: 'lute', wanted: 1 },
+      ],
+      theirs: [],
+    };
+    const html = renderToStaticMarkup(<TradeDepot />);
+    expect(html).not.toContain('cup0');
+    expect(html).toContain('lute<div>(wanted)</div>');
+  });
+
+  it('names the fortress on _JobBoard with the right article', () => {
+    mockData = { orders: [], chronicle: [], population: 5, wealth: 0 };
+    mockData.title = 'outpost';
+    expect(renderToStaticMarkup(<JobBoard />)).toContain(
+      'An outpost of 5 dwarves',
+    );
+    mockData.title = 'hamlet';
+    expect(renderToStaticMarkup(<JobBoard />)).toContain(
+      'A hamlet of 5 dwarves',
+    );
   });
 });
