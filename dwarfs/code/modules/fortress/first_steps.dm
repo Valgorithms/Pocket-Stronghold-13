@@ -49,7 +49,7 @@
 		list(
 			"id" = FIRST_STEP_DEFENCE,
 			"title" = "Defence",
-			"tip" = "Raise a squad in Squads (IC tab), designate a shelter burrow, or build a drawbridge or cage trap.",
+			"tip" = "Raise a squad, mark out a shelter burrow, or build a drawbridge or cage trap.",
 			"wiki" = "defence/squads.html",
 		),
 	)
@@ -157,7 +157,7 @@
 			if(!first_steps_done[FIRST_STEP_DEFENCE] && (istype(AM, /obj/structure/drawbridge) || istype(AM, /obj/structure/cage_trap)))
 				complete_first_step(FIRST_STEP_DEFENCE)
 
-/// Returns structured checklist data for Fortress Overview TGUI.
+/// Returns structured checklist data for the Fortress window.
 /datum/fortress_state/proc/first_steps_ui_data()
 	check_first_steps()
 	var/list/steps = list()
@@ -197,9 +197,9 @@
 
 /mob/living/carbon/human/verb/fortress_first_steps()
 	set name = "First Steps"
-	set category = "IC"
+	set category = "Fortress"
 	set desc = "Open the new-fortress checklist and player wiki links."
-	GLOB.fortress_overview_panel.ui_interact(src)
+	open_fortress_window(src, "overview")
 
 #undef FIRST_STEP_SHELTER
 #undef FIRST_STEP_FOOD

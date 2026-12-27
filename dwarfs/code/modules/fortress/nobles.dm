@@ -163,9 +163,9 @@
 		if(FORTRESS_POSITION_MAYOR)
 			return "You lead the fortress: appoint its manager, sheriff, broker and chief medical dwarf, speak to every dwarf and issue mandates."
 		if(FORTRESS_POSITION_COMMANDER)
-			return "Raise squads in Squads (IC tab): pick their members, captains and uniforms, and give them orders."
+			return "Raise squads in Squads (Fortress tab): pick their members, captains and uniforms, and give them orders."
 		if(FORTRESS_POSITION_SHERIFF)
-			return "Judge the fortress's cases in Justice (IC tab): convict a suspect or dismiss the case, and see that convicts serve their time in chains."
+			return "Judge the fortress's cases in Justice (Fortress tab): convict a suspect or dismiss the case, and see that convicts serve their time in chains."
 		if(FORTRESS_POSITION_DOCTOR)
 			return "Run the hospital: put the hurt in hospital beds and tend them. You tend as if two levels better, and patients you tend feel looked after."
 		if(FORTRESS_POSITION_BROKER)

@@ -12,7 +12,7 @@ Goods given to caravans count as **exported wealth**, once the fortress has made
 
 A fortress climbs the Dwarf Fortress ladder of ranks, from **outpost** through hamlet, village, town and city to **metropolis**, scaled for a party of players. A title is earned by population, created wealth and exported wealth together, and is never lost once earned.
 
-The title unlocks more: positions such as the manager, sheriff and chief medical dwarf open at hamlet, the elected mayor at village, and each title allows another squad. The fortress leader may appoint any living dwarf (including unplayed AI dwarves) from **Appoint fortress positions** or the **Nobles & Mandates** tab of **Fortress Overview**, and any player dwarf can take over an office held by an AI dwarf. While an AI dwarf holds broker, sheriff or militia commander, players can still trade (using the AI broker's appraisal if higher) and the leader can still judge cases and command squads; an AI manager automatically checks off finished job-board orders. Bigger fortresses also draw bigger threats (see [Raids, Sieges and Beasts](../defence/threats.md)).
+The title unlocks more: positions such as the manager, sheriff and chief medical dwarf open at hamlet, the elected mayor at village, and each title allows another squad. The fortress leader may appoint any living dwarf (including unplayed AI dwarves) on the **Nobles** page of the [Fortress window](fortress-window.md), and any player dwarf can take over an office held by an AI dwarf. While an AI dwarf holds broker, sheriff or militia commander, players can still trade (using the AI broker's appraisal if higher) and the leader can still judge cases and command squads; an AI manager automatically checks off finished job-board orders. Bigger fortresses also draw bigger threats (see [Raids, Sieges and Beasts](../defence/threats.md)).
 
 The home civilization's liaison can also raise the fortress to a barony (at town), a county (city) and a duchy (metropolis), and finally make it the civilization's **mountainhome**: a duchy that is a metropolis and holds an artifact.
 
@@ -24,4 +24,4 @@ Migrants arrive asleep at the map edge with a profession and skills set by the s
 
 ## The chronicle
 
-The fortress keeps a chronicle of finished orders, artifacts, mandates, battles and deaths, dated by the fortress calendar. You can read recent entries, track progress toward the next title rank and inspect mandates in **Fortress Overview** (IC tab; see [Burrows, Alerts and the Fortress Overview](burrows-alerts.md)). The chronicle stays readable from the lobby after the fortress falls.
+The fortress keeps a chronicle of finished orders, artifacts, mandates, battles and deaths, dated by the fortress calendar. You can read recent entries, track progress toward the next title rank and inspect mandates in the [Fortress window](fortress-window.md). The chronicle stays readable from the lobby after the fortress falls.

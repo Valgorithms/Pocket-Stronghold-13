@@ -393,7 +393,7 @@
 	var/old_usr = usr
 	usr = leader
 	GLOB.justice_panel.last_interrogations.Cut()
-	var/datum/tgui/jui = new(leader, GLOB.justice_panel, "_Justice")
+	var/datum/tgui/jui = new(leader, GLOB.justice_panel, "_Fortress")
 	jui.process_status()
 	TEST_ASSERT(GLOB.justice_panel.ui_act("interrogate", list("target" = suspect.real_name, "id" = open_c.id), jui, GLOB.justice_panel.ui_state(leader)), "first UI interrogation succeeds")
 	TEST_ASSERT(!GLOB.justice_panel.ui_act("interrogate", list("target" = suspect.real_name, "id" = open_c.id), jui, GLOB.justice_panel.ui_state(leader)), "immediate repeat UI interrogation is throttled by cooldown")

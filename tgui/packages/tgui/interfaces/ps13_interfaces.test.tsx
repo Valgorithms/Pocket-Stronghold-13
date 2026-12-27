@@ -6,12 +6,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { _BuilderHammer as BuilderHammer } from './_BuilderHammer';
 import { _DwarfAltar as DwarfAltar } from './_DwarfAltar';
 import { _EmoteMenu as EmoteMenu } from './_EmoteMenu';
-import { _FortressOverview as FortressOverview } from './_FortressOverview';
+import { NoblesPage } from './_Fortress/Nobles';
+import { OrdersPage } from './_Fortress/Orders';
+import { OverviewPage } from './_Fortress/Overview';
+import { SquadsPage } from './_Fortress/Squads';
 import { _JobBoard as JobBoard } from './_JobBoard';
 import { _Sign as Sign } from './_Sign';
 import { _SkillPanel as SkillPanel } from './_SkillPanel';
 import { _SkillPrefs as SkillPrefs } from './_SkillPrefs';
-import { _Squads as Squads } from './_Squads';
 import { _TradeDepot as TradeDepot } from './_TradeDepot';
 
 const mockAct = jest.fn();
@@ -242,19 +244,22 @@ describe('PS13 TGUI interfaces', () => {
     );
   });
 
-  it('renders _FortressOverview safely with AI position holders', () => {
+  it('shows the fortress and who holds its positions', () => {
     mockData = {
-      can_manage: true,
+      hub: { can_manage: true },
       is_leader: true,
-      title: 'Hamlet',
-      title_rank: 2,
       population: 6,
-      peak_population: 6,
+      peak_population: 9,
       created_wealth: 5500,
       exported_wealth: 0,
       trade_enabled: false,
       artifacts: [],
-      next_title: null,
+      next_title: {
+        name: 'Village',
+        population: 10,
+        created_wealth: 10000,
+        exported_wealth: 0,
+      },
       positions: [
         {
           key: 'broker',
@@ -267,58 +272,34 @@ describe('PS13 TGUI interfaces', () => {
           can_take_over: true,
         },
       ],
-      election_active: false,
       mandates: [],
-      civilian_alert_active: false,
-      active_alert_burrow: null,
-      max_burrows: 8,
-      max_side: 30,
-      current_pos: { x: 10, y: 10, z: 1, storey: 0 },
-      dwarves: [
-        { key: 'u1', name: 'Urist Helper', squad: false, is_npc: true },
-      ],
-      burrows: [],
+      dwarves: [{ key: 'u1', name: 'Urist Helper', is_npc: true }],
       chronicle: [],
     };
-    const html = renderToStaticMarkup(<FortressOverview />);
-    expect(html).toContain('Hamlet');
-    expect(html).toContain('Nobles &amp; Mandates');
+    const overview = renderToStaticMarkup(<OverviewPage />);
+    expect(overview).toContain('To become a village');
+    expect(overview).toContain('dwarves, once 9');
+    expect(overview).not.toContain('First steps');
+    const nobles = renderToStaticMarkup(<NoblesPage />);
+    expect(nobles).toContain('Urist Helper');
+    expect(nobles).toContain('Take over');
+    expect(nobles).toContain('The nobles want nothing made.');
   });
 
-  it('renders _FortressOverview First Steps checklist for a new outpost', () => {
+  it('shows the first steps of a new outpost, with the page for each', () => {
     mockData = {
-      can_manage: true,
-      title: 'Outpost',
-      title_rank: 1,
+      hub: { can_manage: true },
       population: 5,
       peak_population: 5,
       created_wealth: 0,
       exported_wealth: 0,
-      trade_enabled: false,
       artifacts: [],
       next_title: null,
-      positions: [],
-      election_active: false,
-      mandates: [],
-      civilian_alert_active: false,
-      active_alert_burrow: null,
-      max_burrows: 8,
-      max_side: 30,
-      current_pos: { x: 10, y: 10, z: 1, storey: 0 },
-      dwarves: [],
-      burrows: [],
       chronicle: [],
       first_steps: {
-        done: 2,
-        total: 6,
+        done: 1,
+        total: 2,
         steps: [
-          {
-            id: 'shelter',
-            title: 'Shelter',
-            tip: 'Dig stairs into underground rock.',
-            wiki: 'fortress/storeys.html',
-            done: true,
-          },
           {
             id: 'food',
             title: 'Food',
@@ -326,15 +307,50 @@ describe('PS13 TGUI interfaces', () => {
             wiki: 'fortress/stockpiles.html',
             done: true,
           },
+          {
+            id: 'shelter',
+            title: 'Shelter',
+            tip: 'Dig stairs into underground rock.',
+            wiki: 'fortress/storeys.html',
+            done: false,
+          },
         ],
       },
     };
-    const html = renderToStaticMarkup(<FortressOverview />);
-    expect(html).toContain('New Fortress Checklist (2/6)');
-    expect(html).toContain('Open Player Wiki');
+    const html = renderToStaticMarkup(<OverviewPage />);
+    expect(html).toContain('First steps: 1 of 2 done');
+    expect(html).toContain('Dig stairs into underground rock.');
+    expect(html).toContain('Mark out digging');
+    expect(html).not.toContain('Plant an underground farm plot.');
   });
 
-  it('renders _Squads with orders, a route and enemies in sight', () => {
+  it('shows orders with what they wait for, and who may post them', () => {
+    const order = {
+      id: '1',
+      text: 'Make beds',
+      state: 'open',
+      poster: 'Urist',
+      claimant: null,
+      kind: 'make',
+      amount: 5,
+      made: 2,
+      frequency: 'monthly',
+      conditions: [{ text: 'at least 10 wood', met: false }],
+      conditionsMet: false,
+      canEdit: true,
+    };
+    mockData = { orders: [order], can_post: true, makes: ['bed'] };
+    const manager = renderToStaticMarkup(<OrdersPage />);
+    expect(manager).toContain('Have something made');
+    expect(manager).toContain('every month');
+    expect(manager).toContain('at least 10 wood');
+    mockData = { orders: [], can_post: false };
+    const dwarf = renderToStaticMarkup(<OrdersPage />);
+    expect(dwarf).not.toContain('Have something made');
+    expect(dwarf).toContain('The leader and the manager post them.');
+  });
+
+  it('shows squads with orders, a route and enemies in sight', () => {
     const squad = {
       id: '1',
       name: 'Axe Guard',
@@ -355,9 +371,9 @@ describe('PS13 TGUI interfaces', () => {
       max_members: 10,
       free: [],
     };
-    const html = renderToStaticMarkup(<Squads />);
-    expect(html).toContain('kill the troll: 3 tiles west');
-    expect(html).toContain('1 spot on the route');
+    const html = renderToStaticMarkup(<SquadsPage />);
+    expect(html).toContain('Kill the troll, 3 tiles west.');
+    expect(html).toContain('1 spot');
     expect(html).toContain('You see no enemy to kill.');
 
     mockData = {
@@ -365,8 +381,8 @@ describe('PS13 TGUI interfaces', () => {
       squads: [{ ...squad, can_order: false, order: 'none', target: null }],
       targets: [{ name: 'troll, 3 tiles west', ref: '[0x1]' }],
     };
-    const outsider = renderToStaticMarkup(<Squads />);
+    const outsider = renderToStaticMarkup(<SquadsPage />);
     expect(outsider).not.toContain('Patrol');
-    expect(outsider).toContain('None');
+    expect(outsider).toContain('No orders.');
   });
 });

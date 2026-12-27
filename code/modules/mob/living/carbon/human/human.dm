@@ -43,6 +43,7 @@
 
 /mob/living/carbon/human/Destroy()
 	QDEL_LIST(bioware)
+	QDEL_NULL(fortress_window)
 	GLOB.human_list -= src
 	GLOB.dwarf_list -= src // adventurers of other races are in it too
 	return ..()

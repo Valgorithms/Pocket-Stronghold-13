@@ -1,7 +1,7 @@
 // Taverns and temples (Fortress Mode), after Dwarf Fortress's locations.
 //
 // A location is a stockpile zone of kind FORTRESS_TAVERN or FORTRESS_TEMPLE, marked out
-// in Stockpiles (IC tab) like any stockpile and saved with them.
+// on the Plan page of the Fortress window like any stockpile and saved with them.
 //
 // - Tavern: dwarves who spend time in a furnished tavern (a table in it) with at least
 //   one other dwarf get a good thought every half minute they are there together.

@@ -1,7 +1,7 @@
 // Dwarf AI phase 4: workshops, mandates, workshop orders and strange moods.
 //
 // Workshop orders: the leader, the manager (anyone with no living leader) posts
-// "make N things" on the job board with the Workshop Orders verb. Each counts what
+// "make N things" on the Orders page of the Fortress window. Each counts what
 // the fortress makes of that thing, by anyone, and is done when enough are made.
 //
 // A dwarf the AI runs, after its needs:
@@ -19,7 +19,6 @@
 
 /// How far a crafter looks for workshops and parts.
 #define DWARF_CRAFT_SIGHT 15
-#define WORKSHOP_ORDER_MAX_AMOUNT 20
 
 // ---- workshop orders ----------------------------------------------------------------
 
@@ -107,26 +106,10 @@
 	return choices
 
 /mob/living/carbon/human/verb/fortress_workshop_orders()
-	set name = "Workshop Orders"
-	set category = "IC"
-	set desc = "Post an order on the job board to make things at the workshops."
-	var/datum/fortress_state/fort = GLOB.fortress
-	if(!fort.can_post_orders(src))
-		to_chat(src, span_warning("Only the fortress's leader or manager posts workshop orders."))
-		return
-	var/list/choices = fort.workshop_order_choices()
-	var/item_name = tgui_input_list(src, "What should the workshops make?", "Workshop order", choices)
-	if(!item_name)
-		return
-	var/amount = tgui_input_number(src, "How many?", "Workshop order", 3, WORKSHOP_ORDER_MAX_AMOUNT, 1)
-	if(!amount || !fort.can_post_orders(src))
-		return
-	if(fort.post_workshop_order(src, item_name, choices[item_name], amount))
-		to_chat(src, span_notice("You post an order to make [amount] [item_name]."))
-		for(var/obj/structure/job_board/board in GLOB.job_boards)
-			board.update_appearance()
-	else
-		to_chat(src, span_warning("The job board is full."))
+	set name = "Work Orders"
+	set category = "Fortress"
+	set desc = "See the fortress's work orders, claim one, or post one for the workshops."
+	open_fortress_window(src, "orders")
 
 // ---- choosing work ---------------------------------------------------------------------
 
@@ -523,4 +506,3 @@
 #undef BB_DWARF_BUSY_UNTIL
 #undef BB_DWARF_MAKE_ORDER
 #undef DWARF_CRAFT_SIGHT
-#undef WORKSHOP_ORDER_MAX_AMOUNT

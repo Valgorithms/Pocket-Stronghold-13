@@ -1,6 +1,6 @@
 // Training (Fortress Mode), after Dwarf Fortress's barracks.
 //
-// A barracks is a stockpile zone of kind FORTRESS_BARRACKS, marked out in Stockpiles (IC tab)
+// A barracks is a stockpile zone of kind FORTRESS_BARRACKS, marked out on the Fortress window's Plan page
 // and saved with them. A squad ordered to train goes there (squads.dm). There are four ways to
 // practise, and players and AI dwarves (dwarf_training.dm) use the same ones:
 //

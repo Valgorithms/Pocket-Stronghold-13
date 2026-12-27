@@ -1,6 +1,6 @@
 # Squads
 
-**Squads** (IC tab) shows the fortress's squads and your orders.
+The **Squads** page of the [Fortress window](../fortress/fortress-window.md) shows the fortress's squads and your orders.
 
 The **militia commander** (appointed by the leader; the leader commands while nobody holds it) raises squads: one per title rank, up to ten dwarves each. The commander names a squad, picks its members and captain, and sets its **uniform** from what the commander is wearing.
 
@@ -14,7 +14,7 @@ The commander or a squad's captain gives orders:
 - **Patrol**: walk a route round and round. Stand on each spot and press **Add this spot**, two to eight times, then press **Patrol**. The squad gathers at each spot before it goes on, but waits at most 15 seconds for stragglers.
 - **Kill**: pick an enemy you can see. The squad hunts it down, wherever it goes, and the order ends when the enemy is down.
 
-Members get an arrow on screen pointing at the spot or the enemy until the order is cleared, and the Squads window shows how far away it is.
+Members get an arrow on screen pointing at the spot or the enemy until the order is cleared, and the Squads page shows how far away it is.
 
 AI dwarves in a squad follow orders like players: they pick up loose uniform pieces and a weapon, travel across storeys via stairs and ladders to reach their station, hold it, and fight any enemy they see instead of running. A badly hurt soldier still retreats to a hospital bed.
 
@@ -23,7 +23,7 @@ AI dwarves in a squad follow orders like players: they pick up loose uniform pie
 
 ## Training
 
-The leader or the manager marks out a **barracks** in **Stockpiles** (IC tab), like any other zone. The builder's hammer makes what goes in it, under Decoration: a **training dummy** from 3 planks and 1 cloth, and an **archery target** from 2 planks and 2 cloth.
+The leader or the manager marks out a **barracks** on the [Plan](../fortress/fortress-window.md#the-plan), like any other zone. The builder's hammer makes what goes in it, under Decoration: a **training dummy** from 3 planks and 1 cloth, and an **archery target** from 2 planks and 2 cloth.
 
 | Practice | How | Teaches up to |
 | --- | --- | --- |

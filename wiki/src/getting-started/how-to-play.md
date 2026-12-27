@@ -42,12 +42,12 @@ You can talk, eat, drink, read and play an instrument there. Walking, fighting a
 
 ## First things to do
 
-Open **First Steps** (IC tab) or the **First Steps** tab of **Fortress Overview** for an in-game checklist (shelter, food, drink, beds, workshop and defence) that ticks itself off as your fortress takes shape, with direct links to this wiki. You can also open the wiki at any time from **Help -> Wiki** in the top menu bar or the **wiki** command in the **OOC** tab.
+Open **Fortress** in the **Fortress** tab for a list of first steps (shelter, food, drink, beds, workshop and defence) that ticks itself off as your fortress takes shape. Each step has a button to the page where you do it and a link to this wiki. See [The Fortress Window](../fortress/fortress-window.md). You can also open the wiki at any time from **Help -> Wiki** in the top menu bar or the **wiki** command in the **OOC** tab.
 
 1. Unload the wagon and mark out [stockpiles](../fortress/stockpiles.md) for food, drink and tools.
 2. Dig into the rock for shelter. Caves lie in storeys under the surface; see [Storeys](../fortress/storeys.md).
 3. Plant an underground farm, which grows all year, and brew drink: dwarves heal only by drinking or in a [hospital](../dwarf/health.md).
 4. Build a trade depot before the first caravan arrives (see [Caravans and Trade](../trade/caravans.md)).
-5. Raise a squad and mark a shelter burrow in **Fortress Overview** before the goblins come (see [Squads](../defence/squads.md) and [Burrows, Alerts and the Fortress Overview](../fortress/burrows-alerts.md)).
+5. Raise a squad and mark out a shelter burrow before the goblins come (see [Squads](../defence/squads.md) and [Burrows and Alerts](../fortress/burrows-alerts.md)).
 
 > **Tip:** You can switch to the raised 2.5D camera at any time with **Toggle 2.5D Tilted View** in the **OOC** tab; see [2.5D View and Discord Play](camera-and-discord.md).

@@ -21,15 +21,13 @@ Dwarves nobody plays go to bed when they are tired. They look for their own bedr
 
 ## Marking out a room
 
-The leader or the manager marks out a room in **Stockpiles** (IC tab), like any other [zone](../fortress/stockpiles.md): choose **bedroom**, **office** or **tomb**. A fortress can have up to 60 rooms besides its stockpiles.
+The leader or the manager marks out a room on the [Plan](../fortress/fortress-window.md#the-plan), like any other [zone](../fortress/stockpiles.md): choose **bedroom**, **office** or **tomb**. A fortress can have up to 60 rooms besides its stockpiles.
 
 - A **bedroom** needs a bed.
 - An **office** needs a chair.
 - A **tomb** needs a sarcophagus.
 
-**Assign the room here**, in the same window, gives the room you stand in to a dwarf, or to nobody. A dwarf without a bedroom also claims a free one by sleeping in it. Married dwarves share a bedroom. A dwarf has one room of each kind, so giving it another frees the old one. When a dwarf dies its bedroom and office come free, and its tomb stays its own.
-
-**See the stocks** lists every room with its owner, value and rank.
+The **Stocks** page lists every room with its owner, value and rank, and gives a room to a dwarf or to nobody. A dwarf without a bedroom also claims a free one by sleeping in it. Married dwarves share a bedroom. A dwarf has one room of each kind, so giving it another frees the old one. When a dwarf dies its bedroom and office come free, and its tomb stays its own.
 
 ## How rich a room is
 

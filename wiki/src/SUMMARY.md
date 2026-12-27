@@ -13,9 +13,10 @@
 
 # The fortress
 
+- [The Fortress Window](fortress/fortress-window.md)
 - [Titles, Wealth and Migrants](fortress/titles-wealth.md)
 - [Positions and the Mayor](fortress/positions.md)
-- [Burrows, Alerts and the Fortress Overview](fortress/burrows-alerts.md)
+- [Burrows and Alerts](fortress/burrows-alerts.md)
 - [Job Board and Work Orders](fortress/job-board.md)
 - [Work Details and the Dwarf AI](fortress/work-details.md)
 - [Stockpiles, Taverns and Temples](fortress/stockpiles.md)

@@ -297,13 +297,13 @@
 
 	// 3. TGUI ui_act() auth and input sanitization tests.
 	var/old_usr = usr
-	var/datum/tgui/wd_guest_ui = new(guest, GLOB.work_details_panel, "_WorkDetails")
+	var/datum/tgui/wd_guest_ui = new(guest, GLOB.work_details_panel, "_Fortress")
 	wd_guest_ui.process_status()
-	var/datum/tgui/ov_guest_ui = new(guest, GLOB.fortress_overview_panel, "_FortressOverview")
+	var/datum/tgui/ov_guest_ui = new(guest, GLOB.fortress_overview_panel, "_Fortress")
 	ov_guest_ui.process_status()
-	var/datum/tgui/wd_mayor_ui = new(mayor, GLOB.work_details_panel, "_WorkDetails")
+	var/datum/tgui/wd_mayor_ui = new(mayor, GLOB.work_details_panel, "_Fortress")
 	wd_mayor_ui.process_status()
-	var/datum/tgui/ov_mayor_ui = new(mayor, GLOB.fortress_overview_panel, "_FortressOverview")
+	var/datum/tgui/ov_mayor_ui = new(mayor, GLOB.fortress_overview_panel, "_Fortress")
 	ov_mayor_ui.process_status()
 
 	// Unauthorized user rejected on Work Details & Fortress Overview panels.

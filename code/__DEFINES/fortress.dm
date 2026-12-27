@@ -23,6 +23,8 @@
 #define JOB_ORDER_KIND_HAUL "haul"
 /// A typed order: make an amount of a workshop recipe's result.
 #define JOB_ORDER_KIND_MAKE "make"
+/// The most of one thing a workshop order can ask for.
+#define WORKSHOP_ORDER_MAX_AMOUNT 20
 /// Most orders on the board that are not yet done.
 #define JOB_BOARD_MAX_OPEN 20
 
@@ -75,6 +77,22 @@
 #define FORTRESS_TOMB "tomb"
 /// The kind of zone squads train in (training.dm).
 #define FORTRESS_BARRACKS "barracks"
+
+// Stockpiles and other zones (stockpiles.dm).
+/// The kind of a stockpile that takes everything.
+#define STOCKPILE_ANYTHING "anything"
+/// The most tiles a zone can be from side to side.
+#define STOCKPILE_MAX_SIDE 10
+/// The most stockpiles and other zones a fortress keeps, its rooms not counted.
+#define STOCKPILE_MAX_COUNT 20
+
+// Work marked out on the map (dwarf_labour.dm).
+#define DESIGNATE_DIG "dig"
+#define DESIGNATE_CHOP "chop"
+/// The most tiles marked at once.
+#define DESIGNATE_MAX 400
+/// The most tiles one box of marks can be from side to side.
+#define DESIGNATE_MAX_SIDE 20
 
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"

@@ -20,18 +20,18 @@ The AI runs unclaimed dwarves (unless the leader turns that off in the roster) a
 
 AI dwarves use stairs and ladders to move between rock storeys, the surface and sky storeys when hauling, digging, farming, tending patients, following squad orders or visiting the tavern.
 
-When a fortress-wide **Civilian Alert** is active, non-squad civilian AI dwarves retreat into the alert burrow and restrict their work and wandering inside it until the alert is lifted. Squad soldiers ignore civilian alerts so they stay free to defend the fortress. See [Burrows, Alerts and the Fortress Overview](burrows-alerts.md).
+When a fortress-wide **Civilian Alert** is active, non-squad civilian AI dwarves retreat into the alert burrow and restrict their work and wandering inside it until the alert is lifted. Squad soldiers ignore civilian alerts so they stay free to defend the fortress. See [Burrows and Alerts](burrows-alerts.md).
 
 ## Work details
 
-A skill is how well a dwarf does a job. A **labor** is whether it may do that kind of job at all. **Work Details** (IC tab) opens a window that sets labors for the dwarves the AI runs, so a fortress can say "only Urist farms".
+A skill is how well a dwarf does a job. A **labor** is whether it may do that kind of job at all. The **Labour** page of the [Fortress window](fortress-window.md) sets labors for the dwarves the AI runs, so a fortress can say "only Urist farms". Its table shows who does what.
 
-A work detail lists labors, the dwarves ticked into it, and one mode:
+A work detail is a group with a name. It lists labors, the dwarves picked for it, and one mode:
 
 - **Everybody does this**: all dwarves may do these labors.
-- **Only selected do this**: only the ticked dwarves may.
-- **Nobody does this**: nobody may, ticked or not. A ban wins over every other detail.
+- **Only selected do this**: only the picked dwarves may.
+- **Nobody does this**: nobody may, picked or not. A ban wins over every other detail.
 
-A dwarf can also have its own override. A fortress nobody has organised works as it always has: with no detail saying otherwise, every dwarf may do everything.
+A dwarf can also have its own rule: click its square in the table to say always, then never, then back to what the groups say. A fortress nobody has organised works as it always has: with no detail saying otherwise, every dwarf may do everything.
 
 Work details never take work away from a player: the dwarf you are playing may always do its own work.

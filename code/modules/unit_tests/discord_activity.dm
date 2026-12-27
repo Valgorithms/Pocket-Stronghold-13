@@ -5,7 +5,7 @@
 /// Fortress Slot (private gate, absent fallback, transfer:1 claim/wake/spawn,
 /// Dwarf AI protection, lifecycle/serverdata player counts, shutdown transfer),
 /// multi-storey rendering (surface vs rock storey ground/darkness/visibility),
-/// gameplay inputs, virtual TGUI (_FortressOverview), modal prompts, chat, sounds,
+/// gameplay inputs, virtual TGUI (_Fortress), modal prompts, chat, sounds,
 /// and multi-species moving limbs.
 /datum/unit_test/discord_activity
 
@@ -571,7 +571,7 @@
 	if(step_east)
 		dwarf.forceMove(T)
 
-	// Open _FortressOverview virtual TGUI and close it cleanly.
+	// Open _Fortress virtual TGUI and close it cleanly.
 	dwarf.set_storey(0)
 	var/list/v_ov = call_api(api, "web", token, "discord_play", list(
 		"discord" = did,
@@ -583,12 +583,12 @@
 	var/ov_wid = null
 	for(var/wid in W.modern_uis)
 		var/datum/tgui/tui = W.modern_uis[wid]
-		if(tui?.interface == "_FortressOverview")
+		if(tui?.interface == "_Fortress")
 			ov_wid = wid
 			break
 	if(!v_ov["ok"] || !ov_wid)
 		qdel(test_fort)
-		return "fortress_overview verb should open virtual _FortressOverview TGUI"
+		return "fortress_overview verb should open virtual _Fortress TGUI"
 	call_api(api, "web", token, "discord_play", list(
 		"discord" = did,
 		"watch" = watch_id,

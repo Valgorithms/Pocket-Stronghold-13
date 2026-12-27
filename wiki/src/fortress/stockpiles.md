@@ -4,12 +4,12 @@ How to mark out stockpiles, count the fortress's goods and set up pastures, tave
 
 ## Stockpiles
 
-The leader or the manager marks out a stockpile in **Stockpiles** (IC tab): a named rectangle of floor, up to 10 tiles a side, for one kind of goods or for anything. The floor shows a tint of the stockpile's colour.
+The leader or the manager marks out a stockpile on the [Plan](fortress-window.md#the-plan): a box of floor, up to 10 tiles a side, for one kind of goods or for anything. The floor shows a tint of the stockpile's colour.
 
 Stockpiles do not move goods by themselves. They let the fortress count what it has and send dwarves to tidy up:
 
-- The Stockpiles window shows what lies in each stockpile, kind by kind, counting stacks by their amount and what is inside crates and bags on its tiles.
-- **Post hauling orders** puts a job board order for each stockpile whose kind of goods lies about outside every stockpile. AI dwarves work these orders, and tidy loose goods into the nearest stockpile that takes them when there is no order.
+- The **Stocks** page of the [Fortress window](fortress-window.md) shows what lies in the stockpiles, all together and one by one, counting stacks by their amount and what is inside crates and bags on its tiles.
+- **Order hauling** puts a job board order for each stockpile whose kind of goods lies about outside every stockpile. AI dwarves work these orders, and tidy loose goods into the nearest stockpile that takes them when there is no order.
 
 On a storey map a stockpile lies on one storey and counts only the goods there.
 
@@ -17,7 +17,7 @@ Goods on or beside the trade depot, on tables or already in a stockpile stay whe
 
 ## Zones that hold no goods
 
-The same window marks out these special zones:
+The Plan's **Place or room** tool marks out these special zones:
 
 - **Pasture**: animals kept here graze and stay put (see [Animals](animals.md)).
 - **Tavern**: dwarves in a furnished tavern (with a table) together with at least one other dwarf get a good thought every half minute. Talking there grows friendships twice as fast. Once you have a tavern, performers and travellers visit now and then and cheer whoever watches: a bard with a lute, a dancer, a poet or a storyteller.

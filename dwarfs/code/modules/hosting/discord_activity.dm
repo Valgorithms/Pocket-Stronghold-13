@@ -11,7 +11,7 @@
 // - Fortress Mode Slots (PS13_FORT) & standalone rounds: joining via transfer:1 / new:1 or
 //   reconnecting to an existing living dwarf, full storey-aware rendering (surface + rock/sky
 //   storeys with ground pieces and darkness overlays), clientless HUD & storage, virtual TGUI
-//   (_FortressOverview, _JobBoard, _TradeDepot, _Squads, _Justice, _WorkDetails, etc.), modal
+//   (_Fortress, _JobBoard, _TradeDepot, etc.), modal
 //   prompts (tgui_alert / tgui_input_*), classic /datum/browser windows, chat/say/emote/OOC/LOOC,
 //   sounds & area ambience, multi-species moving limbs, and Return to Lobby elsewhere handoff.
 
@@ -1985,7 +1985,7 @@
 		"toggle_hotkey_verbs", "up", "down", "quick_equip", "mode", "resist",
 		"ghost", "observe", "suicide", "reset_perspective", "fortress_menu_verb",
 		"abandon_mob", "button_pressed_f12", "say_verb", "me_verb", "pray", "pray_wrapper", // the page has its own, or they need a client
-		"fortress_overview", "sit_on_ground", // already among the fortress commands
+		"fortress_window", "sit_on_ground", // already among the fortress commands
 	)
 	if(lowertext(id) in blocked)
 		return FALSE
@@ -2029,7 +2029,7 @@
 			),
 		)
 	var/list/fort_cmds = list(
-		"fortress_overview" = "Fortress Overview",
+		"fortress_overview" = "Fortress",
 		"fortress_emotes" = "Emotes",
 		"fortress_ground" = "Sit on the Ground",
 		"fortress_climb" = "Climb Nearby Ladder",
@@ -2307,9 +2307,8 @@
 				INVOKE_ASYNC(NP, TYPE_PROC_REF(/mob/dead/new_player, fortress_menu))
 				return TRUE
 		if("fortress_overview")
-			if(!fortress_lobby() && GLOB.fortress_overview_panel)
-				GLOB.fortress_overview_panel.ui_interact(M)
-				return TRUE
+			if(!fortress_lobby())
+				return open_fortress_window(M)
 		if("fortress_emotes")
 			if(!fortress_lobby() && M.hud_used)
 				for(var/atom/movable/screen/emote_button/EB in M.hud_used.infodisplay)
