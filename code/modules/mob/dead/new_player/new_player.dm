@@ -220,14 +220,15 @@
 	if(transfer_after)
 		transfer_character()
 
-/// Gives a player one of the first wagon's sleeping dwarves.
+/// Gives a player one of the first wagon's sleeping or AI-run dwarves.
 /mob/dead/new_player/proc/claim_dwarf(mob/living/carbon/human/H, transfer_after)
+	var/was_asleep = HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
 	var/old_key = fortress_member_key(H)
 	H.fortress_owner = ckey
 	GLOB.fortress?.rekey_fortress_member(old_key, ckey)
 	H.fortress_reserved = null
 	. = return_to_dwarf(H, transfer_after)
-	to_chat(H, span_notice("You are [H.real_name], [H.fortress_profession ? "a [lowertext(H.fortress_profession)]" : "a dwarf"] who came to the fortress. You wake at the map edge."))
+	to_chat(H, span_notice("You are [H.real_name], [H.fortress_profession ? "a [lowertext(H.fortress_profession)]" : "a dwarf"] who came to the fortress.[was_asleep ? " You wake at the map edge." : " You take over where [H.p_they()] stood."]"))
 
 /mob/dead/new_player/proc/transfer_character()
 	. = new_character

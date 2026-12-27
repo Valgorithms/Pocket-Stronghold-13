@@ -20,7 +20,7 @@ The home civilization's liaison can also raise the fortress to a barony (at town
 
 Two fixed waves of migrants come early on, whatever the wealth. After that, waves follow the wealth the last liaison reported home: wealth nobody has reported draws nobody. A wave is limited by the people the home civilization has left and is halved while it is at war.
 
-Migrants arrive asleep at the map edge with a profession and skills set by the size of the civilization. For a while they wait for members of the roster who have no living dwarf; after that anyone who may join can take one.
+Migrants arrive at the map edge with a profession and skills set by the size of the civilization (or as autonomous AI migrants when created wealth crosses each threshold on a single-round server and no observer ghosts are waiting). In Fortress Mode new migrants wait for a while for members of the roster who have no living dwarf; after that anyone who may join from the lobby or with **Join Unclaimed Dwarf** (Ghost tab) can take one.
 
 ## The chronicle
 

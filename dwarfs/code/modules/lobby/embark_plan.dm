@@ -346,6 +346,71 @@
 	GLOB.fortress.add_chronicle("Seven dwarves arrived by wagon to [GLOB.fortress.reclaims ? "reclaim" : "found"] [site.fortress_name || "the fortress"].")
 	log_world("Embark: wagon arrived at [arrival.x],[arrival.y],[arrival.z] with [plan.supply_count()] supplies.")
 
+/// Spawns baseline autonomous AI embark dwarves (and an embark wagon with starter supplies if
+/// none is on the map) on single-round servers (FORTRESS_ROLE round) when fewer players started
+/// than round_ai_dwarf_target. Latejoiners and observer ghosts can claim any unclaimed dwarf.
+/proc/fortress_round_crew_arrive(force = FALSE, target_override = null)
+	. = list()
+	var/datum/embark_site/site = embark_site()
+	if(!fortress_round_world() || site.from_file || GLOB.fortress.embarked || GLOB.adventure)
+		return
+	#ifdef CIBUILDING
+	if(!force)
+		return
+	#endif
+	var/target = isnum(target_override) ? round(target_override) : CONFIG_GET(number/round_ai_dwarf_target)
+	if(target <= 0)
+		return
+	var/turf/arrival
+	var/living_count = 0
+	var/list/covered_professions = list()
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(QDELETED(H) || H.stat == DEAD)
+			continue
+		living_count++
+		if(!arrival && isturf(H.loc))
+			arrival = H.loc
+		var/prof = H.fortress_profession || embark_profession_of(H.client?.prefs?.loadout)
+		if(prof)
+			covered_professions[prof] = TRUE
+	if(!arrival && length(GLOB.dwarf_starts))
+		arrival = get_turf(pick(GLOB.dwarf_starts))
+	if(!arrival && length(GLOB.start_landmarks_map_edge))
+		arrival = get_turf(pick(GLOB.start_landmarks_map_edge))
+	if(!arrival)
+		return
+	GLOB.fortress.embarked = TRUE
+	var/datum/embark_plan/plan = (new /datum/embark_plan).play_now()
+	var/list/spots = fortress_arrival_spots(arrival)
+	if(!length(GLOB.embark_wagons))
+		embark_unload_wagon(plan, arrival, spots)
+	var/needed = clamp(target - living_count, 0, length(plan.dwarves))
+	if(needed <= 0)
+		return
+	var/list/ordered_entries = list()
+	var/list/deferred_entries = list()
+	var/needs_builder = !(locate(/obj/item/builder_hammer) in GLOB.world_items) && !covered_professions["Builder"]
+	if(needs_builder)
+		ordered_entries += list(list("name" = "", "profession" = "Builder", "skills" = list("construction" = SKILL_LEVEL_ADEQUATE, "carpentry" = SKILL_LEVEL_NOVICE)))
+		covered_professions["Builder"] = TRUE
+	for(var/list/entry as anything in plan.dwarves)
+		var/prof = entry["profession"]
+		if(!covered_professions[prof])
+			ordered_entries += list(entry)
+			covered_professions[prof] = TRUE
+		else
+			deferred_entries += list(entry)
+	ordered_entries += deferred_entries
+	for(var/i in 1 to min(needed, length(ordered_entries)))
+		var/mob/living/carbon/human/companion = embark_make_dwarf(ordered_entries[i], fortress_take_spot(spots, arrival))
+		if(dwarf_ai_allowed(companion))
+			dwarf_ai_take(companion)
+		. += companion
+	var/spawned = length(.)
+	if(spawned)
+		GLOB.fortress.add_chronicle("[spawned] companion [spawned == 1 ? "dwarf" : "dwarves"] arrived to help establish the stronghold.")
+		log_world("Round embark: spawned [spawned] autonomous companion dwarves at [arrival.x],[arrival.y],[arrival.z].")
+
 /// Packs the plan's supplies into wagon crates around the arrival point, one crate to a tile.
 /// Returns the wagon placed here, or null. The tiles the wagon and crates take are removed
 /// from spots, so no dwarf is left standing on top of them.
@@ -470,3 +535,74 @@ GLOBAL_LIST_EMPTY(embark_wagons)
 	H.update_hair()
 	H.update_body_parts()
 	return H
+
+/// Transfers observer ghost into an unclaimed embark or migrant dwarf H, releasing AI control.
+/proc/observer_claim_dwarf(mob/dead/observer/ghost, mob/living/carbon/human/H)
+	if(QDELETED(ghost) || !istype(ghost) || QDELETED(H) || !istype(H) || H.stat == DEAD)
+		return FALSE
+	var/ckey_to_use = ghost.ckey || ckey(ghost.key)
+	if(!ckey_to_use || GLOB.adventure)
+		return FALSE
+	if(H.fortress_owner || H.key || !H.fortress_profession || !fortress_dwarf_free(H))
+		return FALSE
+	if(length(H.fortress_reserved) && world.time < H.fortress_reserved_until && !(ckey_to_use in H.fortress_reserved))
+		return FALSE
+	for(var/mob/living/carbon/human/existing as anything in GLOB.dwarf_list)
+		if(!QDELETED(existing) && existing.stat != DEAD && (existing.fortress_owner == ckey_to_use || existing.ckey == ckey_to_use))
+			return FALSE
+	var/was_asleep = HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+	var/old_key = fortress_member_key(H)
+	H.fortress_owner = ckey_to_use
+	GLOB.fortress?.rekey_fortress_member(old_key, ckey_to_use)
+	H.fortress_reserved = null
+	fortress_wake_dwarf(H)
+	if(istype(H.ai_controller, /datum/ai_controller/dwarf))
+		var/datum/ai_controller/dwarf/ctrl = H.ai_controller
+		ctrl.on_sentience_gained()
+		ctrl.set_ai_status(AI_STATUS_OFF)
+	if(!H.mind)
+		H.mind_initialize()
+	H.mind.assigned_role = "Dwarf"
+	SSticker.minds |= H.mind
+	GLOB.joined_player_list |= ckey_to_use
+	if(ghost.key)
+		H.key = ghost.key
+	H.client?.init_verbs()
+	to_chat(H, span_notice("You are [H.real_name], a [lowertext(H.fortress_profession)] of the fortress.[was_asleep ? " You wake at the map edge." : " You take over where [H.p_they()] stood."]"))
+	if(!QDELETED(ghost))
+		qdel(ghost)
+	return TRUE
+
+/mob/dead/observer/verb/join_unclaimed_dwarf()
+	set name = "Join Unclaimed Dwarf"
+	set category = "Ghost"
+	set desc = "Step into an unclaimed embark or migrant dwarf."
+	if(!client || !SSticker?.HasRoundStarted() || GLOB.adventure)
+		to_chat(src, span_warning("There is no active fortress to join right now."))
+		return
+	if(!fortress_admitted(ckey, client) || is_banned_from(ckey, "Dwarf"))
+		to_chat(src, span_warning("You are not permitted to take a dwarf in this fortress."))
+		return
+	for(var/mob/living/carbon/human/existing as anything in GLOB.dwarf_list)
+		if(!QDELETED(existing) && existing.stat != DEAD && (existing.fortress_owner == ckey || existing.ckey == ckey))
+			to_chat(src, span_warning("You already have a living dwarf ([existing.real_name]) in this fortress."))
+			return
+	var/list/choices = list()
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.fortress_owner || H.key || !H.fortress_profession || !fortress_dwarf_free(H))
+			continue
+		if(length(H.fortress_reserved) && world.time < H.fortress_reserved_until && !(ckey in H.fortress_reserved))
+			continue
+		var/label = "[H.real_name] ([H.fortress_profession])"
+		if(choices[label])
+			label = "[label] #[length(choices) + 1]"
+		choices[label] = H
+	if(!length(choices))
+		to_chat(src, span_warning("Every living dwarf in the fortress is already claimed."))
+		return
+	var/picked = tgui_input_list(src, "Choose an unclaimed dwarf to play:", "Join Unclaimed Dwarf", choices)
+	if(!picked || QDELETED(src) || !client || !fortress_admitted(ckey, client) || is_banned_from(ckey, "Dwarf"))
+		return
+	var/mob/living/carbon/human/chosen = choices[picked]
+	if(!observer_claim_dwarf(src, chosen))
+		to_chat(src, span_warning("That dwarf is no longer free to take."))

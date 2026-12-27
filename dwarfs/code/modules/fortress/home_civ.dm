@@ -80,6 +80,7 @@
 		GLOB.fortress.home = site.home.Copy()
 	fortress_reclaim_check()
 	fortress_embark_arrive()
+	fortress_round_crew_arrive()
 
 /datum/fortress_state/proc/noble_rank_name(rank = noble_rank)
 	switch(rank)
