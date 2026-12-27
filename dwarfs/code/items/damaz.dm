@@ -19,12 +19,9 @@
 		return
 	switch(action)
 		if("add_entry")
-			if(!usr || usr != GLOB.king)
+			if(!usr || usr != GLOB.king || !istext(params["text"]))
 				return FALSE
-			var/new_entry = input(usr, "Enter new entry", "New entry") as text|null
-			if(!new_entry || QDELETED(src) || QDELETED(usr) || usr != GLOB.king)
-				return FALSE
-			new_entry = trim(strip_html_simple(new_entry, MAX_MESSAGE_LEN))
+			var/new_entry = trim(strip_html_simple(params["text"], MAX_MESSAGE_LEN))
 			if(!new_entry)
 				return FALSE
 			GLOB.damaz_entries += list(list("content" = new_entry, "author" = usr.name, "fortress" = GLOB.station_name))
@@ -49,6 +46,7 @@
 	data["king"] = (user == current_king)
 	data["entries"] = GLOB.damaz_entries
 	data["admin"] = !!user?.client?.holder
+	data["most"] = MAX_MESSAGE_LEN
 	return data
 
 /obj/item/damaz/ui_interact(mob/user, datum/tgui/ui)
@@ -56,5 +54,5 @@
 		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "_Damaz")
+		ui = new(user, src, "_Damaz", name)
 		ui.open()

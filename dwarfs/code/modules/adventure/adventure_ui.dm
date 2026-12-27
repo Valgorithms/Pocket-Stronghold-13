@@ -136,6 +136,20 @@
 			return "I walked the roads once, like you."
 	return "Good day, traveller."
 
+/// What they sell doesn't change while you talk, so it goes out once, with its pictures.
+/datum/adventure_talk/ui_static_data(mob/M)
+	var/list/shelves = sells()
+	var/list/goods = adventure_goods()
+	var/list/good_data = list()
+	for(var/id in goods)
+		var/list/good = goods[id]
+		if(!(good[2] in shelves))
+			continue
+		var/list/supply = length(good) < 3 ? embark_supplies()[id] : null
+		good_data += list(list("id" = id, "name" = good[1], "category" = good[2], "price" = adventure_good_price(id),
+			"picture" = supply ? thing_picture(supply[4], supply[5]) : thing_picture(good[3], good[4])))
+	return list("goods" = good_data)
+
 /datum/adventure_talk/ui_data(mob/M)
 	var/datum/adventure_state/A = GLOB.adventure
 	var/list/data = list(
@@ -145,7 +159,6 @@
 		"coin" = A.coin,
 		"rumours" = role() ? A.rumours : list(),
 		"quests" = list(),
-		"goods" = list(),
 		"companion" = !role(),
 		"waiting" = other.adventure_waiting ? TRUE : FALSE,
 		"hire" = role() == "wanderer" ? A.hire_price(other) : null)
@@ -164,15 +177,7 @@
 			if(quest["kind"] == "letter" && quest["state"] == "open" && A.quest_here(quest))
 				letters++
 		data["letters"] = letters
-	var/list/sold = sells()
-	if(sold)
-		var/list/goods = adventure_goods()
-		var/list/good_data = list()
-		for(var/id in goods)
-			if(!(goods[id][2] in sold))
-				continue
-			good_data += list(list("id" = id, "name" = goods[id][1], "category" = goods[id][2], "price" = adventure_good_price(id)))
-		data["goods"] = good_data
+	if(sells())
 		var/obj/item/held = user.get_active_held_item()
 		data["held"] = held ? held.name : null
 		data["held_price"] = adventure_sell_price(held)

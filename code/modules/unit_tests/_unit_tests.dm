@@ -155,6 +155,7 @@
 #include "stomach.dm"
 #include "storeys.dm"
 #include "structure_looks.dm"
+#include "window_data.dm"
 #include "world_save_fires.dm"
 #include "world_save_icons.dm"
 #include "world_save_openings.dm"

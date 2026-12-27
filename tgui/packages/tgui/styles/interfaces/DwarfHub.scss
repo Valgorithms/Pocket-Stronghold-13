@@ -775,6 +775,39 @@
   overflow-y: auto;
 }
 
+// The World Designer: the settings, and the world they make.
+.Designer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.8rem;
+}
+
+.Designer__settings > .Tabs {
+  margin: 0.6rem 0;
+}
+
+.Designer__range {
+  color: var(--dwarf-ink-dim);
+}
+
+.Designer__keep {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+
+  > .Input {
+    flex: 1;
+  }
+}
+
+.Designer__report {
+  max-height: 9rem;
+  margin: 0 0 0.8rem;
+  overflow-y: auto;
+  color: var(--dwarf-ink-dim);
+}
+
 // Two columns where there is room for them.
 .Halves {
   display: grid;
@@ -782,6 +815,11 @@
   align-items: start;
   gap: 0.8rem;
 
+  &--wide {
+    grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr));
+  }
+
+  > .Section.Section:first-child,
   > .Section {
     margin: 0;
   }
@@ -879,7 +917,8 @@
     width: 100%;
   }
 
-  .Halves {
+  .Halves,
+  .Designer {
     grid-template-columns: 1fr;
   }
 }
@@ -1129,4 +1168,401 @@
 .Strike__said {
   min-height: 1.4rem;
   margin: 0.4rem 0;
+}
+
+// Goods in a list, as at the trade depot, on a stall and on the altar.
+.Goods {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--dwarf-timber-edge);
+  border-radius: 3px;
+  background-color: var(--dwarf-stone-card);
+}
+
+.Goods__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--dwarf-stone-edge);
+}
+
+.Goods__title {
+  flex: 1;
+  color: var(--dwarf-brass-bright);
+  font-family: var(--dwarf-heading-font);
+  font-size: 1.2em;
+}
+
+.Goods__search {
+  width: 9rem;
+}
+
+.Goods__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.Good {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--dwarf-stone-edge);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &--chosen {
+    background-color: var(--dwarf-timber-deep);
+  }
+}
+
+.Good__picture {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.Good__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.Good__name .Chip {
+  margin-left: 0.4rem;
+}
+
+.Good__text {
+  color: var(--dwarf-ink-dim);
+}
+
+.Good__buttons {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+// The trade depot.
+.Depot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+}
+
+.Depot__name {
+  color: var(--dwarf-brass-bright);
+  font-family: var(--dwarf-heading-font);
+  font-size: 1.5em;
+}
+
+.Depot__chips,
+.Depot__wants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.Depot__chips {
+  margin-top: 0.3rem;
+}
+
+.Depot__hint {
+  margin: 0.3rem 0;
+  color: var(--dwarf-ink-dim);
+}
+
+.Depot__trade {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.Depot__page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.Depot__sides {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  min-height: 0;
+}
+
+.Deal {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--dwarf-timber-edge);
+  border-radius: 3px;
+  background-color: var(--dwarf-timber-deep);
+}
+
+.Deal__sides {
+  display: flex;
+  gap: 1.2rem;
+  text-align: center;
+}
+
+.Deal__value {
+  font-size: 1.4em;
+}
+
+.Deal__label {
+  color: var(--dwarf-ink-dim);
+}
+
+.Deal__middle {
+  flex: 1;
+  min-width: 0;
+}
+
+.Deal__mood {
+  margin-bottom: 0.4rem;
+
+  &--good {
+    color: hsl(88, 42%, 60%);
+  }
+
+  &--average {
+    color: var(--color-average);
+  }
+
+  &--bad {
+    color: hsl(9, 72%, 66%);
+  }
+}
+
+.Deal__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: right;
+
+  .Button--big {
+    margin: 0;
+  }
+}
+
+// A notice with something to press at its end.
+.Notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.Notice__text {
+  flex: 1 1 14rem;
+}
+
+.Offerings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+
+  .Good {
+    border-bottom: none;
+  }
+}
+
+.Gestures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.3rem;
+
+  &--wide {
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  }
+
+  .Button {
+    margin: 0;
+  }
+}
+
+.Grudge {
+  padding: 0.5rem 0.2rem;
+  border-bottom: 1px solid var(--dwarf-stone-edge);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.Grudge__text {
+  font-size: 1.1em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.Grudge__by {
+  margin-top: 0.3rem;
+  color: var(--dwarf-ink-dim);
+  text-align: right;
+}
+
+// The sign as it will look.
+.Board {
+  margin-bottom: 0.6rem;
+  padding: 0.6rem;
+  border: 2px solid var(--dwarf-stone-edge);
+  border-radius: 4px;
+  background-color: var(--dwarf-stone-row);
+  text-align: center;
+}
+
+.Board__decals {
+  display: flex;
+  justify-content: center;
+  gap: 1.2rem;
+}
+
+.Board__text {
+  margin-top: 0.4rem;
+  font-size: 1.2em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.Painted {
+  display: inline-block;
+  width: 3rem;
+  height: 3rem;
+  image-rendering: pixelated;
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+}
+
+.Decals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.Decal {
+  display: flex;
+  padding: 0.15rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background-color: var(--dwarf-stone-deep);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--dwarf-timber-edge);
+  }
+
+  &--chosen {
+    border-color: var(--dwarf-brass-bright);
+    background-color: var(--dwarf-timber-deep);
+  }
+
+  .Painted {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+}
+
+// One answer of a vote. Its share of the votes fills it from the left.
+.Ballot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 0.4rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--dwarf-stone-edge);
+  border-radius: 3px;
+  background-color: var(--dwarf-stone-deep);
+  color: var(--dwarf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--dwarf-timber-edge);
+  }
+
+  &--mine {
+    border-color: var(--dwarf-brass-bright);
+  }
+}
+
+.Ballot__part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background-color: var(--dwarf-timber);
+  transition: width 0.6s ease;
+}
+
+.Ballot__name,
+.Ballot__votes {
+  position: relative;
+}
+
+.Ballot__votes {
+  color: var(--dwarf-ink-dim);
+}
+
+// Somebody met on an adventure.
+.Talk {
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--dwarf-timber-edge);
+  border-radius: 3px;
+  background-color: var(--dwarf-stone-card);
+}
+
+.Talk__name {
+  color: var(--dwarf-brass-bright);
+  font-family: var(--dwarf-heading-font);
+  font-size: 1.4em;
+}
+
+.Talk__role {
+  color: var(--dwarf-ink-dim);
+}
+
+.Talk__words {
+  margin: 0.5rem 0;
+  font-size: 1.1em;
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .Depot__sides {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .Deal {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .Deal__middle {
+    flex: 1 1 100%;
+    order: -1;
+  }
 }

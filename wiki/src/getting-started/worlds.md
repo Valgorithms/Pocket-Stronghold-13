@@ -25,15 +25,15 @@ Hosts open it from the **Hosting** page of the Fortress Menu.
 
 | Page | What it does |
 | --- | --- |
-| Basic | World size, years of history, civilizations, sites, beasts, savagery and minerals, each with a few levels |
-| Advanced | Every setting: the range and variance of each kind of land, poles, seas, peaks, volcanoes, rivers, caverns, minerals, peoples and threats |
+| Simple | World size, years of history, civilizations, sites, beasts, savagery and minerals, each with a few levels |
+| Every setting | The range and variance of each kind of land, poles, seas, peaks, volcanoes, rivers, caverns, minerals, peoples and threats |
 | Presets | Ten built-in worlds, a region and an island in each size, and any you keep yourself |
 | world_gen.txt | Paste a parameter set from Dwarf Fortress, or write yours out in the same form |
 
-Sizes run from Pocket (17x17 tiles) to Large (257x257). A width and height of any number between can be set on the Advanced page.
+Sizes run from Pocket (17x17 tiles) to Large (257x257). A width and height of any number between can be set on the **Every setting** page, which also has a search line.
 
-**Make World** makes a world from the settings and shows it with its map and legends. A seed that breaks one of your settings, such as too few volcanoes, is rejected and the next one is tried; the window lists why. Nothing changes for players yet.
+**Make a world** makes one from the settings and shows its map and legends. A seed that breaks one of your settings, such as too few volcanoes, is rejected and the next one is tried; the window lists why. Nothing changes for players yet.
 
-**Use This World** puts it in play. New embarks go there. Fortresses founded in an earlier world keep their own land and can still be played.
+**Use this world** puts it in play. New embarks go there. Fortresses founded in an earlier world keep their own land and can still be played.
 
 A seed with the same settings always makes the same world, so a seed and a preset are enough to share one.

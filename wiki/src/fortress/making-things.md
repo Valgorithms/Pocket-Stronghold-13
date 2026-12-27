@@ -35,3 +35,11 @@ Click a piece of tallow in your hand to make candles of it.
 ## Dishes
 
 **Cooking Recipes** in the IC tab lists the dishes your dwarf knows, what goes into them and what they are made in. A better cook knows more of them.
+
+## Signs
+
+Build a sign with the builder's hammer, then click it with a chisel. You choose the words, a picture for the left and the right, and the paint, and see the sign as it will look before you press **Carve it**.
+
+## The altar
+
+Click an altar with an ingot or a cut gem in your hand to give it to Armok, and he looks on the fortress with more favor. A dwarf who clicks it with the book of grudges, Damaz Kron, can spend the favor on a ritual: tools, seeds, a frog, or a new dwarf for the fortress.

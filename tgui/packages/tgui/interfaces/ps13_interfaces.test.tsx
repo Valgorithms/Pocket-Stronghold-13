@@ -3,9 +3,11 @@
  */
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { _AdventureTalk as AdventureTalk } from './_AdventureTalk';
 import { _Anvil as Anvil, fieldsOf, landsWell, markAt } from './_Anvil';
 import { _BuilderHammer as BuilderHammer } from './_BuilderHammer';
 import { _Cookbook as Cookbook } from './_Cookbook';
+import { _Damaz as Damaz } from './_Damaz';
 import { _DwarfAltar as DwarfAltar } from './_DwarfAltar';
 import { _EmoteMenu as EmoteMenu } from './_EmoteMenu';
 import { NoblesPage } from './_Fortress/Nobles';
@@ -22,6 +24,7 @@ import { _Sign as Sign } from './_Sign';
 import { _SkillPanel as SkillPanel } from './_SkillPanel';
 import { _Stack as StackWindow, howMany } from './_Stack';
 import { _TradeDepot as TradeDepot } from './_TradeDepot';
+import { _Vote as Vote } from './_Vote';
 import { _Workshop as Workshop } from './_Workshop';
 import { groupsOf } from './common/dwarf/Catalogue';
 
@@ -270,48 +273,59 @@ describe('PS13 TGUI interfaces', () => {
     expect(html).toContain('4 more dishes');
   });
 
-  it('renders _DwarfAltar safely with empty and populated data', () => {
+  it('shows the favor, the rituals and what the altar takes', () => {
     expect(() => renderToStaticMarkup(<DwarfAltar />)).not.toThrow();
 
     mockData = {
       favor: 100,
+      busy: false,
       rituals: [
         {
-          name: 'Summon Seeds',
-          cost: 50,
-          desc: 'Calls forth seeds.',
-          path: '/datum/ritual/summon_seeds',
+          name: 'Ritual of earth',
+          cost: 150,
+          desc: 'Two to four seeds for your farms.',
+          path: '/datum/ritual/seeds',
+          picture: 'AAAA',
         },
       ],
+      offerings: [{ name: 'diamond', favor: 50, picture: 'AAAA' }],
     };
     const html = renderToStaticMarkup(<DwarfAltar />);
-    expect(html).toContain('Armok favor 100');
-    expect(html).toContain('Summon Seeds');
+    expect(html).toContain('Ritual of earth');
+    expect(html).toContain('150 favor');
+    expect(html).toContain('Diamond');
   });
 
-  it('renders _EmoteMenu safely with empty and populated data', () => {
+  it('puts emotes under what they are done with', () => {
     expect(() => renderToStaticMarkup(<EmoteMenu />)).not.toThrow();
 
     mockData = {
-      emotes: [{ key: 'wave', name: 'Wave' }],
+      emotes: [
+        { key: 'laugh', name: 'Laugh', group: 'Voice' },
+        { key: 'wave', name: 'Wave', group: 'Body' },
+      ],
     };
     const html = renderToStaticMarkup(<EmoteMenu />);
-    expect(html).toContain('Wave');
+    expect(html.indexOf('Body')).toBeLessThan(html.indexOf('Wave'));
+    expect(html.indexOf('Wave')).toBeLessThan(html.indexOf('Voice'));
+    expect(html).not.toContain('Face');
   });
 
-  it('renders _Sign initialized from server text and preserves local edits', () => {
-    mockData = {
-      decals: ['anvil', 'none'],
-      selected_decal_1: 'anvil',
-      selected_decal_2: 'none',
-      text: 'Forge Hall',
-    };
-    const initialHtml = renderToStaticMarkup(<Sign />);
-    expect(initialHtml).toContain('Forge Hall');
+  it('starts a sign from what is carved in it', () => {
+    expect(() => renderToStaticMarkup(<Sign />)).not.toThrow();
 
-    mockLocalState = { new_text: 'Updated Forge Hall' };
-    const editedHtml = renderToStaticMarkup(<Sign />);
-    expect(editedHtml).toContain('Updated Forge Hall');
+    mockData = {
+      decals: [{ id: 'anvil', name: 'anvil', picture: 'QUFB' }],
+      most: 1024,
+      text: 'Forge Hall',
+      left: 'anvil',
+      right: 'none',
+      colour: '#d2553f',
+    };
+    const html = renderToStaticMarkup(<Sign />);
+    expect(html).toContain('Forge Hall');
+    expect(html).toContain('Decal--chosen');
+    expect(html).toContain('background-color:#d2553f');
   });
 
   it('renders _SkillPanel with top-level playername', () => {
@@ -458,19 +472,82 @@ describe('PS13 TGUI interfaces', () => {
     expect(beardName('Shaved')).toBe('Shaved');
   });
 
-  it('renders _TradeDepot goods nobody wants without a stray 0', () => {
-    const good = { value: '5', weight: 1, offered: false, note: null };
+  it('shows equal goods at the depot as one line without a stray 0', () => {
+    const good = {
+      pieces: 1,
+      value: 'about 50',
+      weight: 1,
+      have: 1,
+      offered: 0,
+      note: null,
+      picture: 'cup',
+    };
     mockData = {
       caravan: 'the mountain homes',
+      can_trade: true,
+      pictures: { cup: 'AAAA' },
       ours: [
-        { ...good, ref: 'a', name: 'cup', wanted: 0 },
-        { ...good, ref: 'b', name: 'lute', wanted: 1 },
+        { ...good, id: 'a', name: 'cup', have: 3, wanted: 0 },
+        { ...good, id: 'b', name: 'lute', wanted: 1 },
       ],
       theirs: [],
+      counter: 'a steel sword',
     };
     const html = renderToStaticMarkup(<TradeDepot />);
-    expect(html).not.toContain('cup0');
-    expect(html).toContain('lute<div>(wanted)</div>');
+    expect(html).toContain('Worth about 50 each');
+    expect(html).toContain('All 3');
+    expect(html).not.toContain('Cup0');
+    expect(html).toMatch(/Lute.*wanted/);
+    expect(html).toContain('if you added a steel sword.');
+  });
+
+  it('shows the running vote, or the votes that can be started', () => {
+    mockData = {
+      mode: 'custom',
+      question: 'shall we dig deeper?',
+      choices: [
+        { name: 'yes', votes: 3 },
+        { name: 'no', votes: 1 },
+      ],
+      selected_choice: 1,
+      time_remaining: 42,
+    };
+    const running = renderToStaticMarkup(<Vote />);
+    expect(running).toContain('Shall we dig deeper?');
+    expect(running).toContain('width:75%');
+    expect(running).toContain('your vote, 3 votes');
+
+    mockData = { mode: null, choices: [], allow_vote_map: true };
+    const idle = renderToStaticMarkup(<Vote />);
+    expect(idle).toContain('Which map comes next.');
+    expect(idle).not.toContain('Ask something else');
+  });
+
+  it('lets only the king write grudges', () => {
+    mockData = { entries: [], king: false };
+    expect(renderToStaticMarkup(<Damaz />)).not.toContain('Write it down');
+  });
+
+  it('sells a stall’s goods by kind and names the price of what you hold', () => {
+    const ware = { price: 6, picture: 'AAAA' };
+    mockData = {
+      name: 'Kadol',
+      role: 'trader',
+      greeting: 'Have a look.',
+      coin: 48,
+      rumours: [],
+      quests: [],
+      goods: [
+        { ...ware, id: 'a', name: 'Copper dagger', category: 'Weapons' },
+        { ...ware, id: 'b', name: 'Rope', category: 'Supplies' },
+      ],
+      held: 'iron ingot',
+      held_price: 9,
+    };
+    const html = renderToStaticMarkup(<AdventureTalk />);
+    expect(html).toContain('Copper dagger');
+    expect(html).not.toContain('Rope');
+    expect(html).toContain('Sell for 9');
   });
 
   it('names the fortress on _JobBoard with the right article', () => {
