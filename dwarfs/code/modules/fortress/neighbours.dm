@@ -75,7 +75,9 @@
 	var/list/tower = fortress_nearest_neighbour("necromancer")
 	if(!tower || GLOB.fortress.title < FORTRESS_TITLE_VILLAGE || GLOB.fortress.siege)
 		return FALSE
-	// A far tower waits longer between sieges.
+	// A far tower takes longer to strike first and waits longer between sieges.
+	if(!occurrences)
+		return GLOB.fortress.fortress_age() >= earliest_start + tower["distance"] * 1 MINUTES
 	return world.time >= next_occurrence + tower["distance"] * 1 MINUTES
 
 /datum/round_event/necromancer_siege

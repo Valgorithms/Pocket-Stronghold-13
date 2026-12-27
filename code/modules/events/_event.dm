@@ -37,7 +37,8 @@
 /datum/round_event_control/proc/canSpawnEvent(players_amt, gamemode)
 	if(occurrences >= max_occurrences)
 		return FALSE
-	if(earliest_start >= world.time-SSticker.round_start_time)
+	var/elapsed = GLOB.fortress ? GLOB.fortress.fortress_age() : (world.time - SSticker.round_start_time)
+	if(earliest_start >= elapsed)
 		return FALSE
 	if(players_amt < min_players)
 		return FALSE

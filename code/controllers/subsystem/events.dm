@@ -150,7 +150,8 @@ SUBSYSTEM_DEF(events)
 	frequency_upper = initial(frequency_upper)
 
 /datum/controller/subsystem/events/proc/adjust_frequency_by_time_passed()
-	switch(world.time - SSticker.round_start_time)
+	var/elapsed = GLOB.fortress ? GLOB.fortress.fortress_age() : (world.time - SSticker.round_start_time)
+	switch(elapsed)
 		if(1 HOURS to 2 HOURS)
 			frequency_lower = 1.5 MINUTES
 			frequency_upper = 5 MINUTES

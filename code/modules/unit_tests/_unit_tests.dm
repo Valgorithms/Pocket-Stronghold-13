@@ -69,6 +69,7 @@
 #include "discord_play_agent.dm"
 #include "dwarf_ai_gates.dm"
 #include "dwarf_ai_smart.dm"
+#include "events_and_sustenance.dm"
 #include "embark_site.dm"
 #include "embark_plan.dm"
 #include "fortress_admin.dm"
