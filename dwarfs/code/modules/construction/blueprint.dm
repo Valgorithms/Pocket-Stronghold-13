@@ -89,6 +89,8 @@
 					to_chat(user, span_warning("Cannot build [initial(target_structure.name)] here."))
 					return
 			to_chat(user, span_notice("You build [initial(target_structure.name)]."))
+			for(var/turf/T as anything in block(spawn_turf, locate(spawn_turf.x + x_size - 1, spawn_turf.y + y_size - 1, spawn_turf.z)))
+				raise_dust(T, storey, "build_dust")
 			user.adjust_experience(/datum/skill/construction, rand((build_exp*0.9), (build_exp*1.1)))
 			for(var/obj/item/M in contents.Copy())
 				qdel(M)
@@ -290,6 +292,7 @@
 		O.set_storey(storey)
 	O.dir = dir
 	O.apply_material(_materials)
+	O.come_from(0, 5, 2, 0) // it is set down
 	on_built(O)
 	O.update_stats()
 	record_created_wealth(O)

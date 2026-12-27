@@ -40,6 +40,14 @@ People walk, work and fight on limbs cut from the picture they already have, wit
   `limb_masks` on its type. Any other has a movement state in its icon for walking, and `<state>_attack` and `<state>_idle` where it
   has them, all drawn by `tools/sprites/create_creature_gaits.py`. The browser page shows the walks and the limbs, but no `flick()`.
 
+Things that move of themselves live in `dwarfs/code/modules/motion/`, their art in `tools/sprites/`:
+
+- The thing itself changes at once and only its picture travels: `thing.come_from(dx, dy)`, `thing.go_to(target)`,
+  `raise_dust(T, storey, "dig_dust")`, `give_off_smoke(kind, amount)`.
+- A structure with `gives_way` gets `brushed(mob)` when somebody walks through it on its storey.
+- The browser page plays animated states and movement states, but no `flick()` and no particles.
+- Keep it slow and soft: nothing flashes, and light changes by a shade or two.
+
 ## Storey maps
 
 `_maps/map_files/Fortress/*.dmm` are authored in z-levels (caves under the surface, sky over

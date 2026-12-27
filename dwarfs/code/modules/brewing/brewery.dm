@@ -126,6 +126,7 @@
 
 /obj/structure/brewery/l/update_icon_state()
 	. = ..()
+	give_off_smoke(/particles/smoke/campfire/brewery, working ? 0.25 : 0)
 	if(working)
 		icon_state = "brewery_l_working"
 	else if(open)

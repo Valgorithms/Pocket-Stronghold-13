@@ -59,6 +59,7 @@
 
 /obj/structure/stove/update_icon_state()
 	. = ..()
+	give_off_smoke(/particles/smoke/campfire/stove, working ? 0.2 : 0)
 	if(working)
 		icon_state = "stove_working"
 	else if(open)

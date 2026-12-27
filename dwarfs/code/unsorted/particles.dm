@@ -22,3 +22,30 @@
 
 /particles/smoke/alloy_smelter
 	position = generator("box", list(-5, 26), list(5, 30))
+
+/// A thin column that climbs slowly off an open fire.
+/particles/smoke/campfire
+	lifespan = 2.2 SECONDS
+	fade = 1.4 SECONDS
+	fadein = 0.4 SECONDS
+	color = "#c8c4c0a0"
+	gravity = list(0, 0.03)
+	velocity = generator("box", list(-0.2, 0.7), list(0.2, 1.1))
+	drift = generator("box", list(-0.06, 0), list(0.06, 0))
+	position = generator("box", list(-4, 2), list(4, 6))
+
+/// From between the plates of a stove.
+/particles/smoke/campfire/stove
+	position = generator("box", list(-10, 0), list(10, 3))
+
+/// From the firebox of a brewery, up past its kettle.
+/particles/smoke/campfire/brewery
+	position = generator("box", list(-6, 14), list(6, 17))
+
+/// Smoke rises off this thing: amount puffs a tick, none for 0. Things that never burned have no
+/// particles of their own.
+/atom/movable/proc/give_off_smoke(kind, amount)
+	if(amount && !particles)
+		particles = new kind
+	if(particles)
+		particles.spawning = amount

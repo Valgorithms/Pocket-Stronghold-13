@@ -92,5 +92,6 @@
 			storey_new(/obj/item/stack/ore/stone/stone, T, storey)
 	if(ishuman(user))
 		user.adjust_experience(/datum/skill/mining, 0.8)
+	raise_dust(T, storey, "dig_dust")
 	playsound(T, 'sound/effects/break_stone.ogg', 50, TRUE)
 	return TRUE

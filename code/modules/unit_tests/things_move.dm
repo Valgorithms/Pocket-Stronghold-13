@@ -44,3 +44,112 @@
 		TEST_ASSERT_EQUAL(L.alpha, 255, "Logs should be in sight once the tree is down")
 		qdel(L)
 	qdel(picture)
+
+/// The caravan's wagon rolls behind its goats and is gone when it has left, and goods that are seen on
+/// their way end up looking as they did.
+/datum/unit_test/wagon_rolls
+
+/datum/unit_test/wagon_rolls/Run()
+	var/turf/base = run_loc_floor_bottom_left
+	var/obj/item/ingot/bar = allocate(/obj/item/ingot, base)
+	bar.pixel_x = 3
+	var/shown = bar.alpha
+	bar.come_from(32, 8, 2, 4, 1)
+	TEST_ASSERT_EQUAL(bar.pixel_x, 3, "Goods on their way should come to lie where they were put")
+	TEST_ASSERT_EQUAL(bar.alpha, shown, "Goods on their way should come into sight")
+	bar.go_to(get_step(base, EAST))
+	TEST_ASSERT(locate(/obj/effect/temp_visual/carried_off) in base, "Goods given away should be seen going")
+
+	var/turf/start = locate(base.x + 2, base.y + 2, base.z)
+	var/obj/structure/caravan_wagon/wagon = allocate(/obj/structure/caravan_wagon, start)
+	TEST_ASSERT_EQUAL(length(wagon.road(start, WEST)), 2, "The road should end at the wall")
+	wagon.harness(WEST)
+	TEST_ASSERT_EQUAL(length(wagon.goats), 2, "Two goats should pull the wagon")
+	TEST_ASSERT(wagon.roll_on(WEST), "The wagon should roll over free ground")
+	var/obj/effect/draft_goat/goat = wagon.goats[1]
+	TEST_ASSERT_EQUAL(wagon.x, base.x + 1, "The wagon should be a tile on")
+	TEST_ASSERT_EQUAL(goat.x, base.x, "The goats should go ahead of it")
+	wagon.setDir(EAST)
+	wagon.leave()
+	TEST_ASSERT(!wagon.density, "A wagon on its way off should be in nobody's way")
+	sleep(10)
+	TEST_ASSERT(QDELETED(wagon) && QDELETED(goat), "The wagon and its goats should be gone when it has left")
+
+/// A smith steps up to the anvil, whichever side of it they stand on.
+/datum/unit_test/smith_steps_up
+
+/datum/unit_test/smith_steps_up/Run()
+	var/list/east = limb_act_moves("forge", EAST, FALSE)
+	var/list/west = limb_act_moves("forge", WEST, FALSE)
+	TEST_ASSERT(length(east) && length(west), "A smith's blow should be a movement")
+	var/list/one = east[2][3]
+	var/list/other = west[2][3]
+	TEST_ASSERT(one["x"] > 0, "A smith facing east should lean in to the east")
+	TEST_ASSERT_EQUAL(other["x"], -one["x"], "A smith facing west should lean in to the west")
+
+	var/turf/base = run_loc_floor_bottom_left
+	var/mob/living/carbon/human/smith = allocate(/mob/living/carbon/human/species/dwarf, base)
+	var/obj/structure/anvil/anvil = allocate(/obj/structure/anvil, get_step(base, EAST))
+	anvil.current_ingot = allocate(/obj/item/ingot, anvil)
+	anvil.miss(smith)
+	sleep(4) // the hammer has to come down first
+	TEST_ASSERT(!(locate(/obj/effect/temp_visual/anvil_sparks) in get_turf(anvil)), "A bad blow should throw no embers")
+	anvil.hit(smith)
+	TEST_ASSERT_EQUAL(smith.dir, EAST, "A smith should face the anvil")
+	sleep(4)
+	TEST_ASSERT(locate(/obj/effect/temp_visual/anvil_sparks) in get_turf(anvil), "Embers should fly off a good blow")
+
+/// What is walked through gives way, fires smoke, and dust flies where rock breaks.
+/datum/unit_test/things_give_way
+
+/obj/structure/unit_test_reed
+	icon = 'dwarfs/icons/farming/decoration.dmi'
+	icon_state = "flower1"
+	anchored = TRUE
+	gives_way = TRUE
+	var/bent = 0
+
+/obj/structure/unit_test_reed/brushed(mob/living/by)
+	bent++
+
+/datum/unit_test/things_give_way/Run()
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/next = get_step(base, EAST)
+	has_dust("build_dust")
+	has_dust("dig_dust")
+	storey_dig_rock(base, -1)
+	var/obj/effect/temp_visual/motion/puff/puff = locate() in base
+	TEST_ASSERT(puff && puff.storey == -1, "Rock that breaks should raise dust on its own storey")
+
+	var/obj/structure/unit_test_reed/reed = allocate(/obj/structure/unit_test_reed, next)
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human/species/dwarf, base)
+	walker.forceMove(next)
+	TEST_ASSERT_EQUAL(reed.bent, 1, "A reed should bend for whoever walks through it")
+	walker.forceMove(base)
+	TEST_ASSERT_EQUAL(reed.bent, 1, "Leaving it shouldn't bend it")
+	reed.set_storey(1)
+	walker.forceMove(next)
+	TEST_ASSERT_EQUAL(reed.bent, 1, "Somebody a storey below shouldn't touch it")
+	reed.set_storey(0)
+	walker.forceMove(base)
+	walker.movement_type |= FLYING
+	walker.forceMove(next)
+	TEST_ASSERT_EQUAL(reed.bent, 1, "Somebody flying over it shouldn't touch it")
+	var/obj/structure/spider/stickyweb/web = allocate(/obj/structure/spider/stickyweb, base)
+	var/obj/structure/plant/decor/flower/flower = allocate(/obj/structure/plant/decor/flower, base)
+	TEST_ASSERT(web.gives_way && flower.gives_way, "Webs and flowers should give way")
+
+	var/obj/structure/campfire/fire = allocate(/obj/structure/campfire, base)
+	TEST_ASSERT(!fire.particles, "A fire that never burned shouldn't smoke")
+	fire.fuel = 10
+	fire.set_burning(TRUE)
+	TEST_ASSERT(fire.particles?.spawning > 0, "A burning fire should smoke")
+	fire.set_burning(FALSE)
+	TEST_ASSERT_EQUAL(fire.particles.spawning, 0, "A fire that is out should stop smoking")
+	var/obj/structure/stove/stove = allocate(/obj/structure/stove, base)
+	stove.working = TRUE
+	stove.update_appearance()
+	TEST_ASSERT(stove.particles?.spawning > 0, "A lit stove should smoke")
+
+/datum/unit_test/things_give_way/proc/has_dust(state)
+	TEST_ASSERT(state in icon_states('dwarfs/icons/effects/motion.dmi'), "motion.dmi has no [state]")

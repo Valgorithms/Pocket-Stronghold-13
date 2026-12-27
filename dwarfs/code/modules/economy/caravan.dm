@@ -161,7 +161,7 @@
 	caravan.stock = islist(stock) ? stock : (from ? foreign_stock(from) : caravan_stock())
 	caravan.leaves_at = world.time + stay
 	caravan.depot = WEAKREF(D)
-	park_wagon()
+	park_wagon(quiet)
 	if(quiet)
 		return caravan
 	var/text = "A caravan from [civ] has arrived at the trade depot."
@@ -196,19 +196,26 @@
 		if(!.[id])
 			.[id] = rand(1, most)
 
-/// Puts the caravan's wagon on a free tile by the depot: two tiles to its side when
-/// there is room, since both pictures are two tiles wide, or else right next to it.
-/datum/fortress_state/proc/park_wagon()
+/// Puts the caravan's wagon on a free tile by the depot: three tiles to its side when
+/// there is room for the goats between them, or two, since both pictures are two tiles
+/// wide, or else right next to it. It rolls up to it, or stands there at once when quiet.
+/datum/fortress_state/proc/park_wagon(quiet = FALSE)
 	var/obj/structure/trade_depot/D = caravan?.depot_obj()
 	if(!D)
 		return
 	var/depot_storey = storey_of(D)
 	var/turf/spot
+	var/room = 1
 	for(var/dir in list(EAST, WEST))
-		var/turf/beside = get_step(D, dir)
-		var/turf/T = beside && get_step(beside, dir)
-		if(T && storey_walkable(beside, depot_storey) && !beside.is_blocked_turf(storey = depot_storey) && storey_walkable(T, depot_storey) && !T.is_blocked_turf(storey = depot_storey))
-			spot = T
+		var/turf/T = get_turf(D)
+		for(var/n in 1 to 3)
+			T = get_step(T, dir)
+			if(!T || !storey_walkable(T, depot_storey) || T.is_blocked_turf(storey = depot_storey))
+				break
+			if(n > room)
+				room = n
+				spot = T
+		if(room == 3)
 			break
 	for(var/dir in GLOB.alldirs)
 		if(spot)
@@ -222,6 +229,11 @@
 		W.set_storey(depot_storey)
 	W.name = "caravan wagon of [caravan.civ_name]"
 	caravan.wagon = WEAKREF(W)
+	var/facing = W.x < D.x ? EAST : WEST
+	if(quiet)
+		W.harness(facing)
+	else
+		INVOKE_ASYNC(W, TYPE_PROC_REF(/obj/structure/caravan_wagon, arrive), facing)
 
 /datum/fortress_state/proc/caravan_leave(text)
 	if(!caravan)
@@ -229,6 +241,10 @@
 	liaison_leaves()
 	add_chronicle(text)
 	tell_dwarves(span_notice(text))
+	var/obj/structure/caravan_wagon/W = caravan.wagon?.resolve()
+	if(W)
+		caravan.wagon = null
+		INVOKE_ASYNC(W, TYPE_PROC_REF(/obj/structure/caravan_wagon, leave))
 	QDEL_NULL(caravan)
 	SStgui.update_uis(fortress_trade_depot())
 

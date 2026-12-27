@@ -1,6 +1,7 @@
 /mob/living/Moved()
 	. = ..()
 	update_turf_movespeed(loc)
+	brush_past()
 
 
 /mob/living/CanAllowThrough(atom/movable/mover, border_dir)
