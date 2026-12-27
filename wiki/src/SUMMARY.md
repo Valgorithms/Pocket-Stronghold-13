@@ -37,6 +37,7 @@
 
 - [Squads](defence/squads.md)
 - [Raids, Sieges and Beasts](defence/threats.md)
+- [Ballistas and Catapults](defence/siege-engines.md)
 - [Justice](defence/justice.md)
 
 # Trade

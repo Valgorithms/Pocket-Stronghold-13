@@ -20,7 +20,8 @@
 #define CAPTIVE_ESCAPE_CHANCE 2
 
 /datum/fortress_state
-	/// Dwarves goblins hold: list(list("name", "since" = caravan_minutes, "record" = save_dwarf())).
+	/// Dwarves held by enemies: list(list("name", "since" = caravan_minutes, "record" = save_dwarf(),
+	/// and "site" where a squad's soldiers were taken)). A squad can free them (missions.dm).
 	var/list/captives = list()
 
 /mob/living/carbon/human
@@ -253,21 +254,11 @@
 	if(!arrival)
 		return null
 	captives -= list(entry)
-	var/list/dwarf = entry["record"]
-	dwarf["x"] = arrival.x
-	dwarf["y"] = arrival.y
-	dwarf["z"] = arrival.z
-	dwarf["storey"] = 0
-	var/list/kept = list()
-	for(var/list/item in dwarf["items"])
-		if(!item["hand"]) // What it held stayed with the goblins.
-			kept += list(item)
-	dwarf["items"] = kept
-	var/mob/living/carbon/human/H = SSworld_save.load_dwarf(dwarf)
+	var/mob/living/carbon/human/H = bring_home(entry["record"], arrival, FALSE) // What it held stayed behind.
 	if(!H)
 		return null
 	H.set_nutrition(NUTRITION_LEVEL_HUNGRY - 50)
-	var/text = "[H.real_name] escaped from the goblins and has come home."
+	var/text = "[H.real_name] escaped from [entry["site"] || "the goblins"] and has come home."
 	add_chronicle(text)
 	tell_dwarves(span_boldnotice(text))
 	return H

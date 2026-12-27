@@ -39,7 +39,7 @@
 /// The labors a fortress may hand out, by name.
 /proc/fortress_labors()
 	var/static/list/labors = list(FORTRESS_LABOR_WORKSHOP, FORTRESS_LABOR_MINE, FORTRESS_LABOR_FARM,
-		FORTRESS_LABOR_HAUL, FORTRESS_LABOR_TIDY, FORTRESS_LABOR_SOCIALISE)
+		FORTRESS_LABOR_HAUL, FORTRESS_LABOR_TIDY, FORTRESS_LABOR_DEFENCE, FORTRESS_LABOR_SOCIALISE)
 	return labors
 
 /// "workshop work", "digging and felling" and so on, for the panels and messages.
@@ -55,6 +55,8 @@
 			return "hauling"
 		if(FORTRESS_LABOR_TIDY)
 			return "tidying up"
+		if(FORTRESS_LABOR_DEFENCE)
+			return "working traps and siege engines"
 		if(FORTRESS_LABOR_SOCIALISE)
 			return "going out"
 	return labor

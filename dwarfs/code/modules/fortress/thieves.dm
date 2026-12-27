@@ -142,6 +142,7 @@
 	var/obj/item/loot = K.load
 	if(loot)
 		GLOB.fortress.kobold_thefts++
+		GLOB.fortress.remember_theft(loot)
 		var/text = "A kobold thief got away with [loot]."
 		GLOB.fortress.add_chronicle(text)
 		tell_dwarves(span_boldwarning(text))

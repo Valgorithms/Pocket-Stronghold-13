@@ -49,7 +49,7 @@
 		list(
 			"id" = FIRST_STEP_DEFENCE,
 			"title" = "Defence",
-			"tip" = "Raise a squad in Squads (IC tab), designate a shelter burrow, or build a drawbridge or cage trap.",
+			"tip" = "Raise a squad in Squads (IC tab), designate a shelter burrow, or build a drawbridge, a portcullis, a trap or a siege engine.",
 			"wiki" = "defence/squads.html",
 		),
 	)
@@ -81,7 +81,7 @@
 		complete_first_step(FIRST_STEP_DRINK)
 	if(istype(A, /obj/structure/crafter) || istype(A, /obj/structure/smelter) || istype(A, /obj/structure/alloy_smelter) || istype(A, /obj/structure/forge) || istype(A, /obj/structure/anvil) || istype(A, /obj/structure/stove) || istype(A, /obj/structure/oven) || istype(A, /obj/structure/quern) || istype(A, /obj/structure/loom) || istype(A, /obj/structure/tanning_rack) || istype(A, /obj/structure/brewery))
 		complete_first_step(FIRST_STEP_WORKSHOP)
-	if(istype(A, /obj/structure/drawbridge) || istype(A, /obj/structure/cage_trap))
+	if(is_fortress_defence(A))
 		complete_first_step(FIRST_STEP_DEFENCE)
 	if(istype(A, /obj/item/food))
 		complete_first_step(FIRST_STEP_FOOD)
@@ -154,7 +154,7 @@
 				complete_first_step(FIRST_STEP_BEDS)
 			if(!first_steps_done[FIRST_STEP_WORKSHOP] && (istype(AM, /obj/structure/crafter) || istype(AM, /obj/structure/smelter) || istype(AM, /obj/structure/forge) || istype(AM, /obj/structure/stove) || istype(AM, /obj/structure/oven) || istype(AM, /obj/structure/brewery) || istype(AM, /obj/structure/loom) || istype(AM, /obj/structure/quern) || istype(AM, /obj/structure/tanning_rack)))
 				complete_first_step(FIRST_STEP_WORKSHOP)
-			if(!first_steps_done[FIRST_STEP_DEFENCE] && (istype(AM, /obj/structure/drawbridge) || istype(AM, /obj/structure/cage_trap)))
+			if(!first_steps_done[FIRST_STEP_DEFENCE] && is_fortress_defence(AM))
 				complete_first_step(FIRST_STEP_DEFENCE)
 
 /// Returns structured checklist data for Fortress Overview TGUI.
