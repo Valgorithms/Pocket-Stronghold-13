@@ -1468,6 +1468,7 @@
 #include "dwarfs\code\modules\mapgen\mapgen.dm"
 #include "dwarfs\code\modules\mechanisms\bridges_cages.dm"
 #include "dwarfs\code\modules\mechanisms\mechanisms.dm"
+#include "dwarfs\code\modules\motion\brushed.dm"
 #include "dwarfs\code\modules\motion\falling_trees.dm"
 #include "dwarfs\code\modules\motion\moved_goods.dm"
 #include "dwarfs\code\modules\motion\rolling_wagon.dm"

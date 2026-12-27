@@ -70,6 +70,7 @@
 		STOP_PROCESSING(SSobj, src)
 	set_light_on(burning)
 	update_light()
+	give_off_smoke(/particles/smoke/campfire, burning ? 0.25 : 0)
 	update_appearance()
 
 /// One layer of the fire. moving: it has several states that begin at another frame, so that

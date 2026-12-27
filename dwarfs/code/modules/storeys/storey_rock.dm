@@ -123,6 +123,7 @@
 		GLOB.deep_breach_turf = T
 		GLOB.deep_breach_storey = storey
 	playsound(T, 'sound/effects/break_stone.ogg', 50, TRUE)
+	raise_dust(T, storey, "dig_dust")
 	if(user)
 		addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(storey_check_cave_in), T, storey), 2)
 	return D
