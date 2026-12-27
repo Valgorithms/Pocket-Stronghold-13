@@ -29,6 +29,15 @@
 /datum/fortress_state/proc/minute_of_year()
 	return caravan_minutes % CARAVAN_YEAR_MINUTES
 
+/// Elapsed play age of this fortress in deciseconds.
+/// Uses saved play time (caravan_minutes) so resumed Fortress Mode saves keep their
+/// age across restarts, falling back to round elapsed time before the first tick.
+/datum/fortress_state/proc/fortress_age()
+	var/saved_age = caravan_minutes * 1 MINUTES
+	if(saved_age > 0)
+		return saved_age
+	return SSticker?.round_start_time ? max(world.time - SSticker.round_start_time, 0) : 0
+
 /// The current year, from 1.
 /datum/fortress_state/proc/calendar_year()
 	return round(caravan_minutes / CARAVAN_YEAR_MINUTES) + 1

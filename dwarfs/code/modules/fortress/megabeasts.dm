@@ -364,7 +364,7 @@
 	if(!beast || GLOB.fortress.title < MEGABEAST_TITLE)
 		return FALSE
 	// A far lair takes longer to reach.
-	return world.time >= earliest_start + beast["distance"] * 2 MINUTES
+	return GLOB.fortress.fortress_age() >= earliest_start + beast["distance"] * 2 MINUTES
 
 /datum/round_event/megabeast_attack
 	announceWhen = 1

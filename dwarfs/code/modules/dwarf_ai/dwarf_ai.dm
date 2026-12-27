@@ -271,7 +271,7 @@
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/drink, drink)
 			return TRUE
 	if(H.nutrition < NUTRITION_LEVEL_HUNGRY)
-		var/obj/item/food = dwarf_ai_find(H, controller, /obj/item/food)
+		var/obj/item/food = dwarf_ai_find_food(H, controller)
 		if(food)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/eat, food)
 			return TRUE
@@ -282,10 +282,16 @@
 			return TRUE
 	return FALSE
 
-/// The atom H should walk adjacent to in order to reach target (its crate if packed inside one).
+/// The atom H should walk adjacent to in order to reach target (its crate or carrier if held/stowed).
 /proc/dwarf_ai_move_target(atom/target)
-	if(istype(target) && istype(target.loc, /obj/structure/closet/crate))
+	if(!istype(target))
+		return target
+	if(istype(target.loc, /obj/structure/closet/crate))
 		return target.loc
+	if(ismob(target.loc))
+		return target.loc
+	if(isitem(target.loc) && ismob(target.loc.loc))
+		return target.loc.loc
 	return target
 
 /// TRUE when crate C is an unlocked crate on H's storey that H may draw supplies from.
@@ -488,24 +494,59 @@
 			continue
 		. += M
 
-/// TRUE when H may use thing for a need (loose on a turf or inside an accessible crate).
+/// TRUE when thing is a fresh edible item (cooked food, meat, or edible crop).
+/proc/dwarf_ai_is_edible(atom/movable/thing)
+	if(!isitem(thing) || istype(thing, /obj/item/food/badrecipe))
+		return FALSE
+	var/obj/item/I = thing
+	if(I.rotten)
+		return FALSE
+	return !!I.GetComponent(/datum/component/edible)
+
+/// Returns 2 when R holds potable alcohol, 1 for water/juice/milk, or 0 if empty or unsafe.
+/proc/dwarf_ai_drink_quality(datum/reagents/R)
+	if(!R || R.total_volume <= 0)
+		return 0
+	var/best = 0
+	for(var/datum/reagent/reagent as anything in R.reagent_list)
+		if(istype(reagent, /datum/reagent/consumable/ethanol))
+			best = max(best, 2)
+		else if(istype(reagent, /datum/reagent/water) || istype(reagent, /datum/reagent/consumable/juice) || istype(reagent, /datum/reagent/consumable/milk))
+			best = max(best, 1)
+		else if(!istype(reagent, /datum/reagent/consumable/nutriment) && !istype(reagent, /datum/reagent/consumable/sugar))
+			return 0
+	return best
+
+/// TRUE when thing is a portable vessel a dwarf can drink from (drinks, flasks, waterskins, cups, flagons).
+/proc/dwarf_ai_is_drink_vessel(atom/movable/thing)
+	if(!istype(thing, /obj/item/reagent_containers))
+		return FALSE
+	if(istype(thing, /obj/item/reagent_containers/glass/sack) || istype(thing, /obj/item/reagent_containers/glass/pan) || istype(thing, /obj/item/reagent_containers/glass/cake_pan) || istype(thing, /obj/item/reagent_containers/glass/baking_sheet) || istype(thing, /obj/item/reagent_containers/glass/plate))
+		return FALSE
+	var/obj/item/reagent_containers/container = thing
+	return container.is_drainable() && dwarf_ai_drink_quality(container.reagents) > 0
+
+/// TRUE when H may use thing for a need (held, stowed, loose on a turf, or inside an accessible crate).
 /proc/dwarf_ai_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/movable/thing)
 	if(QDELETED(thing) || controller.has_failed(thing))
 		return FALSE
 	if(isitem(thing))
-		if(!dwarf_ai_item_accessible(H, controller, thing))
+		if(!(thing in H.held_items) && !dwarf_ai_is_stowed(H, thing) && !dwarf_ai_item_accessible(H, controller, thing))
 			return FALSE
 	else if(!isturf(thing.loc) || !same_storey(H, thing))
 		return FALSE
-	if(istype(thing, /obj/item/food))
-		var/obj/item/food/F = thing
-		return !F.rotten && F.GetComponent(/datum/component/edible)
+	if(istype(thing, /obj/item/food) || istype(thing, /obj/item/growable))
+		return dwarf_ai_is_edible(thing)
 	if(istype(thing, /obj/structure/bed/hospital))
 		var/obj/structure/bed/hospital/bed = thing
 		return !length(bed.buckled_mobs)
 	if(istype(thing, /obj/item/reagent_containers))
-		var/obj/item/reagent_containers/container = thing
-		return container.reagents?.total_volume > 0 && container.is_drainable()
+		return dwarf_ai_is_drink_vessel(thing)
+	if(istype(thing, /obj/structure/barrel))
+		var/obj/structure/barrel/barrel = thing
+		return dwarf_ai_drink_quality(barrel.reagents) > 0
+	if(isitem(thing) && thing.GetComponent(/datum/component/edible))
+		return dwarf_ai_is_edible(thing)
 	return TRUE
 
 /// The closest usable thing of type H can see (loose first, or inside unlocked crates on H's storey), or null.
@@ -530,30 +571,145 @@
 					. = inner
 					break
 
-/// The closest water H can drink from, or a drink lying nearby.
+/// The best fresh edible item H carries, sees on its storey, or finds in an unlocked crate.
+/// Prefers prepared food over raw crops, breaking ties by closest distance.
+/proc/dwarf_ai_find_food(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/obj/item/best_cooked
+	var/best_cooked_dist = INFINITY
+	var/obj/item/best_raw
+	var/best_raw_dist = INFINITY
+	for(var/obj/item/I in H.held_items)
+		if(!dwarf_ai_usable(H, controller, I) || !dwarf_ai_is_edible(I))
+			continue
+		if(istype(I, /obj/item/food))
+			return I
+		if(!best_raw)
+			best_raw = I
+			best_raw_dist = 0
+	for(var/obj/item/I as anything in dwarf_ai_stowed_items(H))
+		if(!dwarf_ai_usable(H, controller, I) || !dwarf_ai_is_edible(I))
+			continue
+		if(istype(I, /obj/item/food))
+			return I
+		if(!best_raw)
+			best_raw = I
+			best_raw_dist = 0
+	for(var/atom/movable/thing in oview(DWARF_AI_SIGHT, H))
+		if(!same_storey(H, thing))
+			continue
+		var/dist = get_dist(H, thing)
+		if(isitem(thing) && dwarf_ai_is_edible(thing) && dwarf_ai_usable(H, controller, thing))
+			if(istype(thing, /obj/item/food))
+				if(dist < best_cooked_dist)
+					best_cooked_dist = dist
+					best_cooked = thing
+			else if(dist < best_raw_dist)
+				best_raw_dist = dist
+				best_raw = thing
+			continue
+		if(istype(thing, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, thing))
+			if(dist >= best_cooked_dist && dist >= best_raw_dist)
+				continue
+			for(var/atom/movable/inner in thing.contents)
+				if(!isitem(inner) || !dwarf_ai_is_edible(inner) || !dwarf_ai_usable(H, controller, inner))
+					continue
+				if(istype(inner, /obj/item/food))
+					if(dist < best_cooked_dist)
+						best_cooked_dist = dist
+						best_cooked = inner
+				else if(dist < best_raw_dist)
+					best_raw_dist = dist
+					best_raw = inner
+	return best_cooked || best_raw
+
+/// The best drink source H can reach (alcohol preferred over water): held/stowed vessels,
+/// loose/crated vessels (drinks, flasks, waterskins, cups, flagons), barrels, or open water.
 /proc/dwarf_ai_find_drink(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	var/best_dist = INFINITY
+	var/atom/best_booze
+	var/best_booze_dist = INFINITY
+	var/atom/best_plain
+	var/best_plain_dist = INFINITY
+
+	for(var/obj/item/I in H.held_items)
+		if(!dwarf_ai_usable(H, controller, I) || !dwarf_ai_is_drink_vessel(I))
+			continue
+		var/obj/item/reagent_containers/C = I
+		if(dwarf_ai_drink_quality(C.reagents) >= 2)
+			return I
+		if(!best_plain)
+			best_plain = I
+			best_plain_dist = 0
+	for(var/obj/item/I as anything in dwarf_ai_stowed_items(H))
+		if(!dwarf_ai_usable(H, controller, I) || !dwarf_ai_is_drink_vessel(I))
+			continue
+		var/obj/item/reagent_containers/C = I
+		if(dwarf_ai_drink_quality(C.reagents) >= 2)
+			return I
+		if(!best_plain)
+			best_plain = I
+			best_plain_dist = 0
+
+	for(var/atom/movable/thing in oview(DWARF_AI_SIGHT, H))
+		if(!same_storey(H, thing))
+			continue
+		var/dist = get_dist(H, thing)
+		if(dwarf_ai_is_drink_vessel(thing) && dwarf_ai_usable(H, controller, thing))
+			var/obj/item/reagent_containers/C = thing
+			if(dwarf_ai_drink_quality(C.reagents) >= 2)
+				if(dist < best_booze_dist)
+					best_booze_dist = dist
+					best_booze = thing
+			else if(dist < best_plain_dist)
+				best_plain_dist = dist
+				best_plain = thing
+			continue
+		if(istype(thing, /obj/structure/barrel) && dwarf_ai_usable(H, controller, thing))
+			var/obj/structure/barrel/B = thing
+			if(dwarf_ai_drink_quality(B.reagents) >= 2)
+				if(dist < best_booze_dist)
+					best_booze_dist = dist
+					best_booze = thing
+			else if(dist < best_plain_dist)
+				best_plain_dist = dist
+				best_plain = thing
+			continue
+		if(istype(thing, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, thing))
+			if(dist >= best_booze_dist && dist >= best_plain_dist)
+				continue
+			for(var/atom/movable/inner in thing.contents)
+				if(!dwarf_ai_is_drink_vessel(inner) || !dwarf_ai_usable(H, controller, inner))
+					continue
+				var/obj/item/reagent_containers/C = inner
+				if(dwarf_ai_drink_quality(C.reagents) >= 2)
+					if(dist < best_booze_dist)
+						best_booze_dist = dist
+						best_booze = inner
+				else if(dist < best_plain_dist)
+					best_plain_dist = dist
+					best_plain = inner
+
+	if(best_booze)
+		return best_booze
+
 	var/my_storey = storey_of(H)
 	if(!GLOB.storey_pieces_count || my_storey == 0)
 		for(var/turf/open/water/W in view(DWARF_AI_SIGHT, H))
 			if(W.frozen || controller.has_failed(W) || !same_storey(H, W))
 				continue
 			var/dist = get_dist(H, W)
-			if(dist < best_dist)
-				best_dist = dist
-				. = W
+			if(dist < best_plain_dist)
+				best_plain_dist = dist
+				best_plain = W
 	else if(STOREY_IS_ROCK(my_storey))
 		for(var/turf/T as anything in RANGE_TURFS(DWARF_AI_SIGHT, H))
 			var/obj/structure/storey/dug/D = storey_piece_at(T, my_storey, /obj/structure/storey/dug)
 			if(!D || D.fluid != "water" || controller.has_failed(D))
 				continue
 			var/dist = get_dist(H, T)
-			if(dist < best_dist)
-				best_dist = dist
-				. = D
-	var/atom/movable/drink = dwarf_ai_find(H, controller, /obj/item/reagent_containers/food/drinks)
-	if(drink && get_dist(H, drink) < best_dist)
-		return drink
+			if(dist < best_plain_dist)
+				best_plain_dist = dist
+				best_plain = D
+	return best_plain
 
 /// One step in a random direction (biased toward the embark hub when drifted far) onto ground the dwarf can stand on.
 /proc/dwarf_ai_wander(mob/living/carbon/human/H)
@@ -643,9 +799,10 @@
 		controller.note_failed(target)
 	return ..()
 
-/datum/ai_behavior/dwarf_need/eat/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/food/food)
-	if(!dwarf_ai_take_item(H, food, controller))
+/datum/ai_behavior/dwarf_need/eat/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/food)
+	if(!dwarf_ai_is_edible(food) || !dwarf_ai_take_item(H, food, controller))
 		return FALSE
+	H.a_intent = INTENT_HELP
 	// Eating takes a few seconds (do_mob), so it runs on its own and the planner waits.
 	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 8 SECONDS
 	INVOKE_ASYNC(food, TYPE_PROC_REF(/obj/item, melee_attack_chain), H, H)
@@ -672,9 +829,27 @@
 		H.visible_message(span_notice("[H] drinks from the underground water."))
 		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
 		return TRUE
+	if(istype(target, /obj/structure/barrel))
+		var/obj/structure/barrel/B = target
+		if(!same_storey(H, B) || dwarf_ai_drink_quality(B.reagents) <= 0)
+			return FALSE
+		if(!B.open)
+			B.open = TRUE
+			B.reagents.flags = OPENCONTAINER
+			B.update_appearance()
+		var/trans = B.reagents.trans_to(H, 15, transfered_by = H, methods = INGEST)
+		if(trans <= 0)
+			return FALSE
+		B.update_appearance()
+		playsound(H, 'sound/items/drink.ogg', rand(10, 50), TRUE)
+		H.limb_touch(B)
+		H.visible_message(span_notice("[H] drinks from [B]."))
+		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
+		return TRUE
 	var/obj/item/reagent_containers/drink = target
-	if(!dwarf_ai_take_item(H, drink, controller))
+	if(!dwarf_ai_is_drink_vessel(drink) || !dwarf_ai_take_item(H, drink, controller))
 		return FALSE
+	H.a_intent = INTENT_HELP
 	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 5 SECONDS
 	INVOKE_ASYNC(drink, TYPE_PROC_REF(/obj/item, melee_attack_chain), H, H)
 	return TRUE

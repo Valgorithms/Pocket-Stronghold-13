@@ -2,7 +2,7 @@
 
 What attacks a fortress, from goblin raids and sieges of the dead to megabeasts, forgotten beasts, fire and ghosts.
 
-Who attacks a fortress depends on where it stands on the world map.
+Who attacks a fortress depends on where it stands on the world map. Threat timers count from the fortress's own age in play time, so a saved fortress keeps its schedule across restarts.
 
 ## Goblins
 
