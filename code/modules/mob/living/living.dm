@@ -61,6 +61,7 @@
 	visible_message(span_danger("<b>[capitalize(src.name)]</b> flies into <b>[T]</b> voilently!") , \
 					span_userdanger("You fly into [T] violently!"))
 	adjustBruteLoss((levels * 5) ** 1.5)
+	fall_injury(levels)
 	Knockdown(levels * 50)
 
 //Generic Bump(). Override MobBump() and ObjBump() instead of this.
@@ -1600,13 +1601,7 @@
 			if(!usable_hands)
 				ADD_TRAIT(src, TRAIT_IMMOBILIZED, LACKING_LOCOMOTION_APPENDAGES_TRAIT)
 
-	if(usable_legs < default_num_legs)
-		var/limbless_slowdown = (default_num_legs - usable_legs) * 3
-		if(!usable_legs && usable_hands < default_num_hands)
-			limbless_slowdown += (default_num_hands - usable_hands) * 3
-		add_or_update_variable_movespeed_modifier(/datum/movespeed_modifier/limbless, multiplicative_slowdown = limbless_slowdown)
-	else
-		remove_movespeed_modifier(/datum/movespeed_modifier/limbless)
+	update_limb_slowdown()
 
 
 ///Proc to modify the value of num_hands and hook behavior associated to this event.

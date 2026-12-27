@@ -150,3 +150,15 @@
 #define STRESS_BREAKDOWN_MELANCHOLY "melancholy"
 #define STRESS_BREAKDOWN_TANTRUM "tantrum"
 #define STRESS_BREAKDOWN_BERSERK "berserk"
+
+// Medicine (medicine.dm)
+#define BROKEN_BONE_TRAIT "broken_bone"
+/// Seconds an arm or a leg left alone takes to knit.
+#define BONE_KNIT_TIME 2400
+/// From this much on an infection is cut out on a surgery table.
+#define INFECTION_DEEP 20
+#define INFECTION_GRAVE 60
+#define INFECTION_MAX 100
+#define SURGERY_SET "set"
+#define SURGERY_CLEAN "clean"
+#define SURGERY_FIT "fit"

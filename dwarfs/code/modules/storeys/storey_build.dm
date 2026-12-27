@@ -170,6 +170,7 @@
 		var/fallen = s - landing
 		L.visible_message(span_warning("[L] falls!"), span_userdanger("You fall [fallen > 1 ? "[fallen] storeys" : "to the storey below"]!"))
 		L.apply_damage(STOREY_FALL_DAMAGE * fallen, BRUTE)
+		L.fall_injury(fallen)
 		L.Knockdown(2 SECONDS * fallen)
 		playsound(T, 'sound/effects/break_stone.ogg', 30, TRUE)
 	return TRUE

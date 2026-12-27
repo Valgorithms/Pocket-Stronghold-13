@@ -185,7 +185,7 @@
 	TEST_ASSERT(!fort.order_squad(captain, squad, SQUAD_ORDER_KILL, recruit), "a dwarf of the fortress can't be marked")
 	TEST_ASSERT(fort.order_squad(captain, squad, SQUAD_ORDER_KILL, troll), "the troll can")
 	controller = plan(recruit)
-	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_fight) in controller.current_behaviors, "the soldier attacks")
+	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_fight) in controller.current_behaviors, "the soldier attacks (stat [recruit.stat], incapacitated [recruit.incapacitated()], troll stat [troll.stat], does [json_encode(controller.current_behaviors)])")
 	TEST_ASSERT_EQUAL(controller.current_movement_target, troll, "the marked troll")
 	controller.CancelActions()
 	troll.death()

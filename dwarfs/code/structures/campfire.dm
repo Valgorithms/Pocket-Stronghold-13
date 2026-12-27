@@ -154,6 +154,7 @@
 	if(I.get_fuel())
 		user.visible_message(span_notice("[user] lays [I] on [src]."), span_notice("You lay [I] on [src]."))
 		fuel += I.get_fuel() / 5 // a log burns for ten minutes
+		leave_ash(I)
 		qdel(I)
 		update_appearance()
 		return TRUE

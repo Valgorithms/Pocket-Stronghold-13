@@ -223,6 +223,8 @@
 	if(blood_volume < BLOOD_VOLUME_SAFE || skin_tone == "albino")
 		msg += "[t_He] [t_has] pale skin.\n"
 
+	msg += injury_examine()
+
 	if(is_bleeding())
 		var/list/obj/item/bodypart/bleeding_limbs = list()
 		var/list/obj/item/bodypart/grasped_limbs = list()

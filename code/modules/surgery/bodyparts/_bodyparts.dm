@@ -220,6 +220,8 @@
 	// now we have our wounding_type and are ready to carry on with wounds and dealing the actual damage
 	if(owner && wounding_dmg >= WOUND_MINIMUM_DAMAGE && wound_bonus != CANT_WOUND && blocked < 40)
 		check_wounding(wounding_type, wounding_dmg, wound_bonus, bare_wound_bonus, attack_direction, attack_type)
+		if(owner && brute >= burn) // Unless it was cut off.
+			injure(brute, attack_type)
 
 	/*
 	// END WOUND HANDLING
@@ -395,7 +397,7 @@
 	// we're now dealing solely with limbs that can be disabled through pure damage, AKA robot parts
 	if(total_damage >= max_damage * disable_threshold)
 		if(!last_maxed)
-			if(owner.stat < UNCONSCIOUS)
+			if(owner.stat < UNCONSCIOUS && !wooden_item)
 				INVOKE_ASYNC(owner, TYPE_PROC_REF(/mob, emote), "agony")
 			last_maxed = TRUE
 		set_disabled(TRUE)
@@ -602,7 +604,7 @@
 		dmg_overlay_type = animal_origin
 
 	if(status == BODYPART_ROBOTIC)
-		dmg_overlay_type = "robotic"
+		dmg_overlay_type = wooden_item ? "" : "robotic"
 
 	if(dropping_limb)
 		no_update = TRUE //when attached, the limb won't be affected by the appearance changes of its mob owner.
@@ -621,6 +623,8 @@
 
 //Gives you a proper icon appearance for the dismembered limb
 /obj/item/bodypart/proc/get_limb_icon(dropped)
+	if(wooden_item)
+		return wooden_limb_icon(dropped)
 	icon_state = "" //to erase the default sprite, we're building the visual aspects of the bodypart through overlays alone.
 
 	. = list()

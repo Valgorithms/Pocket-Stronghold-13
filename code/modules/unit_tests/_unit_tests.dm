@@ -97,6 +97,7 @@
 #include "fortress_limbs.dm"
 #include "fortress_locations.dm"
 #include "fortress_lobby.dm"
+#include "fortress_medicine.dm"
 #include "fortress_megabeasts.dm"
 #include "fortress_minecarts.dm"
 #include "fortress_mode_audit.dm"

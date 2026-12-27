@@ -171,6 +171,7 @@
 			return
 		to_chat(user, span_notice("You throw [I] into [src]."))
 		fuel += I.get_fuel()
+		leave_ash(I)
 		qdel(I)
 		update_appearance()
 	else if(working && I.is_drainable())
