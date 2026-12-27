@@ -24,4 +24,4 @@ Migrants arrive asleep at the map edge with a profession and skills set by the s
 
 ## The chronicle
 
-The fortress keeps a chronicle of finished orders, artifacts, mandates, battles and deaths, dated by the fortress calendar. It stays readable from the lobby after the fortress falls.
+The fortress keeps a chronicle of finished orders, artifacts, mandates, battles and deaths, dated by the fortress calendar. You can read recent entries, track progress toward the next title rank and inspect mandates in **Fortress Overview** (IC tab; see [Burrows, Alerts and the Fortress Overview](burrows-alerts.md)). The chronicle stays readable from the lobby after the fortress falls.

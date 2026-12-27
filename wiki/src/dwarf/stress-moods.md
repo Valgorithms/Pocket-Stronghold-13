@@ -4,7 +4,10 @@ How thoughts build and ease stress, and how strange moods lead to artifacts.
 
 ## Stress
 
-A dwarf's thoughts are its good and bad moments: a fine meal, a beautiful room, a friend nearby, a death, a ghost. Bad thoughts build **stress** and good ones wear it down. Stress slows work and lowers the quality of what a dwarf makes. At its worst it brings a breakdown: a few minutes of weeping, shaking and screaming, with the cause shown among the dwarf's thoughts. Stress never takes your dwarf out of your control.
+A dwarf's thoughts are its good and bad moments: a fine meal, a beautiful room, a friend nearby, a death, a ghost. Bad thoughts build **stress** and good ones wear it down. Stress slows work and lowers the quality of what a dwarf makes. At its worst (80+ stress) it brings a **breakdown**, with the cause shown among the dwarf's thoughts:
+
+- **Player-controlled dwarves** always experience **melancholy** (a few minutes of weeping, shaking and screaming). Stress never takes your dwarf out of your control.
+- **AI dwarves** escalate based on stress and prior breakdowns: first **melancholy**, then **tantrum**, and at extreme stress (95+) or repeated breakdowns **berserk**. Violent outbursts can open an assault case in the [Justice](../defence/justice.md) system.
 
 Meaningful work brings stress down: finishing a job board order, meeting a mandate, making an artifact. So do good rooms, beauty, food, taverns, temples and friends.
 

@@ -6,7 +6,7 @@ How to join Pocket Stronghold 13, take a dwarf and get a new fortress through it
 
 You join through the BYOND client. The Discord linked from the [home page](../../index.html) says where the server is and when it is up. The server may also run another game; players in the lobby can vote to switch to it with **Vote Game Mode**.
 
-While Fortress Mode runs, OOC chat is shared with the game's channels on that Discord, so people there can talk to you and you to them. Lines from Discord start with **DISCORD**. Each fortress's chronicle (migrants, sieges, nobles, artifacts and the like) is posted there too, along with fortresses being founded, waking up and going to sleep. Staff can answer your adminhelps and PMs from Discord, and a ban set there applies in the lobby and in every fortress.
+While Fortress Mode runs, OOC chat is shared with the game's channels on that Discord, so people there can talk to you and you to them. Lines from Discord start with **DISCORD**. Each fortress's chronicle (migrants, sieges, nobles, artifacts and the like) is posted there too, along with fortresses being founded, waking up and going to sleep. Staff can answer your adminhelps and PMs from Discord, and a ban set there applies in the lobby and in every fortress. Linked players can also check live fortress status, view map snapshots, manage job board orders and receive notices from Discord while away; see [2.5D View and Discord Play](camera-and-discord.md).
 
 ## The lobby
 
@@ -31,4 +31,6 @@ While you are away, the dwarf AI can run your dwarf so it eats, drinks and works
 2. Dig into the rock for shelter. Caves lie in storeys under the surface; see [Storeys](../fortress/storeys.md).
 3. Plant an underground farm, which grows all year, and brew drink: dwarves heal only by drinking or in a [hospital](../dwarf/health.md).
 4. Build a trade depot before the first caravan arrives (see [Caravans and Trade](../trade/caravans.md)).
-5. Raise a squad before the goblins come (see [Squads](../defence/squads.md)).
+5. Raise a squad and mark a shelter burrow in **Fortress Overview** before the goblins come (see [Squads](../defence/squads.md) and [Burrows, Alerts and the Fortress Overview](../fortress/burrows-alerts.md)).
+
+> **Tip:** You can switch to the raised 2.5D camera at any time with **Toggle 2.5D Tilted View** in the **OOC** tab; see [2.5D View and Discord Play](camera-and-discord.md).

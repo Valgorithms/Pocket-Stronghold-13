@@ -7,9 +7,9 @@ The fortress map is one wide level with **storeys** stacked on it, rather than s
 
 ## Moving between storeys
 
-Stairs and ladders take you up and down. You can dig down from the surface into the rock below and dig up from a cave towards the surface. Blueprints build floors, walls and stairs on any storey, and something standing over open air falls.
+Stairs and ladders take you up and down. You can dig down from the surface into the rock below and dig up from a cave towards the surface. Blueprints build floors, walls and stairs on any storey, and something standing over open air falls. AI dwarves also climb stairs and ladders between storeys for work, hauling, hospital care and squad orders.
 
-You see your own storey, and through open space the storey below, as you would looking down a shaft; the rest is hidden. Sound, shots and creatures follow the storeys too, so a fight two storeys down is out of sight and out of reach.
+You see your own storey, and through open space the storey below, as you would looking down a shaft; the rest is hidden. Sound, shots and creatures follow the storeys too, so a fight two storeys down is out of sight and out of reach. You can also switch to the **2.5D tilted view** and rotate the camera while exploring multi-storey halls; see [2.5D View and Discord Play](../getting-started/camera-and-discord.md).
 
 ## Danger in the rock
 

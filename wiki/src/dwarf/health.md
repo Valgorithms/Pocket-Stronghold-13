@@ -10,7 +10,7 @@ Dwarves heal on their own only by drinking. Otherwise a hospital mends them.
 - A **hospital bed** slowly heals whoever lies in it. A dwarf who tends the patient (an empty hand on the bed) makes it heal faster for ten minutes, the more so the better their Medicine skill. Examining the bed tells you what is hurt and where.
 - The **chief medical dwarf** tends as if two skill levels better, and their patients feel looked after.
 
-Badly hurt AI dwarves go to a free hospital bed by themselves.
+Badly hurt AI dwarves seek out a free hospital bed on their own storey or a nearby connected storey (within two storeys). AI doctors also seek out injured dwarves in hospital beds and tend them across nearby storeys.
 
 ## Afflictions
 

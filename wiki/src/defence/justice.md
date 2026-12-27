@@ -12,8 +12,10 @@ The judge appoints a **fortress guard** and assigns cases to guards. The judge o
 
 Statements are evidence, never a verdict: the case stays open for the judge. What you learn makes **leads**: who to watch and who to question next.
 
-## Plots
+## Plots and visitor intrigue
 
 Villains belong to plots, may go by aliases, and try to corrupt residents. A lead or a statement names the creature behind an alias.
+
+Once a fortress reaches at least 6 living dwarves and 1,000 created wealth, visiting tavern performers can occasionally spin a villainous plot under an alias (such as stealing the vault ledger, sabotaging trade depot negotiations, smuggling armory weapons or stirring dissent against the noble court) and attempt to corrupt a local dwarf. Questioning witnesses and suspects uncovers these schemes.
 
 Cases older than a year of play go cold.
