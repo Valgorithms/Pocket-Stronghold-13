@@ -597,15 +597,15 @@
 
 // ---- 4. smelting (smelter) & forging (forge + anvil + quench barrel) ------------------
 
-/// Finds smeltable metal ore (not coal or plain stone) held, stowed, loose, or crated.
+/// Finds smeltable metal ore (refining into /obj/item/ingot) held, stowed, loose, or crated.
 /proc/dwarf_bench_find_ore(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	for(var/obj/item/stack/ore/O in H.held_items)
-		if(O.is_smeltable() && O.can_smelt() && !istype(O, /obj/item/stack/ore/coal) && !istype(O, /obj/item/stack/ore/stone) && !controller.has_failed(O))
+		if(O.is_smeltable() && O.can_smelt() && ispath(O.get_smelted_type(), /obj/item/ingot) && !controller.has_failed(O))
 			return O
 	for(var/obj/item/I as anything in dwarf_ai_stowed_items(H))
 		if(istype(I, /obj/item/stack/ore))
 			var/obj/item/stack/ore/O = I
-			if(O.is_smeltable() && O.can_smelt() && !istype(O, /obj/item/stack/ore/coal) && !istype(O, /obj/item/stack/ore/stone) && !controller.has_failed(O))
+			if(O.is_smeltable() && O.can_smelt() && ispath(O.get_smelted_type(), /obj/item/ingot) && !controller.has_failed(O))
 				return O
 	var/best_dist = INFINITY
 	for(var/atom/movable/AM in oview(DWARF_BENCH_SIGHT, H))
@@ -613,7 +613,7 @@
 			continue
 		if(istype(AM, /obj/item/stack/ore))
 			var/obj/item/stack/ore/O = AM
-			if(!O.is_smeltable() || !O.can_smelt() || istype(O, /obj/item/stack/ore/coal) || istype(O, /obj/item/stack/ore/stone) || O.anchored || !isturf(O.loc) || controller.has_failed(O))
+			if(!O.is_smeltable() || !O.can_smelt() || !ispath(O.get_smelted_type(), /obj/item/ingot) || O.anchored || !isturf(O.loc) || controller.has_failed(O))
 				continue
 			var/dist = get_dist(H, O)
 			if(dist < best_dist)
@@ -627,7 +627,7 @@
 			for(var/obj/item/inner in AM.contents)
 				if(istype(inner, /obj/item/stack/ore))
 					var/obj/item/stack/ore/O = inner
-					if(O.is_smeltable() && O.can_smelt() && !istype(O, /obj/item/stack/ore/coal) && !istype(O, /obj/item/stack/ore/stone) && !O.anchored && !controller.has_failed(O))
+					if(O.is_smeltable() && O.can_smelt() && ispath(O.get_smelted_type(), /obj/item/ingot) && !O.anchored && !controller.has_failed(O))
 						best_dist = dist
 						. = O
 						break

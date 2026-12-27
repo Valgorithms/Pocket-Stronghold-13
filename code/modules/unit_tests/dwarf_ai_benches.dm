@@ -106,7 +106,7 @@
 	// 6. Smelter: loads ore, then fuels and lights.
 	var/obj/structure/smelter/smelter = allocate(/obj/structure/smelter, locate(base.x + 1, base.y, base.z))
 	var/obj/item/stack/ore/smeltable/iron/ore = allocate(/obj/item/stack/ore/smeltable/iron, base)
-	ore.amount = 2
+	ore.amount = 5
 	dwarf.put_in_active_hand(ore)
 	TEST_ASSERT(dwarf_ai_smelt(dwarf, controller), "AI queues loading iron ore into smelter")
 	TEST_ASSERT(load_act.use(dwarf, controller, smelter), "AI puts iron ore into smelter")
