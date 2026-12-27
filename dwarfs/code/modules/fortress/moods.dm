@@ -132,6 +132,8 @@
 
 /// Takes a demanded item into the mood's workshop. Returns TRUE if it was wanted.
 /datum/fortress_state/proc/give_mood_item(obj/item/I)
+	if(QDELETED(I) || I.anchored)
+		return FALSE
 	for(var/path in mood.demands)
 		var/still = mood.demands[path]
 		if(still <= 0 || !istype(I, path))
@@ -141,8 +143,9 @@
 		if(isstack(I))
 			var/obj/item/stack/S = I
 			var/used = min(S.amount, still)
+			if(used <= 0 || !S.use(used))
+				continue
 			mood.demands[path] = still - used
-			S.use(used)
 		else
 			mood.demands[path] = still - 1
 			qdel(I)
@@ -274,7 +277,7 @@
 	if(!mood)
 		return TRUE
 	mood.working = FALSE
-	if(success && !QDELETED(workshop) && within_reach(owner, workshop, 1))
+	if(success && !QDELETED(owner) && owner.stat == CONSCIOUS && !QDELETED(workshop) && mood.dwarf_key == fortress_member_key(owner) && within_reach(owner, workshop, 1))
 		workshop.busy = FALSE
 		fort.make_artifact()
 	return TRUE

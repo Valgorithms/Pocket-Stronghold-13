@@ -71,7 +71,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 	var/delay = BANDAGE_DELAY * user.get_skill_modifier(/datum/skill/medicine, SKILL_SPEED_MODIFIER) * (H == user ? 1.5 : 1)
 	user.visible_message(span_notice("[user] starts binding [H]'s [BP.name]."), span_notice("You start binding [H == user ? "your" : "[H]'s"] [BP.name]."))
 	user.limb_work_as("treat")
-	if(!do_after(user, delay, H) || QDELETED(BP) || BP.owner != H)
+	if(!do_after(user, delay, H) || QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(H) || H.stat == DEAD || QDELETED(BP) || BP.owner != H || !same_storey(user, H))
 		return TRUE
 	if(!use(1))
 		return TRUE
@@ -165,7 +165,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 	if(!H || H == user || user.a_intent == INTENT_HARM)
 		return ..()
 	var/choice = tgui_alert(user, "What do you do for [H]?", "Hospital bed", list("Tend", "Take out of bed"))
-	if(!choice || patient() != H || !user.Adjacent(src))
+	if(!choice || QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || patient() != H || !user.Adjacent(src) || !same_storey(user, src))
 		return TRUE
 	if(choice == "Tend")
 		tend(user)
@@ -180,7 +180,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 	user.visible_message(span_notice("[user] starts tending [H]."), span_notice("You start tending [H]."))
 	var/delay = HOSPITAL_TEND_DELAY * user.get_skill_modifier(/datum/skill/medicine, SKILL_SPEED_MODIFIER)
 	user.limb_work_as("treat")
-	if(!do_after(user, delay, src) || patient() != H)
+	if(!do_after(user, delay, src) || QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(H) || H.stat == DEAD || patient() != H || !same_storey(user, src))
 		return FALSE
 	set_tended(user)
 	user.adjust_experience(/datum/skill/medicine, rand(4, 8))
@@ -259,7 +259,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(QDELETED(H) || H == doctor || H.stat == DEAD || !isturf(H.loc) || H.z != doctor.z)
 			continue
-		if(istype(H.buckled, /obj/structure/bed/hospital) || controller?.has_failed(H))
+		if(istype(H.buckled, /obj/structure/bed/hospital) || (istype(H.buckled, /obj/structure/restraint) && GLOB.fortress?.sentence_left(H)) || controller?.has_failed(H))
 			continue
 		if(!same_storey(doctor, H) && abs(storey_of(doctor) - storey_of(H)) > 2)
 			continue
@@ -340,10 +340,16 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/rescue_pick/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/patient)
-	return !QDELETED(patient) && patient.stat != DEAD && !istype(patient.buckled, /obj/structure/bed/hospital)
+	if(QDELETED(patient) || patient.stat == DEAD || istype(patient.buckled, /obj/structure/bed/hospital))
+		return FALSE
+	if(istype(patient.buckled, /obj/structure/restraint) && GLOB.fortress?.sentence_left(patient))
+		return FALSE
+	return TRUE
 
 /datum/ai_behavior/dwarf_need/rescue_pick/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/patient)
 	if(QDELETED(patient) || patient.stat == DEAD || !same_storey(H, patient))
+		return FALSE
+	if(istype(patient.buckled, /obj/structure/restraint) && GLOB.fortress?.sentence_left(patient))
 		return FALSE
 	if(patient.buckled)
 		patient.buckled.unbuckle_mob(patient)
@@ -364,7 +370,7 @@ GLOBAL_LIST_EMPTY(hospital_beds)
 	var/datum/weakref/patient_ref = controller.blackboard["dwarf_rescue_patient"]
 	var/mob/living/carbon/human/patient = patient_ref?.resolve()
 	controller.blackboard["dwarf_rescue_patient"] = null
-	if(QDELETED(patient) || patient.stat == DEAD || length(bed.buckled_mobs))
+	if(QDELETED(patient) || patient.stat == DEAD || length(bed.buckled_mobs) || !same_storey(H, bed))
 		return FALSE
 	patient.forceMove(get_turf(bed))
 	patient.set_storey(storey_of(bed))

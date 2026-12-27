@@ -46,7 +46,12 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		var/datum/embark_site/site = new
 		var/path = "[global.config?.directory || "cfg"]/[EMBARK_SITE_FILE]"
 		if(fexists(path))
-			var/error = site.load(json_decode(file2text(path)))
+			var/list/decoded
+			try
+				decoded = json_decode(file2text(path))
+			catch
+				decoded = null
+			var/error = site.load(decoded)
 			if(error)
 				log_world("ERROR: [path]: [error]. Generating as if it were absent.")
 				site = new
@@ -146,14 +151,14 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(!islist(data["roster"]))
 			return "roster must be a list of ckeys"
 		for(var/key in data["roster"])
-			if(!istext(key) || ckey(key) != key)
+			if(!is_valid_fortress_account_key(key))
 				return "roster entries must be ckeys"
 			roster |= key
 	if(!isnull(data["banned"]))
 		if(!islist(data["banned"]))
 			return "banned must be a list of ckeys"
 		for(var/key in data["banned"])
-			if(!istext(key) || ckey(key) != key)
+			if(!is_valid_fortress_account_key(key))
 				return "banned entries must be ckeys"
 			banned |= key
 	if(!isnull(data["public"]))
@@ -177,7 +182,7 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 			return "fortress_name must be text"
 		fortress_name = data["fortress_name"]
 	if(!isnull(data["owner"]))
-		if(!istext(data["owner"]) || ckey(data["owner"]) != data["owner"])
+		if(!is_valid_fortress_account_key(data["owner"]))
 			return "owner must be a ckey"
 		owner = data["owner"]
 		roster |= owner
@@ -228,7 +233,7 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 			return "ai_rest must be a list of ckeys"
 		var/list/rest = list()
 		for(var/key in data["ai_rest"])
-			if(!istext(key) || ckey(key) != key)
+			if(!is_valid_fortress_account_key(key))
 				return "ai_rest entries must be ckeys"
 			rest |= key
 		ai_rest = rest

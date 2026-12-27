@@ -161,6 +161,12 @@
 	caravan.offered.Cut()
 	for(var/obj/item/I as anything in giving)
 		caravan.offered[REF(I)] = WEAKREF(I)
+	for(var/id in caravan.wanted.Copy())
+		var/have = caravan.stock[id] || 0
+		if(have <= 0 || !isnum(caravan.wanted[id]) || caravan.wanted[id] <= 0)
+			caravan.wanted -= id
+		else if(caravan.wanted[id] > have)
+			caravan.wanted[id] = have
 	if(!caravan.wanted.len)
 		if(giving.len)
 			to_chat(user, span_warning("You ask for nothing in return. To give the goods away, offer them as a gift."))
@@ -203,7 +209,7 @@
 	exported_wealth += given
 	merchant_profit += given - taken
 	caravan.profit += given - taken
-	if((given - taken) / taken >= TRADE_BASE_MARGIN)
+	if(taken <= 0 || (given - taken) / taken >= TRADE_BASE_MARGIN)
 		change_caravan_mood(1)
 		caravan_relations_change(1)
 	if(!caravan.traded)
@@ -247,7 +253,11 @@
 		return list()
 	var/list/by_value = list()
 	for(var/obj/item/I as anything in spare)
+		if(caravan && ((I.stolen_goods && I.foreign_goods == caravan.civ_name) || race_refuses(caravan.race, I)))
+			continue
 		by_value[I] = trade_value_of(I)
+	if(!by_value.len)
+		return list()
 	sortTim(by_value, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
 	for(var/obj/item/I as anything in by_value)
 		var/list/values = deal_values(list(I))
@@ -309,7 +319,8 @@
 		qdel(I)
 	caravan.offered.Cut()
 	exported_wealth += value
-	gift_credit += value
+	if(caravan.home)
+		gift_credit += value
 	caravan_relations_change(clamp(round(value / 100), 1, 10))
 	change_caravan_mood(clamp(round(value / 50), 1, 5))
 	add_chronicle("The fortress gave the caravan from [caravan.civ_name] gifts worth [round(value)].")
@@ -331,8 +342,12 @@
 		return FALSE
 	var/drop_storey = storey_of(D)
 	var/taken = 0
+	var/seized_any = FALSE
 	for(var/id in caravan.wanted)
 		var/count = min(caravan.wanted[id], caravan.stock[id] || 0)
+		if(count <= 0)
+			continue
+		seized_any = TRUE
 		for(var/n in 1 to count)
 			var/obj/item/seized = embark_make_supply(id, drop)
 			if(seized)
@@ -341,6 +356,8 @@
 				seized.foreign_goods = caravan.civ_name
 				seized.stolen_goods = TRUE
 		taken += caravan_good_value(id) * count
+	if(!seized_any)
+		return FALSE
 	var/civ = caravan.civ_name
 	add_chronicle("The fortress seized goods worth [round(taken)] from the caravan of [civ].")
 	log_game("Caravan goods seized by [key_name(user)]: [taken].")

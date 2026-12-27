@@ -58,7 +58,11 @@ GLOBAL_VAR(world_seed)
 /proc/world_save_read_meta(folder)
 	if(!fexists("[folder]complete.txt") || !fexists("[folder]meta.json"))
 		return null
-	var/list/meta = json_decode(file2text("[folder]meta.json"))
+	var/list/meta
+	try
+		meta = json_decode(file2text("[folder]meta.json"))
+	catch
+		return null
 	if(!islist(meta) || meta["format"] != WORLD_SAVE_FORMAT)
 		return null
 	return meta
@@ -197,65 +201,81 @@ SUBSYSTEM_DEF(world_save)
 		return -1
 	saving = TRUE
 	var/started = REALTIMEOFDAY
-	GLOB.adventure?.den?.put_down()
-	fdel(WORLD_SAVE_PENDING)
-	var/list/levels = saved_levels()
-	var/list/cells_by_z = list()
-	for(var/z in levels)
-		cells_by_z["[z]"] = list()
 	var/written = 0
-	for(var/turf/T as anything in GLOB.world_save_dirty)
-		if(QDELETED(T) || !("[T.z]" in cells_by_z))
-			continue
-		var/list/cell = list("turf" = save_atom_turf(T))
-		var/list/inside = list()
-		for(var/atom/movable/A as anything in T.contents)
-			if(saveable(A))
-				inside += list(save_atom(A))
-		if(length(inside))
-			cell["contents"] = inside
-		var/list/cells = cells_by_z["[T.z]"]
-		cells["[T.x],[T.y]"] = cell
-		written++
-		CHECK_TICK
-	var/list/counts = list()
-	for(var/z in levels)
-		var/list/cells = cells_by_z["[z]"]
-		counts["[z]"] = length(cells)
-		text2file(json_encode(list("z" = z, "cells" = cells)), "[WORLD_SAVE_PENDING]z[z].json")
-	var/list/animals = list()
-	for(var/mob/living/simple_animal/A in GLOB.mob_living_list)
-		if(keep_animal(A))
-			var/list/record = save_atom(A)
-			record["x"] = A.x
-			record["y"] = A.y
-			record["z"] = A.z
-			animals += list(record)
-	text2file(json_encode(animals), "[WORLD_SAVE_PENDING]animals.json")
-	var/dwarves = save_dwarves(WORLD_SAVE_PENDING)
-	save_fortress(WORLD_SAVE_PENDING)
-	var/list/meta = list(
-		"format" = WORLD_SAVE_FORMAT,
-		"map" = SSmapping.config.map_name,
-		"maxx" = world.maxx,
-		"maxy" = world.maxy,
-		"mapgen" = MAPGEN_VERSION,
-		"site" = embark_site().signature(),
-		"seed" = world_seed(),
-		"levels" = levels,
-		"cells" = counts,
-		"animals" = length(animals),
-		"dwarves" = dwarves,
-		"reason" = reason,
-		"round_id" = GLOB.round_id,
-		"saved_at" = time_stamp("YYYY-MM-DD hh:mm:ss"))
-	text2file(json_encode(meta), "[WORLD_SAVE_PENDING]meta.json")
-	text2file("[time_stamp("YYYY-MM-DD hh:mm:ss")]", "[WORLD_SAVE_PENDING]complete.txt")
-	fdel(WORLD_SAVE_CURRENT)
-	fcopy(WORLD_SAVE_PENDING, WORLD_SAVE_CURRENT)
-	fdel(WORLD_SAVE_PENDING)
+	var/animals_count = 0
+	var/dwarves = 0
+	try
+		GLOB.adventure?.den?.put_down()
+		fdel(WORLD_SAVE_PENDING)
+		var/list/levels = saved_levels()
+		var/list/cells_by_z = list()
+		for(var/z in levels)
+			cells_by_z["[z]"] = list()
+		for(var/turf/T as anything in GLOB.world_save_dirty)
+			if(QDELETED(T) || !("[T.z]" in cells_by_z))
+				continue
+			var/list/cell = list("turf" = save_atom_turf(T))
+			var/list/inside = list()
+			for(var/atom/movable/A as anything in T.contents)
+				if(saveable(A))
+					inside += list(save_atom(A))
+			if(length(inside))
+				cell["contents"] = inside
+			var/list/cells = cells_by_z["[T.z]"]
+			cells["[T.x],[T.y]"] = cell
+			written++
+			CHECK_TICK
+		var/list/counts = list()
+		for(var/z in levels)
+			var/list/cells = cells_by_z["[z]"]
+			counts["[z]"] = length(cells)
+			text2file(json_encode(list("z" = z, "cells" = cells)), "[WORLD_SAVE_PENDING]z[z].json")
+		var/list/animals = list()
+		for(var/mob/living/simple_animal/A in GLOB.mob_living_list)
+			if(keep_animal(A))
+				var/list/record = save_atom(A)
+				record["x"] = A.x
+				record["y"] = A.y
+				record["z"] = A.z
+				animals += list(record)
+		animals_count = length(animals)
+		text2file(json_encode(animals), "[WORLD_SAVE_PENDING]animals.json")
+		dwarves = save_dwarves(WORLD_SAVE_PENDING)
+		save_fortress(WORLD_SAVE_PENDING)
+		var/list/meta = list(
+			"format" = WORLD_SAVE_FORMAT,
+			"map" = SSmapping.config.map_name,
+			"maxx" = world.maxx,
+			"maxy" = world.maxy,
+			"mapgen" = MAPGEN_VERSION,
+			"site" = embark_site().signature(),
+			"seed" = world_seed(),
+			"levels" = levels,
+			"cells" = counts,
+			"animals" = animals_count,
+			"dwarves" = dwarves,
+			"reason" = reason,
+			"round_id" = GLOB.round_id,
+			"saved_at" = time_stamp("YYYY-MM-DD hh:mm:ss"))
+		text2file(json_encode(meta), "[WORLD_SAVE_PENDING]meta.json")
+		text2file("[time_stamp("YYYY-MM-DD hh:mm:ss")]", "[WORLD_SAVE_PENDING]complete.txt")
+		if(!fexists("[WORLD_SAVE_PENDING]complete.txt"))
+			log_world("ERROR: World save failed to write [WORLD_SAVE_PENDING]complete.txt.")
+			saving = FALSE
+			return -1
+		fdel(WORLD_SAVE_CURRENT)
+		fcopy(WORLD_SAVE_PENDING, WORLD_SAVE_CURRENT)
+		if(!fexists("[WORLD_SAVE_CURRENT]complete.txt"))
+			log_world("ERROR: World save failed to copy pending save to [WORLD_SAVE_CURRENT]; keeping pending copy.")
+			saving = FALSE
+			return -1
+		fdel(WORLD_SAVE_PENDING)
+	catch(var/exception/e)
+		saving = FALSE
+		stack_trace("World save failed ([reason]): [e.name] ([e.file]:[e.line])")
+		return -1
 	saving = FALSE
-	last_report = "saved [written] cell\s, [length(animals)] animal\s, [dwarves] dwarf\s ([reason], [round((REALTIMEOFDAY - started) / 10, 0.1)] s)"
+	last_report = "saved [written] cell\s, [animals_count] animal\s, [dwarves] dwarf\s ([reason], [round((REALTIMEOFDAY - started) / 10, 0.1)] s)"
 	log_world("World save: [last_report]")
 	return written
 
@@ -436,8 +456,15 @@ SUBSYSTEM_DEF(world_save)
 	for(var/z in meta["levels"])
 		if(!(z in levels) || !fexists("[folder]z[z].json"))
 			continue
-		var/list/level = json_decode(file2text("[folder]z[z].json"))
-		var/list/cells = level["cells"]
+		var/list/level
+		try
+			level = json_decode(file2text("[folder]z[z].json"))
+		catch
+			log_world("ERROR: World save: could not decode [folder]z[z].json; skipped.")
+			continue
+		var/list/cells = islist(level) ? level["cells"] : null
+		if(!islist(cells))
+			continue
 		for(var/key in cells)
 			var/list/xy = splittext(key, ",")
 			var/turf/T = locate(text2num(xy[1]), text2num(xy[2]), z)
@@ -446,10 +473,16 @@ SUBSYSTEM_DEF(world_save)
 				loaded_cells++
 			CHECK_TICK
 	if(fexists("[folder]animals.json"))
-		for(var/list/record in json_decode(file2text("[folder]animals.json")))
-			var/turf/T = locate(record["x"], record["y"], record["z"])
-			if(T && load_atom(record, T))
-				loaded_animals++
+		var/list/saved_animals
+		try
+			saved_animals = json_decode(file2text("[folder]animals.json"))
+		catch
+			log_world("ERROR: World save: could not decode [folder]animals.json; skipped.")
+		if(islist(saved_animals))
+			for(var/list/record in saved_animals)
+				var/turf/T = locate(record["x"], record["y"], record["z"])
+				if(T && load_atom(record, T))
+					loaded_animals++
 	loaded_dwarves = load_dwarves(folder)
 	load_fortress(folder)
 	last_report = "loaded [loaded_cells] cell\s, [loaded_animals] animal\s, [loaded_dwarves] dwarf\s from [meta["saved_at"]] (seed [world_seed()])"

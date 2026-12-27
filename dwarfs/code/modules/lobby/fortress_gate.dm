@@ -38,6 +38,8 @@
 		away = "Go back to the lobby? Your dwarf rests or works while you are away, as set in the roster."
 	if(tgui_alert(mob, away, "Return to Lobby", list("Go back", "Stay")) != "Go back")
 		return
+	if(QDELETED(src))
+		return
 	log_game("[ckey] went back to the lobby.")
 	fortress_send_to_lobby(src, "You leave for the lobby.")
 
@@ -76,7 +78,7 @@
 	if(!islist(roster))
 		return "malformed_request"
 	for(var/key in roster)
-		if(!istext(key) || ckey(key) != key)
+		if(!is_valid_fortress_account_key(key))
 			return "malformed_request"
 	var/list/banned = list()
 	if(istext(input["banned"]))
@@ -84,8 +86,13 @@
 		if(!islist(banned))
 			return "malformed_request"
 		for(var/key in banned)
-			if(!istext(key) || ckey(key) != key)
+			if(!is_valid_fortress_account_key(key))
 				return "malformed_request"
+	var/new_owner = null
+	if(istext(input["owner"]) && length(input["owner"]))
+		if(!is_valid_fortress_account_key(input["owner"]))
+			return "malformed_request"
+		new_owner = input["owner"]
 	var/list/ai = list()
 	if(input["ai_work"] in list("0", "1"))
 		ai["ai_work"] = input["ai_work"] == "1"
@@ -93,6 +100,8 @@
 		ai["ai_rest"] = json_decode(input["ai_rest"])
 	if(site.load_ai(ai))
 		return "malformed_request"
+	if(new_owner)
+		site.owner = new_owner
 	site.banned = uniqueList(banned)
 	site.roster = uniqueList(roster)
 	if(site.owner)

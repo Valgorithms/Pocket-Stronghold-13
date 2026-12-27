@@ -119,7 +119,7 @@
 		return FALSE
 	if(action == "shut_down" || action == "update" || action == "delete")
 		return admin_act(action, record)
-	var/key = ckey("[params["key"]]")
+	var/key = normalize_fortress_account_key("[params["key"]]")
 	switch(action)
 		if("join")
 			INVOKE_ASYNC(viewer, TYPE_PROC_REF(/mob/dead/new_player, fortress_join), record)
@@ -195,5 +195,5 @@
 	if(error)
 		to_chat(viewer, span_warning(html_encode(error)))
 	else
-		to_chat(viewer, span_notice("Invited [ckey(key)] to [html_encode(record.name)]."))
+		to_chat(viewer, span_notice("Invited [html_encode(normalize_fortress_account_key(key))] to [html_encode(record.name)]."))
 	SStgui.update_uis(src)

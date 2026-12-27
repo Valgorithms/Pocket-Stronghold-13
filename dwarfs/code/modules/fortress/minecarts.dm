@@ -136,7 +136,7 @@
 
 /obj/structure/minecart/AltClick(mob/user)
 	. = ..()
-	if(!isliving(user) || !user.Adjacent(src) || user.incapacitated())
+	if(!isliving(user) || !user.Adjacent(src) || !same_storey(user, src) || user.incapacitated())
 		return
 	var/direction = get_dir(user, src)
 	if(!(direction in GLOB.cardinals))
@@ -166,7 +166,7 @@
 	rolling = TRUE
 	. = 0
 	var/storey = storey_of(src)
-	while(. < MINECART_MAX_STEPS && !QDELETED(src))
+	while(. < MINECART_MAX_STEPS && !QDELETED(src) && isturf(loc))
 		var/obj/structure/minecart_track/here = track_at(get_turf(src), storey)
 		if(!here)
 			break

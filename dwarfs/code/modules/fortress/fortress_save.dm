@@ -66,6 +66,8 @@
 		record["species"] = "human" // an adventurer or companion
 	if(H.fortress_profession)
 		record["profession"] = H.fortress_profession
+	if(H.fortress_wave)
+		record["wave"] = H.fortress_wave
 	record["uid"] = fortress_identity_key(H)
 	if(H.cave_adaptation > 0)
 		record["cave_adaptation"] = round(H.cave_adaptation, 0.1)
@@ -95,6 +97,9 @@
 			worn += list(item)
 	if(length(worn))
 		record["items"] = worn
+	if(src == GLOB.fortress && isturf(GLOB.deep_breach_turf))
+		var/turf/breach = GLOB.deep_breach_turf
+		record["deep_breach"] = list("x" = breach.x, "y" = breach.y, "z" = breach.z, "storey" = GLOB.deep_breach_storey)
 	return record
 
 /// Makes the dwarf in record, dressed and in place. Returns it, or null when
@@ -120,6 +125,8 @@
 	H.fortress_owner = record["owner"]
 	if(istext(record["profession"]))
 		H.fortress_profession = record["profession"]
+	if(istext(record["wave"]))
+		H.fortress_wave = record["wave"]
 	if(istext(record["uid"]))
 		H.fortress_uid = record["uid"]
 	// Asleep before anything goes in its hands: falling asleep drops what is held.
@@ -149,6 +156,8 @@
 			H.put_in_hand(I, item["hand"], TRUE)
 		else
 			H.equip_to_slot_if_possible(I, item["slot"], disable_warning = TRUE, bypass_equip_delay_self = TRUE, initial = TRUE)
+		if(H.storey && I.loc == T)
+			I.set_storey(H.storey)
 	if(isnum(record["nutrition"]))
 		H.set_nutrition(record["nutrition"])
 	if(isnum(record["hydration"]))
@@ -171,7 +180,9 @@
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(keep_dwarf(H))
 			dwarves += list(save_dwarf(H))
-	text2file(json_encode(dwarves), "[folder]dwarves.json")
+	var/path = "[folder]dwarves.json"
+	fdel(path)
+	text2file(json_encode(dwarves), path)
 	return length(dwarves)
 
 /// Restores the dwarves saved in folder. Returns how many.
@@ -179,7 +190,14 @@
 	. = 0
 	if(!fexists("[folder]dwarves.json"))
 		return
-	var/list/dwarves = json_decode(file2text("[folder]dwarves.json"))
+	var/list/dwarves
+	try
+		dwarves = json_decode(file2text("[folder]dwarves.json"))
+	catch
+		log_world("ERROR: World save: could not decode [folder]dwarves.json; skipped.")
+		return
+	if(!islist(dwarves))
+		return
 	for(var/list/record in dwarves)
 		if(load_dwarf(record))
 			.++
@@ -273,6 +291,9 @@
 	for(var/datum/fortress_mandate/mandate as anything in mandates)
 		mandate_records += list(list("item_name" = mandate.item_name, "item_path" = "[mandate.item_path]", "needed" = mandate.needed, "made" = mandate.made, "issuer_name" = mandate.issuer_name, "left" = max(mandate.deadline - world.time, 0)))
 	record["mandates"] = mandate_records
+	if(src == GLOB.fortress && isturf(GLOB.deep_breach_turf))
+		var/turf/breach = GLOB.deep_breach_turf
+		record["deep_breach"] = list("x" = breach.x, "y" = breach.y, "z" = breach.z, "storey" = GLOB.deep_breach_storey)
 	return record
 
 /// Puts back a record from save_record(). Positions go back to their holders
@@ -361,15 +382,115 @@
 		mandate.deadline = world.time + max(entry["left"], 0)
 		if(mandate.item_path)
 			mandates += mandate
+	if(src == GLOB.fortress && islist(record["deep_breach"]))
+		var/list/breach = record["deep_breach"]
+		if(isnum(breach["x"]) && isnum(breach["y"]) && isnum(breach["z"]))
+			var/turf/T = locate(breach["x"], breach["y"], breach["z"])
+			if(T)
+				GLOB.deep_breach_turf = T
+				GLOB.deep_breach_storey = STOREY_VALID(breach["storey"]) ? round(breach["storey"]) : 0
+
+/// Migrates every fortress state map when a dwarf's fortress_member_key changes
+/// (e.g. a player claims an unclaimed AI-run embark or migrant dwarf).
+/datum/fortress_state/proc/rekey_fortress_member(old_key, new_key)
+	if(!old_key || !new_key || old_key == new_key)
+		return
+	rekey_squad_member(old_key, new_key)
+	for(var/id in burrows)
+		var/datum/burrow/B = burrows[id]
+		if(old_key in B.members)
+			var/member_name = B.members[old_key]
+			B.members -= old_key
+			B.members[new_key] = member_name
+	for(var/name in work_details)
+		var/datum/work_detail/detail = work_details[name]
+		if(old_key in detail.members)
+			detail.members -= old_key
+			detail.members |= new_key
+	if(old_key in work_overrides)
+		work_overrides[new_key] = work_overrides[old_key]
+		work_overrides -= old_key
+	if(old_key in dwarf_needs)
+		dwarf_needs[new_key] = dwarf_needs[old_key]
+		dwarf_needs -= old_key
+	if(old_key in justice_guards)
+		justice_guards[new_key] = justice_guards[old_key]
+		justice_guards -= old_key
+	for(var/id in justice_cases)
+		var/datum/justice_case/C = justice_cases[id]
+		if(old_key in C.suspects)
+			var/suspect_name = C.suspects[old_key]
+			C.suspects -= old_key
+			C.suspects[new_key] = suspect_name
+		if(C.guard_key == old_key)
+			C.guard_key = new_key
+	for(var/datum/justice_statement/S as anything in justice_statements)
+		if(S.speaker_key == old_key)
+			S.speaker_key = new_key
+	for(var/datum/justice_lead/L as anything in justice_leads)
+		if(L.key == old_key)
+			L.key = new_key
+	for(var/datum/justice_plot/P as anything in justice_plots)
+		if(old_key in P.members)
+			var/plot_member = P.members[old_key]
+			P.members -= old_key
+			P.members[new_key] = plot_member
+	for(var/alias in justice_aliases)
+		if(justice_aliases[alias] == old_key)
+			justice_aliases[alias] = new_key
+	if(old_key in sentences)
+		sentences[new_key] = (sentences[new_key] || 0) + sentences[old_key]
+		sentences -= old_key
+	if(old_key in convict_names)
+		convict_names[new_key] = convict_names[old_key]
+		convict_names -= old_key
+	for(var/id in positions)
+		var/datum/fortress_position/P = positions[id]
+		if(P.holder_key == old_key)
+			P.holder_key = new_key
+	for(var/id in orders)
+		var/datum/job_order/order = orders[id]
+		if(order.poster_key == old_key)
+			order.poster_key = new_key
+		if(order.claimant_key == old_key)
+			order.claimant_key = new_key
+	if(old_key in artifact_makers)
+		artifact_makers[new_key] = artifact_makers[old_key]
+		artifact_makers -= old_key
+	if(mood && mood.dwarf_key == old_key)
+		mood.dwarf_key = new_key
+	for(var/list/map in list(breakdown_until, next_breakdown, breakdown_kind, breakdown_count, breakdown_reported))
+		if(old_key in map)
+			map[new_key] = map[old_key]
+			map -= old_key
+	for(var/mob/living/simple_animal/A in GLOB.mob_living_list)
+		if(A.follow_key == old_key)
+			A.follow_key = new_key
 
 /datum/controller/subsystem/world_save/proc/save_fortress(folder)
-	text2file(json_encode(GLOB.fortress.save_record()), "[folder]fortress.json")
-	text2file(json_encode(GLOB.fortress.relations_record()), "[folder]relations.json")
+	var/fortress_path = "[folder]fortress.json"
+	var/relations_path = "[folder]relations.json"
+	fdel(fortress_path)
+	fdel(relations_path)
+	text2file(json_encode(GLOB.fortress.save_record()), fortress_path)
+	text2file(json_encode(GLOB.fortress.relations_record()), relations_path)
 	save_adventure(folder)
 
 /datum/controller/subsystem/world_save/proc/load_fortress(folder)
 	if(fexists("[folder]fortress.json"))
-		GLOB.fortress.load_record(json_decode(file2text("[folder]fortress.json")))
+		var/list/fort_data
+		try
+			fort_data = json_decode(file2text("[folder]fortress.json"))
+		catch
+			log_world("ERROR: World save: could not decode [folder]fortress.json; skipped.")
+		if(islist(fort_data))
+			GLOB.fortress.load_record(fort_data)
 	if(fexists("[folder]relations.json"))
-		GLOB.fortress.load_relations_record(json_decode(file2text("[folder]relations.json")))
+		var/list/rel_data
+		try
+			rel_data = json_decode(file2text("[folder]relations.json"))
+		catch
+			log_world("ERROR: World save: could not decode [folder]relations.json; skipped.")
+		if(islist(rel_data))
+			GLOB.fortress.load_relations_record(rel_data)
 

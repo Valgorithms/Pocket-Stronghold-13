@@ -73,7 +73,7 @@
 		if(!islist(data["banned"]))
 			return "banned must be an object"
 		for(var/key in data["banned"])
-			if(!istext(key) || ckey(key) != key)
+			if(!is_valid_fortress_account_key(key))
 				return "banned entries must be ckeys"
 			banned[key] = istext(data["banned"][key]) ? data["banned"][key] : ""
 	leader_only = data["leader_only"] ? TRUE : FALSE
@@ -81,12 +81,12 @@
 	ai_rest = list()
 	if(islist(data["ai_rest"]))
 		for(var/key in data["ai_rest"])
-			if(istext(key) && ckey(key) == key)
+			if(is_valid_fortress_account_key(key))
 				ai_rest |= key
 	if(islist(data["activity"]))
 		for(var/key in data["activity"])
 			var/list/entry = data["activity"][key]
-			if(istext(key) && ckey(key) == key && islist(entry) && isnum(entry["last"]) && isnum(entry["visits"]))
+			if(is_valid_fortress_account_key(key) && islist(entry) && isnum(entry["last"]) && isnum(entry["visits"]))
 				activity[key] = list("last" = entry["last"], "visits" = entry["visits"])
 	return null
 
@@ -107,7 +107,7 @@
 /// Puts key on a fortress's list and tells them if they are in the lobby.
 /// Returns null, or why not.
 /datum/fortress_store/proc/invite(datum/fortress_record/record, key, by)
-	key = ckey(key)
+	key = normalize_fortress_account_key(key)
 	if(!key)
 		return "That is not a ckey."
 	if(record.is_banned(key))
@@ -126,7 +126,7 @@
 
 /// Bans key from a fortress. Returns null, or why not.
 /datum/fortress_store/proc/ban(datum/fortress_record/record, key)
-	key = ckey(key)
+	key = normalize_fortress_account_key(key)
 	if(!key)
 		return "That is not a ckey."
 	if(key == record.owner)

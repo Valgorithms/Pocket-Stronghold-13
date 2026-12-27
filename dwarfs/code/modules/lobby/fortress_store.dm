@@ -259,7 +259,10 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	var/text = file2text(path)
 	if(!length(text))
 		return null
-	return json_decode(text)
+	try
+		return json_decode(text)
+	catch
+		return null
 
 /// Writes text to path whole: a temporary copy first, read back, then the real file.
 /datum/fortress_store/proc/write_json(path, list/data)
@@ -493,6 +496,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		"fortress_link" = "1",
 		"token" = token,
 		"id" = record.id,
+		"owner" = record.owner,
 		"roster" = json_encode(record.roster()),
 		"banned" = json_encode(assoc_to_keys(record.banned)),
 		"public" = record.is_public() ? "1" : "0",

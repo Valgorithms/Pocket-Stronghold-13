@@ -293,7 +293,10 @@
 			if(!width || !height || QDELETED(src) || !fort.can_manage_stockpiles(src))
 				return
 			var/name = tgui_input_text(src, "Name it.", "New stockpile", capitalize(kind), 32)
-			if(QDELETED(src) || !fort.can_manage_stockpiles(src))
+			if(isnull(name) || QDELETED(src) || stat != CONSCIOUS || !fort.can_manage_stockpiles(src))
+				return
+			T = get_turf(src)
+			if(!T)
 				return
 			var/result = fort.add_stockpile(name, kind, T.x, T.y, T.z, width, height, storey_of(src))
 			if(istext(result))

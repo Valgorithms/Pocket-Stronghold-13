@@ -221,7 +221,7 @@
 
 /// Adds a condition to an order. The caller checks who may edit it.
 /datum/fortress_state/proc/add_order_condition(datum/job_order/order, check, kind, comparison, amount)
-	if(length(order.conditions) >= WORK_ORDER_MAX_CONDITIONS)
+	if(!order || order.state == JOB_ORDER_DONE || length(order.conditions) >= WORK_ORDER_MAX_CONDITIONS)
 		return FALSE
 	var/datum/work_condition/C = new
 	if(!C.from_list(list("check" = check, "kind" = kind, "comparison" = comparison, "amount" = amount)))
@@ -232,11 +232,16 @@
 
 /// Removes the order's condition at index. The caller checks who may edit it.
 /datum/fortress_state/proc/remove_order_condition(datum/job_order/order, index)
+	if(!order || order.state == JOB_ORDER_DONE)
+		return FALSE
 	if(!isnum(index))
 		index = text2num("[index]")
-	if(!isnum(index) || index < 1 || index > length(order.conditions))
+	if(!isnum(index) || index != round(index) || index < 1 || index > length(order.conditions))
 		return FALSE
+	var/datum/work_condition/C = order.conditions[index]
 	order.conditions.Cut(index, index + 1)
+	if(istype(C))
+		qdel(C)
 	return TRUE
 
 /// Runs on every work order tick: drops the goods reading and reopens repeat

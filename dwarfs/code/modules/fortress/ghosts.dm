@@ -125,10 +125,11 @@
 			continue
 		SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "saw_ghost", angry ? /datum/mood_event/saw_angry_ghost : /datum/mood_event/saw_ghost, null, null, ghost_of)
 		if(angry && get_dist(src, H) <= 1)
-			var/turf/away = get_step(H, get_dir(src, H))
-			if(away && !away.is_blocked_turf(storey = storey))
+			var/shove_dir = get_dir(src, H) || pick(GLOB.cardinals)
+			var/turf/away = get_step(H, shove_dir)
+			if(away && (storey ? storey_walkable(away, storey) : !isclosedturf(away)) && !away.is_blocked_turf(storey = storey))
 				H.visible_message(span_danger("Something unseen shoves [H]!"), span_userdanger("An icy hand shoves you!"))
-				H.Move(away, get_dir(src, H))
+				H.Move(away, shove_dir)
 
 /obj/effect/fortress_ghost/ex_act(severity, target)
 	return
@@ -221,7 +222,7 @@ GLOBAL_LIST_EMPTY(memorial_slabs)
 		to_chat(user, span_warning("No dwarf waits for a memorial."))
 		return TRUE
 	var/pick = tgui_input_list(user, "Whose memorial?", "Memorial slab", names)
-	if(!pick || engraved_name || !user.Adjacent(src))
+	if(!pick || QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(I) || !user.is_holding(I) || engraved_name || !user.Adjacent(src) || !same_storey(src, user))
 		return TRUE
 	carve(pick, user)
 	return TRUE
@@ -230,7 +231,7 @@ GLOBAL_LIST_EMPTY(memorial_slabs)
 /obj/structure/memorial_slab/proc/carve(dead_name, mob/user)
 	to_chat(user, span_notice("You start engraving [dead_name]'s name..."))
 	user.limb_work_as("chisel")
-	if(!do_after(user, 10 SECONDS, src) || engraved_name)
+	if(!do_after(user, 10 SECONDS, src) || QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || engraved_name || !same_storey(src, user))
 		return FALSE
 	engrave(dead_name, user)
 	return TRUE
