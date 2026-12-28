@@ -41,6 +41,7 @@ People walk, work and fight on limbs cut from the picture they already have, wit
   `<state>_look` where it has them, drawn by `tools/sprites/create_creature_gaits.py`, or by `create_megabeasts.py` for the big beasts.
   The 2.5D view turned to a diagonal shows its nearest side, unless its icon has `<state>_slant`, `_slant_walk`, `_slant_attack` and `_slant_idle`
   (`dwarfs/code/modules/free_view/creature_slants.dm`; `ALL_ROUND` in `create_megabeasts.py` draws them).
+  The bronze colossus moves by a skeleton: change its gait, joint limits and timing in `tools/sprites/beasts/gait.py`, and run `python3 tools/sprites/test_gait.py`.
 
 Things that move of themselves live in `dwarfs/code/modules/motion/`, their art in `tools/sprites/`:
 

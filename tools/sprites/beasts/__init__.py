@@ -8,6 +8,7 @@ picture is x = 72.
 A beast in ALL_ROUND (create_megabeasts.py) is drawn from "southeast" and "northeast" as well. A point so far ahead of the middle of the
 beast and so far to its right is 0.7 of ahead - right to the right of the picture's middle from
 the southeast, and 0.7 of ahead + right from the northeast. What is nearer stands a little lower.
+One in SOLID, the bronze colossus, is a figure that is looked at from all eight.
 """
 
 import math
