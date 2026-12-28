@@ -4,12 +4,12 @@
 /obj/structure/farm_plot/muddy
 	name = "muddy plot"
 	desc = "A pile of mud collected together to grow cave plants in."
-	allowed_species = list("cave_wheat", "pig_tail", "plump_helmet", "sweet_pod")
+	allowed_species = list("cave_wheat", "pig_tail", "plump_helmet", "sweet_pod", "dimple_cup")
 
 /obj/structure/farm_plot/soil
 	name = "soil plot"
 	desc = "A pile of dirt collected together to grow surface plants in."
-	allowed_species = list("barley", "cotton", "turnip", "carrot", "potato", "onion")
+	allowed_species = list("barley", "cotton", "turnip", "carrot", "potato", "onion", "hide_root", "blade_weed", "sliver_barb")
 
 /obj/structure/farm_plot
 	name = "plot"

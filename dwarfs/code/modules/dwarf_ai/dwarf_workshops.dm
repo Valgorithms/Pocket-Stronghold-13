@@ -22,10 +22,10 @@
 
 // ---- workshop orders ----------------------------------------------------------------
 
-/// Posts a workshop order for amount of the thing at path (/obj or /datum/reagent). Returns it, or null.
+/// Posts a workshop order for amount of the thing at path (orderable_path()). Returns it, or null.
 /datum/fortress_state/proc/post_workshop_order(mob/user, item_name, path, amount)
 	amount = clamp(round(amount), 1, WORKSHOP_ORDER_MAX_AMOUNT)
-	if(!ispath(path, /obj) && !ispath(path, /datum/reagent))
+	if(!orderable_path(path))
 		return null
 	var/datum/job_order/order = post_order(user, "Make [amount] [item_name].")
 	if(!order)
@@ -77,7 +77,15 @@
 	var/list/choices = base_choices.Copy()
 	choices["Brew: beer (brewery)"] = /datum/reagent/consumable/ethanol/beer
 	choices["Brew: wine (press & demijohn)"] = /datum/reagent/consumable/ethanol/wine
+	choices["Brew: mead (press & demijohn)"] = /datum/reagent/consumable/ethanol/wine/mead
 	choices["Mill: flour (quern)"] = /datum/reagent/flour
+	for(var/datum/reagent/dye/dye as anything in subtypesof(/datum/reagent/dye))
+		choices["Mill: [initial(dye.name)] (quern)"] = dye
+	for(var/datum/bench_job/work as anything in subtypesof(/datum/bench_job))
+		if(initial(work.label))
+			choices[initial(work.label)] = work
+	choices["Dig: clay"] = /obj/item/stack/sheet/clay
+	choices["Write: quire (written)"] = /obj/item/written_quire
 	choices["Butcher: meat"] = /obj/item/food/meat/slab
 	choices["Weave: cloth (loom)"] = /obj/item/stack/sheet/cloth
 	choices["Tan: dry hide (tanning rack)"] = /obj/item/stack/sheet/dryhide
@@ -122,6 +130,11 @@
 	if(cache_key in recipe_cache)
 		return recipe_cache[cache_key]
 	var/found = null
+	// One that makes the very thing comes before one that makes a kind of it.
+	for(var/datum/crafter_recipe/R as anything in subtypesof(/datum/crafter_recipe))
+		if(initial(R.result) == path && (!workshop_type || ispath(R, workshop_type)))
+			recipe_cache[cache_key] = R
+			return R
 	for(var/datum/crafter_recipe/R as anything in subtypesof(/datum/crafter_recipe))
 		if(!initial(R.result) || !ispath(initial(R.result), path))
 			continue
@@ -297,6 +310,11 @@
 /// One step towards making a thing at path for job (dispatches to specialized benches or crafters).
 /proc/dwarf_ai_make(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, path, datum/job)
 	// Specialized non-crafter benches first.
+	if(dwarf_ai_is_bench_craft(path))
+		if(dwarf_ai_bench_craft(H, controller, path))
+			return TRUE
+		controller.note_failed(job)
+		return FALSE
 	if(ispath(path, /datum/reagent/consumable/ethanol/beer))
 		if(dwarf_ai_brew_beer(H, controller))
 			return TRUE
@@ -352,8 +370,18 @@
 		return FALSE
 	var/obj/structure/crafter/workshop = dwarf_craft_workshop(H, controller, recipe)
 	if(!workshop)
+		// It may be taken up by a part of this that is still to be made there.
+		var/list/parts = dwarf_craft_recipe_reqs(recipe)
+		for(var/type in parts)
+			if(dwarf_ai_makes_part(type) && !dwarf_craft_find_part(H, controller, type))
+				return dwarf_ai_make(H, controller, type, job)
 		return FALSE
 	if(workshop.selected_recipe && workshop.check_ready())
+		var/fuelled = dwarf_ai_fuel_kiln(H, controller, workshop)
+		if(!isnull(fuelled))
+			if(!fuelled)
+				controller.note_failed(job)
+			return fuelled
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/craft_assemble, workshop)
 		return TRUE
 	// The first part still missing (if it is a smithed part, smith it first!).
@@ -368,6 +396,8 @@
 			if(part_smith && dwarf_ai_smith(H, controller, part_smith))
 				return TRUE
 			if(ispath(type, /obj/item/stack/sheet/cloth) && dwarf_ai_weave_loom(H, controller))
+				return TRUE
+			if(dwarf_ai_makes_part(type) && dwarf_ai_make(H, controller, type, job))
 				return TRUE
 			controller.note_failed(job)
 			return FALSE
@@ -444,6 +474,7 @@
 		if(!workshop.is_item_required(I))
 			continue
 		H.limb_use(workshop, I)
+		var/went_in = FALSE
 		// A stack goes in one at a time.
 		for(var/i in 1 to 20)
 			if(QDELETED(I) || !(I in H.held_items) || workshop.selected_recipe.reqs[I.type] - workshop.type_amount(I.type) <= 0)
@@ -452,11 +483,13 @@
 			workshop.attackby(I, H)
 			if(workshop.type_amount(I.type) <= before)
 				break
+			went_in = TRUE
 			added = TRUE
 		if(!QDELETED(I) && (I in H.held_items))
-			// Refused (another material, or no longer needed): put it down here.
+			// Refused (another material), or more than was needed: put it down here. The rest of a stack is still good.
 			H.dropItemToGround(I)
-			controller.note_failed(I)
+			if(!went_in)
+				controller.note_failed(I)
 	workshop.update_appearance()
 	return added
 

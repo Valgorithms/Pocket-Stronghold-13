@@ -24,7 +24,7 @@
 	if(!from?.reagents?.total_volume || !user || !T || (src != T && loc != T) || get_dist(user, T) > 1)
 		return
 	var/obj/effect/temp_visual/pouring/stream = storey_new(/obj/effect/temp_visual/pouring, T, src == T ? storey_of(user) : storey_of(src))
-	var/dry = from.reagents.has_reagent_subtype(/datum/reagent/grain) || from.reagents.has_reagent_subtype(/datum/reagent/flour)
+	var/dry = from.reagents.has_reagent_subtype(/datum/reagent/grain) || from.reagents.has_reagent_subtype(/datum/reagent/flour) || main_dye(from.reagents)
 	stream.icon_state = "[pouring_look()][dry ? "_grain" : ""]"
 	stream.color = mix_color_from_reagents(from.reagents.reagent_list)
 	// It comes from the side user stands on.

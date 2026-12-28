@@ -19,11 +19,16 @@
 		var/datum/material/M = get_material(O.materials)
 		base = M ? M.value : 1
 	base = max(base, 1)
+	var/obj/item/item = O
+	if(istype(item))
+		base += item.craft_value
 	var/list/multipliers = FORTRESS_GRADE_MULTIPLIERS
 	var/value = base * multipliers[clamp(O.grade || 1, 1, multipliers.len)]
 	if(isstack(O))
 		var/obj/item/stack/S = O
 		value *= S.amount
+	else if(istype(item))
+		value += item.gem_value()
 	return value
 
 /// Adds the worth of a newly made object to the fortress's created wealth.

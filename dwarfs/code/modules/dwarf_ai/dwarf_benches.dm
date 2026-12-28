@@ -260,7 +260,7 @@
 	return FALSE
 
 /// Runs the wine brewing pipeline: load pressable crops -> juice at press -> transfer juice to demijohn.
-/proc/dwarf_ai_brew_wine(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+/proc/dwarf_ai_brew_wine(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, list/crops = list(/obj/item/growable/plump_helmet, /obj/item/growable/sweet_pod, /obj/item/growable/apple))
 	var/obj/structure/press/press = dwarf_bench_find(H, controller, /obj/structure/press)
 	var/obj/structure/demijohn/demi = dwarf_bench_find(H, controller, /obj/structure/demijohn)
 	if(!press || !demi || press.busy_juicing)
@@ -290,12 +290,12 @@
 	if(press.get_pressable())
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_press_juice, press)
 		return TRUE
-	// Otherwise load a pressable crop (plump helmet, sweet pod, apple).
-	var/obj/item/crop = dwarf_craft_find_part(H, controller, /obj/item/growable/plump_helmet)
-	if(!crop)
-		crop = dwarf_craft_find_part(H, controller, /obj/item/growable/sweet_pod)
-	if(!crop)
-		crop = dwarf_craft_find_part(H, controller, /obj/item/growable/apple)
+	// Otherwise load a pressable crop.
+	var/obj/item/crop
+	for(var/kind in crops)
+		crop = dwarf_craft_find_part(H, controller, kind)
+		if(crop)
+			break
 	if(!crop)
 		return FALSE
 	if((crop in H.held_items) || dwarf_ai_is_stowed(H, crop))

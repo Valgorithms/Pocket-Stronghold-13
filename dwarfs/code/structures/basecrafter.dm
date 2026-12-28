@@ -162,6 +162,7 @@
 			O.update_stats(final_grade)
 		else
 			O.update_stats()
+		O.crafted_out_of(contents, user)
 		record_created_wealth(O)
 
 	if(O && selected_recipe.affecting_skill)

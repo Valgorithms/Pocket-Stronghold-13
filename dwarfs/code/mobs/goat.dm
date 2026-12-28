@@ -10,7 +10,7 @@
 	health = 50
 	childtype = list(/mob/living/simple_animal/goat/baby)
 	animal_species = /mob/living/simple_animal/goat
-	butcher_results = list(/obj/item/food/meat/slab = list(2,3), /obj/item/stack/sheet/tallow = list(1,4))
+	butcher_results = list(/obj/item/food/meat/slab = list(2,3), /obj/item/stack/sheet/tallow = list(1,4), /obj/item/stack/sheet/bone = list(2, 4))
 	deathsound = 'dwarfs/sounds/mobs/goat/death.wav'
 
 	// Used for icon state: see ./Initialize
@@ -122,7 +122,7 @@
 /mob/living/simple_animal/goat/baby
 	name = "baby goat"
 	icon_state = "goat_brown_baby"
-	butcher_results = list(/obj/item/food/meat/slab = list(0,1), /obj/item/stack/sheet/tallow = list(0,1))
+	butcher_results = list(/obj/item/food/meat/slab = list(0,1), /obj/item/stack/sheet/tallow = list(0,1), /obj/item/stack/sheet/bone = list(0, 1))
 
 /mob/living/simple_animal/goat/baby/Initialize(mapload)
 	. = ..()

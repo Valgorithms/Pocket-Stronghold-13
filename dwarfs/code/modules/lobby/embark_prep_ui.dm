@@ -47,7 +47,7 @@
 
 /datum/fortress_menu_page/embark/page_static_data(datum/fortress_menu/window, mob/user)
 	var/list/supply_data = list()
-	var/list/supplies = embark_supplies()
+	var/list/supplies = embark_catalogue()
 	for(var/id in supplies)
 		var/list/entry = supplies[id]
 		supply_data += list(list("id" = id, "name" = entry[1], "category" = entry[2], "cost" = entry[3]))
@@ -126,7 +126,7 @@
 			return window.report(user, embark_set_skill(dwarf["skills"], params["skill"], params["level"], plan.points_left()))
 		if("supply")
 			var/id = params["id"]
-			var/list/entry = istext(id) ? embark_supplies()[id] : null
+			var/list/entry = istext(id) ? embark_catalogue()[id] : null
 			var/count = text2num("[params["count"]]")
 			if(!entry || !isnum(count))
 				return FALSE

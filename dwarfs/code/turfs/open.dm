@@ -146,6 +146,7 @@
 			digdown(user)
 		else
 			new/obj/item/stack/dirt(src, rand(2,5))
+			find_clay(src, user)
 			user.visible_message(span_notice("<b>[user]</b> digs up some dirt.") , \
 				span_notice("You dig up some dirt."))
 			if(istype(src, /turf/open/floor/dirt/grass))
@@ -505,6 +506,8 @@
 		add_overlay(rock)
 	if(prob(1) && !is_blocked_turf())
 		new /obj/structure/plant/decor/flower(src)
+		if(mapload)
+			bees_at_flower(src)
 
 /turf/open/floor/dirt/grass/Destroy(force)
 	for(var/obj/structure/plant/decor/flower/flower in src)

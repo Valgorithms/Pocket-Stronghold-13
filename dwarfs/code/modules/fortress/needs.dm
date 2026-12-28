@@ -317,7 +317,7 @@
 	return dwarf_ai_meet_need(H, controller, best.id)
 
 /// Tries to satisfy need id for H: queues a behavior and returns TRUE when it
-/// found somewhere to go. Needs met by the dwarf's own work (crafting, learning,
+/// found somewhere to go. Needs met by the dwarf's own work (crafting,
 /// martial practice, a good meal, a drink it finds itself) return FALSE here.
 /proc/dwarf_ai_meet_need(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, id)
 	var/datum/fortress_state/fort = GLOB.fortress
@@ -332,6 +332,8 @@
 			if(world.time < controller.blackboard["dwarf_tavern_until"])
 				return fort.location_at(get_turf(H), storey_of(H), FORTRESS_TAVERN) ? TRUE : FALSE
 			return dwarf_ai_go_to_place(H, controller, FORTRESS_TAVERN)
+		if(NEED_LEARN)
+			return dwarf_ai_read(H, controller)
 		if(NEED_DRINK)
 			var/atom/drink = dwarf_ai_find_drink(H, controller)
 			if(drink)
