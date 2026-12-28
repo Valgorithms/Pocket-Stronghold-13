@@ -7,6 +7,9 @@ the still picture and is kept, so the script can be run again after redrawing on
   and Y from 0, from its bottom left), so that a lake doesn't glint in rows. The turf picks its
   tile by where it stands.
 - lava-N: the crust creeps, a shade at a time, and bubbles rise and burst.
+- dwarfs/icons/effects/liquid.dmi, water-N and lava-N: a puddle of loose water or magma on a floor, joined
+  to the sides N says (0 to 14), with a ragged edge. In the middle of a flood the open sheet is shown.
+- liquid.dmi, wade-N: the water in front of somebody who stands in it, up to the knees, the belt or the chest.
 
 Everything is slow and close to the colour under it: nothing here may flash.
 
@@ -33,6 +36,7 @@ SIZE = 32
 TURFS = os.path.join(HERE, "..", "..", "dwarfs", "icons", "turf")
 WATER = os.path.join(TURFS, "water.dmi")
 LAVA = os.path.join(TURFS, "lava.dmi")
+PUDDLES = os.path.join(HERE, "..", "..", "dwarfs", "icons", "effects", "liquid.dmi")
 
 # As LIQUID_SHEET in dwarfs/code/turfs/open.dm.
 SHEET = 4
@@ -208,6 +212,58 @@ def move_lava(sheet):
     cut_sheet(sheet, "lava-255", [creep(wide, wide, turn, n, bubbles) for n in range(FRAMES)], LAVA_DELAY)
 
 
+# ---- puddles --------------------------------------------------------------------------------
+
+
+def puddle_shape(joined):
+    """How far inside the edge of a puddle each pixel is, below 0 outside it."""
+    ys, xs = np.mgrid[0:SIZE, 0:SIZE] + 0.5
+    # Beyond a side it joins the puddle goes on; elsewhere it ends 3 pixels before the tile does.
+    left, right = (-20 if joined & 8 else 3), (52 if joined & 4 else 29)
+    top, bottom = (-20 if joined & 1 else 3), (52 if joined & 2 else 29)
+    corner = 8
+    dx = np.maximum(np.maximum(left + corner - xs, xs - (right - corner)), 0)
+    dy = np.maximum(np.maximum(top + corner - ys, ys - (bottom - corner)), 0)
+    inside = corner - np.hypot(dx, dy)
+    ragged = (noise(SIZE, 4, 12) - 0.5) * 3.2
+    # Where it runs on into the next tile the edge has to meet that one's.
+    rim = np.minimum(np.minimum(xs, SIZE - xs), np.minimum(ys, SIZE - ys))
+    return inside + ragged * np.clip(rim / 4, 0, 1)
+
+
+def draw_puddles(water, lava):
+    sheet = dmi.Dmi(SIZE, SIZE)
+    for kind, source, delay, edge in (("water", water, WATER_DELAY, (10, 16, 18)), ("lava", lava, LAVA_DELAY, (-28, -16, -8))):
+        for joined in range(15):
+            shape = puddle_shape(joined)
+            frames = []
+            for frame in source.get_state(f"{kind}-255-1-1").frames:
+                pixels = pixels_of(frame).astype(int)
+                rim = (shape >= 0) & (shape < 1.6)
+                pixels[rim, :3] = np.clip(pixels[rim, :3] + edge, 0, 255)
+                pixels[shape < 0] = 0
+                frames.append(Image.fromarray(pixels.astype(np.uint8)))
+            set_frames(sheet.state(f"{kind}-{joined}"), frames, delay)
+    return sheet
+
+
+def draw_wading(sheet, water):
+    """The water in front of somebody: a low mound with a paler top edge, clearer the shallower it is."""
+    open_water = pixels_of(water.get_state("water-255-1-1").frames[0])
+    ys, xs = np.mgrid[0:SIZE, 0:SIZE] + 0.5
+    for number, (up_to, alpha) in enumerate(((6, 150), (11, 185), (17, 215)), 1):
+        # Rounded at the shoulders and at the foot, where it goes over into the water around it.
+        across = np.abs(xs - SIZE / 2) / 13
+        top = SIZE - up_to + 3 * across ** 3
+        foot = SIZE - 2 * across ** 3
+        inside = (across <= 1) & (ys > top) & (ys < foot)
+        pixels = open_water.copy()
+        rim = inside & (ys < top + 1)
+        pixels[rim, :3] = np.clip(pixels[rim, :3].astype(int) + (16, 26, 30), 0, 255)
+        pixels[:, :, 3] = np.where(inside, np.where(across > 0.85, alpha * 0.6, alpha), 0)
+        sheet.state(f"wade-{number}").frames = [Image.fromarray(pixels)]
+
+
 # ---- both -----------------------------------------------------------------------------------
 
 
@@ -254,6 +310,9 @@ def main():
     move_lava(lava)
     water.to_file(WATER)
     lava.to_file(LAVA)
+    puddles = draw_puddles(water, lava)
+    draw_wading(puddles, water)
+    puddles.to_file(PUDDLES)
     if args.preview:
         preview(water, lava, args.preview)
 

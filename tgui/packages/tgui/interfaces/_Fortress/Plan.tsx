@@ -48,7 +48,7 @@ type Data = {
   zone_kinds: { name: string; kinds: string[] }[];
 };
 
-type Tool = 'dig' | 'chop' | 'clear' | 'stockpile' | 'zone' | 'burrow';
+type Tool = 'dig' | 'channel' | 'chop' | 'clear' | 'stockpile' | 'zone' | 'burrow';
 
 const TOOLS: { id: Tool; name: string; icon: string; how: string }[] = [
   {
@@ -56,6 +56,12 @@ const TOOLS: { id: Tool; name: string; icon: string; how: string }[] = [
     name: 'Dig',
     icon: 'hammer',
     how: 'Drag over rock to have it dug out.',
+  },
+  {
+    id: 'channel',
+    name: 'Channel',
+    icon: 'water',
+    how: 'Drag over the floor where water should run.',
   },
   {
     id: 'chop',
@@ -108,12 +114,14 @@ const GROUND: Record<string, string> = {
   '.': '#47403a',
   ',': '#3a4127',
   _: '#1a2026',
+  u: '#23201d',
   '~': '#2c5069',
   '!': '#a8512a',
 };
 
 const SHADES = {
   dig: 'rgba(217, 168, 70, 0.55)',
+  channel: 'rgba(80, 150, 215, 0.55)',
   chop: 'rgba(130, 190, 90, 0.6)',
   tree: '#5f8a3c',
   stairs: '#cbbfae',
@@ -472,6 +480,7 @@ export const PlanPage = () => {
         <Key color={GROUND['#']}>rock</Key>
         <Key color={GROUND['?']}>not seen yet</Key>
         <Key color={SHADES.dig}>to dig</Key>
+        <Key color={SHADES.channel}>to channel</Key>
         <Key color={SHADES.chop}>to fell</Key>
       </Box>
       <Box mt={0.5} color="label">

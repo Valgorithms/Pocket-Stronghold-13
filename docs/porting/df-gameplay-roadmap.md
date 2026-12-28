@@ -247,8 +247,8 @@ thought and reduces the timer; no effect underground.
 
 Recorded so nobody re-opens them:
 
-- **Fluids and pressure** (pumps, magma pistons, minecart physics): a
-  cellular fluid engine PS13 has no base for.
+- **Magma pistons and minecart physics**. Flowing water and magma, and pumps, were
+  ported later: [water, magma and pumps](df-water-magma.md).
 - **Legends mode, history, knowledge and art forms**: wants a persistent world
   graph; PS13's in-round chronicle is the deliberate substitute.
 - **Adventurer mode**: a second game.

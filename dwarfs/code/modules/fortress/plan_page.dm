@@ -1,5 +1,5 @@
 // The Plan page of the Fortress window: a map of the ground around the dwarf, on the storey
-// they stand on, to mark out work on by dragging a box: rock to dig, trees to fell, stockpiles,
+// they stand on, to mark out work on by dragging a box: rock to dig, channels, trees to fell, stockpiles,
 // rooms and other zones, and burrows.
 //
 // The map shows only what the fortress has seen. /datum/fortress_state/var/plan_seen remembers
@@ -26,6 +26,7 @@
 #define PLAN_TILE_FLOOR "."
 #define PLAN_TILE_SOIL ","
 #define PLAN_TILE_AIR "_"
+#define PLAN_TILE_CHANNEL "u"
 #define PLAN_TILE_WATER "~"
 #define PLAN_TILE_LAVA "!"
 #define PLAN_TILE_TREE "T"
@@ -66,6 +67,11 @@
 /// What T on storey looks like on the map.
 /proc/plan_tile(turf/T, storey)
 	var/ground
+	switch(liquid_at(T, storey) && liquid_covers(T, storey, 2))
+		if(LIQUID_WATER)
+			return PLAN_TILE_WATER
+		if(LIQUID_MAGMA)
+			return PLAN_TILE_LAVA
 	if(!storey)
 		if(designation_rock_at(T, 0))
 			return PLAN_TILE_ROCK
@@ -91,7 +97,7 @@
 		ground = storey_floor_at(T, storey) ? PLAN_TILE_FLOOR : PLAN_TILE_AIR
 	if(storey_piece_at(T, storey, /obj/structure/storey/stairs) || storey_piece_at(T, storey, /obj/structure/storey/ladder))
 		return PLAN_TILE_STAIRS
-	. = ground
+	. = ground == PLAN_TILE_AIR || !liquid_channel(T, storey) ? ground : PLAN_TILE_CHANNEL
 	for(var/obj/structure/thing in T) // any storey: the next line keeps to one
 		if(istype(thing, /obj/structure/storey) || storey_of(thing) != storey)
 			continue
@@ -216,7 +222,7 @@
 	if(x1 < here.x - PLAN_WIDTH || x2 > here.x + PLAN_WIDTH || y1 < here.y - PLAN_HEIGHT || y2 > here.y + PLAN_HEIGHT)
 		return FALSE
 	switch(params["tool"])
-		if("dig", "chop", "clear")
+		if("dig", "channel", "chop", "clear")
 			x2 = min(x2, x1 + DESIGNATE_MAX_SIDE - 1)
 			y2 = min(y2, y1 + DESIGNATE_MAX_SIDE - 1)
 			mark_box(window, user, params["tool"], x1, y1, x2, y2, here.z, storey)
@@ -247,11 +253,13 @@
 		var/cleared = fort.undesignate_box(x1, y1, x2, y2, z, storey)
 		window.tell(user, cleared ? "You clear [cleared] mark\s." : "There are no marks there.", !!cleared)
 		return
-	var/marked = fort.designate_box(x1, y1, x2, y2, z, storey, tool == "dig" ? DESIGNATE_DIG : DESIGNATE_CHOP)
+	var/marked = fort.designate_box(x1, y1, x2, y2, z, storey, tool == "dig" ? DESIGNATE_DIG : tool == "channel" ? DESIGNATE_CHANNEL : DESIGNATE_CHOP)
 	if(length(fort.designations) >= DESIGNATE_MAX)
 		window.tell(user, "You mark [marked] tile\s. The fortress can't keep track of more than [DESIGNATE_MAX] marks.", FALSE)
 	else if(tool == "dig")
 		window.tell(user, marked ? "You mark [marked] tile\s of rock for digging." : "There is no rock there to mark.", !!marked)
+	else if(tool == "channel")
+		window.tell(user, marked ? "You mark [marked] tile\s for a channel." : "No channel can be dug there.", !!marked)
 	else
 		window.tell(user, marked ? "You mark [marked] tree\s for felling." : "There are no trees there to mark.", !!marked)
 
@@ -264,7 +272,7 @@
 /mob/living/carbon/human/verb/fortress_designate()
 	set name = "Designate"
 	set category = "Fortress"
-	set desc = "Mark out rock to dig, trees to fell, stockpiles, rooms and burrows on a map."
+	set desc = "Mark out rock to dig, channels, trees to fell, stockpiles, rooms and burrows on a map."
 	open_fortress_window(src, "plan")
 
 #undef PLAN_HALF_WIDTH
@@ -279,6 +287,7 @@
 #undef PLAN_TILE_FLOOR
 #undef PLAN_TILE_SOIL
 #undef PLAN_TILE_AIR
+#undef PLAN_TILE_CHANNEL
 #undef PLAN_TILE_WATER
 #undef PLAN_TILE_LAVA
 #undef PLAN_TILE_TREE

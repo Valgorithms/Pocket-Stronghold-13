@@ -1665,6 +1665,7 @@
 		on_lying_down()
 	else // From lying down to standing up.
 		on_standing_up()
+	show_wading()
 
 
 /// Proc to append behavior to the condition of being floored. Called when the condition starts.

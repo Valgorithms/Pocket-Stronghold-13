@@ -16,7 +16,7 @@ Levers, pressure plates, doors, drawbridges, cage traps, and a stone-fall trap t
 | Upright spikes move with a lever and hurt friend and foe, and more so whoever falls on them | The same |
 | Dwarves clean and reload traps | The same, once no attack is on, as a labor of the work details |
 | Vertical bars let sight and shots through | The portcullis, which moves (`heavy_gates.dm`) |
-| Floodgates hold back flowing water | Water stands still here, so the gate fills the ground dug up beside it, tile by tile, and draws the water off when shut |
+| Floodgates hold back flowing water | The same, for magma too ([water, magma and pumps](df-water-magma.md)) |
 | Ballista bolts fly straight through everybody on the line, friend or foe | The same (`siege_engines.dm`) |
 | Catapults throw stones over what stands between, inaccurately | The same, with splash; the operator's skill narrows the miss |
 | Engines are kept loaded or fire at will | The same orders, for dwarves nobody plays (`dwarf_ai/dwarf_defences.dm`) |
@@ -26,7 +26,6 @@ Levers, pressure plates, doors, drawbridges, cage traps, and a stone-fall trap t
 - Attackers with siege engines of their own.
 - Mechanisms as items, traps made of artifacts, and spike balls and other trap parts.
 - Bolt throwers, and engines wider than a tile.
-- Pressure, depth and flow of water, water under the ground, and drowning in a flooded hall.
 
 ## Code
 

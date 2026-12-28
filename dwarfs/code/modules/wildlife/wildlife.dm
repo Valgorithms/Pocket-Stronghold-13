@@ -145,6 +145,8 @@ SUBSYSTEM_DEF(wildlife)
 
 /// TRUE when a wild animal may stand at T on storey.
 /datum/controller/subsystem/wildlife/proc/site_ok(turf/T, storey = 0)
+	if(T && liquid_covers(T, storey, 1))
+		return FALSE
 	if(storey)
 		if(!T || T.is_blocked_turf(storey = storey) || !(istype(T.loc, /area/cavesgen) || istype(T.loc, /area/surface)))
 			return FALSE

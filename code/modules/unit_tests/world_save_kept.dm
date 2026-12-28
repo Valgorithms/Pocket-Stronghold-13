@@ -130,10 +130,9 @@
 	qdel(lever)
 
 	var/obj/structure/floodgate/gate = new(C)
-	gate.open = TRUE
-	gate.channel = list("1,0", "2,0")
+	gate.cord_pulled(TRUE)
 	gate = reload(gate, C)
-	EXPECT(gate.open && length(gate.channel) == 2 && gate.channel[1] == "1,0", "a floodgate knows the water it let in")
+	EXPECT(gate.open && !gate.density, "an open floodgate stays open")
 	qdel(gate)
 
 /datum/unit_test/world_save_kept/proc/check_cages(turf/A)

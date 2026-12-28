@@ -10,6 +10,8 @@
 	var/storey = storey_of(A)
 	for(var/dir in GLOB.cardinals)
 		var/turf/side = get_step(T, dir)
+		if(liquid_at(side, storey)?.kind == LIQUID_MAGMA)
+			return TRUE
 		if(storey)
 			var/obj/structure/storey/dug/D = storey_piece_at(side, storey, /obj/structure/storey/dug)
 			if(D?.fluid == "lava")

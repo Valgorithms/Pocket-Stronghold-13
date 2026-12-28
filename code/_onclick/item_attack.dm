@@ -9,6 +9,9 @@
  */
 /obj/item/proc/melee_attack_chain(mob/user, atom/target, params)
 	var/is_right_clicking = LAZYACCESS(params2list(params), RIGHT_CLICK)
+	// Work on a wet tile is work on its ground (dwarfs/code/modules/liquids/liquid.dm).
+	if(istype(target, /obj/effect/liquid) && !is_refillable())
+		target = get_turf(target)
 	if(user.a_intent != INTENT_HARM)
 		user.limb_use(target, src)
 

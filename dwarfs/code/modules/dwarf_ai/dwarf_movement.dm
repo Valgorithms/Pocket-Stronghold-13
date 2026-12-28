@@ -32,6 +32,9 @@
 		dest_storey = has_storeys ? storey_step_from(storey, cur, T) : storey
 	if(!storey_floor_at(T, dest_storey))
 		return FALSE
+	// Out of a flood the way leads through it, whatever it is.
+	if(liquid_shunned(T, dest_storey) && !liquid_shunned(cur, storey))
+		return FALSE
 	var/list/doors
 	var/check_astar = (!dest_storey && !storey)
 	var/reverse_dir = check_astar ? get_dir(T, cur) : 0

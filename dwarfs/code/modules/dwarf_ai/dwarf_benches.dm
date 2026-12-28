@@ -331,6 +331,8 @@
 			if(dist < best_dist)
 				best_dist = dist
 				water_src = W
+	if(length(GLOB.loose_liquids))
+		water_src = dwarf_ai_loose_water(H, controller, DWARF_BENCH_SIGHT, best_dist) || water_src
 	if(!water_src)
 		return FALSE
 	controller.blackboard["dwarf_bench_item"] = WEAKREF(vessel)
@@ -968,6 +970,14 @@
 	if(istype(water_src, /turf/open/water))
 		var/turf/open/water/W = water_src
 		if(W.frozen)
+			return FALSE
+		vessel.reagents.add_reagent(/datum/reagent/water, min(space, 40))
+		vessel.update_appearance()
+		playsound(H, 'sound/effects/slosh.ogg', 25, TRUE)
+		return TRUE
+	if(istype(water_src, /obj/effect/liquid))
+		var/obj/effect/liquid/L = water_src
+		if(L.kind != LIQUID_WATER || L.is_frozen())
 			return FALSE
 		vessel.reagents.add_reagent(/datum/reagent/water, min(space, 40))
 		vessel.update_appearance()

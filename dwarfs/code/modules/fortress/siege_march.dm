@@ -69,6 +69,8 @@
 			. = SIEGE_MARCH_BREAK
 	else if(!storey_walkable(T, storey))
 		return 0
+	if(liquid_shunned(T, storey))
+		return 0
 	for(var/obj/O in T)
 		if(!O.density || (GLOB.storey_pieces_count && !storey_shares(O, storey)) || O.CanPass(walker, get_dir(T, walker)))
 			continue

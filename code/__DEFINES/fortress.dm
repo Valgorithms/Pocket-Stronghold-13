@@ -102,6 +102,7 @@
 // Work marked out on the map (dwarf_labour.dm).
 #define DESIGNATE_DIG "dig"
 #define DESIGNATE_CHOP "chop"
+#define DESIGNATE_CHANNEL "channel"
 /// The most tiles marked at once.
 #define DESIGNATE_MAX 400
 /// The most tiles one box of marks can be from side to side.
@@ -223,3 +224,22 @@
 #define SURGERY_SET "set"
 #define SURGERY_CLEAN "clean"
 #define SURGERY_FIT "fit"
+
+// Loose water and magma (dwarfs/code/modules/liquids).
+#define LIQUID_WATER "water"
+#define LIQUID_MAGMA "lava"
+/// The most a tile holds, as in Dwarf Fortress.
+#define LIQUID_FULL 7
+/// From this depth on nobody wades through it for no reason.
+#define LIQUID_DEEP 4
+/// Over the head of somebody who stands on the floor.
+#define LIQUID_OVERHEAD 6
+/// Over the head of somebody who lies in it.
+#define LIQUID_OVERHEAD_LYING 3
+
+/// Magma moves once in this many turns.
+#define LIQUID_MAGMA_PACE 4
+
+// What a screw pump is ordered to do by dwarves nobody plays.
+#define PUMP_ORDER_IDLE "idle"
+#define PUMP_ORDER_WORK "work"
