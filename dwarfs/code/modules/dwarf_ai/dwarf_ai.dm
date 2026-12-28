@@ -63,7 +63,7 @@
 /// the AI may not run them.
 /datum/fortress_state/proc/check_dwarf_ai()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.client || H.adventurer || H.beast_form || H.snatched || ps13_discord_mob_played(H))
+		if(H.stat == DEAD || H.client || H.adventurer || H.beast_form || H.snatched || H.marching || ps13_discord_mob_played(H))
 			continue
 		if(dwarf_ai_allowed(H))
 			dwarf_ai_take(H)
@@ -72,7 +72,7 @@
 
 /// Hands an unplayed dwarf to the AI, waking it if it was asleep.
 /proc/dwarf_ai_take(mob/living/carbon/human/H)
-	if(H.client || H.stat == DEAD || ps13_discord_mob_played(H))
+	if(H.client || H.stat == DEAD || H.marching || ps13_discord_mob_played(H))
 		return FALSE
 	if(HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 		REMOVE_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)

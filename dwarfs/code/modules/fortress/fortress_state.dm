@@ -50,11 +50,11 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 	var/list/names = title_names()
 	return names[clamp(rank, 1, names.len)]
 
-/// Dwarves alive right now.
+/// Dwarves alive right now, without captives.
 /datum/fortress_state/proc/population()
 	. = 0
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat != DEAD)
+		if(H.stat != DEAD && !H.marching?.captive)
 			.++
 	. += dwarves_away()
 

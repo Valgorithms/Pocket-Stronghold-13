@@ -227,6 +227,20 @@
 #define SQUAD_ORDER_KILL "kill"
 #define SQUAD_ORDER_MISSION "mission"
 
+/// Where a mission is (missions.dm, mission_steps.dm, marching.dm).
+#define MISSION_GATHERING "gathering"
+#define MISSION_OUTBOUND "outbound"
+#define MISSION_THERE "there"
+#define MISSION_INBOUND "inbound"
+/// Minutes a mission takes beside the way.
+#define MISSION_STAY 2
+/// Wounds at which somebody away from home falls.
+#define MISSION_FALLS_AT 85
+/// Chance that whoever falls is dead.
+#define MISSION_DEATH_CHANCE 35
+/// Chance that comrades who flee carry a fallen soldier with them.
+#define MISSION_CARRY_CHANCE 40
+
 /// How many "flame1".. states icons/effects/fire.dmi has: the same flame, each at its own pace.
 #define FIRE_FLAME_STATES 5
 

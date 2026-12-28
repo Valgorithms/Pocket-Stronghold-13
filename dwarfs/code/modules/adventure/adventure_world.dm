@@ -31,6 +31,8 @@
 
 /// Settlements of the peaceful peoples, where strangers are welcome.
 /datum/fortress_world/proc/is_peaceful_settlement(list/site)
+	if(site?["held_by"])
+		return TRUE // dwarves of a fortress hold it (site_changes.dm)
 	var/list/civ = site?["civ"] ? civ_by_id(site["civ"]) : null
 	return civ && !civ["at_war"] && (civ["race"] in list("dwarf", "human", "elf"))
 
@@ -109,7 +111,12 @@
 	here["race"] = civ?["race"]
 	here["civ"] = civ?["name"]
 	here["text"] = "[site["name"]], [site_type_text(site["type"])][civ ? " of [civ["name"]]" : ""]"
-	switch(site["type"])
+	if(site["held_by"])
+		here["kind"] = "settlement"
+		here["race"] = "dwarf"
+		here["peaceful"] = TRUE
+		here["text"] = "[site["name"]], held by the dwarves of [site["holder"]]"
+	else switch(site["type"])
 		if("tower")
 			here["kind"] = "tower"
 			here["race"] = "necromancer"
@@ -173,7 +180,7 @@
 		var/coin
 		var/renown
 		var/way = "[adventure_days(d)] day\s to the [heading(i, site["tile"])]"
-		switch(site["type"])
+		switch(site["held_by"] ? "held" : site["type"])
 			if("lair")
 				if(site["slain"])
 					continue
@@ -224,7 +231,7 @@
 	for(var/list/entry in sites_by_road(distance))
 		var/list/site = entry["site"]
 		var/way = "[adventure_days(entry["distance"])] day\s to the [heading(i, site["tile"])]"
-		var/type = site["type"]
+		var/type = site["held_by"] ? "held" : site["type"]
 		if(told[type])
 			continue
 		switch(type)
@@ -236,6 +243,8 @@
 				. += "The dead walk at [site["name"]], [way].[site["lord"] ? " [site["lord"]] raised that tower." : ""]"
 			if("dark fortress")
 				. += "Goblins hold [site["name"]], [way]."
+			if("held")
+				. += "The dwarves of [site["holder"]] took [site["name"]], [way]."
 			if("ruin")
 				. += "[site["name"]] has [site["cleared"] ? "stood empty" : "lain in ruins"] since [site["razed_by"]] came, [way]."
 			else
@@ -260,7 +269,7 @@
 /// a civilization's fortress fills up again, but nobody pays for it twice.
 /datum/fortress_world/proc/site_cleared(i, party_name)
 	var/list/site = site_on(i)
-	if(!site || !(site["type"] in list("dark fortress", "tower", "cave")))
+	if(!site || site["held_by"] || !(site["type"] in list("dark fortress", "tower", "cave")))
 		return FALSE
 	site["cleared"] = TRUE
 	if(site["type"] != "dark fortress")
