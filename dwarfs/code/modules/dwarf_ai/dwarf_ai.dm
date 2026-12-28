@@ -809,6 +809,9 @@
 	var/obj/structure/storey/dug/D = my_storey < 0 ? storey_piece_at(T, my_storey, /obj/structure/storey/dug) : null
 	if(D?.fluid || liquid_covers(T, my_storey, 1))
 		return
+	for(var/mob/living/worker in T) // any storey: checked here
+		if(LAZYLEN(worker.do_afters) && same_storey(H, worker))
+			return // changing places with them would break off their work
 	H.Move(T, direction, DELAY_TO_GLIDE_SIZE(0.5 SECONDS))
 
 // ---- behaviors ------------------------------------------------------------------------
