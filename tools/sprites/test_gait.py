@@ -44,13 +44,16 @@ class GaitTest(unittest.TestCase):
         for beast, moves in ((brute, brute_gait), (colossus, gait), (dragon, dragon_moves)):
             for facing in ("northeast", "southeast", "west"):
                 figure = beast.figure(moves.pose(0.4, "walk"), facing)
-                nearest = [max(figure.layers, key=lambda layer: layer.near[y, x]) for y, x in self.SPOTS]
+                # Where two solids share a skin, as along a neck, either may show.
+                nearest = [[layer for layer in figure.layers if layer.near[y, x] > max(other.near[y, x] for other in figure.layers) - 0.02]
+                           for y, x in self.SPOTS]
                 shown = figure.finish().pixels
                 figure.layers.reverse()
                 again = figure.finish().pixels
-                for (y, x), layer in zip(self.SPOTS, nearest):
-                    if layer.mask[y, x] and tuple(shown[y, x][:3]) != figure.ink:
-                        self.assertIn(tuple(shown[y, x][:3]), (tuple(layer.sketch.pixels[y, x][:3]), layer.tone), (facing, x, y))
+                for (y, x), layers in zip(self.SPOTS, nearest):
+                    if layers[0].mask[y, x] and tuple(shown[y, x][:3]) != figure.ink:
+                        tones = [tone for layer in layers for tone in (tuple(layer.sketch.pixels[y, x][:3]), layer.tone)]
+                        self.assertIn(tuple(shown[y, x][:3]), tones, (facing, x, y))
                 self.assertGreater((shown == again).all(axis=2).mean(), 0.985)
 
     def test_the_dragon_trots_the_same_on_both_sides(self):
