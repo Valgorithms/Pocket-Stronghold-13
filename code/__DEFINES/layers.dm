@@ -86,6 +86,10 @@
 
 #define BELOW_MOB_LAYER 3.7
 #define LYING_MOB_LAYER 3.8
+/// A horse with a rider: under them, and over whoever lies there.
+#define RIDDEN_LAYER 3.99
+/// What of a ridden horse stands before its rider.
+#define RIDER_FRONT_LAYER 4.05
 #define VEHICLE_LAYER 3.9
 #define MOB_BELOW_PIGGYBACK_LAYER 3.94
 //#define MOB_LAYER 4 //For easy recordkeeping; this is a byond define

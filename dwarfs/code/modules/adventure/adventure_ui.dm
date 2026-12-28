@@ -84,6 +84,8 @@
 			return list("Food and drink")
 		if("outfitter")
 			return list("Armour", "Supplies")
+		if("herder")
+			return list("Animals")
 		if("trader")
 			. = list("Weapons", "Armour", "Supplies", "Tools", "Food and drink", "Materials")
 			for(var/list/resident in GLOB.fortress.adventure_place["residents"])
@@ -131,7 +133,7 @@
 				return "We take what the wind brings down. There is always enough."
 			return "If you see a straight pine out there, tell me where."
 		if("herder")
-			return "Shut the gate behind you, or we'll both be running."
+			return "Need a horse, or a dog? Look in the pen, and shut the gate behind you."
 		if("carrier")
 			return "Thirsty? Everything you drink here, I carried."
 		if("guard")
@@ -158,6 +160,10 @@
 		var/list/supply = length(good) < 3 ? embark_supplies()[id] : null
 		good_data += list(list("id" = id, "name" = good[1], "category" = good[2], "price" = adventure_good_price(id),
 			"picture" = supply ? thing_picture(supply[4], supply[5]) : thing_picture(good[3], good[4])))
+	if("Animals" in shelves)
+		for(var/id in adventure_animals())
+			var/list/kind = adventure_animals()[id]
+			good_data += list(list("id" = id, "name" = kind[1], "category" = "Animals", "price" = kind[3], "picture" = thing_picture(kind[2])))
 	return list("goods" = good_data)
 
 /datum/adventure_talk/ui_data(mob/M)
@@ -224,6 +230,8 @@
 			return TRUE
 		if("buy")
 			var/id = params["id"]
+			if("Animals" in sells())
+				return A.buy_animal(user, other, id)
 			if(!(id in adventure_goods()) || !(adventure_goods()[id][2] in sells()) || !A.sold_here(id))
 				return FALSE
 			var/price = adventure_good_price(id)
@@ -316,6 +324,9 @@
 		var/companion = H.adventure_charge || (H in A.companions)
 		members += list(list("name" = H.real_name, "trade" = H.adventure_charge ? "in your care" : companion ? "companion" : H.fortress_profession, "player" = companion ? null : H.fortress_owner,
 			"health" = clamp(round(H.health / H.maxHealth * 100), 0, 100), "played" = !!H.client || ps13_discord_mob_played(H)))
+	var/list/animals = list()
+	for(var/mob/living/simple_animal/animal as anything in A.party_animals())
+		animals += list(list("name" = animal.name, "owner" = animal_followed_name(animal), "health" = clamp(round(animal.health / animal.maxHealth * 100), 0, 100)))
 	var/list/quest_data = list()
 	for(var/list/quest in A.quests)
 		if(quest["state"] != "paid")
@@ -327,6 +338,7 @@
 		"coin" = A.coin,
 		"renown" = A.renown,
 		"members" = members,
+		"animals" = animals,
 		"foes" = A.is_settlement() ? 0 : length(A.note_foes()) && counterlist_sum(A.note_foes()),
 		"quests" = quest_data,
 		"may_lead" = A.may_lead(user),

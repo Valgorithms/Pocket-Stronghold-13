@@ -40,7 +40,7 @@ No caravan arrives while the fortress is under attack. Once half the attackers h
 
 ## Hidden enemies
 
-Thieves, snatchers and ambushes come in from the map edge unseen. Nobody is told that they are there. A dwarf who is awake may notice one within seven tiles on the same storey, with nothing in the way, and always does within two. Tame animals within five tiles notice them too. Once somebody has noticed one, everybody can see it.
+Thieves, snatchers and ambushes come in from the map edge unseen. Nobody is told that they are there. A dwarf who is awake may notice one within seven tiles on the same storey, with nothing in the way, and always does within two. Tame animals within five tiles notice them too, and [dogs](../fortress/animals.md#dogs) within nine. Once somebody has noticed one, everybody can see it.
 
 Doors do not stop thieves and snatchers. A lock takes them a few seconds to pick.
 

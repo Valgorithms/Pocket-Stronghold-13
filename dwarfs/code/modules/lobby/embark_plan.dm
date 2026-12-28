@@ -70,6 +70,7 @@
 		"climbing" = list("Climbing", /datum/skill/climbing),
 		"swimming" = list("Swimming", /datum/skill/swimming),
 		"ambush" = list("Ambushing", /datum/skill/ambush),
+		"riding" = list("Riding", /datum/skill/riding),
 		"axe" = list("Axe", /datum/skill/melee/axe),
 		"sword" = list("Sword", /datum/skill/melee/sword),
 		"spear" = list("Spear", /datum/skill/melee/spear),
@@ -139,8 +140,8 @@
 			"seeds_sliver_barb" = list("Sliver barb seeds (black dye)", "Seeds", 1, /obj/item/growable/seeds/sliver_barb, null, 0, 0))
 	return supplies
 
-/// Animals that can walk beside the first wagon, listed like embark_supplies(). They are no goods: caravans and
-/// shops, which sell from that list, don't have them.
+/// Animals that can walk beside the first wagon, listed like embark_supplies(). They are no goods: caravans bring a few
+/// of their own accord (economy/animal_trade.dm), and a herder in a town sells others.
 /proc/embark_animals()
 	var/static/list/animals = list(
 		"nanny_goat" = list("Nanny goat", "Animals", 35, /mob/living/simple_animal/goat/f),
@@ -149,7 +150,16 @@
 		"ram" = list("Ram", "Animals", 30, /mob/living/simple_animal/sheep/m),
 		"hen" = list("Hen", "Animals", 10, /mob/living/simple_animal/chicken/hen),
 		"rooster" = list("Rooster", "Animals", 8, /mob/living/simple_animal/chicken/rooster),
-		"cat" = list("Cat", "Animals", 10, /mob/living/simple_animal/pet/cat))
+		"cat" = list("Cat", "Animals", 10, /mob/living/simple_animal/pet/cat),
+		"dog_female" = list("Dog, female", "Animals", 16, /mob/living/simple_animal/hostile/dog/female),
+		"dog_male" = list("Dog, male", "Animals", 14, /mob/living/simple_animal/hostile/dog/male),
+		"war_dog" = list("War dog", "Animals", 45, /mob/living/simple_animal/hostile/dog/war),
+		"cow" = list("Cow", "Animals", 60, /mob/living/simple_animal/livestock/cattle/cow),
+		"bull" = list("Bull", "Animals", 45, /mob/living/simple_animal/livestock/cattle/bull),
+		"sow" = list("Sow", "Animals", 30, /mob/living/simple_animal/livestock/pig/sow),
+		"boar" = list("Boar", "Animals", 25, /mob/living/simple_animal/livestock/pig/boar),
+		"mare" = list("Mare", "Animals", 90, /mob/living/simple_animal/livestock/horse/mare),
+		"stallion" = list("Stallion", "Animals", 80, /mob/living/simple_animal/livestock/horse/stallion))
 	return animals
 
 /// All that an embark plan can take along.

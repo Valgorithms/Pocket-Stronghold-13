@@ -65,9 +65,9 @@
 		frontier = next
 	return distance
 
-/// Days on the road for a distance in tiles.
-/proc/adventure_days(distance)
-	return max(CEILING(distance / ADVENTURE_TILES_A_DAY, 1), 1)
+/// Days on the road for a distance in tiles, on foot or when everybody rides.
+/proc/adventure_days(distance, mounted = FALSE)
+	return max(CEILING(distance / (ADVENTURE_TILES_A_DAY * (mounted ? 2 : 1)), 1), 1)
 
 /// "north-east", from one tile to another.
 /datum/fortress_world/proc/heading(start, goal)

@@ -20,8 +20,6 @@
 	butcher_results = list(/obj/item/food/meat/slab = list(2, 3), /obj/item/stack/sheet/tallow = list(1, 3), /obj/item/stack/sheet/bone = list(2, 4))
 	hide_type = /obj/item/stack/sheet/animalhide/sheep
 	deathsound = 'dwarfs/sounds/mobs/goat/death.wav'
-	/// Has eaten, so it can have a lamb.
-	var/fed = FALSE
 	/// How long its fleece has been growing, up to SHEEP_WOOL_TIME.
 	var/wool_age = SHEEP_WOOL_TIME
 

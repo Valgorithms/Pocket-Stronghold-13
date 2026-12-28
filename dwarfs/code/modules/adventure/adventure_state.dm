@@ -7,8 +7,8 @@
 // - At round start the place is built (adventure_places.dm) and the party stands at its
 //   edge: a saved body where it was last seen if the world only slept, or all of them
 //   together at the edge of a new place.
-// - The party, its companions, quests and purse are saved in adventure.json beside the
-//   world save, never with the place's own dwarves.
+// - The party, its companions and animals (adventure_animals.dm), quests and purse are saved in
+//   adventure.json beside the world save, never with the place's own dwarves.
 // - Party members nobody plays, and hired companions, follow and fight under the
 //   scripted companion AI (adventure_people.dm).
 // - The leader ends the visit from the Adventure Log: the world saves, everyone goes
@@ -114,6 +114,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		if(islist(data[name]))
 			vars[name] = data[name]
 	companions = list()
+	animal_records = islist(data["animals"]) ? data["animals"] : list()
 	coin = isnum(data["coin"]) ? data["coin"] : 0
 	renown = isnum(data["renown"]) ? data["renown"] : 0
 	return data["companions"]
@@ -138,6 +139,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		"stamp" = md5("[world.realtime]-[world.time]-[rand(1, 1000000)]"),
 		"party" = party_data,
 		"companions" = companion_data,
+		"animals" = save_animals(),
 		"quests" = quests,
 		"coin" = coin,
 		"renown" = renown,
@@ -168,6 +170,9 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	for(var/list/record in companion_records)
 		A.place_companion(record, !!saved)
 	A.settle_charges()
+	A.place_animals(!!saved)
+	if(!saved)
+		A.stock_pen()
 	A.size_beast()
 	if(!saved)
 		A.story("The party comes to [A.place["text"]].")

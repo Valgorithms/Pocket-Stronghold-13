@@ -282,7 +282,7 @@ SUBSYSTEM_DEF(world_save)
 /// TRUE when animal A is worth keeping: alive, nobody playing it, and tame, a pet or
 /// inside the fortress.
 /datum/controller/subsystem/world_save/proc/keep_animal(mob/living/simple_animal/A)
-	if(A.stat == DEAD || A.ckey || QDELETED(A) || A.adventure_foe)
+	if(A.stat == DEAD || A.ckey || QDELETED(A) || A.adventure_foe || A.party_animal) // a party keeps its own (adventure_animals.dm)
 		return FALSE
 	if(istype(A.loc, /obj/structure/cage_trap))
 		return FALSE // kept with the cage

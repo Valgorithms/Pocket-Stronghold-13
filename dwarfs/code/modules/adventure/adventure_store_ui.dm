@@ -131,7 +131,8 @@
 		"description" = world_shown.describe(selected_x, selected_y),
 		"about" = about,
 		"evil_land" = world_shown.evil_lines(i),
-		"days" = record && distance[i] ? adventure_days(distance[i]) : null,
+		"days" = record && distance[i] ? adventure_days(distance[i], record.adventure_mounted()) : null,
+		"mounted" = record ? !!record.adventure_mounted() : FALSE,
 		"refusal" = refusal(),
 		"told" = told,
 	)

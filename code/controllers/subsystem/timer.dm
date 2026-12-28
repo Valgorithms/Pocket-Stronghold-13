@@ -127,7 +127,7 @@ SUBSYSTEM_DEF(timer)
 		ctime_timer.spent = REALTIMEOFDAY
 		callBack.InvokeAsync()
 
-		if(ctime_timer.flags & TIMER_LOOP)
+		if((ctime_timer.flags & TIMER_LOOP) && ctime_timer.loops_on())
 			ctime_timer.spent = 0
 			ctime_timer.timeToRun = REALTIMEOFDAY + ctime_timer.wait
 			BINARY_INSERT(ctime_timer, clienttime_timers, /datum/timedevent, ctime_timer, timeToRun, COMPARE_KEY)
@@ -173,7 +173,7 @@ SUBSYSTEM_DEF(timer)
 				callBack.InvokeAsync()
 				last_invoke_tick = world.time
 
-			if (timer.flags & TIMER_LOOP) // Prepare looping timers to re-enter the queue
+			if ((timer.flags & TIMER_LOOP) && timer.loops_on()) // Prepare looping timers to re-enter the queue
 				timer.spent = 0
 				timer.timeToRun = world.time + timer.wait
 				timer.bucketJoin()
@@ -533,6 +533,11 @@ SUBSYSTEM_DEF(timer)
 	next = bucket_head
 	prev = null
 	bucket_list[bucket_pos] = src
+
+/// FALSE once what a looping timer calls is deleted, which its own callback may have done. Such a timer would stay in the
+/// queue, and once its object is gone for good the whole subsystem would stop on it.
+/datum/timedevent/proc/loops_on()
+	return callBack && (callBack.object == GLOBAL_PROC || !QDELETED(callBack.object))
 
 /**
  * Returns a string of the type of the callback for this timer

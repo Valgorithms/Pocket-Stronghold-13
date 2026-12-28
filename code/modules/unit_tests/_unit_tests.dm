@@ -182,6 +182,7 @@
 #include "world_save_icons.dm"
 #include "world_save_kept.dm"
 #include "world_save_openings.dm"
+#include "working_animals.dm"
 #include "worn_clothes.dm"
 #include "strippable.dm"
 #include "subsystem_init.dm"

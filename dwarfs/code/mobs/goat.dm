@@ -19,11 +19,8 @@
 	var/bag = FALSE
 	// UNUSED yet
 	var/lantern = FALSE
-	// Did it eat?
-	var/fed = FALSE
-	// Does it have milk?
-	var/milk = FALSE
-	var/last_produced_milk
+	milk_least = 10
+	milk_most = 30
 
 /mob/living/simple_animal/goat/examine(mob/user)
 	. = ..()
@@ -79,26 +76,7 @@
 	else if(I.is_refillable())
 		if(stat == DEAD)
 			return ..()
-		if(gender != FEMALE)
-			to_chat(user, span_warning("What are you trying to milk?"))
-			return
-		if(is_type_in_list(src, childtype))
-			to_chat(user, span_warning("[src] can't produce milk yet!"))
-			return
-		if(!milk)
-			to_chat(user, span_warning("[src] doesn't have any milk yet!"))
-			return
-		to_chat(user, span_notice("You start milking [src]..."))
-		user.limb_work_as("milk")
-		if(!do_after(user, 6 SECONDS, src))
-			return
-		if(QDELETED(src) || QDELETED(user) || QDELETED(I) || stat == DEAD || !milk || !I.reagents || (I.loc != user && !user.Adjacent(I)))
-			return
-		I.reagents.add_reagent(/datum/reagent/consumable/milk, rand(10, 30))
-		milk = FALSE
-		to_chat(user, span_notice("You milk [src]."))
-		last_produced_milk = world.time
-		playsound(src, 'dwarfs/sounds/mobs/goat/milk_short.ogg', rand(20, 50), TRUE)
+		milk_into(user, I)
 	else
 		. = ..()
 
@@ -122,6 +100,7 @@
 /mob/living/simple_animal/goat/baby
 	name = "baby goat"
 	icon_state = "goat_brown_baby"
+	young = TRUE
 	butcher_results = list(/obj/item/food/meat/slab = list(0,1), /obj/item/stack/sheet/tallow = list(0,1), /obj/item/stack/sheet/bone = list(0, 1))
 
 /mob/living/simple_animal/goat/baby/Initialize(mapload)
@@ -158,8 +137,7 @@
 	if(stat == DEAD)
 		return
 	make_babies()
-	if(DT_PROB(1, (world.time-last_produced_milk)/10) && gender == FEMALE && !milk)
-		milk = TRUE
+	milk_life()
 	if(prob(10))
 		playsound(src, file("dwarfs/sounds/mobs/goat/goat[rand(1,4)].wav"), rand(20, 60), TRUE)
 

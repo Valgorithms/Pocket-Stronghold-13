@@ -28,7 +28,7 @@
 /datum/caravan
 	/// The civilization it comes from.
 	var/civ_name
-	/// Supply id (embark_supplies()) to how many it still has.
+	/// Supply or animal id (embark_catalogue()) to how many it still has.
 	var/list/stock = list()
 	/// world.time at which it leaves.
 	var/leaves_at = 0
@@ -86,7 +86,7 @@
 	var/static/list/values = list()
 	if(isnull(values[id]))
 		var/obj/item/I = embark_make_supply(id, null)
-		values[id] = I ? fortress_item_value(I) : 0
+		values[id] = I ? fortress_item_value(I) : caravan_animal_value(id)
 		qdel(I)
 	return values[id]
 
@@ -158,7 +158,7 @@
 		caravan.race = from["race"]
 	else
 		caravan.requests = requests.Copy()
-	caravan.stock = islist(stock) ? stock : (from ? foreign_stock(from) : caravan_stock())
+	caravan.stock = islist(stock) ? stock : (from ? foreign_stock(from) : caravan_stock()) + caravan_animals(caravan.race)
 	caravan.leaves_at = world.time + stay
 	caravan.depot = WEAKREF(D)
 	park_wagon(quiet)
@@ -228,6 +228,7 @@
 	if(depot_storey)
 		W.set_storey(depot_storey)
 	W.name = "caravan wagon of [caravan.civ_name]"
+	W.drawn_by_horses = caravan.race == "human"
 	caravan.wagon = WEAKREF(W)
 	var/facing = W.x < D.x ? EAST : WEST
 	if(quiet)
@@ -274,7 +275,7 @@
 	if(!islist(saved) || !isnum(saved["left"]) || saved["left"] <= 0)
 		return
 	var/list/stock = list()
-	var/list/known = embark_supplies()
+	var/list/known = embark_catalogue()
 	var/list/saved_stock = saved["stock"]
 	if(islist(saved_stock))
 		for(var/id in saved_stock)

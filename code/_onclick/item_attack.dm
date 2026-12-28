@@ -227,8 +227,11 @@
 
 	user.do_attack_animation(M)
 	M.do_damaged_animation(user)
+	var/on_foot = force
+	force = round(force * user.mounted_force(src), 0.1) // riding.dm
 	M.attacked_by(src, user)
 	user.end_hidden_blow(M)
+	force = on_foot
 	if(melee_skill && M.stat != DEAD && M != user)
 		user.adjust_experience(melee_skill, initial(melee_skill.exp_per_attack))
 

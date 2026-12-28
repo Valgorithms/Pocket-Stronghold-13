@@ -44,7 +44,7 @@
 	var/static/list/weights = list()
 	if(isnull(weights[id]))
 		var/obj/item/I = embark_make_supply(id, null)
-		weights[id] = I ? trade_weight(I) : 1
+		weights[id] = I ? trade_weight(I) : 0 // animals walk
 		qdel(I)
 	return weights[id]
 
@@ -209,6 +209,8 @@
 	for(var/id in caravan.wanted)
 		var/count = min(caravan.wanted[id], caravan.stock[id] || 0)
 		for(var/n in 1 to count)
+			if(caravan_lead_animal(id, D))
+				continue
 			var/obj/item/bought = embark_make_supply(id, drop)
 			if(bought)
 				if(drop_storey)
@@ -393,6 +395,8 @@
 			continue
 		seized_any = TRUE
 		for(var/n in 1 to count)
+			if(caravan_lead_animal(id, D))
+				continue
 			var/obj/item/seized = embark_make_supply(id, drop)
 			if(seized)
 				if(drop_storey)
