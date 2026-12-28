@@ -562,6 +562,11 @@
 	if(!QDELETED(catapult))
 		catapult.tip_out()
 
+/// Its stones break what a ram would, so an army that lost its ram still opens the wall.
+/datum/siege_crew/engine/catapult/means()
+	var/obj/structure/siege_engine/catapult/field/catapult = engine
+	return QDELETED(catapult) || (catapult.stock <= 0 && !catapult.loaded()) ? 0 : SIEGE_MEANS_RAM
+
 /datum/siege_crew/engine/catapult/work(list/soldiers)
 	var/obj/structure/siege_engine/catapult/field/catapult = engine
 	if(catapult.stock <= 0 && !catapult.loaded())
