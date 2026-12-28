@@ -44,6 +44,7 @@ type Panel = Tile & {
   days: number | null;
   refusal: string | null;
   told: string[];
+  evil_land?: string[];
 };
 
 type Journey = {
@@ -134,6 +135,9 @@ const PlacePanel = (props: { journey: Journey }) => {
   return (
     <Section title={sentence(panel.description)}>
       {!!panel.about && <NoticeBox info>{panel.about}</NoticeBox>}
+      {!!panel.evil_land?.length && (
+        <NoticeBox danger>{panel.evil_land.join(' ')}</NoticeBox>
+      )}
       {refusal ? (
         <Box color="average">{refusal}</Box>
       ) : travelling ? (

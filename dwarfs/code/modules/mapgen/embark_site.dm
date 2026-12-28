@@ -12,7 +12,8 @@
 //   "lakes": false,           lakes in hollows
 //   "temperature": 40,        0 freezing to 100 scorching (recorded for later systems)
 //   "rainfall": 50,           0 desert to 100 wet: how often it rains
-//   "evil": 10,               0 to 100 (recorded for later systems)
+//   "evil": 10,               0 to 100: from 66 up the land is evil (evil_lands.dm)
+//   "evil_rain": "slime", "evil_fog": "numbing",   what falls and drifts over evil land
 //   "savagery": 80,           0 to 100: how many wild animals roam the map
 //   "cavern_layers": 2,       0 to 2 great caverns (these seven come from the lobby's
 //   "cavern_open": 40,        world settings, world_params.dm); 0-100, open share of a cavern
@@ -173,6 +174,9 @@ GLOBAL_DATUM(embark_site, /datum/embark_site)
 		if(adventure_error)
 			return "adventure [adventure_error]"
 		adventure = data["adventure"]
+	var/evil_error = load_evil(data)
+	if(evil_error)
+		return evil_error
 	var/ai_error = load_ai(data)
 	if(ai_error)
 		return ai_error

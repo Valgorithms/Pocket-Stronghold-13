@@ -35,6 +35,8 @@
 	// Out of a flood the way leads through it, whatever it is.
 	if(liquid_shunned(T, dest_storey) && !liquid_shunned(cur, storey))
 		return FALSE
+	if(dwarf_ai_stays_in(mover, cur, storey, T, dest_storey))
+		return FALSE
 	var/list/doors
 	var/check_astar = (!dest_storey && !storey)
 	var/reverse_dir = check_astar ? get_dir(T, cur) : 0

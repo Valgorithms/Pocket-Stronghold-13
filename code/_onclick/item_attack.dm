@@ -160,6 +160,8 @@
 /mob/living/attackby(obj/item/I, mob/living/user, params)
 	if(..())
 		return TRUE
+	if(tend_body(I, user))
+		return TRUE
 	user.changeNext_move(I.melee_cd)
 	return I.attack(src, user, params)
 

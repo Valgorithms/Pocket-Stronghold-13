@@ -21,6 +21,8 @@ GLOBAL_DATUM_INIT(outdoors, /datum/outdoors, new)
 #define RAIN_BEATS 5
 /// The light under rain and snow, of what it is under a clear sky.
 #define RAIN_LIGHT 0.88
+/// How much of the light the worst evil land takes away.
+#define EVIL_DULL 0.12
 /// What moonlight adds to the strength of the light at night.
 #define FULL_MOON_LIGHT 45
 
@@ -41,6 +43,7 @@ SUBSYSTEM_DEF(outdoors)
 		GLOB.outdoors.follow_the_hour(fort)
 	if(!(beats % RAIN_BEATS))
 		fort.rain_down()
+	fort.drift_fog()
 	for(var/client/C as anything in GLOB.clients)
 		C.show_weather()
 		CHECK_TICK
@@ -97,8 +100,12 @@ SUBSYSTEM_DEF(outdoors)
 		bright += FULL_MOON_LIGHT * clamp(min(when - FORTRESS_NIGHTFALL, FORTRESS_DAY - when) / 0.75, 0, 1)
 	shine(light[1], bright)
 
-/// Lights the surface. Rain and snow dim it.
+/// Lights the surface. Rain and snow dim it, and over evil land the light is always dull.
 /datum/outdoors/proc/shine(new_colour, new_strength)
+	var/evil = embark_site().evil_strength()
+	if(evil)
+		new_colour = BlendRGB(new_colour, "#a3a08f", 0.15 + 0.2 * evil)
+		new_strength *= 1 - EVIL_DULL * evil
 	if(GLOB.fortress.falling())
 		new_colour = BlendRGB(new_colour, "#a9b4c2", 0.4)
 		new_strength *= RAIN_LIGHT
@@ -149,9 +156,12 @@ SUBSYSTEM_DEF(outdoors)
 			. += ", raining"
 		if(FALLING_SNOW)
 			. += ", snowing"
+		if(FALLING_FOUL)
+			. += ", raining [embark_site().foul_rain()?.name]"
 
 #undef OUTDOORS_BEAT
 #undef LIGHT_BEATS
 #undef RAIN_BEATS
 #undef RAIN_LIGHT
+#undef EVIL_DULL
 #undef FULL_MOON_LIGHT

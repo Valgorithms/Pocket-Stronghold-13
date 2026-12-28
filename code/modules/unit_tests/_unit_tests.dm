@@ -92,6 +92,7 @@
 #include "fortress_dwarf_social.dm"
 #include "fortress_dwarf_workshops.dm"
 #include "fortress_engraving.dm"
+#include "fortress_evil_lands.dm"
 #include "fortress_fire.dm"
 #include "fortress_fishing.dm"
 #include "fortress_food_decay.dm"

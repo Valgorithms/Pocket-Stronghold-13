@@ -4,9 +4,11 @@ In dwarfs/icons/farming/growing_tree_96x96.dmi, for every apple-N and pine-N (an
 - apple-N-spring: blossom among the leaves.
 - apple-N-autumn: the leaves turned, light where the light falls.
 - apple-N-winter: no leaves, bare branches with snow along them.
+- apple-N-bare: no leaves and no snow, for evil land.
 - pine-N-winter: snow on the boughs. A pine looks the same the rest of the year.
 In dwarfs/icons/turf/grass.dmi:
 - autumn-N: grass-N gone dry and yellow, its earth edge as it was.
+- blight-N: grass-N grey and withered, for evil land.
 In dwarfs/icons/effects/motion.dmi:
 - leaves_apple_autumn: the falling leaves of an apple tree in autumn.
 
@@ -58,11 +60,21 @@ AUTUMN_GRASS = {
     (63, 93, 32): (106, 92, 44),
     (56, 77, 34): (94, 80, 42),
 }
+BLIGHT_GRASS = {
+    (113, 165, 61): (126, 129, 101),
+    (102, 153, 51): (118, 121, 94),
+    (93, 138, 49): (108, 110, 87),
+    (78, 118, 36): (93, 95, 74),
+    (63, 99, 26): (80, 82, 63),
+    (66, 109, 24): (84, 86, 66),
+    (63, 93, 32): (78, 79, 62),
+    (56, 77, 34): (69, 69, 55),
+}
 BARK = ((57, 31, 33), (93, 44, 40), (138, 72, 54), (191, 111, 74))
 SNOW = (224, 231, 238)
 SNOW_SHADE = (196, 209, 222)
 APPLES = {(225, 47, 58), (236, 83, 92), (188, 33, 47), (239, 128, 134)}
-SEASONAL = re.compile(r"-(spring|autumn|winter)$")
+SEASONAL = re.compile(r"-(spring|autumn|winter|bare)$")
 
 
 def recolour(pixels, colours):
@@ -102,8 +114,8 @@ def blossoming(pixels, seed):
     return out
 
 
-def bare(pixels, seed):
-    """The tree without its leaves: its trunk, with branches where the crown was, and snow along them."""
+def bare(pixels, seed, snow=0.45):
+    """The tree without its leaves: its trunk, with branches where the crown was, and snow along so much of them."""
     rng = random.Random(seed)
     leaf = is_leaf(pixels)
     red = (pixels[:, :, None, :3] == np.array(sorted(APPLES))).all(axis=3).any(axis=2)
@@ -112,7 +124,7 @@ def bare(pixels, seed):
     out[leaf] = 0
     ys, xs = np.nonzero(leaf)
     if len(ys) < 400:  # a young tree has branches already
-        return snow_along(out, rng, 0.45)
+        return snow_along(out, rng, snow)
     top, bottom, left, right = ys.min(), ys.max(), xs.min(), xs.max()
     middle_x, middle_y = (left + right) / 2, (top + bottom) / 2
     half_x, half_y = (right - left) / 2 - 1, (bottom - top) / 2 - 1
@@ -153,7 +165,7 @@ def bare(pixels, seed):
             shade = BARK[1] if last == first else BARK[0 if share < 0.3 else 1 if share < 0.65 else 2]
             if 0 <= px < 96 and 0 <= round(y) < 96:
                 out[round(y), px] = (*shade, 255)
-    return snow_along(out, rng, 0.45, below=neck)
+    return snow_along(out, rng, snow, below=neck)
 
 
 def snow_along(pixels, rng, share, below=96):
@@ -198,7 +210,8 @@ def main():
         if kind == "apple":
             looks = {"spring": blossoming(pixels, summer.name),
                      "autumn": recolour(pixels, AUTUMN_LEAVES),
-                     "winter": bare(pixels, summer.name)}
+                     "winter": bare(pixels, summer.name),
+                     "bare": bare(pixels, summer.name, 0)}
         else:
             looks = {"winter": snowy_pine(pixels, summer.name)}
         for season, look in looks.items():
@@ -210,11 +223,12 @@ def main():
     trees.to_file(TREES)
 
     grass = dmi.Dmi.from_file(GRASS)
-    grass.states = [state for state in grass.states if not state.name.startswith("autumn-")]
-    for summer in list(grass.states):
-        if summer.name.startswith("grass-"):
-            state = grass.state(summer.name.replace("grass-", "autumn-"))
-            state.frames = [Image.fromarray(recolour(np.array(summer.frames[0].convert("RGBA")), AUTUMN_GRASS))]
+    grass.states = [state for state in grass.states if not state.name.startswith(("autumn-", "blight-"))]
+    for look, colours in (("autumn", AUTUMN_GRASS), ("blight", BLIGHT_GRASS)):
+        for summer in list(grass.states):
+            if summer.name.startswith("grass-"):
+                state = grass.state(summer.name.replace("grass-", f"{look}-"))
+                state.frames = [Image.fromarray(recolour(np.array(summer.frames[0].convert("RGBA")), colours))]
     grass.to_file(GRASS)
 
     motion = dmi.Dmi.from_file(MOTION)
@@ -226,11 +240,11 @@ def main():
     motion.to_file(MOTION)
 
     if options.preview:
-        seasons = ("spring", "autumn", "winter")
-        ground = {"spring": (70, 110, 50), "autumn": (118, 104, 48), "winter": (206, 214, 222)}
-        picture = Image.new("RGBA", (96 * 8, 96 * 4), (70, 110, 50, 255))
+        seasons = ("spring", "autumn", "winter", "bare")
+        ground = {"spring": (70, 110, 50), "autumn": (118, 104, 48), "winter": (206, 214, 222), "bare": (118, 121, 94)}
+        picture = Image.new("RGBA", (96 * 8, 96 * 5), (70, 110, 50, 255))
         for row, season in enumerate((*seasons, "pine")):
-            picks = [still for name, still in shown if (name.startswith("pine") if row == 3 else name.startswith("apple") and name.endswith(season))]
+            picks = [still for name, still in shown if (name.startswith("pine") if row == 4 else name.startswith("apple") and name.endswith(season))]
             picture.paste(Image.new("RGBA", (96 * 8, 96), (*ground.get(season, ground["winter"]), 255)), (0, 96 * row))
             for column, still in enumerate(picks):
                 picture.alpha_composite(still, (96 * column, 96 * row))

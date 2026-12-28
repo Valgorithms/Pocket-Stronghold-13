@@ -89,11 +89,11 @@ SUBSYSTEM_DEF(wildlife)
 	if(istext(generator_type))
 		generator_type = text2path(generator_type)
 	if(ispath(generator_type, /datum/map_generator/surface))
-		return list(
+		return evil_wildlife(list(
 			new /datum/wildlife_kind(/mob/living/simple_animal/chicken, 60, 1, 3),
 			new /datum/wildlife_kind(/mob/living/simple_animal/goat, 40, 1, 3),
 			new /datum/wildlife_kind(/mob/living/simple_animal/sheep, 30, 2, 4),
-			new /datum/wildlife_kind(/mob/living/simple_animal/hostile/bear, 10))
+			new /datum/wildlife_kind(/mob/living/simple_animal/hostile/bear, 10)))
 	if(ispath(generator_type, /datum/map_generator/caves))
 		var/datum/map_generator/caves/cave = generator_type
 		var/depth = initial(cave.hardness_level) // 1 upper to 5 bottom
