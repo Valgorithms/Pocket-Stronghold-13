@@ -15,7 +15,7 @@ Use these commands in the **View** tab to control the camera:
 | **Turn View Right** | Rotates the camera 45 degrees clockwise. |
 | **Reset View North** | Squares the camera back to north. |
 
-Under the surface the rock round a hall stands up as walls, and those between you and the hall are cut low so that you can see in. Through a shaft or a stairwell you see the storey below, with its floor, its people and the staircase that leads down to it.
+Under the surface the rock round a hall stands up as walls, and those between you and the hall are cut low so that you can see in. Through a shaft or a stairwell you see the storey below, with its floor, its people and the staircase that leads down to it. The edge of a floor shows how thick it is where it ends at a shaft, a hole or a drop, and a big beast right under a hole shows through it.
 
 Clicks on tiles, doors, furniture and creatures are remapped automatically while the view is tilted or rotated, so you can mine, build, fight and open containers normally from any angle.
 

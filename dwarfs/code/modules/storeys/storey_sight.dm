@@ -723,7 +723,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	var/shown = info[4]
 	var/hidden
 	if(below && AM.storey < storey && !storey_shares(AM, storey))
-		hidden = AM.invisibility <= STOREY_INVISIBILITY && AM.plane != LIGHTING_PLANE && !tilt_shows(AM.loc, AM.storey)
+		hidden = AM.invisibility <= STOREY_INVISIBILITY && AM.plane != LIGHTING_PLANE && !tilt_shows(AM)
 	else
 		hidden = storey_hidden_from(AM, storey, isnull(shown) || below ? storey : shown, !isnull(shown) || info[1] != "h")
 	if(lowers && !storey_shares(AM, storey) && storey_outgrows_tile(AM))

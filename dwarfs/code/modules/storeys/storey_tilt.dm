@@ -242,9 +242,20 @@
 		info[5] = storey_darkness(T, center, storey, storey, lit)
 		draw_dark(T, dark[T], info[5])
 
-/// TRUE when what stands on T on a storey under the viewer's shows through an opening.
-/datum/storey_view/proc/tilt_shows(turf/T, on_storey)
-	return below["[on_storey]"]?[T] >= STOREY_SHOWS_THINGS
+/// TRUE when AM, on a storey under the viewer's, shows through an opening. A beast or a tree does from wherever its picture may reach one.
+/datum/storey_view/proc/tilt_shows(atom/movable/AM)
+	var/list/seen = below["[AM.storey]"]
+	if(!seen)
+		return FALSE
+	if(seen[AM.loc] >= STOREY_SHOWS_THINGS)
+		return TRUE
+	if(!storey_outgrows_tile(AM))
+		return FALSE
+	var/list/size = storey_icon_size(AM.icon)
+	for(var/turf/T as anything in RANGE_TURFS(CEILING((size[1] / world.icon_size - 1) / 2, 1), AM.loc))
+		if(seen[T] >= STOREY_SHOWS_WALLS)
+			return TRUE
+	return FALSE
 
 /// What this view knows of T on storey: a list as in tiles, or null when it is out of sight there.
 /datum/storey_view/proc/tilt_info(turf/T, on_storey)
@@ -385,6 +396,30 @@
 	..()
 	storey_view_update(C)
 
+/datum/free_view/ps13
+	floor_edge = 12
+
+/// TRUE when there is a hole in the floor of storey s of this view on T, or the drop beside a floor.
+/datum/free_view/ps13/fv_open_air(turf/T, s)
+	var/datum/storey_view/SV = under_ground()
+	if(SV)
+		s += SV.base
+	return storey_dug(T, s) && !storey_floor_at(T, s) && !storey_wall_at(T, s)
+
+/// A beast under the viewer's floor may be taller than its storey. It counts as further away by the rows its head reaches
+/// past the floor over it, so that the floor hides all of it but what an opening shows.
+/datum/free_view/ps13/fv_swung_nearer(atom/A)
+	. = ..()
+	var/atom/movable/AM = A
+	if(!istype(AM) || !storey_outgrows_tile(AM))
+		return
+	var/over = storey_icon_size(AM.icon)[2] - TILT_STOREY
+	var/storey = storey_of(AM)
+	var/seen_from = storey_of(owner?.eye)
+	if(over <= 0 || seen_from <= storey || (seen_from >= 0 && !storey_floor_at(AM.loc, storey + 1)))
+		return
+	. -= over / (world.icon_size * owner.view_squash) + 1
+
 /// The parts of T under the surface: see fv_tile_parts().
 /datum/free_view/ps13/proc/under_parts(turf/T, datum/storey_view/SV)
 	var/list/walls = list()
@@ -508,7 +543,25 @@
 	else
 		return ..()
 	var/colour = free_view_avg_colour(look, look.icon_state)
-	return list(null, colour, null, colour, colour)
+	var/built_of = fv_wall_texture(wall)
+	return list(built_of, colour, built_of, colour, colour)
+
+/// What wall is built of, as a state of tilt_walls.dmi, or null for a plain face.
+/datum/free_view/ps13/fv_wall_texture(atom/wall)
+	if(istype(wall, /turf/closed/wall/wooden))
+		return "planks"
+	if(istype(wall, /turf/closed/wall/stone))
+		return "stone"
+	if(istype(wall, /turf/closed/mineral) || istype(wall, /turf/closed/rock_dormant) || istype(wall, /obj/effect/storey_rock))
+		return "rock"
+	if(!istype(wall, /obj/structure/storey/wall))
+		return null
+	switch(wall.icon)
+		if('dwarfs/icons/turf/walls_wooden.dmi')
+			return "planks"
+		if('dwarfs/icons/turf/walls_stone.dmi')
+			return "stone"
+	return "rock"
 
 #undef STOREY_LIGHT_THROUGH
 #undef STOREY_TILT_STEP

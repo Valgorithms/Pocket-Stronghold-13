@@ -5,8 +5,9 @@
 // /datum/view_data viewport wrapper, storey_index multi-storey fortresses,
 // dynamic lighting corners, and core moving limbs (CORE_HAS_LIMBS).
 
-/// This game's own shape: a drawbridge on end or on its way (drawbridge.dm).
+/// This game's own shapes: a drawbridge on end or on its way (drawbridge.dm), and a bed (beds_tables.dm).
 #define TILT_SHAPE_BRIDGE 101
+#define TILT_SHAPE_BED 102
 
 /// Plane master for 2.5D raised walls, furniture, and upright pictures.
 /// Relays independently onto RENDER_PLANE_MASTER above RENDER_PLANE_GAME / RENDER_PLANE_ABOVE_GAME
@@ -22,6 +23,9 @@
 
 /datum/core_hooks/ps13/free_view_tiles_icon()
 	return 'core/core/icons/free_view_tiles.dmi'
+
+/datum/core_hooks/ps13/free_view_walls_icon()
+	return 'dwarfs/icons/effects/tilt_walls.dmi'
 
 /datum/core_hooks/ps13/free_view_clients()
 	return GLOB.clients
@@ -190,8 +194,12 @@
 /datum/free_view/ps13/fv_is_floor_turf(turf/T)
 	return istype(T, /turf/open) && !isopenspace(T)
 
+/// TRUE where the picture of T shows which way it lies, so that it is turned with the map: walls, planks, tiles and furrows, and
+/// grass and water at their edges. Open grass, water, earth and sand look the same from every side.
 /datum/free_view/ps13/fv_turf_shows(turf/T)
-	return istype(T, /turf/closed)
+	if(istype(T, /turf/closed) || istype(T, /turf/open/floor/wooden) || istype(T, /turf/open/floor/tiles) || istype(T, /turf/open/floor/bigtiles) || istype(T, /turf/open/floor/tilled))
+		return TRUE
+	return istype(T, /turf/open) && !isopenspace(T) && !isnull(T.smoothing_junction) && T.smoothing_junction != 255
 
 /datum/free_view/ps13/fv_is_opening(atom/A)
 	return istype(A, /obj/structure/mineral_door) && A.density
@@ -338,7 +346,9 @@
 		return 0 // a log on its side, which has no seat and back
 	if(istype(A, /obj/structure/chair))
 		return TILT_SHAPE_CHAIR
-	if(istype(A, /obj/structure/bed) || istype(A, /obj/structure/closet))
+	if(istype(A, /obj/structure/bed))
+		return istype(A, /obj/structure/bed/bedding) ? 0 : TILT_SHAPE_BED
+	if(istype(A, /obj/structure/closet))
 		return TILT_SHAPE_BOX
 	if(istype(A, /obj/structure/mineral_door))
 		return TILT_SHAPE_DOOR
@@ -356,7 +366,9 @@
 	return ",[bridge.swing_angle],[!!bridge.beside(turn(bridge.dir, 90))],[!!bridge.beside(turn(bridge.dir, -90))]"
 
 /datum/free_view/ps13/fv_solid_extra_pieces(atom/A, shape, seen, lift, storey)
-	return shape == TILT_SHAPE_BRIDGE ? bridge_pieces(A, seen, lift, storey) : ..() // drawbridge.dm
+	if(shape == TILT_SHAPE_BRIDGE)
+		return bridge_pieces(A, seen, lift, storey) // drawbridge.dm
+	return shape == TILT_SHAPE_BED ? bed_pieces(A, seen, lift, storey) : ..() // beds_tables.dm
 
 /datum/free_view/ps13/fv_solid_is_table(atom/A)
 	return istype(A, /obj/structure/table)
@@ -446,3 +458,4 @@ SUBSYSTEM_DEF(free_view)
 	free_view_square()
 
 #undef TILT_SHAPE_BRIDGE
+#undef TILT_SHAPE_BED

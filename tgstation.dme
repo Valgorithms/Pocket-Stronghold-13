@@ -1465,6 +1465,7 @@
 #include "dwarfs\code\modules\fortress\werebeasts.dm"
 #include "dwarfs\code\modules\fortress\work_details.dm"
 #include "dwarfs\code\modules\fortress\work_orders.dm"
+#include "dwarfs\code\modules\free_view\beds_tables.dm"
 #include "dwarfs\code\modules\free_view\creature_slants.dm"
 #include "dwarfs\code\modules\free_view\free_view_ps13.dm"
 #include "dwarfs\code\modules\glassworking\sand.dm"
