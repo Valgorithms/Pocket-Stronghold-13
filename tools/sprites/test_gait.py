@@ -54,14 +54,22 @@ class GaitTest(unittest.TestCase):
                 self.assertGreater((shown == again).all(axis=2).mean(), 0.985)
 
     def test_the_dragon_trots_the_same_on_both_sides(self):
-        for i in range(18):
-            one, other = (dragon_moves.pose(i / 18 + half, "walk")["angles"] for half in (0, 0.5))
+        for i in range(15):
+            one, other = (dragon_moves.pose(i / 15 + half, "walk")["angles"] for half in (0, 0.5))
             for joint in ("hip", "knee", "ankle", "shoulder", "elbow", "wrist"):
                 self.assertAlmostEqual(one[joint, 1], other[joint, -1], 5)
 
+    def test_the_dragons_legs_keep_clear_of_each_other(self):
+        class Short(type(dragon_moves)):
+            CHEST_LONG = 36.0
+
+        for doing in dragon_moves.GAITS:
+            self.assertLess(dragon_moves.crossing(doing)[0], 0.75, doing)
+        self.assertTrue([fault for fault in Short().faults("walk") if "into each other" in fault])
+
     def test_nothing_bright_blinks_as_the_dragon_walks(self):
         for facing in ("southeast", "west"):
-            self.assertLessEqual(blinks([dragon.dragon(facing, i / 18, "walk").image() for i in range(18)]), MOST, facing)
+            self.assertLessEqual(blinks([dragon.dragon(facing, i / 15, "walk").image() for i in range(15)]), MOST, facing)
 
     def test_a_blinking_tooth_is_found(self):
         def picture(shows):

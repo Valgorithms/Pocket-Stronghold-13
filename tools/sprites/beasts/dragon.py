@@ -168,7 +168,7 @@ def draw_head(f, body, spine, awake):
 
 
 def figure(body, facing, awake=True, **stands):
-    f = Figure(facing, LINE, **{"depth": 0.19, "feet": 113, "back": 22, "wide": WIDE, **stands})
+    f = Figure(facing, LINE, **{"depth": 0.19, "feet": 113, "back": 17, "wide": WIDE, **stands})
     spine = Spine(body)
     for low, high in ((0, 6.5), (6, 10), (9.5, 12)):
         part = Part(f, spine.place, rings(low, high), 0.9).paint(HIDE, soft=True)

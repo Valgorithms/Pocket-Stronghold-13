@@ -466,7 +466,7 @@ def on_plinth(figure, half=13):
 MEGA = "mob/megabeasts.dmi"
 # What is cut off a beast: its picture, which way it looks, and the line cut along.
 TROPHIES = {
-    "head_dragon": ("mob/dragon.dmi", "dragon", EAST, [(110, 50), (125, 58), (127, 51), (143, 60), (152, 58), (152, 33), (135, 33), (118, 5), (108, 5), (102, 25), (106, 47)]),
+    "head_dragon": ("mob/dragon.dmi", "dragon", EAST, [(120, 50), (135, 58), (137, 51), (153, 60), (162, 58), (162, 33), (145, 33), (128, 5), (118, 5), (112, 25), (116, 47)]),
     "head_hydra": (MEGA, "hydra", EAST, [(70, 3), (79, 4), (84, 10), (99, 14), (100, 25), (84, 26), (82, 36), (72, 36), (72, 25)]),
     "head_roc": (MEGA, "roc", EAST, [(84, 27), (88, 24), (101, 24), (115, 30), (115, 46), (100, 46), (99, 55), (84, 55), (85, 42)]),
     "head_colossus": (MEGA, "colossus", SOUTH, [(60, 3), (84, 3), (84, 37), (60, 37)]),

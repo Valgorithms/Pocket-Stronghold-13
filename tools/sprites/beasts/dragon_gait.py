@@ -2,8 +2,8 @@
 
 What the numbers rest on:
 - The game moves it a tile in 0.3 seconds. Beside a dwarf of 32 pixels that is fast for its legs (speed^2 / (gravity x leg) is
-  about 1.2), and animals of any size take strides of about 2.4 times the height of their hips at such a pace. So it goes three
-  tiles in a stride.
+  about 1.2), and animals of any size take strides of about 2.4 times the height of their hips at such a pace. So it goes two
+  and a half tiles in a stride, which is as much as its long body allows before a hind foot runs into the hand ahead of it.
 - The fastest big crocodiles trot (Hutchinson and others 2019): the foot of one side and the hand of the other move together, and
   each is down for about half of the time. An alligator's hand lands 0.465 of a stride after the foot of its side (Willey and
   others 2004), so that one pair lands just before the other leaves, and it is never off the ground.
@@ -30,11 +30,11 @@ RISES, NOD = (62.0, 82.0), 8.0  # how steeply each rises, and how far its head h
 
 class Dragon(FourLegs):
     THIGH, SHIN, UPPER_ARM, FOREARM = 19.0, 19.0, 20.0, 19.0
-    HIPS_AT, HIPS_UP, CHEST_LONG, CHEST_HIGH = -13.0, 36.0, 36.0, 0.0
+    HIPS_AT, HIPS_UP, CHEST_LONG, CHEST_HIGH = -18.5, 36.0, 47.0, 0.0
     HIP_ASIDE, FOOT_ASIDE, SHOULDER_ASIDE, HAND_ASIDE = 10.0, 15.0, 10.0, 15.0
     SOLES = {"leg": (9.0, -4.0, 8.0), "arm": (7.0, 2.0, 7.0)}  # Its hind legs stand on their toes.
     STANDS = {"leg": -5.0, "arm": 3.0}
-    REACHES = {"leg": -7.0, "arm": 0.0}
+    REACHES = {"leg": -10.0, "arm": 0.0}
     TIPS = {"leg": 46, "arm": 34}
     HANGS = {"leg": 20, "arm": -60}
     LANDS = 60
@@ -46,7 +46,7 @@ class Dragon(FourLegs):
     }
     GAITS = {
         "stand": {"time": 30, "pictures": 10, "stride": 0, "cadence": 0},
-        "walk": {"time": 9, "tile": 3, "pictures": 18, "stride": 96, "cadence": 800 / 3, "duty": 0.47, "arm_duty": 0.48, "late": 0.465},
+        "walk": {"time": 7.5, "tile": 3, "pictures": 15, "stride": 80, "cadence": 320, "duty": 0.47, "arm_duty": 0.48, "late": 0.465},
         "attack": {"time": 9, "pictures": 18, "stride": 0, "cadence": 0},
         "breath": {"time": 14, "pictures": 28, "stride": 0, "cadence": 0},
         "idle": {"time": 24, "pictures": 20, "stride": 0, "cadence": 0},

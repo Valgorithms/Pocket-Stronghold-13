@@ -6,6 +6,9 @@ turned, its "legs", what bends in "angles", and whatever else the beast adds in 
 """
 
 import math
+from itertools import combinations
+
+import numpy as np
 
 from .bones import bend, find_faults, keys, plus, smooth, stretch, swing, turn, turned
 
@@ -156,5 +159,30 @@ class FourLegs:
         up, heel, ball = foot["sole"]
         return [plus(foot["ankle"], turn((ahead, 0, -up), "right", foot["pitch"])) for ahead in (-heel, ball)]
 
+    @staticmethod
+    def spots(limb, leg):
+        """Balls that fill a leg from the middle of its upper part down to its toes, as places and how thick it is there."""
+        root, joint, ankle = (np.array(leg[part]) for part in ("root", "joint", "ankle"))
+        thick = (8.5, 5, 4.4) if limb == "leg" else (7.5, 4.7, 4)
+        out = [(root + (joint - root) * i / 12, thick[0] + (thick[1] - thick[0]) * i / 12) for i in range(8, 13)]
+        out += [(joint + (ankle - joint) * i / 12, thick[1] + (thick[2] - thick[1]) * i / 12) for i in range(13)]
+        out += [(np.array((ankle[0] + on, ankle[1], max(3.0, ankle[2] - 4))), 5.5) for on in (0, 5, 9)]
+        return np.array([place for place, _ in out]), np.array([size for _, size in out])
+
+    def crossing(self, doing):
+        """How deep any two of its legs run into each other in a movement, at most, and when."""
+        worst = (0.0, 0.0, None)
+        for i in range(36):
+            legs = {key: self.spots(key[0], leg) for key, leg in self.pose(i / 36, doing)["legs"].items()}
+            for one, other in combinations(legs, 2):
+                (a, size), (b, wide) = legs[one], legs[other]
+                deep = (size[:, None] + wide[None] - np.linalg.norm(a[:, None] - b[None], axis=2)).max()
+                worst = max(worst, (float(deep), i / 36, (one, other)), key=lambda entry: entry[0])
+        return worst
+
     def faults(self, doing):
-        return find_faults(doing, self.GAITS[doing], self.pose, self.LIMITS, self.resting)
+        found = find_faults(doing, self.GAITS[doing], self.pose, self.LIMITS, self.resting)
+        deep, when, which = self.crossing(doing)
+        if deep > 0.75:
+            found.append(f"{doing}: legs {which[0]} and {which[1]} run {deep:.1f} pixels into each other at {when:.2f}")
+        return found

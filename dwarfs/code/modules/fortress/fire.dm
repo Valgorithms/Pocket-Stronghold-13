@@ -174,17 +174,17 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 	// Where its jaws are, from the corner of its tile.
 	switch(way)
 		if(EAST)
-			pixel_x = 65
+			pixel_x = 75
 			pixel_y = -11
 		if(WEST)
-			pixel_x = -129
+			pixel_x = -139
 			pixel_y = -11
 		if(SOUTH)
 			pixel_x = -32
-			pixel_y = -48
+			pixel_y = -49
 		else
 			pixel_x = -32
-			pixel_y = 62
+			pixel_y = 63
 			layer = dragon.layer - 0.01 // its head hides them where they begin
 
 #undef FIRE_SPREAD_CHANCE
