@@ -768,3 +768,15 @@ rules:
   ## https://github.com/lydell/eslint-plugin-simple-import-sort/
   simple-import-sort/imports: error
   simple-import-sort/exports: error
+overrides:
+  ## The game sends FALSE as 0, and React prints the 0 of `{row.running && <Chip />}`, also where the
+  ## type says boolean. In our own windows such a line starts with !! (fixable).
+  - files:
+      - packages/tgui/interfaces/_*.tsx
+      - packages/tgui/interfaces/_*/**/*.tsx
+      - packages/tgui/interfaces/common/SquadMissions.tsx
+      - packages/tgui/interfaces/common/dwarf/**/*.tsx
+      - packages/tgui/interfaces/common/fishing/**/*.tsx
+      - packages/tgui/interfaces/common/forging/**/*.tsx
+    rules:
+      react/jsx-no-leaked-render: [error, {validStrategies: [coerce, ternary]}]

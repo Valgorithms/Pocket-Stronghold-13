@@ -230,7 +230,7 @@ const OrderLine = (props: { order: Order }) => {
             />
             {condition.met ? 'Met: ' : 'Waits for '}
             {condition.text}{' '}
-            {!!order.canEdit && open && (
+            {!!order.canEdit && !!open && (
               <Button
                 icon="times"
                 tooltip="Remove"
@@ -241,7 +241,7 @@ const OrderLine = (props: { order: Order }) => {
             )}
           </Box>
         ))}
-      {!!order.canEdit && open && <Rules order={order} />}
+      {!!order.canEdit && !!open && <Rules order={order} />}
     </Line>
   );
 };

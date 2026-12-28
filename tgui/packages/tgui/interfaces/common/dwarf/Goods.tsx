@@ -48,7 +48,7 @@ export const Goods = <T extends { name: string }>(props: {
     <Box className="Goods">
       <Box className="Goods__head">
         <Box className="Goods__title">{title}</Box>
-        {long && (
+        {!!long && (
           <Input
             className="Goods__search"
             placeholder="Search"

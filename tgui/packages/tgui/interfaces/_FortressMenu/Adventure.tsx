@@ -98,7 +98,7 @@ const AdventureLine = (props: { adventure: Adventure }) => {
           >
             More
           </Button>
-          {adventure.mine && (
+          {!!adventure.mine && (
             <Button.Confirm
               icon="times"
               color="bad"

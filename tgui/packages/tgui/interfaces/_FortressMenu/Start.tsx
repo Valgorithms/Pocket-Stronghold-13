@@ -129,12 +129,12 @@ const PartySection = () => {
             name={
               <>
                 {name}
-                {you && <Chip tone="quiet">you</Chip>}
-                {leader && <Chip>leads</Chip>}
+                {!!you && <Chip tone="quiet">you</Chip>}
+                {!!leader && <Chip>leads</Chip>}
               </>
             }
             buttons={
-              party.leads &&
+              !!party.leads &&
               !you && (
                 <>
                   <Button
@@ -170,7 +170,7 @@ const PartySection = () => {
             </>
           }
           buttons={
-            party.leads && (
+            !!party.leads && (
               <Button
                 icon="times"
                 onClick={() => act('party_uninvite', { key })}
@@ -181,7 +181,7 @@ const PartySection = () => {
           }
         />
       ))}
-      {leads && !full && (
+      {!!leads && !full && (
         <Box className="Fold">
           {lobby.length === 0 ? (
             <Box color="label">

@@ -151,7 +151,7 @@ const SettingLine = (props: { setting: Setting; showGroup: boolean }) => {
       name={
         <>
           {setting.label}
-          {showGroup && <Chip tone="quiet">{setting.group}</Chip>}
+          {!!showGroup && <Chip tone="quiet">{setting.group}</Chip>}
         </>
       }
       text={setting.help}
