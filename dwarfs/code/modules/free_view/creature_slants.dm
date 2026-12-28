@@ -98,3 +98,7 @@
 #undef CREATURE_SLANT_FROM
 #undef CREATURE_SLANT_KEPT
 #undef CREATURE_SLANT_GAP
+
+// Whatever is wider than a tile hangs over both sides of it, and it does so whichever way the map is turned.
+/datum/free_view/ps13/fv_mob_centred(mob/M)
+	return M.base_pixel_x || M.base_pixel_y ? list(M.base_pixel_x, M.base_pixel_y) : null

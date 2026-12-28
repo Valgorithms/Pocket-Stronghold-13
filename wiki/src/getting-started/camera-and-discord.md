@@ -4,7 +4,7 @@ How to tilt and rotate the camera with the 2.5D view renderer, how to play in th
 
 ## 2.5D tilted view
 
-Pocket Stronghold 13 includes the shared **2.5D tilted view** renderer. It lifts walls, mineral doors, tables, chairs, beds, closets, stairs and ladders into a raised perspective with dynamic lighting and depth-ordered moving limbs, and works across multi-storey fortresses. Stairs that lead down from the surface show as an opening in the ground, with the steps going down inside it.
+Pocket Stronghold 13 includes the shared **2.5D tilted view** renderer. It lifts walls, mineral doors, tables, chairs, beds, closets, stairs and ladders into a raised perspective with dynamic lighting and depth-ordered moving limbs, and works across multi-storey fortresses. Stairs that lead down from the surface show as an opening in the ground, with the steps going down inside it. Fences and gates turn with the map, so a row of them joins up from every side.
 
 Use these commands in the **View** tab to control the camera:
 
