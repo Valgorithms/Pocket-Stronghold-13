@@ -63,7 +63,7 @@ Some effects come in timed stages, such as being drunk. Active afflictions show 
 
 ## Cave adaptation
 
-Dwarves who stay underground for a long time grow used to the dark. After a fortress year they are irritated by the sun, after a year and a half nauseated by it. Underground they feel nothing. Only enduring the outdoor sun on the surface cures it, which is unpleasant at the time.
+Dwarves who stay underground for a long time grow used to the dark. After a fortress year they are irritated by the sun, after a year and a half nauseated by it. Underground they feel nothing. Only enduring the outdoor sun on the surface cures it, which is unpleasant at the time. At night there is no sun, so going out neither hurts nor helps.
 
 ## Rotten food
 

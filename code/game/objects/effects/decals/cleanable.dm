@@ -21,6 +21,7 @@
 					return INITIALIZE_HINT_QDEL
 
 	AddElement(/datum/element/beauty, beauty)
+	GLOB.spills[src] = TRUE
 
 	var/turf/T = get_turf(src)
 	if(T && is_fortress_level(T.z))
@@ -31,6 +32,7 @@
 	AddElement(/datum/element/connect_loc, loc_connections)
 
 /obj/effect/decal/cleanable/Destroy()
+	GLOB.spills -= src
 	var/turf/T = get_turf(src)
 	if(T && is_fortress_level(T.z))
 		SSblackbox.record_feedback("tally", "station_mess_destroyed", 1, name)

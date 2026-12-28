@@ -40,7 +40,7 @@ A band of goblins creeps up on the nearest dwarf. When one goblin is spotted, al
 
 ## Werebeasts
 
-The moon is full for four minutes once a season. A stranger may come then in the shape of a **werebear**, which kills what it sees and breaks down doors. Walls hold it. When the moon wanes it turns back and runs away.
+The moon is full once a season, on its [first night](../fortress/seasons-food.md#day-and-night), for four minutes. A stranger may come then in the shape of a **werebear**, which kills what it sees and breaks down doors. Walls hold it. When the moon wanes it turns back and runs away.
 
 - A bite that draws blood may pass on the curse. Examining a dwarf shows such a bite. There is no cure.
 - A cursed dwarf turns into a werebear at every full moon and back afterwards. Both ways heal all wounds and grow back lost limbs.
@@ -73,7 +73,7 @@ Once dwarves dig on the deepest storey and the fortress is rich, an ancient forg
 
 ## Fire
 
-Fire burns wood, cloth, leather, plants and anything flammable on its tile, sets people on fire, burns grass to dirt and spreads to neighbouring tiles with something to burn. A splashed bucket of water puts it out. Dragon breath and burning objects start fires.
+Fire burns wood, cloth, leather, plants and anything flammable on its tile, sets people on fire, burns grass to dirt and spreads to neighbouring tiles with something to burn. A splashed bucket of water puts it out, and rain and snow put out fires outdoors. Dragon breath and burning objects start fires.
 
 ## Ghosts
 

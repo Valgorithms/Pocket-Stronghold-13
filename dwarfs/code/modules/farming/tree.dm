@@ -24,9 +24,13 @@
 	var/list/chop_offsets = list(0, 0, 0, 0, 0, 0, 0)
 	/// Time between each chop
 	var/cutting_time = 4 SECONDS
+	/// The seasons it looks different in (tools/sprites/create_seasons.py)
+	var/list/season_pictures
 
 /obj/structure/plant/tree/Initialize()
 	. = ..()
+	if(season_pictures)
+		season_pictures = string_list(season_pictures)
 	if(small_log_amount)
 		small_log_amount = string_list(small_log_amount)
 	if(large_log_amount)
@@ -59,6 +63,15 @@
 		density = TRUE
 	else
 		density = FALSE
+
+/// The tree as the season has it. Trees of caves know none.
+/obj/structure/plant/tree/update_icon_state()
+	. = ..()
+	if(dead || !growthstage || !length(season_pictures) || !is_on_surface(src))
+		return
+	var/season = tree_season()
+	if(season in season_pictures)
+		icon_state = "[icon_state]-[season]"
 
 /obj/structure/plant/tree/update_overlays()
 	. = ..()
@@ -157,6 +170,7 @@
 	species = "apple"
 	seed_type = /obj/item/growable/seeds/tree/apple
 	produced = list(/obj/item/growable/apple=4)
+	season_pictures = list("spring", "autumn", "winter")
 	growthdelta = 1.5 MINUTES
 	produce_delta = 5 MINUTES
 	materials = /datum/material/wood/apple
@@ -166,6 +180,7 @@
 	name = "pine tree"
 	desc = "Common tree found in a forest. Mostly used as lumber."
 	species = "pine"
+	season_pictures = list("winter")
 	seed_type = /obj/item/growable/seeds/tree/pine
 	growthdelta = 2 MINUTES
 	produce_delta = 1 MINUTES

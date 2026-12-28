@@ -29,6 +29,8 @@
 #define GAME_PLANE -4
 #define GAME_PLANE_FOV_HIDDEN -3
 #define ABOVE_GAME_PLANE -2
+/// Rain and snow, under the darkness and the light so that both fall on them too.
+#define WEATHER_PLANE -1
 
 #define SPACE_LAYER 1.8
 //#define TURF_LAYER 2 //For easy recordkeeping; this is a byond define
@@ -144,6 +146,10 @@
 #define EMISSIVE_PLANE 150
 /// The render target used by the emissive layer.
 #define EMISSIVE_RENDER_TARGET "*EMISSIVE_PLANE"
+
+/// What is under a roof, where no rain is drawn. Never seen itself: it masks WEATHER_PLANE.
+#define WEATHER_COVER_PLANE 151
+#define WEATHER_COVER_RENDER_TARGET "*WEATHER_COVER_PLANE"
 /// The layer you should use if you _really_ don't want an emissive overlay to be blocked.
 #define EMISSIVE_LAYER_UNBLOCKABLE 9999
 
@@ -177,6 +183,8 @@
 #define RENDER_PLANE_GAME 990
 #define RENDER_PLANE_ABOVE_GAME 991
 #define FREE_VIEW_TILT_PLANE 992
+/// Rain and snow over a turned or tilted view, which is drawn over the game.
+#define WEATHER_TILT_PLANE 993
 #define RENDER_PLANE_NON_GAME 995
 #define RENDER_PLANE_MASTER 999
 

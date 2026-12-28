@@ -66,6 +66,7 @@
 	. += "Intent: [a_intent]"
 	. += "Pace: [m_intent]"
 	. += "Date: [GLOB.fortress.date_text()]"
+	. += "Outside: [GLOB.fortress.outdoors_text()]"
 	var/afflictions = syndrome_status_text()
 	if(afflictions)
 		. += "Afflictions: [afflictions]"

@@ -6,6 +6,15 @@
 /// Embark site temperature (0 to 100) from which winter never freezes the surface.
 #define CALENDAR_WARM_SITE 65
 
+/// Minutes of play in a day of the fortress (daylight.dm). A season is two days.
+#define FORTRESS_DAY 15
+/// Minutes into the day at which it is night, until the next day begins.
+#define FORTRESS_NIGHTFALL 11
+
+/// What falls from the sky (weather.dm).
+#define FALLING_RAIN "rain"
+#define FALLING_SNOW "snow"
+
 #define FORTRESS_TITLE_OUTPOST 1
 #define FORTRESS_TITLE_HAMLET 2
 #define FORTRESS_TITLE_VILLAGE 3

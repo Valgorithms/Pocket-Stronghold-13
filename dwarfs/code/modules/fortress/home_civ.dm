@@ -96,7 +96,7 @@
 /// TRUE while a player is in a living dwarf.
 /datum/fortress_state/proc/anyone_playing()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.client && H.stat != DEAD)
+		if((H.client || ps13_discord_mob_played(H)) && H.stat != DEAD)
 			return TRUE
 	return FALSE
 

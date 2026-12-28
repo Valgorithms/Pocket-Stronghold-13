@@ -9,10 +9,12 @@
 // and goes out once nothing is left to burn.
 //
 // Fires start from the dragon's breath, from burning objects (SSfire_burning), and
-// from start_fortress_fire(). Water (a splashed bucket) puts a fire out.
+// from start_fortress_fire(). Water (a splashed bucket) puts a fire out, and so does rain (weather.dm).
 
 #define FIRE_SPREAD_CHANCE 25
 #define FIRE_DAMAGE 8
+/// How likely rain or snow puts out an open fire in a round of burning, in percent.
+#define FIRE_RAIN_CHANCE 25
 
 GLOBAL_LIST_EMPTY(fortress_fires)
 
@@ -128,6 +130,10 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 	if(!isturf(T) || !fortress_fire_fuel(T, storey))
 		qdel(src)
 		return FALSE
+	var/wet = GLOB.fortress.falling() && falls_on(src)
+	if(wet && prob(FIRE_RAIN_CHANCE))
+		qdel(src)
+		return FALSE
 	for(var/obj/O in T)
 		if(storey_of(O) == storey && fortress_flammable(O))
 			O.take_damage(FIRE_DAMAGE, BURN, FIRE, 0)
@@ -138,7 +144,7 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 	if(storey == 0 && istype(T, /turf/open/floor/dirt/grass) && prob(30))
 		T.ChangeTurf(/turf/open/floor/dirt)
 	for(var/direction in GLOB.cardinals)
-		if(prob(FIRE_SPREAD_CHANCE))
+		if(prob(wet ? FIRE_SPREAD_CHANCE / 4 : FIRE_SPREAD_CHANCE))
 			start_fortress_fire(get_step(T, direction), storey)
 	return TRUE
 
@@ -180,3 +186,4 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 
 #undef FIRE_SPREAD_CHANCE
 #undef FIRE_DAMAGE
+#undef FIRE_RAIN_CHANCE

@@ -245,7 +245,12 @@
 			water_text+="Looks extremely dry."
 	.+=water_text
 
+/turf/open/floor/tilled/Initialize(mapload)
+	. = ..()
+	GLOB.tilled_fields[src] = TRUE
+
 /turf/open/floor/tilled/Destroy()
+	GLOB.tilled_fields -= src
 	if(myplant)
 		QDEL_NULL(myplant)
 	return ..()
@@ -497,8 +502,8 @@
 
 /turf/open/floor/dirt/grass/Initialize(mapload)
 	. = ..()
-	if(surface_is_frozen() && z == GLOB.surface_z)
-		set_snowy(TRUE)
+	if(z == GLOB.surface_z)
+		set_look(surface_look())
 	if(prob(5))
 		var/mutable_appearance/rock = mutable_appearance('dwarfs/icons/turf/decals.dmi', "rock[rand(1, 6)]")
 		rock.pixel_x += rand(-12, 12)

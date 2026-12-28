@@ -307,7 +307,7 @@
 	return list(
 		"place" = A.place["name"],
 		"about" = A.place["text"],
-		"date" = GLOB.fortress.date_text(),
+		"date" = "[GLOB.fortress.date_text()] - [GLOB.fortress.outdoors_text()]",
 		"coin" = A.coin,
 		"renown" = A.renown,
 		"members" = members,
