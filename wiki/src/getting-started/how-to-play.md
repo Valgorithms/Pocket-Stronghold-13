@@ -8,6 +8,16 @@ You join through the BYOND client. The Discord linked from the [home page](../..
 
 While Fortress Mode runs, OOC chat is shared with the game's channels on that Discord, so people there can talk to you and you to them. Lines from Discord start with **DISCORD**. Each fortress's chronicle (migrants, sieges, nobles, artifacts and the like) is posted there too, along with fortresses being founded, waking up and going to sleep. Staff can answer your adminhelps and PMs from Discord, and a ban set there applies in the lobby and in every fortress. Linked players can also check live fortress status, view map snapshots, manage job board orders and receive notices from Discord while away; see [2.5D View and Discord Play](camera-and-discord.md).
 
+## Linking your Discord account
+
+Linking lets you check on your fortress from Discord while you are away.
+
+1. On that Discord, run `/civ verify` and click **Get in-game code**. The bot sends you a private code.
+2. Join the game with the BYOND account you want to link, and use **Verify Discord** in the OOC tab.
+3. Type the code.
+
+The code works once and lasts ten minutes. Never type a code someone else gave you: it would link your BYOND account to their Discord.
+
 ## The lobby
 
 You arrive in the Fortress Mode lobby, and the **Fortress Menu** opens. Its first page offers three ways to begin:

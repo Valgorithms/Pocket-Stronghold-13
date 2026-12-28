@@ -37,7 +37,7 @@ If you have not linked a BYOND account, other players see you as "Discord player
 
 ## Async Discord Play
 
-When your BYOND account is linked to the community Discord (see [How to Play](how-to-play.md)), you can check on your fortress from Discord even when you are not logged into the game client:
+When your BYOND account is linked to the community Discord (see [How to Play](how-to-play.md#linking-your-discord-account)), you can check on your fortress from Discord even when you are not logged into the game client:
 
 - **Fortress summary**: read live status for your stronghold, including title, population, wealth and active threats.
 - **Map snapshots**: view a storey-aware 15x15 snapshot of the area around your dwarf, rendered from the live fortress.
