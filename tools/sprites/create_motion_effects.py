@@ -7,7 +7,7 @@
 - dig_dust: the puff and the chips where the rock of the middle tile breaks.
 - clods: what a shovel turns over in a compost bin on the middle tile, in greys, so that the game can colour it. Loops.
 - fire_breath: flames out of a dragon's jaws, one way for each way it faces. They come from the
-  place MOUTHS has, and only once it has drawn breath (dragon_breath in 112x80.dmi).
+  place MOUTHS has, and only once it has drawn breath (dragon_breath in dragon.dmi).
 
 Run from the repository root:
     python3 tools/sprites/create_motion_effects.py [--preview preview.png]

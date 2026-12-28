@@ -144,13 +144,11 @@
 	if(. && isliving(target) && target != src)
 		strike_effect(target)
 
-// Art: the dragon is the cave dragon, tinted; tools/sprites/create_dragon_asleep.py draws it asleep.
-// tools/sprites/create_megabeasts.py draws the rest.
+// Art: tools/sprites/create_megabeasts.py draws them all. The dragon looks like the cave dragon.
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon
-	desc = "A great scaled wyrm. Smoke curls from its jaws."
+	desc = "A long green wyrm without wings. Smoke curls from its jaws."
 	kind = "dragon"
-	color = "#ff8060"
 	health = 3000
 	maxHealth = 3000
 	melee_damage_lower = 35

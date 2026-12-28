@@ -405,29 +405,6 @@ class Drawing:
             self.shape[y, x] = tone
 
 
-def dragon():
-    """It sits up with one wing spread."""
-    d = Drawing()
-    d.sharp([(27, 20), (33, 6), (41, 3), (39, 9), (43, 12), (38, 16), (39, 21), (30, 24)], 3)  # the far wing
-    d.tube([(15, 34), (8, 37), (4, 32), (7, 26)], [6, 4.5, 3, 1.6], 5, 3)
-    d.tube([(24, 24), (26, 31), (25, 38)], [6, 4.5, 4], 3)
-    d.tube([(17, 32), (21, 25), (26, 19)], [13, 12, 9], 5, 3)
-    d.tube([(26, 20), (31, 14), (28, 8), (31, 5)], [8, 6, 5, 5], 5, 3)
-    d.round([(11, 32), (15, 25), (21, 27), (22, 34), (19, 38), (12, 38)], 6, 4)
-    d.round([(15, 36), (22, 36), (24, 38), (15, 39)], 6, 4)
-    d.tube([(28, 22), (31, 30), (30, 38)], [6, 5, 4], 6, 4)
-    d.round([(28, 37), (33, 36), (35, 38), (28, 39)], 6, 4)
-    d.sharp([(23, 21), (19, 8), (9, 2), (11, 8), (4, 10), (9, 15), (4, 20), (12, 21), (15, 25)], 4)  # the near wing
-    for tip in ((10, 3), (5, 11), (5, 19)):
-        for x, y in line_between((21, 19), tip):
-            d.shape[y, x] = 7
-    d.sharp([(28, 2), (33, 1), (41, 6), (41, 9), (34, 11), (29, 9)], 6, 4)
-    d.sharp([(28, 3), (22, 0), (30, 1)], 7, None, 3)
-    d.dots([(33, 4), (34, 4)], 1)
-    d.dots([(36, 9), (38, 9), (40, 9)], 8)
-    return d.shape
-
-
 def hydra():
     """Five heads on one body."""
     d = Drawing()
@@ -489,7 +466,7 @@ def on_plinth(figure, half=13):
 MEGA = "mob/megabeasts.dmi"
 # What is cut off a beast: its picture, which way it looks, and the line cut along.
 TROPHIES = {
-    "head_dragon": ("mob/112x80.dmi", "dragon", EAST, [(72, 24), (70, 4), (92, 4), (112, 30), (112, 60), (94, 57), (82, 48), (73, 44)]),
+    "head_dragon": ("mob/dragon.dmi", "dragon", EAST, [(110, 50), (125, 58), (127, 51), (143, 60), (152, 58), (152, 33), (135, 33), (118, 5), (108, 5), (102, 25), (106, 47)]),
     "head_hydra": (MEGA, "hydra", EAST, [(70, 3), (79, 4), (84, 10), (99, 14), (100, 25), (84, 26), (82, 36), (72, 36), (72, 25)]),
     "head_roc": (MEGA, "roc", EAST, [(84, 27), (88, 24), (101, 24), (115, 30), (115, 46), (100, 46), (99, 55), (84, 55), (85, 42)]),
     "head_colossus": (MEGA, "colossus", SOUTH, [(60, 3), (84, 3), (84, 37), (60, 37)]),
@@ -675,7 +652,7 @@ STATUES = {
     "fallen": fallen,
     "treasure": treasure,
     "fortress": tower,
-    "beast_dragon": dragon,
+    "beast_dragon": lambda: beast("mob/dragon.dmi", "dragon", EAST),
     "beast_hydra": hydra,
     "beast_roc": lambda: beast("mob/megabeasts.dmi", "roc", EAST),
     "beast_colossus": lambda: beast("mob/megabeasts.dmi", "colossus", SOUTH),
