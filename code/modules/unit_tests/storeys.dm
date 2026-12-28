@@ -793,6 +793,86 @@
 	view.owner = null
 	TEST_ASSERT(!length(faults), jointext(faults, "; "))
 
+/// Whoever climbs a stair in a tilted view sees the floors of the new storey fade in over the storey they came from.
+/datum/unit_test/storey_climb_fades
+
+/datum/unit_test/storey_climb_fades/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/far = locate(A.x + 4, A.y, A.z)
+	TEST_ASSERT(A && B && far, "test floor too small")
+	var/obj/structure/storey/dug/upper = allocate(/obj/structure/storey/dug, A, -1)
+	var/obj/structure/storey/dug/hole = allocate(/obj/structure/storey/dug, B, -1)
+	hole.open = TRUE
+	hole.floor = FALSE
+	for(var/turf/T as anything in list(A, B, far))
+		allocate(/obj/structure/storey/dug, T, -2)
+	allocate(/obj/structure/storey/stairs, B, -1, -2)
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human, A)
+	viewer.set_storey(-2)
+
+	var/datum/storey_test_client/C = new
+	allocated += C
+	C.eye = viewer
+	C.mob = viewer
+	var/datum/free_view/ps13/view = core_hooks().free_view_new_view(null)
+	allocated += view
+	C.free_view = view
+	view.owner = C
+	view.centre = A
+	var/datum/storey_view/V = new(null)
+	allocated += V
+	V.owner = C
+	V.eye = viewer
+	V.see = STOREY_INVISIBILITY
+	SSstorey_views.views[C] = V
+	V.draw(storey_view_tiles(A, -2, 5, 5, list()), -2)
+
+	var/list/faults = list()
+	V.ahead_from = alist()
+	if(!(upper in V.floors_above()))
+		faults += "the floor at the top of the stairs is not sent ahead"
+	if(V.left || view.fv_climbed())
+		faults += "a storey was left before anybody climbed"
+
+	viewer.set_storey(-1)
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+	var/image/under = V.ground[A]
+	if(!view.fv_climbed() || V.flat?[A]?[1] == "h" || !V.fading[A] || under?.alpha)
+		faults += "the ground under the new floor is not fading out (climbed [view.fv_climbed()], [V.flat?[A]?[1]], alpha [under?.alpha])"
+	if(!V.tilt_shows(A, -2))
+		faults += "what stands on it went at once"
+	V.climb_over()
+	if(!V.left)
+		faults += "the storey under the floors went before they were there"
+	V.left_until = world.time
+	V.climb_over()
+	if(V.left || !V.stale)
+		faults += "the storey under the floors stays"
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+	under = V.ground[A]
+	if(V.flat?[A]?[1] != "h" || V.fading[A] || under?.alpha != 255)
+		faults += "the ground out of sight is not as it was (alpha [under?.alpha])"
+
+	// Whoever comes to a higher storey from another place sees it at once.
+	V.draw(storey_view_tiles(A, -2, 5, 5, list()), -2)
+	view.centre = far
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+	if(V.left || view.fv_climbed())
+		faults += "a jump counts as a climb"
+
+	// The light lies over the floor's picture, so that a picture still on its way to the client leaves no white floor.
+	var/list/layers = tilt_floor_layers(list('icons/effects/alphacolors.dmi', "#884422"), "#808080")
+	var/mutable_appearance/light = layers[1]
+	var/mutable_appearance/picture = layers[2]
+	if(light.blend_mode != BLEND_MULTIPLY || picture.blend_mode == BLEND_MULTIPLY || picture.layer >= light.layer)
+		faults += "a floor's picture is laid over its light"
+
+	SSstorey_views.views -= C
+	V.owner = null
+	view.owner = null
+	TEST_ASSERT(!length(faults), jointext(faults, "; "))
+
 /// Tilted views draw a step from one tile to the next as long as it takes, and the way up or down stairs with it.
 /datum/unit_test/storey_steps
 
