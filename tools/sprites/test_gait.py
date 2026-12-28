@@ -7,10 +7,11 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from beasts import brute, brute_gait, colossus, dragon, gait, roc, roc_gait  # noqa: E402
+from beasts import brute, brute_gait, colossus, dragon, gait, hydra, roc, roc_gait  # noqa: E402
 from beasts.blinks import MOST, blinks  # noqa: E402
 from beasts.bones import on_toes  # noqa: E402
 from beasts.dragon_gait import moves as dragon_moves  # noqa: E402
+from beasts.hydra_gait import moves as hydra_moves  # noqa: E402
 from beasts.figure import pieces  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -23,7 +24,7 @@ class GaitTest(unittest.TestCase):
     SPOTS = [(y, x) for y in range(4, 124, 4) for x in range(4, 140, 4)]
 
     def test_no_movement_has_a_fault(self):
-        for moves in (gait, brute_gait, dragon_moves, roc_gait):
+        for moves in (gait, brute_gait, dragon_moves, roc_gait, hydra_moves):
             for doing in moves.GAITS:
                 with self.subTest(beast=name_of(moves), doing=doing):
                     self.assertEqual(moves.faults(doing), [])
@@ -69,6 +70,14 @@ class GaitTest(unittest.TestCase):
         for doing in dragon_moves.GAITS:
             self.assertLess(dragon_moves.crossing(doing)[0], 0.75, doing)
         self.assertTrue([fault for fault in Short().faults("walk") if "into each other" in fault])
+
+    def test_the_hydras_necks_stand_the_same_on_both_sides(self):
+        heads = hydra_moves.pose(0, "asleep")["heads"]
+        self.assertEqual(len(heads), 7)
+        for one, other in zip(heads[1::2], heads[2::2]):
+            self.assertAlmostEqual(one["root"][1], -other["root"][1])
+        still = hydra.figure(hydra_moves.pose(0, "stand"), "south").finish().pixels
+        self.assertGreater((still == still[:, ::-1]).all(axis=2).mean(), 0.97)
 
     def test_the_roc_beats_both_wings_alike_and_keeps_off_the_ground(self):
         for doing in roc_gait.GAITS:

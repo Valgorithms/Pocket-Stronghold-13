@@ -1,5 +1,5 @@
-"""Draws dwarfs/icons/mob/megabeasts.dmi, with the hydra, the roc, the bronze colossus and
-the forgotten beasts, and dragon.dmi and roc.dmi beside it, whose pictures are larger. Each has a loop as it stands, a walking loop, a blow ("<beast>_attack"), something
+"""Draws dwarfs/icons/mob/megabeasts.dmi, with the bronze colossus and
+the forgotten beasts, and dragon.dmi, hydra.dmi and roc.dmi beside it, whose pictures are larger. Each has a loop as it stands, a walking loop, a blow ("<beast>_attack"), something
 it does now and then when it has nothing to do ("<beast>_idle") and a dead picture. The ones
 that keep a lair also have a loop asleep.
 
@@ -23,8 +23,8 @@ and give it a line in BEASTS.
 
 The bronze colossus is moved by a skeleton with a gait worked out from how people walk (beasts/gait.py), the horned brute
 by one with four legs, after elephants and apes (beasts/brute_gait.py), and the dragon by one after crocodiles
-(beasts/dragon_gait.py, on what four legs share in four_legs.py). The roc beats its wings as birds do (beasts/roc_gait.py). Nothing is written while those find a foot that slides, a
-joint past its limits or one that jumps, or bright spots that blink (beasts/blinks.py). All four are solids modelled round their bones, and what is nearer hides
+(beasts/dragon_gait.py, on what four legs share in four_legs.py). The hydra goes as the dragon does, with seven necks (beasts/hydra_gait.py). The roc beats its wings as birds do (beasts/roc_gait.py). Nothing is written while those find a foot that slides, a
+joint past its limits or one that jumps, or bright spots that blink (beasts/blinks.py). All five are solids modelled round their bones, and what is nearer hides
 what is behind it (beasts/figure.py).
 """
 
@@ -45,8 +45,10 @@ from beasts.brute import brute, brute_dead  # noqa: E402
 from beasts.colossus import colossus, colossus_asleep, colossus_dead  # noqa: E402
 from beasts.dragon import WIDE, dragon, dragon_asleep, dragon_dead  # noqa: E402
 from beasts.dragon_gait import moves as dragon_moves  # noqa: E402
+from beasts import hydra as hydra_art  # noqa: E402
 from beasts.hydra import hydra, hydra_asleep, hydra_dead  # noqa: E402
 from beasts import roc as roc_art  # noqa: E402
+from beasts.hydra_gait import moves as hydra_moves  # noqa: E402
 from beasts.roc import roc, roc_asleep, roc_dead  # noqa: E402
 from beasts.spider import spider, spider_dead  # noqa: E402
 import dmi  # noqa: E402
@@ -58,16 +60,16 @@ ONCE = {"attack": (8, 1.1), "idle": (12, 2.5)}
 # What only some play: a dragon breathes fire, and looks around.
 MORE = {"dragon": ("breath", "look")}
 # The beasts that keep their own time: how many frames each movement takes and how long each lasts.
-GAITS = {"colossus": gait, "forgotten_brute": brute_gait, "dragon": dragon_moves, "roc": roc_gait}
+GAITS = {"colossus": gait, "forgotten_brute": brute_gait, "dragon": dragon_moves, "roc": roc_gait, "hydra": hydra_moves}
 PACES = {name: {doing: (pace["pictures"], pace["time"] / pace["pictures"]) for doing, pace in moves.GAITS.items()} for name, moves in GAITS.items()}
 OUTPUT = os.path.join(HERE, "..", "..", "dwarfs", "icons", "mob")
 # The beasts that need larger pictures than the others: each has a file of its own.
-WIDER = {"dragon": (WIDE, SIZE[1]), "roc": (roc_art.WIDE, roc_art.TALL)}
+WIDER = {"dragon": (WIDE, SIZE[1]), "hydra": (hydra_art.WIDE, SIZE[1]), "roc": (roc_art.WIDE, roc_art.TALL)}
 
 # Icon state: the living beast, the dead one, and how long a frame lasts as it stands and as it walks, unless it is in PACES.
 BEASTS = {
     "dragon": (dragon, dragon_dead, None, None),
-    "hydra": (hydra, hydra_dead, 2.5, 1.5),
+    "hydra": (hydra, hydra_dead, None, None),
     "roc": (roc, roc_dead, None, None),
     "colossus": (colossus, colossus_dead, None, None),
     "forgotten_spider": (spider, spider_dead, 2.5, 1),
@@ -76,15 +78,15 @@ BEASTS = {
 }
 
 # The beasts that are drawn from between their sides too.
-ALL_ROUND = ("colossus", "forgotten_brute", "dragon", "roc")
+ALL_ROUND = ("colossus", "forgotten_brute", "dragon", "roc", "hydra")
 
 # The beasts that are one figure looked at from every side. The others' left is their right the other way round.
-SOLID = (colossus, brute, dragon, roc)
+SOLID = (colossus, brute, dragon, roc, hydra)
 
 # The beasts that keep a lair, asleep: the drawing, how many frames it takes and how long each lasts.
 SLEEPERS = {
     "dragon": (dragon_asleep, 8, 5),
-    "hydra": (hydra_asleep, FRAMES, 6),
+    "hydra": (hydra_asleep, 8, 5),
     "roc": (roc_asleep, 8, 5),
     "colossus": (colossus_asleep, 1, 1),
 }

@@ -166,12 +166,12 @@
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/hydra
 	desc = "A scaled beast with seven heads. Cut one and the wound already closes."
 	kind = "hydra"
-	icon = 'dwarfs/icons/mob/megabeasts.dmi'
+	icon = 'dwarfs/icons/mob/hydra.dmi'
 	icon_state = "hydra"
 	icon_living = "hydra"
 	icon_dead = "hydra_dead"
-	base_pixel_x = -56
-	pixel_x = -56
+	base_pixel_x = -96
+	pixel_x = -96
 	health = 2500
 	maxHealth = 2500
 	melee_damage_lower = 15

@@ -33,15 +33,16 @@ HINGE = (1, 0, -5)
 
 
 class Spine:
-    """The line through it and the frame of each spot of it."""
+    """The line through a long beast and the frame of each spot of it. front is what comes before its shoulders: places, and
+    which way it faces there."""
 
-    def __init__(self, body):
+    def __init__(self, body, front):
         hip, chest = (dict(body[part])["up"] for part in ("hip_turns", "chest_turns"))
         hips = body["hips"]
         shoulders = plus(hips, turned((moves.CHEST_LONG - 2, 0, moves.CHEST_HIGH + 2), body["chest_turns"]))
         middle = plus(tuple((a + b) / 2 for a, b in zip(hips, shoulders)), (0, 0, 1))
-        self.points = np.array(list(reversed(body["tail"][:7])) + [hips, middle, shoulders, body["neck"], body["throat"], body["head"]])
-        self.faces = [0] * 7 + [hip, (hip + chest) / 2, chest, chest, (chest + body["faces"]) / 2, body["faces"]]
+        self.points = np.array(list(reversed(body["tail"][:7])) + [hips, middle, shoulders] + [place for place, _ in front])
+        self.faces = [0] * 7 + [hip, (hip + chest) / 2, chest] + [face for _, face in front]
         self.count, self.spots = len(self.points) - 1, {}
 
     def spot(self, u):
@@ -68,10 +69,10 @@ class Spine:
         return tuple(p + a * right + b * above for p, a, b in zip(spot, aside, up))
 
 
-def rings(low, high, step=0.25):
+def rings(low, high, step=0.25, thick=THICK):
     out = []
     for u in np.arange(low, high + step / 2, step):
-        out.append((u, *(float(np.interp(u, [row[0] for row in THICK], [row[k] for row in THICK])) for k in (1, 2, 3))))
+        out.append((u, *(float(np.interp(u, [row[0] for row in thick], [row[k] for row in thick])) for k in (1, 2, 3))))
     return out
 
 
@@ -89,9 +90,11 @@ def skin(part, low, high, step=0.5):
         part.line([(130, u), (180, u), (230, u)], PLATE_LINE)
 
 
-def limb(f, leg, kind, far):
-    """A leg with its foot. They grow into the body and into each other without a line."""
-    tone, shade = (FAR, None) if far else (HIDE, SHADE)
+def limb(f, leg, kind, far, tones=(HIDE, SHADE, FAR), claws=(GOLD, HORN, HORN_SHADE)):
+    """A leg with its foot. They grow into the body and into each other without a line. claws are the colours of its toes, of its
+    claws and of far claws."""
+    hide, shade, dim = tones
+    tone, shade = (dim, None) if far else (hide, shade)
     up, heel, ball = leg["sole"]
     wide, toe = (6, 10) if kind == "arm" else (6, 11)
     foot = on_toes(leg["ankle"], leg["pitch"], up, ball, toe)
@@ -114,10 +117,10 @@ def limb(f, leg, kind, far):
         for part in parts + [sole]:
             top = 0.0 if part is parts[1] else part.rings[0][0]
             part.patch([(105, top), (100, -0.5), (105, part.rings[-1][0]), (180, part.rings[-1][0]), (255, part.rings[-1][0]), (260, -0.5), (255, top), (180, top)],
-                       SHADE, True)
+                       shade, True)
     for x in (-5, 0, 5):
-        Horn(f, [foot((toe - 5, x * 0.8, 4 - up)), foot((toe, x, 2.6 - up))], [4.6, 4.4]).paint(FAR if far else GOLD)
-        Horn(f, [foot((toe, x, 2.4 - up)), foot((toe + 4.5, x * 1.15, 0.6 - up))], [3.6, 1.4]).paint(HORN_SHADE if far else HORN)
+        Horn(f, [foot((toe - 5, x * 0.8, 4 - up)), foot((toe, x, 2.6 - up))], [4.6, 4.4]).paint(dim if far else claws[0])
+        Horn(f, [foot((toe, x, 2.4 - up)), foot((toe + 4.5, x * 1.15, 0.6 - up))], [3.6, 1.4]).paint(claws[2] if far else claws[1])
 
 
 def draw_head(f, body, spine, awake):
@@ -169,7 +172,8 @@ def draw_head(f, body, spine, awake):
 
 def figure(body, facing, awake=True, **stands):
     f = Figure(facing, LINE, **{"depth": 0.19, "feet": 113, "back": 17, "wide": WIDE, **stands})
-    spine = Spine(body)
+    chest = dict(body["chest_turns"])["up"]
+    spine = Spine(body, ((body["neck"], chest), (body["throat"], (chest + body["faces"]) / 2), (body["head"], body["faces"])))
     for low, high in ((0, 6.5), (6, 10), (9.5, 12)):
         part = Part(f, spine.place, rings(low, high), 0.9).paint(HIDE, soft=True)
         skin(part, low, high)
