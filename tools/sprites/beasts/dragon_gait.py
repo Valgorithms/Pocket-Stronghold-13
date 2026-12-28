@@ -111,7 +111,7 @@ class Dragon(FourLegs):
             low += 3 * math.cos(2 * math.tau * (t - 0.2))
             high += 3 * math.cos(2 * math.tau * (t - 0.27))
             nod += 1.5 * math.cos(2 * math.tau * (t - 0.33))
-            sway = [2.6 * i * -math.cos(math.tau * (t - 0.08 * i)) for i in range(len(TAIL))]
+            sway = [1.6 * i * -math.cos(math.tau * (t - 0.08 * i)) for i in range(len(TAIL))]
         elif doing == "stand":
             low, high = low + 1.5 * wave(0.03), high + 2 * wave(0.08)
             nod += 1.5 * wave(0.12)

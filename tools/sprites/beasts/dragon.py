@@ -158,7 +158,7 @@ def draw_head(f, body, spine, awake):
                 Horn(f, [head((a, side * r, -4)), head((a, side * r, -4.4 - long))], [2.4, 1.2]).paint(LINE)
         # An angry golden brow over a pale eye, and golden nostrils.
         out = turned((0.5, side * 0.87, 0), body["head_turns"])
-        if out[1] * f.cos - out[0] * f.sin > -0.55 or f.laid:
+        if out[1] * f.cos - out[0] * f.sin > -0.3 or f.laid:
             Horn(f, [head((a, side * r, u)) for a, r, u in ((8, 9.4, 2.6), (12.4, 8, 1.6))], [4.6, 4] if awake else [2, 2],
                  [2.5, 3]).paint(WHITE if awake else LINE, ink=LINE)
             Horn(f, [head((12, side * 8.9, 1.7)), head((12.6, side * 8.6, 1.5))], [2.2, 2.2], [3.5, 3.5]).paint(LINE)
@@ -174,8 +174,9 @@ def figure(body, facing, awake=True, **stands):
         part = Part(f, spine.place, rings(low, high), 0.9).paint(HIDE, soft=True)
         skin(part, low, high)
     # Spines along the back, the biggest over the hips, and one at the tip of the tail.
-    # Seen from its front or its back they stand behind each other, and fewer of them are drawn.
-    for u in np.arange(0.9, 11.9, 0.42 if abs(f.cos) > 0.1 else 1.0):
+    # Seen from its front or its back they stand behind each other, and fewer of them are drawn: those of
+    # the tail would come and go as it swings.
+    for u in np.arange(0.9, 11.9, 0.42) if abs(f.cos) > 0.1 else np.arange(4.9, 11.9, 1.0):
         top = float(np.interp(u, [row[0] for row in THICK], [row[1] for row in THICK]))
         size = float(np.interp(u, (0, 4, 7, 9, 12), (4, 6.5, 6.5, 5, 5)))
         Horn(f, [spine.place((top - 1.5, 0, u)), spine.place((top + size, 0, u - 0.12))], [5.4, 3.6, 1.2]).paint(SPINE, PLATE_LINE, (0, 2))
