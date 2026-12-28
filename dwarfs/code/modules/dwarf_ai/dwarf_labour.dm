@@ -1,7 +1,7 @@
 // Dwarf AI phase 3: designations, digging and felling.
 //
 // After Dwarf Fortress's designations: the leader or the manager (anyone while the
-// fortress has no living leader) marks rock to dig out and trees to fell on
+// fortress has no living leader) marks rock to dig out, channels and trees to fell on
 // the Plan of the Fortress window (plan_page.dm). Marked tiles show a tint with a pickaxe or an axe on it. A dwarf the AI runs works the nearest
 // designation on its own storey, before hauling: it takes a pick (or an axe) it
 // carries, or fetches one lying in sight, walks next to the work and does it the way
@@ -25,7 +25,7 @@
 	anchored = TRUE
 
 /datum/fortress_state
-	/// "x,y,z,storey" = DESIGNATE_DIG or DESIGNATE_CHOP.
+	/// "x,y,z,storey" = DESIGNATE_DIG, DESIGNATE_CHOP or DESIGNATE_CHANNEL.
 	var/list/designations = list()
 	/// "x,y,z,storey" = its marker.
 	var/list/designation_marks = list()
@@ -72,6 +72,8 @@
 		return designation_rock_at(T, storey)
 	if(kind == DESIGNATE_CHOP)
 		return !!designation_tree_at(T, storey)
+	if(kind == DESIGNATE_CHANNEL)
+		return channel_room(T, storey)
 	return FALSE
 
 /datum/fortress_state/proc/can_designate(mob/user)
@@ -105,9 +107,19 @@
 	if(old)
 		qdel(old)
 	var/obj/effect/designation/mark = storey_new(/obj/effect/designation, spot[1], spot[2])
-	mark.icon_state = designations[key] == DESIGNATE_DIG ? "mark_dig" : "mark_chop"
-	mark.color = designations[key] == DESIGNATE_DIG ? "#e0c040" : "#60c040"
-	mark.name = designations[key] == DESIGNATE_DIG ? "marked for digging" : "marked for felling"
+	switch(designations[key])
+		if(DESIGNATE_DIG)
+			mark.icon_state = "mark_dig"
+			mark.color = "#e0c040"
+			mark.name = "marked for digging"
+		if(DESIGNATE_CHANNEL)
+			mark.icon_state = "mark_dig"
+			mark.color = "#4090d0"
+			mark.name = "marked for a channel"
+		else
+			mark.icon_state = "mark_chop"
+			mark.color = "#60c040"
+			mark.name = "marked for felling"
 	designation_marks[key] = mark
 
 /// Every half minute: draws saved designations once, and drops finished ones.
@@ -132,7 +144,7 @@
 	for(var/key in saved)
 		if(length(designations) >= DESIGNATE_MAX)
 			break
-		var/list/spot = istext(key) && (saved[key] in list(DESIGNATE_DIG, DESIGNATE_CHOP)) ? designation_spot(key) : null
+		var/list/spot = istext(key) && (saved[key] in list(DESIGNATE_DIG, DESIGNATE_CHOP, DESIGNATE_CHANNEL)) ? designation_spot(key) : null
 		if(spot)
 			designations[key] = saved[key]
 			designation_spots[key] = spot
@@ -211,7 +223,7 @@
 		if(!designation_open(kind, T, storey))
 			continue
 		// Digging needs a dug or open neighbour to stand on.
-		if(kind == DESIGNATE_DIG && !dwarf_ai_stand_beside(H, T, storey))
+		if(kind != DESIGNATE_CHOP && !dwarf_ai_stand_beside(H, T, storey))
 			continue
 		best_dist = dist
 		. = list(key, T, storey, kind)
@@ -229,7 +241,7 @@
 	var/list/job = dwarf_ai_designation(H, controller)
 	if(!job)
 		return FALSE
-	var/behaviour = job[4] == DESIGNATE_DIG ? TOOL_PICKAXE : TOOL_AXE
+	var/behaviour = job[4] == DESIGNATE_CHOP ? TOOL_AXE : TOOL_PICKAXE
 	if(!dwarf_ai_tool(H, behaviour))
 		var/obj/item/tool = dwarf_ai_loose_tool(H, controller, behaviour)
 		if(!tool)
@@ -239,6 +251,8 @@
 	controller.blackboard[BB_DWARF_WORK_STOREY] = job[3]
 	if(job[4] == DESIGNATE_DIG)
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/dig, job[2])
+	else if(job[4] == DESIGNATE_CHANNEL)
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/dig/channel, job[2])
 	else
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/chop, designation_tree_at(job[2], job[3]))
 	return TRUE
@@ -307,6 +321,9 @@
 	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(dwarf_ai_dig), H, controller, T, controller.blackboard[BB_DWARF_WORK_STOREY], pick)
 	return TRUE
 
+/datum/ai_behavior/dwarf_need/dig/channel/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T)
+	return channel_room(T, controller.blackboard[BB_DWARF_WORK_STOREY])
+
 /datum/ai_behavior/dwarf_need/chop/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/tree/tree)
 	return !QDELETED(tree) && same_storey(H, tree)
 
@@ -338,7 +355,13 @@
 /// Digs T on storey with pick, the way a player's click would. Lets the planner go on after.
 /proc/dwarf_ai_dig(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T, storey, obj/item/pick)
 	H.face_atom(T)
-	if(storey)
+	if(!designation_rock_at(T, storey))
+		if(storey)
+			storey_cell_attackby(T, storey, pick, H, FALSE) // a channel
+		else if(channel_room(T, 0))
+			var/turf/open/floor/ground = T
+			ground.try_digdown(pick, H)
+	else if(storey)
 		storey_cell_attackby(T, storey, pick, H, FALSE)
 	else
 		var/turf/rock = wake_if_dormant(T)

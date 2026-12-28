@@ -167,6 +167,7 @@
 		for(var/obj/structure/plant/tree/tree in T) // any storey: those of caves keep their look
 			tree.update_appearance(UPDATE_ICON_STATE)
 		CHECK_TICK
+	SSliquids.season_changed()
 
 /// TRUE when this floor is grass, in whatever season: the top of a hill.
 /obj/structure/storey/floor/proc/is_grassy()

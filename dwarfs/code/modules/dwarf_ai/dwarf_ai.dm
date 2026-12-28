@@ -182,6 +182,9 @@
 	if(world.time < controller.blackboard[BB_DWARF_BUSY_UNTIL])
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(dwarf_ai_leave_liquid(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	// A soldier on orders fights what it sees; everyone else runs.
 	var/datum/squad/duty = dwarf_ai_on_duty(H)
 	var/mob/living/threat = dwarf_ai_quarry(H, controller, duty) || dwarf_ai_threat(H, duty ? DWARF_AI_SOLDIER_SIGHT : DWARF_AI_FLEE_RANGE)
@@ -757,6 +760,8 @@
 			if(dist < best_plain_dist)
 				best_plain_dist = dist
 				best_plain = D
+	if(length(GLOB.loose_liquids))
+		best_plain = dwarf_ai_loose_water(H, controller, DWARF_AI_SIGHT, best_plain_dist) || best_plain
 	return best_plain
 
 /// One step in a random direction (biased toward the embark hub when drifted far) onto ground the dwarf can stand on.
@@ -776,7 +781,7 @@
 	if(!my_storey && (istype(T, /turf/open/water) || istype(T, /turf/open/openspace)))
 		return
 	var/obj/structure/storey/dug/D = my_storey < 0 ? storey_piece_at(T, my_storey, /obj/structure/storey/dug) : null
-	if(D?.fluid == "water" || D?.fluid == "lava")
+	if(D?.fluid || liquid_covers(T, my_storey, 1))
 		return
 	H.Move(T, direction, DELAY_TO_GLIDE_SIZE(0.5 SECONDS))
 
@@ -876,6 +881,16 @@
 		H.adjust_hydration(rand(50, 90), /datum/reagent/water)
 		H.limb_touch(D)
 		H.visible_message(span_notice("[H] drinks from the underground water."))
+		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
+		return TRUE
+	if(istype(target, /obj/effect/liquid))
+		var/obj/effect/liquid/L = target
+		if(L.kind != LIQUID_WATER || L.is_frozen() || !same_storey(H, L))
+			return FALSE
+		playsound(H, 'sound/items/drink.ogg', rand(10, 50), TRUE)
+		H.adjust_hydration(rand(50, 90), /datum/reagent/water)
+		H.limb_touch(L)
+		H.visible_message(span_notice("[H] drinks from [L]."))
 		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
 		return TRUE
 	if(istype(target, /obj/structure/barrel))

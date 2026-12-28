@@ -80,8 +80,7 @@
 				S.apply_material(materials)
 				S.pixel_x = rand(-8, 8)
 				S.pixel_y = rand(-8, 8)
-			digged_up = TRUE
-			icon_state = "stone_dug"
+			set_dug_up()
 			user.visible_message(span_notice("<b>[user]</b> digs up some stones.") ,span_notice("You dig up some stones."))
 
 /turf/open/floor/sand
@@ -105,8 +104,7 @@
 			digdown(user)
 		else
 			new/obj/item/stack/ore/smeltable/sand(src, rand(3,6))
-			digged_up = TRUE
-			icon_state = "sand_dug"
+			set_dug_up()
 			user.visible_message(span_notice("<b>[user]</b> digs up some sand.") , \
 				span_notice("You dig up some sand."))
 
@@ -123,6 +121,7 @@
 				return FALSE
 			digged_up = FALSE
 			icon_state = "sand"
+			liquid_ground_changed(src, 0)
 			user.visible_message(span_notice("<b>[user]</b> patches the hole in [src].") , \
 				span_notice("You patch a hole in [src]."))
 	else
@@ -151,11 +150,9 @@
 				span_notice("You dig up some dirt."))
 			if(istype(src, /turf/open/floor/dirt/grass))
 				var/turf/open/floor/dirt/T = ChangeTurf(/turf/open/floor/dirt)
-				T.digged_up = TRUE
-				T.icon_state = "soil_dug"
+				T.set_dug_up()
 			else
-				digged_up = TRUE
-				icon_state = "soil_dug"
+				set_dug_up()
 
 /turf/open/floor/dirt/attackby(obj/item/I, mob/user, params)
 	if(I.tool_behaviour == TOOL_HOE)
@@ -187,6 +184,7 @@
 				return FALSE
 			digged_up = FALSE
 			icon_state = "soil"
+			liquid_ground_changed(src, 0)
 			user.visible_message(span_notice("<b>[user]</b> patches the hole in [src].") , \
 				span_notice("You patch a hole in [src]."))
 	else

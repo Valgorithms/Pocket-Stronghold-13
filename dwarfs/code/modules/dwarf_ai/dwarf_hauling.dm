@@ -44,6 +44,8 @@
 	var/child = H.is_child()
 	if(!child && dwarf_ai_traps(H, controller))
 		return TRUE
+	if(!child && can_work_labor(H, FORTRESS_LABOR_HAUL) && dwarf_ai_pump(H, controller))
+		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_craft(H, controller))
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_labour(H, controller))
@@ -322,7 +324,7 @@
 		if(!on_storey && (istype(T, /turf/open/water) || istype(T, /turf/open/lava)))
 			continue
 		var/obj/structure/storey/dug/D = on_storey < 0 ? storey_piece_at(T, on_storey, /obj/structure/storey/dug) : null
-		if(D?.fluid)
+		if(D?.fluid || liquid_covers(T, on_storey, 1))
 			continue
 		if(H.Move(T, direction, DELAY_TO_GLIDE_SIZE(0.5 SECONDS)) && same_storey(H, bp))
 			return TRUE

@@ -82,7 +82,7 @@
 		to_chat(user, span_warning("There is no floor to spread [dirt] on."))
 		return FALSE
 	var/obj/structure/storey/dug/cell = storey_piece_at(T, storey, /obj/structure/storey/dug)
-	if(cell?.fluid || T.is_blocked_turf(TRUE, storey = storey) || storey_locate_at(/obj/structure/farm_plot, T, storey) || storey_locate_at(/obj/structure/plant, T, storey))
+	if(cell?.fluid || cell?.channel || liquid_covers(T, storey, 1) || T.is_blocked_turf(TRUE, storey = storey) || storey_locate_at(/obj/structure/farm_plot, T, storey) || storey_locate_at(/obj/structure/plant, T, storey))
 		to_chat(user, span_warning("There is no room for a farm plot here."))
 		return FALSE
 	return TRUE

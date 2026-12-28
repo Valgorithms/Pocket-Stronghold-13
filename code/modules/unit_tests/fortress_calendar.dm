@@ -58,6 +58,7 @@
 	var/old_meadow = meadow_spot.type
 	var/turf/open/floor/dirt/grass/meadow = meadow_spot.ChangeTurf(/turf/open/floor/dirt/grass)
 	TEST_ASSERT_EQUAL(findtext(meadow.icon_state, "snow-"), 1, "Grass in winter should lie under snow")
+	meadow.smoothing_flags = NONE // or it is shaped anew by what lies beside it while the seasons change
 	meadow.set_smoothed_icon_state(255)
 	TEST_ASSERT(meadow.icon_state in icon_states(meadow.icon), "[meadow.icon_state] should be drawn")
 	fort.caravan_minutes = CARAVAN_YEAR_MINUTES

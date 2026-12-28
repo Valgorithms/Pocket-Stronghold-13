@@ -19,7 +19,7 @@ A portcullis is a grating of timber and iron that hangs over a gateway, built ra
 
 ## Floodgates
 
-A floodgate lets water into a channel, on the surface only. Build it beside open water, then dig up a line of ground on its other side with a shovel or a pickaxe. Opened by a lever or pressure plate, it fills the ground you dug up, as far as the digging goes without a break (up to 80 tiles). Attackers and dwarves the AI runs don't walk through water, so a full channel is a moat. Tilled fields beside it are watered. Shut the gate and the channel runs dry again. Frozen water doesn't flow.
+A floodgate holds back water and magma, and nobody can walk through it. A lever or pressure plate opens it, and what stands behind it runs through; shut again, it holds back the rest. Build one where a channel leaves a lake, on the surface or in the caves, and dig the channel on from there. Attackers and dwarves the AI runs don't walk through deep water, so a full channel is a moat. How water and magma run, and how to lift them with a pump, is on [Water, Magma and Pumps](water.md).
 
 ## Traps
 

@@ -27,6 +27,7 @@
 - [Seasons and Food](fortress/seasons-food.md)
 - [Storeys: Caves and Hills](fortress/storeys.md)
 - [Mechanisms and Minecarts](fortress/mechanisms.md)
+- [Water, Magma and Pumps](fortress/water.md)
 - [Animals](fortress/animals.md)
 - [Fishing](fortress/fishing.md)
 

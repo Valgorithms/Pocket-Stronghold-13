@@ -255,6 +255,8 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 /turf/proc/AfterChange(flags, oldType) //called after a turf has been replaced in ChangeTurf()
 	levelupdate()
 	HandleTurfChange(src)
+	if(ispath(oldType, /turf/closed) != isclosedturf(src) || (length(GLOB.loose_liquids) && GLOB.loose_liquids[src]))
+		liquid_ground_changed(src, 0)
 
 /turf/open/AfterChange(flags, oldType)
 	..()
