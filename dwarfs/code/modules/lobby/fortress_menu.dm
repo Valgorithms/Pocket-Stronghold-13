@@ -243,6 +243,7 @@
 /datum/fortress_menu_page/start/page_act(datum/fortress_menu/window, mob/dead/new_player/user, action, list/params)
 	var/key = "[params["key"]]"
 	var/error
+	window.note = null // it may be the invite or the wish to join that is answered now
 	switch(action)
 		if("party_invite")
 			error = user.party_invite(key)
