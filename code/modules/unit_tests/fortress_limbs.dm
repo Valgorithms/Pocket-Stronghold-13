@@ -247,6 +247,30 @@
 	TEST_ASSERT(rig.mode == LIMBS_SITTING && rig.pose == rig.seat_pose && rig.pose["spin"], "They lie on their back at last")
 	person.setDir(EAST)
 	TEST_ASSERT(rig.facing == EAST && rig.pose == rig.seat_pose, "And show from the side when they turn")
+	for(var/way in list("on the back", "lounging", "legs out"))
+		person.rest_on_ground(way)
+		stoplag(12)
+		for(var/act in limb_idle_moves(way))
+			if(act == "scratch" || act == "roll shoulders")
+				continue
+			TEST_ASSERT(person.limb_act(act), "Somebody at rest [way] can [act]")
+			for(var/part in list("r_arm", "r_elbow", "l_arm", "l_elbow", "lean"))
+				TEST_ASSERT_EQUAL(rig.pose[part], rig.seat_pose[part], "To [act] [way] doesn't move the [part]")
+			rig.act_run++
+			rig.acting = FALSE
+			rig.arms_free()
+			stoplag(4)
+
+	// Hair that is set aside for a high head turns with the head.
+	var/mob/living/carbon/human/tall = seen_person(base, /datum/species/human)
+	tall.hairstyle = "Ponytail (High)"
+	tall.update_hair()
+	TEST_ASSERT(tall.rest_on_ground("on the back"), "A human lies down")
+	stoplag(20)
+	var/obj/effect/limb_piece/hair = tall.limb_rig.pieces["gear"]
+	TEST_ASSERT(length(hair.overlays), "With hair")
+	TEST_ASSERT(hair.appearance_flags & KEEP_TOGETHER, "Which is drawn as one with where it sits on the head")
+	qdel(tall)
 
 	// Meals, music and handwork go on there, other work does not.
 	TEST_ASSERT(person.ground_rest_chosen("Cross-legged"), "They sit up")

@@ -19,6 +19,8 @@
 #define STOREY_TILT_STEP 15
 /// Tiles worked out past the edges of a tilted screen, for steps and small turns.
 #define STOREY_FRAME_MARGIN 2.5
+/// How many rows under the screen a tree or a beast stands whose top still reaches into it.
+#define STOREY_FRAME_TALL 4
 
 /// Only what is a storey high shows there through an opening, such as the wall of the room under it.
 #define STOREY_SHOWS_WALLS 1
@@ -105,7 +107,7 @@
 	var/bearing = V.bearing_now()
 	var/list/size = getviewsize(V.fv_shown_view())
 	var/rows = size[2] / 2 / owner.view_squash + STOREY_FRAME_MARGIN
-	return list(sin(bearing), cos(bearing), size[1] / 2 + STOREY_FRAME_MARGIN, rows + TILT_STOREY / (world.icon_size * owner.view_squash), rows)
+	return list(sin(bearing), cos(bearing), size[1] / 2 + STOREY_FRAME_MARGIN, rows + TILT_STOREY / (world.icon_size * owner.view_squash), rows + STOREY_FRAME_TALL)
 
 /// TRUE when the tile dx, dy from the middle is in frame (tilt_frame()).
 /proc/storey_in_frame(dx, dy, list/frame)
@@ -511,6 +513,7 @@
 #undef STOREY_LIGHT_THROUGH
 #undef STOREY_TILT_STEP
 #undef STOREY_FRAME_MARGIN
+#undef STOREY_FRAME_TALL
 #undef STOREY_SHOWS_WALLS
 #undef STOREY_SHOWS_THINGS
 #undef STOREY_SHOWS_GROUND
