@@ -216,58 +216,55 @@
 		"waddle" = list(34, 13, 3),
 		"shamble" = list(20, 18, 5))
 
-/obj/effect/limb_rig/person/dweller/creature/gait_pose(which, angle)
-	return limb_creature_pose(which, angle, facing) || ..()
+/// The numbers of their steps (limb_step_size() in the core), for a leg of 11 pixels: what is shorter takes shorter steps.
+/proc/limb_creature_steps()
+	return list(
+		"lumber" = limb_step_like("walk", list("round" = 5.5, "least" = 4, "twist" = 9, "sway" = 1.2)),
+		"scurry" = limb_step_like("jog", list("ground" = 13, "round" = 2.6, "fold" = 40, "lift" = 8, "lean" = 6, "twist" = 5)),
+		"waddle" = limb_step_like("walk", list("ground" = 12, "round" = 3.5, "fold" = 14, "loaded" = 4, "leaving" = 10, "lift" = 3, "twist" = 5, "sway" = 1)),
+		"shamble" = limb_step_like("limp", list("round" = 6)))
 
-/// The pose of a creature's gait at an angle of its round, or null for a gait it shares with people.
-/proc/limb_creature_pose(which, angle, facing)
+/obj/effect/limb_rig/person/dweller/creature/gait_pose(which, angle)
+	return limb_creature_pose(which, angle, facing, step_pose(which, angle)) || ..()
+
+/// The pose of a creature's gait at an angle of its round, or null for a gait it shares with people. steps has its legs.
+/proc/limb_creature_pose(which, angle, facing, list/steps)
 	var/side = facing & (EAST|WEST)
 	var/ahead = facing == EAST ? 1 : -1
 	var/s = sin(angle)
+	var/onto = limb_step_onto(steps, s)
 	var/twice = sin(angle * 2)
 	var/list/P
 	switch(which)
 		if("lumber")
 			// All its weight goes from one leg onto the other, and the arms hang.
-			P = limb_gait_pose("walk", angle, facing)
-			P["r_arm"] = side ? -24 * s : 7 + 4 * s
-			P["l_arm"] = side ? 24 * s : 7 - 4 * s
-			P["lean"] = side ? ahead * (6 + 3 * twice) : 5 * s
-			P["head"] = side ? ahead * -4 : -4 * s
-			P["hip"] = side ? 0 : 1.2 * s
+			P = steps || limb_gait_pose("walk", angle, facing)
+			limb_arm_held(P, "r", side, -24 * s, 10, 7)
+			limb_arm_held(P, "l", side, 24 * s, 10, 7)
+			P["lean"] = side ? ahead * (6 + 3 * twice) : 5 * onto
+			P["head"] = side ? ahead * -4 : -4 * onto
+			P["hip"] = side ? 0 : 1.2 * onto
 			P["nod"] = 0.6 + 0.6 * twice
 		if("scurry")
 			// Quick short steps on legs that hardly bend, with the hands held up in front.
-			P = limb_gait_pose("walk", angle, facing)
-			if(side)
-				P["r_leg"] = 32 * s
-				P["l_leg"] = -32 * s
-				P["r_knee"] = -8 * max(0, cos(angle))
-				P["l_knee"] = 8 * min(0, cos(angle))
-				P["r_arm"] = 22 - 14 * s
-				P["l_arm"] = 22 + 14 * s
-				P["lean"] = ahead * (6 + 3 * twice)
-			else
-				P["lean"] = 4 * s
+			P = steps || limb_gait_pose("walk", angle, facing)
+			limb_arm_held(P, "r", side, 22 - 14 * s, 40)
+			limb_arm_held(P, "l", side, 22 + 14 * s, 40)
+			P["lean"] = side ? ahead * (6 + 3 * twice) : 4 * onto
+			P["head"] = side ? ahead * -4 : -4 * onto
 			P["nod"] = 0.5 + 0.5 * twice
 		if("waddle")
 			// Legs too short to bend: it rocks from foot to foot.
-			P = limb_gait_pose("walk", angle, facing)
-			P["r_arm"] = side ? -12 * s : 14 + 8 * s
-			P["l_arm"] = side ? 12 * s : 14 - 8 * s
-			P["r_elbow"] = 0
-			P["l_elbow"] = 0
-			P["lean"] = side ? ahead * 4 * twice : 9 * s
-			P["head"] = side ? ahead * -3 * twice : -5 * s
+			P = steps || limb_gait_pose("walk", angle, facing)
+			limb_arm_held(P, "r", side, -12 * s, 0, 14 + 8 * s)
+			limb_arm_held(P, "l", side, 12 * s, 0, 14 - 8 * s)
+			P["lean"] = side ? ahead * 4 * twice : 9 * onto
+			P["head"] = side ? ahead * -3 * twice : -7 * onto
 		if("shamble")
 			// One leg drags, and the arms reach for whatever is ahead.
-			P = limb_way_pose("limp", angle, facing, null)
-			P["r_arm"] = side ? 80 + 5 * s : 12
-			P["l_arm"] = side ? 66 - 5 * s : 12
-			P["r_elbow"] = side ? 6 : -8
-			P["l_elbow"] = side ? 14 : -8
-			P["r_ashort"] = side ? 0 : 3.5 + 0.5 * s
-			P["l_ashort"] = side ? 0 : 3 - 0.5 * s
+			P = limb_way_pose("limp", angle, facing, null, steps)
+			limb_arm_held(P, "r", side, 80 + 5 * s, 6, 8)
+			limb_arm_held(P, "l", side, 66 - 5 * s, 14, 8)
 	return P
 
 // They glide for as long as the step takes, so that they walk over the ground and don't dart from tile to tile.

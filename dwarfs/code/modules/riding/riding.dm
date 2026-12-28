@@ -338,9 +338,10 @@
 
 /// How a rider sits, seen from facing: the thighs over the horse's back, the shins at its sides and the hands on the reins.
 /proc/limb_ride_pose(facing)
+	var/list/side = limb_pose(ra = 42, re = 34, la = 42, le = 34, rl = 34, rk = -46, ll = 34, lk = -46, lean = facing == EAST ? 2 : -2) + list("steady" = 2)
 	if(facing & (EAST | WEST))
-		return limb_pose(ra = 42, re = 34, la = 42, le = 34, rl = 34, rk = -46, ll = 34, lk = -46, lean = facing == EAST ? 2 : -2) + list("steady" = 2)
-	return limb_pose(ra = 28, re = -70, la = 28, le = -70, rl = 26, rk = -18, ll = 26, lk = -18) + list("steady" = 2, "r_short" = 1, "l_short" = 1, "r_ashort" = 1.5, "l_ashort" = 1.5)
+		return side
+	return limb_arms_rounded(limb_pose(ra = 28, re = -70, la = 28, le = -70, rl = 26, rk = -18, ll = 26, lk = -18) + list("steady" = 2, "r_short" = 1, "l_short" = 1), side, TRUE, FALSE)
 
 #undef RIDE_WALK_WAIT
 #undef RIDE_GALLOP_WAIT

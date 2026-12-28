@@ -125,6 +125,9 @@
 /datum/core_hooks/ps13/limb_gaits()
 	return limb_way_sizes() + limb_creature_gaits() + limb_engine_gaits()
 
+/datum/core_hooks/ps13/limb_steps()
+	return limb_creature_steps() + limb_engine_steps()
+
 /// People are drawn with overlays alone: the bodyparts, the clothes over them, and in HANDS_LAYER what they hold.
 /datum/core_hooks/ps13/limb_state(mob/living/carbon/human/H)
 	var/mob/living/simple_animal/beast = H
