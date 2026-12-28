@@ -153,6 +153,8 @@
 	// Both hands on it and the weight behind them.
 	limb_arm_held(P, "r", side, 80 + 3 * s, 8)
 	limb_arm_held(P, "l", side, 74 - 3 * s, 12)
+	if(!side)
+		limb_hands_apart(P, limb_pose(ra = 80 + 3 * s, re = 8, la = 74 - 3 * s, le = 12), 5, 5, facing == NORTH)
 	P["lean"] = side ? ahead * (18 + 2 * sin(angle * 2)) : 1.5 * onto
 	P["head"] = side ? ahead * -8 : -1.5 * onto
 	P["nod"] = side ? 0 : 1.5

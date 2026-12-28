@@ -341,7 +341,9 @@
 	var/list/side = limb_pose(ra = 42, re = 34, la = 42, le = 34, rl = 34, rk = -46, ll = 34, lk = -46, lean = facing == EAST ? 2 : -2) + list("steady" = 2)
 	if(facing & (EAST | WEST))
 		return side
-	return limb_arms_rounded(limb_pose(ra = 28, re = -70, la = 28, le = -70, rl = 26, rk = -18, ll = 26, lk = -18) + list("steady" = 2, "r_short" = 1, "l_short" = 1), side, TRUE, FALSE)
+	var/list/front = limb_pose(ra = 28, re = -70, la = 28, le = -70, rl = 26, rk = -18, ll = 26, lk = -18) + list("steady" = 2, "r_short" = 1, "l_short" = 1)
+	// Both hands hold the reins, over the horse's neck.
+	return limb_arms_rounded(limb_hands_apart(front, side, 2.5, 2.5, facing == NORTH), side, TRUE, FALSE)
 
 #undef RIDE_WALK_WAIT
 #undef RIDE_GALLOP_WAIT
