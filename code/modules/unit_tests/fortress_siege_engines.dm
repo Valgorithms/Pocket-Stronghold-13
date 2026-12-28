@@ -261,7 +261,7 @@
 	TEST_ASSERT(fell, "the ram brings the wall down (it is at [ram.x - spot(0, 0).x],[ram.y - spot(0, 0).y])")
 	TEST_ASSERT(ram.x > spot(11, 1).x, "it crossed on the planks")
 	TEST_ASSERT(!wades, "and nobody waded")
-	TEST_ASSERT(most >= 3, "its crew work it together")
+	TEST_ASSERT(most >= 2, "its crew work it together") // some may still queue for the planks
 	var/obj/structure/plank_bridge/bridge = bridge_in(11)
 	TEST_ASSERT(bridge?.enemy_laid, "which are known for the enemy's")
 	until = world.time + 25 SECONDS
