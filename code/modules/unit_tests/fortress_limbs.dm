@@ -456,6 +456,8 @@
 		for(var/act in list("attack", "idle"))
 			TEST_ASSERT(beast.creature_plays(act), "[kind] ([beast.icon_state]) has a picture for [act]")
 		qdel(beast)
+	for(var/act in list("breath", "look"))
+		TEST_ASSERT(limb_has_state('dwarfs/icons/mob/dragon.dmi', "dragon_[act]"), "The dragon has a picture for [act]")
 	for(var/plan in list("spider", "blob", "brute"))
 		for(var/act in list("attack", "idle"))
 			TEST_ASSERT(limb_has_state('dwarfs/icons/mob/megabeasts.dmi', "forgotten_[plan]_[act]"), "The forgotten [plan] has a picture for [act]")

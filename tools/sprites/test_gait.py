@@ -7,18 +7,25 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from beasts import brute, brute_gait, colossus, gait  # noqa: E402
+from beasts import brute, brute_gait, colossus, dragon, gait  # noqa: E402
+from beasts.blinks import MOST, blinks  # noqa: E402
 from beasts.bones import on_toes  # noqa: E402
+from beasts.dragon_gait import moves as dragon_moves  # noqa: E402
 from beasts.figure import pieces  # noqa: E402
+from PIL import Image  # noqa: E402
+
+
+def name_of(moves):
+    return getattr(moves, "__name__", type(moves).__name__)
 
 
 class GaitTest(unittest.TestCase):
     SPOTS = [(y, x) for y in range(4, 124, 4) for x in range(4, 140, 4)]
 
     def test_no_movement_has_a_fault(self):
-        for moves in (gait, brute_gait):
+        for moves in (gait, brute_gait, dragon_moves):
             for doing in moves.GAITS:
-                with self.subTest(beast=moves.__name__, doing=doing):
+                with self.subTest(beast=name_of(moves), doing=doing):
                     self.assertEqual(moves.faults(doing), [])
 
     def test_the_brute_never_leaves_the_ground(self):
@@ -34,17 +41,51 @@ class GaitTest(unittest.TestCase):
 
     def test_what_is_nearer_hides_what_is_behind_it(self):
         """However its solids are listed, the picture shows the same one at each pixel."""
-        for beast, moves in ((brute, brute_gait), (colossus, gait)):
+        for beast, moves in ((brute, brute_gait), (colossus, gait), (dragon, dragon_moves)):
             for facing in ("northeast", "southeast", "west"):
                 figure = beast.figure(moves.pose(0.4, "walk"), facing)
-                nearest = [max(figure.layers, key=lambda layer: layer.near[y, x]) for y, x in self.SPOTS]
+                # Where two solids share a skin, as along a neck, either may show.
+                nearest = [[layer for layer in figure.layers if layer.near[y, x] > max(other.near[y, x] for other in figure.layers) - 0.02]
+                           for y, x in self.SPOTS]
                 shown = figure.finish().pixels
                 figure.layers.reverse()
                 again = figure.finish().pixels
-                for (y, x), layer in zip(self.SPOTS, nearest):
-                    if layer.mask[y, x] and tuple(shown[y, x][:3]) != figure.ink:
-                        self.assertIn(tuple(shown[y, x][:3]), (tuple(layer.sketch.pixels[y, x][:3]), layer.tone), (facing, x, y))
+                for (y, x), layers in zip(self.SPOTS, nearest):
+                    if layers[0].mask[y, x] and tuple(shown[y, x][:3]) != figure.ink:
+                        tones = [tone for layer in layers for tone in (tuple(layer.sketch.pixels[y, x][:3]), layer.tone)]
+                        self.assertIn(tuple(shown[y, x][:3]), tones, (facing, x, y))
                 self.assertGreater((shown == again).all(axis=2).mean(), 0.985)
+
+    def test_the_dragon_trots_the_same_on_both_sides(self):
+        for i in range(15):
+            one, other = (dragon_moves.pose(i / 15 + half, "walk")["angles"] for half in (0, 0.5))
+            for joint in ("hip", "knee", "ankle", "shoulder", "elbow", "wrist"):
+                self.assertAlmostEqual(one[joint, 1], other[joint, -1], 5)
+
+    def test_the_dragons_legs_keep_clear_of_each_other(self):
+        class Short(type(dragon_moves)):
+            CHEST_LONG = 36.0
+
+        for doing in dragon_moves.GAITS:
+            self.assertLess(dragon_moves.crossing(doing)[0], 0.75, doing)
+        self.assertTrue([fault for fault in Short().faults("walk") if "into each other" in fault])
+
+    def test_nothing_bright_blinks_as_the_dragon_walks(self):
+        for facing in ("southeast", "west"):
+            self.assertLessEqual(blinks([dragon.dragon(facing, i / 15, "walk").image() for i in range(15)]), MOST, facing)
+
+    def test_a_blinking_tooth_is_found(self):
+        def picture(shows):
+            image = Image.new("RGBA", (40, 80))
+            image.paste((90, 100, 40, 255), (5, 5, 35, 78))
+            if shows:
+                image.paste((250, 245, 235, 255), (18, 20, 20, 23))
+            return image
+
+        steady = [True] * 6
+        self.assertEqual(blinks([picture(shows) for shows in steady]), 0)
+        for shows in ([False, True, False, False, False, False], [True, True, True, False, True, True]):
+            self.assertEqual(blinks([picture(show) for show in shows]), 6, shows)
 
     def test_the_ribs_come_through_the_hide_in_no_specks(self):
         for facing in ("northeast", "west", "south", "southeast"):
@@ -64,7 +105,7 @@ class GaitTest(unittest.TestCase):
                     tip = 13 if soles else gait.TOE_AHEAD + 1
                     foot = on_toes(leg["ankle"], leg["pitch"], up, ball, tip)
                     for ahead in (ball, (ball + tip) / 2, tip):
-                        self.assertGreater(foot((ahead, 0, -up))[2], -0.75, (moves.__name__, i, key))
+                        self.assertGreater(foot((ahead, 0, -up))[2], -0.75, (name_of(moves), i, key))
 
     def test_a_sliding_hand_of_the_brute_is_found(self):
         real = brute_gait.pose

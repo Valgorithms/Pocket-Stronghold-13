@@ -1,9 +1,8 @@
 """Give the creatures on four legs, eight legs and none to speak of their moving pictures.
 
 BYOND shows the "movement" state of an icon by itself while a creature glides from tile to tile. A blow plays
-"<state>_attack" once, and something to do between times "<state>_idle" or "<state>_look" (limb_creatures.dm). The dragon
-breathes fire with "dragon_breath", and its own standing picture breathes in and out: the first frame of that is the one it is made from. Creatures on two legs with arms move on limbs
-instead: see create_creature_masks.py.
+"<state>_attack" once, and something to do between times "<state>_idle" or "<state>_look" (limb_creatures.dm). Creatures
+on two legs with arms move on limbs instead: see create_creature_masks.py. The dragon is drawn by create_megabeasts.py.
 
 Every frame is made out of the standing picture. A PLAN below says which boxes of it are legs, head and tail; these are
 cut out, moved, and laid back over the body. Run it again after changing a standing picture; the states it made before
@@ -163,7 +162,6 @@ def step(t, reach, lift, still=0.6):
 # ---- The creatures ----
 # Each is a function of a view's picture and what it does ("walk", "attack", "idle", "look" and so on), which returns the frames.
 
-STAND = 8
 WALK = 8
 STEPS = {'near_hind': 0, 'near_fore': 0.25, 'far_hind': 0.5, 'far_fore': 0.75}
 
@@ -492,90 +490,6 @@ def spider():
     return side, ahead
 
 
-def dragon():
-    shade = (66, 76, 110)
-
-    def side(picture, what):
-        puppet = Puppet(picture)
-        # The near legs, which join the body above, and then what shows of the far ones: those are drawn anew behind it.
-        puppet.cut('near_fore', (61, 50, 70, 61), (61, 62, 72, 64), (61, 65, 75, 68), (64, 69, 84, 79), leave=62, but=[shade])
-        puppet.cut('near_hind', (30, 58, 41, 64), (30, 65, 41, 71), (30, 72, 50, 79), leave=64, but=[shade])
-        puppet.cut('rest', (70, 55, 86, 75), (28, 55, 36, 70), (38, 66, 50, 76), only=[shade])
-        puppet.cut('rest', (37, 65, 50, 79), (62, 65, 86, 79))
-        puppet.copy('far_fore', 'near_fore', 4, -5, colour=shade)
-        puppet.copy('far_hind', 'near_hind', 3, -5, colour=shade)
-        puppet.cut('gum', (94, 53, 108, 57), leave=99)
-        puppet.cut('jaw', (80, 47, 93, 56), (94, 53, 108, 60), stay=[(80, 47, 93, 53)])
-        puppet.copy('mouth', 'gum', 0, colour=(93, 43, 51))
-        puppet.cut('head', (72, 0, 111, 60))
-        puppet.cut('tail', (0, 34, 27, 62))
-        puppet.cut('wing', (39, 14, 56, 29), stay=[(50, 24, 56, 29)])
-        order = ('far_hind', 'far_fore', 'tail', 'body', 'wing', 'mouth', 'jaw', 'head', 'near_hind', 'near_fore')
-        tops = dict(near_hind=(56, 79), near_fore=(48, 79), far_hind=(51, 74), far_fore=(43, 74))
-
-        def pose(feet, head=0, tail=0, wing=0, bite=0):
-            nod = fan(72, 111, head)
-            moves = {'head': nod, 'jaw': then(turn(bite, 82, 48), nod), 'mouth': then(turn(bite * 0.35, 82, 48), nod), 'tail': fan(28, 1, tail), 'wing': turn(wing, 57, 28)}
-            for name, (dx, up) in feet.items():
-                moves[name] = leg(*tops[name], dx, up)
-            return puppet.frame(order, moves)
-        if what == 'walk':
-            return [pose({name: step(t + start, 6, 6) for name, start in STEPS.items()}, head=1.6 * sin(4 * pi * t), tail=3 * sin(2 * pi * t),
-                         wing=5 * sin(2 * pi * t)) for t in times(WALK)]
-        if what == 'attack':
-            return [pose({}, *moment) for moment in ((-4, 1, 8, 6), (-8, 3, 14, 16), (-7, 3, 14, 20), (3, 0, 4, 18), (5, -2, 0, 0), (2, -1, 0, 0), (0, 0, 0, 0))]
-        if what == 'breath':
-            # It draws its head back to take in air, and then blows with its jaws wide open.
-            return [pose({}, *moment) for moment in ((-3, 1, 6), (-7, 2, 12, 2), (-9, 3, 16, 4), (-2, 1, 10, 16), (2, 0, 6, 20), (1, -1, 5, 20),
-                                                     (3, -1, 4, 19), (1, 0, 3, 20), (2, 0, 2, 17), (1, 0, 1, 6), (0, 0, 0, 0))]
-        if what == 'stand':
-            return [picture] + [pose({}, 1.3 * sin(2 * pi * t), 3 * sin(2 * pi * (t - 0.15)) + 2.4, 4 * sin(2 * pi * t)) for t in times(STAND)[1:]]
-        if what == 'look':
-            return [pose({}, *moment) for moment in ((-2, 1), (-5, 1, 1), (-6, 0, 2), (-6, -2, 2), (-4, -3, 1), (1, -1), (4, 1), (4, 2, 0, 5), (3, 1, 0, 3), (0, 0))]
-        return [pose({}, *moment) for moment in ((0, 1), (1, 2), (2, 3, 2), (2, 2, 4), (1, 0, 4), (0, -1, 2), (0, 0))]
-
-    def ahead(picture, what, facing):
-        puppet = Puppet(picture)
-        if facing == SOUTH:
-            legs = dict(right=([(40, 58, 49, 69), (39, 69, 53, 74)], 55, 74), left=([(57, 60, 65, 70), (55, 71, 71, 79)], 55, 79))
-            boxes, root, tip = (81, 28, 111, 51), 80, 97
-        else:
-            legs = dict(right=([(36, 65, 54, 79)], 60, 79), left=([(65, 64, 82, 79)], 60, 79))
-            boxes, root, tip = (0, 50, 37, 64), 38, 15
-        for name, (held, _, _) in legs.items():
-            puppet.cut(name, *held, leave=held[0][1] + 4)
-        puppet.cut('tail', boxes)
-        order = ('tail', 'body', 'right', 'left')
-
-        def pose(ups=(0, 0), body=0, tail=0):
-            moves = {'body': slide(0, body), 'tail': fan(root, tip, tail)}
-            for (name, (_, top, foot)), up in zip(legs.items(), ups):
-                moves[name] = leg(top, foot, 0, up)
-            return puppet.frame(order, moves)
-        if what == 'walk':
-            frames = []
-            for t in times(WALK):
-                ups = []
-                for (name, (_, _, foot)), start in zip(legs.items(), (0, 0.5)):
-                    way, up = step(t + start, 2.5, 5)
-                    # A foot that is ahead stands lower in the picture, or higher when it is seen from behind.
-                    ups.append(max(foot - 79, up + (-way if facing == SOUTH else way) + (0 if foot < 79 else 2.5)))
-                frames.append(pose(ups, 0.5 - 0.6 * cos(4 * pi * t), 3 * sin(2 * pi * t)))
-            return frames
-        if what == 'attack':
-            towards = 1 if facing == SOUTH else -0.5
-            return [pose(body=dy * towards, tail=tail) for dy, tail in ((-1, 2), (-3, 4), (-3, 5), (3, 0), (4, -3), (2, -1), (0, 0))]
-        if what == 'breath':
-            towards = 1 if facing == SOUTH else -0.5
-            return [pose(body=dy * towards, tail=tail) for dy, tail in ((-1, 1), (-3, 3), (-4, 4), (1, 3), (3, 1), (2, 0), (3, -1), (2, -1), (3, -1), (1, 0), (0, 0))]
-        if what == 'stand':
-            return [picture] + [pose(body=0.6 - 0.6 * cos(2 * pi * t), tail=3 * sin(2 * pi * t)) for t in times(STAND)[1:]]
-        if what == 'look':
-            return [pose(body=dy, tail=tail) for dy, tail in ((0, 1), (-1, 3), (-1, 4), (-1, 2), (0, -1), (0, -3), (0, -4), (0, -2), (0, -1), (0, 0))]
-        return [pose(tail=tail) for tail in (1, 2, 3, 2, 0, -1, 0)]
-    return side, ahead, ('stand', 'walk', 'attack', 'breath', 'idle', 'look')
-
-
 BROWN_HEN = hen((18, 18), [(16, 0, 31, 16), (18, 17, 31, 18)], (16, 15, 20, 18), [(11, 28, 14, 31)], [(15, 28, 19, 31)], (14, 0, 21, 16), (8, 0, 20, 14))
 WHITE_HEN = hen((20, 18), [(17, 0, 31, 15), (20, 16, 23, 17)], (16, 14, 22, 17), [(11, 28, 13, 29), (13, 30, 15, 31)], [(15, 28, 17, 29), (16, 30, 20, 31)], (17, 0, 23, 16), (8, 0, 14, 15))
 CAT = cat(
@@ -596,11 +510,10 @@ CREATURES = {
     'sheep_lamb': ('animals.dmi', KID),
     'chicken_brown': ('animals.dmi', BROWN_HEN), 'chicken_white': ('animals.dmi', WHITE_HEN), 'chicken_baby': ('animals.dmi', chick()),
     'cat': ('animals.dmi', CAT), 'kitten': ('animals.dmi', KITTEN), 'furmogus': ('animals.dmi', furmogus()),
-    'spider': ('hostile.dmi', spider()), 'dragon': ('112x80.dmi', dragon()),
+    'spider': ('hostile.dmi', spider()),
 }
 # How long a frame lasts, in tenths of a second.
-DELAYS = {'stand': 2, 'walk': 0.6, 'attack': 0.7, 'breath': 0.7, 'idle': 2, 'look': 2.5}
-SLOWER = {'dragon': 1.8}
+DELAYS = {'walk': 0.6, 'attack': 0.7, 'idle': 2, 'look': 2.5}
 
 
 def frames_of(state, side, ahead, what):
@@ -622,25 +535,18 @@ def main():
             continue
         sheet = sheets.setdefault(icon, dmi.Dmi.from_file(str(MOBS / icon)))
         standing = next(state for state in sheet.states if state.name == name and not state.movement)
-        moving = None
         for what in more[0] if more else ('walk', 'attack', 'idle'):
             label = name if what == 'walk' else f'{name}_{what}'
             frames, count = frames_of(standing, side, ahead, what)
             if options.preview:
                 preview(Path(options.preview) / f'{name}_{what}.png', frames, count)
                 continue
-            if what == 'stand':
-                moving = frames
-                continue
             old = [state for state in sheet.states if state.name == label and state is not standing and state.movement == (what == 'walk')]
             for state in old:
                 sheet.states.remove(state)
             state = sheet.state(label, dirs=4, movement=what == 'walk', loop=dmi.LOOP_UNLIMITED if what == 'walk' else dmi.LOOP_ONCE)
             state.frames = frames
-            state.delays = [round(DELAYS[what] * SLOWER.get(name, 1), 2)] * count
-        if moving:
-            standing.frames = moving
-            standing.delays = [round(DELAYS['stand'] * SLOWER.get(name, 1), 2)] * (len(moving) // 4)
+            state.delays = [DELAYS[what]] * count
     if not options.preview:
         for icon, sheet in sheets.items():
             sheet.to_file(str(MOBS / icon))

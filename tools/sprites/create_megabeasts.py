@@ -1,5 +1,5 @@
-"""Draws dwarfs/icons/mob/megabeasts.dmi: the hydra, the roc, the bronze colossus and
-the forgotten beasts, each with a loop as it stands, a walking loop, a blow ("<beast>_attack"), something
+"""Draws dwarfs/icons/mob/megabeasts.dmi, with the hydra, the roc, the bronze colossus and
+the forgotten beasts, and dragon.dmi beside it, whose pictures are wider. Each has a loop as it stands, a walking loop, a blow ("<beast>_attack"), something
 it does now and then when it has nothing to do ("<beast>_idle") and a dead picture. The ones
 that keep a lair also have a loop asleep.
 
@@ -10,20 +10,21 @@ states are named "<beast>_slant", "<beast>_slant_walk", "<beast>_slant_attack" a
 from 45 degrees further clockwise: south is it facing the southeast of the picture.
 
 Run from the repository root:
-    python3 tools/sprites/create_megabeasts.py [--preview preview.png]
+    python3 tools/sprites/create_megabeasts.py [--preview folder]
 
-Shapes follow Dwarf Fortress: a seven-headed reptile, a bird of prey the size of a
+Shapes follow Dwarf Fortress: a long green dragon without wings, a seven-headed reptile, a bird of prey the size of a
 house, a giant bronze statue, and forgotten beasts built from its random body plans
 (a spider, a shelled one-eyed blob and an eyeless brute with outside ribs).
 
-They are flat drawings, like the dragon and the dwarves: plain tones, one darker tone
+They are flat drawings, like the dwarves: plain tones, one darker tone
 along the low side, thin lines, and far limbs in one dark tone. flat_draw.py holds the
 drawing tools and beasts/ has one file for each beast. To add one, write its file there
 and give it a line in BEASTS.
 
-The bronze colossus is moved by a skeleton with a gait worked out from how people walk (beasts/gait.py), and the horned
-brute by one with four legs, after elephants and apes (beasts/brute_gait.py). Nothing is written while those find a foot
-that slides, a joint past its limits or one that jumps. Both are solids modelled round their bones, and what is nearer hides
+The bronze colossus is moved by a skeleton with a gait worked out from how people walk (beasts/gait.py), the horned brute
+by one with four legs, after elephants and apes (beasts/brute_gait.py), and the dragon by one after crocodiles
+(beasts/dragon_gait.py, on what four legs share in four_legs.py). Nothing is written while those find a foot that slides, a
+joint past its limits or one that jumps, or bright spots that blink (beasts/blinks.py). All three are solids modelled round their bones, and what is nearer hides
 what is behind it (beasts/figure.py).
 """
 
@@ -37,10 +38,13 @@ from PIL import Image, ImageOps
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
+from beasts.blinks import MOST, blinks  # noqa: E402
 from beasts.blob import blob, blob_dead  # noqa: E402
 from beasts import brute_gait, gait  # noqa: E402
 from beasts.brute import brute, brute_dead  # noqa: E402
 from beasts.colossus import colossus, colossus_asleep, colossus_dead  # noqa: E402
+from beasts.dragon import WIDE, dragon, dragon_asleep, dragon_dead  # noqa: E402
+from beasts.dragon_gait import moves as dragon_moves  # noqa: E402
 from beasts.hydra import hydra, hydra_asleep, hydra_dead  # noqa: E402
 from beasts.roc import roc, roc_asleep, roc_dead  # noqa: E402
 from beasts.spider import spider, spider_dead  # noqa: E402
@@ -50,13 +54,18 @@ SIZE = (144, 128)
 FRAMES = 6
 # What a beast plays once: how many frames it takes and how long each lasts.
 ONCE = {"attack": (8, 1.1), "idle": (12, 2.5)}
+# What only some play: a dragon breathes fire, and looks around.
+MORE = {"dragon": ("breath", "look")}
 # The beasts that keep their own time: how many frames each movement takes and how long each lasts.
-GAITS = {"colossus": gait, "forgotten_brute": brute_gait}
+GAITS = {"colossus": gait, "forgotten_brute": brute_gait, "dragon": dragon_moves}
 PACES = {name: {doing: (pace["pictures"], pace["time"] / pace["pictures"]) for doing, pace in moves.GAITS.items()} for name, moves in GAITS.items()}
-OUTPUT = os.path.join(HERE, "..", "..", "dwarfs", "icons", "mob", "megabeasts.dmi")
+OUTPUT = os.path.join(HERE, "..", "..", "dwarfs", "icons", "mob")
+# The beasts that need wider pictures than the others: each has a file of its own.
+WIDER = {"dragon": (WIDE, SIZE[1])}
 
 # Icon state: the living beast, the dead one, and how long a frame lasts as it stands and as it walks, unless it is in PACES.
 BEASTS = {
+    "dragon": (dragon, dragon_dead, None, None),
     "hydra": (hydra, hydra_dead, 2.5, 1.5),
     "roc": (roc, roc_dead, 3, 1),
     "colossus": (colossus, colossus_dead, None, None),
@@ -66,13 +75,14 @@ BEASTS = {
 }
 
 # The beasts that are drawn from between their sides too.
-ALL_ROUND = ("colossus", "forgotten_brute")
+ALL_ROUND = ("colossus", "forgotten_brute", "dragon")
 
 # The beasts that are one figure looked at from every side. The others' left is their right the other way round.
-SOLID = (colossus, brute)
+SOLID = (colossus, brute, dragon)
 
 # The beasts that keep a lair, asleep: the drawing, how many frames it takes and how long each lasts.
 SLEEPERS = {
+    "dragon": (dragon_asleep, 8, 5),
     "hydra": (hydra_asleep, FRAMES, 6),
     "roc": (roc_asleep, FRAMES, 6),
     "colossus": (colossus_asleep, 1, 1),
@@ -99,8 +109,8 @@ def moments(pool, draw, beast, parts, doing):
     return [image for images in pool.map(draw, [beast] * count, parts, [doing] * count) for image in images]
 
 
-def build(names, pool):
-    sheet = dmi.Dmi(*SIZE)
+def build(names, pool, size=SIZE):
+    sheet = dmi.Dmi(*size)
     for name in names:
         alive, dead, stand_delay, walk_delay = BEASTS[name]
         paces = PACES.get(name) or {"stand": (FRAMES, stand_delay), "walk": (FRAMES, walk_delay), **ONCE}
@@ -109,7 +119,8 @@ def build(names, pool):
             state = sheet.state(name, dirs=4, movement=doing == "walk")
             state.frames = moments(pool, sides, alive, [i / count for i in range(count)], doing)
             state.delays = [delay] * count
-        for doing in ONCE:
+        once = (*ONCE, *MORE.get(name, ()))
+        for doing in once:
             count, delay = paces[doing]
             state = sheet.state(f"{name}_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
             state.frames = moments(pool, sides, alive, [i / (count - 1) for i in range(count)], doing)
@@ -120,7 +131,7 @@ def build(names, pool):
                 state = sheet.state(f"{name}_slant" + ("_walk" if doing == "walk" else ""), dirs=4)
                 state.frames = moments(pool, slants, alive, [i / count for i in range(count)], doing)
                 state.delays = [delay] * count
-            for doing in ONCE:
+            for doing in once:
                 count, delay = paces[doing]
                 state = sheet.state(f"{name}_slant_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
                 state.frames = moments(pool, slants, alive, [i / (count - 1) for i in range(count)], doing)
@@ -136,7 +147,7 @@ def build(names, pool):
 
 def cut_off(sheet):
     """The frames whose drawing runs into the edge of the picture."""
-    inside = (1, 1, SIZE[0] - 1, SIZE[1] - 1)
+    inside = (1, 1, sheet.width - 1, sheet.height - 1)
     for state in sheet.states:
         for i, image in enumerate(state.frames):
             box = image.getbbox()
@@ -144,58 +155,77 @@ def cut_off(sheet):
                 yield state.name, "walking" if state.movement else "still", i, box
 
 
+def blinking(sheet):
+    """The loops in which bright spots blink."""
+    for state in sheet.states:
+        count = len(state.delays)
+        if state.loop != dmi.LOOP_ONCE and count > 2:
+            for side in range(state.dirs):
+                spots = blinks(state.frames[side::state.dirs])
+                if spots > MOST:
+                    yield state.name, "walking" if state.movement else "still", side, spots
+
+
 def strips(sheet, folder):
     """A picture for every movement a beast plays once, its frames beside each other from the east, south and north."""
     os.makedirs(folder, exist_ok=True)
     for state in sheet.states:
-        if state.name.rpartition("_")[2] not in ONCE:
+        if state.name.rpartition("_")[2] not in (*ONCE, "breath", "look"):
             continue
         count = len(state.delays)
-        out = Image.new("RGBA", (SIZE[0] * count, SIZE[1] * 3), (98, 104, 92, 255))
+        out = Image.new("RGBA", (sheet.width * count, sheet.height * 3), (98, 104, 92, 255))
         for i in range(count):
             for row, side in enumerate((2, 0, 1)):
-                out.alpha_composite(state.frames[i * 4 + side], (i * SIZE[0], row * SIZE[1]))
+                out.alpha_composite(state.frames[i * 4 + side], (i * sheet.width, row * sheet.height))
         out.save(os.path.join(folder, state.name + ".png"))
 
 
 def preview(sheet, path, zoom=2):
     """A standing and a walking frame of each beast from every side, and it dead, asleep and from between its sides."""
     names = [s.name for s in sheet.states if s.name.endswith("_dead")]
-    out = Image.new("RGBA", (SIZE[0] * 14, SIZE[1] * len(names)), (98, 104, 92, 255))
+    out = Image.new("RGBA", (sheet.width * 14, sheet.height * len(names)), (98, 104, 92, 255))
     for row, dead_name in enumerate(names):
         still, walk = (s for s in sheet.states if s.name == dead_name[:-5])
         pictures = still.frames[:4] + walk.frames[4:8] + sheet.get_state(dead_name).frames
         pictures += [state.frames[0] for state in sheet.states if state.name == dead_name[:-5] + "_asleep"]
         pictures += [image for state in sheet.states if state.name == dead_name[:-5] + "_slant" for image in state.frames[:4]]
         for col, image in enumerate(pictures):
-            out.alpha_composite(image, (col * SIZE[0], row * SIZE[1]))
+            out.alpha_composite(image, (col * sheet.width, row * sheet.height))
     out.resize((out.width * zoom, out.height * zoom), Image.NEAREST).save(path)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--only", nargs="*", choices=list(BEASTS), help="draw these alone, for a preview")
-    parser.add_argument("--preview", help="also save a picture of every beast here")
+    parser.add_argument("--preview", help="also save pictures of every beast in this folder")
     parser.add_argument("--strips", help="also save the frames of their blows and idle movements in this folder")
     parser.add_argument("--no-write", action="store_true", help="leave the .dmi alone")
     args = parser.parse_args()
     with concurrent.futures.ProcessPoolExecutor() as pool:
-        sheet = build(args.only or list(BEASTS), pool)
-    if args.preview:
-        preview(sheet, args.preview)
-    if args.strips:
-        strips(sheet, args.strips)
-    cut = list(cut_off(sheet))
+        names = args.only or list(BEASTS)
+        sheets = {"megabeasts": build([name for name in names if name not in WIDER], pool)}
+        sheets.update({name: build([name], pool, WIDER[name]) for name in names if name in WIDER})
+    for file, sheet in sheets.items():
+        if args.preview and sheet.states:
+            os.makedirs(args.preview, exist_ok=True)
+            preview(sheet, os.path.join(args.preview, file + ".png"))
+        if args.strips:
+            strips(sheet, args.strips)
+    cut = [entry for sheet in sheets.values() for entry in cut_off(sheet)]
     for entry in cut:
         print("cut off at the edge:", *entry)
+    flashes = [entry for sheet in sheets.values() for entry in blinking(sheet)]
+    for entry in flashes:
+        print("bright spots blink:", *entry)
     wrong = [(name, fault) for name, moves in GAITS.items() for doing in moves.GAITS for fault in moves.faults(doing)]
     for name, fault in wrong:
         print(f"{name} moves wrongly:", fault)
-    if cut or wrong:
+    if cut or flashes or wrong:
         return 1
     if not args.no_write and not args.only:
-        sheet.to_file(OUTPUT)
-        print("wrote", os.path.normpath(OUTPUT))
+        for file, sheet in sheets.items():
+            sheet.to_file(os.path.join(OUTPUT, file + ".dmi"))
+            print("wrote", os.path.normpath(os.path.join(OUTPUT, file + ".dmi")))
     return 0
 
 

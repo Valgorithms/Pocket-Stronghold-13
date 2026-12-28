@@ -5,10 +5,10 @@
 
 #define TROPHY_TIME (8 SECONDS)
 
-/// What is cut from a beast of kind: list("name", "state", "color").
+/// What is cut from a beast of kind: list("name", "state").
 /proc/trophy_of(kind)
 	var/static/list/trophies = list(
-		"dragon" = list("name" = "head", "state" = "head_dragon", "color" = "#ff8060"),
+		"dragon" = list("name" = "head", "state" = "head_dragon"),
 		"cave dragon" = list("name" = "head", "state" = "head_dragon"),
 		"hydra" = list("name" = "head", "state" = "head_hydra"),
 		"roc" = list("name" = "head", "state" = "head_roc"),
@@ -49,8 +49,6 @@
 	name = "[look["name"]] of [beast_name]"
 	icon_state = look["state"]
 	inhand_icon_state = look["state"]
-	if(look["color"])
-		add_atom_colour(look["color"], FIXED_COLOUR_PRIORITY)
 
 /mob/living/simple_animal/hostile/cave_dragon
 	/// TRUE once its trophy was cut off.
