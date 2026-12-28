@@ -291,10 +291,13 @@
 	var/blocked = 0
 	while(length(way) && !sent_elsewhere && !busy())
 		var/list/next = way[1]
-		// Cut a corner on one storey.
+		if(gives_way(next[1]))
+			sleep(pace(beast))
+			continue
+		// Cut a corner on one storey, where nobody is: only straight steps let people change places.
 		if(length(way) >= 2)
 			var/list/after = way[2]
-			if(after[2] == walker.storey && next[2] == walker.storey && ISDIAGONALDIR(get_dir(walker, after[1])) && siege_cuts_corner(walker, after[1]))
+			if(after[2] == walker.storey && next[2] == walker.storey && get_dist(walker, after[1]) == 1 && ISDIAGONALDIR(get_dir(walker, after[1])) && siege_cuts_corner(walker, after[1]) && !taken(after[1]))
 				walker.Move(after[1], get_dir(walker, after[1]), DELAY_TO_GLIDE_SIZE(pace(beast)))
 				if(walker.loc == after[1])
 					way.Cut(1, 3)
@@ -303,7 +306,7 @@
 		if(QDELETED(src) || QDELETED(walker))
 			return
 		if(walker.loc != next[1])
-			if(get_dist(walker, next[1]) > 1 || !siege_cuts_corner(walker, next[1]))
+			if(get_dist(walker, next[1]) > 1 || !siege_cuts_corner(walker, next[1]) || (ISDIAGONALDIR(get_dir(walker, next[1])) && taken(next[1])))
 				return // pushed off the way
 			var/heading = get_dir(walker, next[1])
 			walker.Move(next[1], heading, DELAY_TO_GLIDE_SIZE(pace(beast)))
@@ -323,6 +326,25 @@
 		blocked = 0
 		way.Cut(1, 2)
 		sleep(pace(beast))
+
+/// TRUE when somebody else stands on T.
+/datum/component/siege_march/proc/taken(turf/T)
+	for(var/mob/living/other in T) // any storey: checked here
+		if(other != parent && other.density && same_storey(other, parent))
+			return TRUE
+	return FALSE
+
+/// TRUE when the walker lets another one who is walking over T go first. Only now and then: two who always changed
+/// places would take each other back for ever, and two who always waited would never get past each other.
+/datum/component/siege_march/proc/gives_way(turf/T)
+	var/mob/living/walker = parent
+	for(var/mob/living/other in T) // any storey: checked here
+		if(other == walker || !same_storey(other, walker))
+			continue
+		var/datum/component/siege_march/march = other.GetComponent(/datum/component/siege_march)
+		if(march?.walking)
+			return prob(50)
+	return FALSE
 
 /// How long the walker takes for a step, and rests before the next.
 /datum/component/siege_march/proc/pace(mob/living/simple_animal/hostile/beast)

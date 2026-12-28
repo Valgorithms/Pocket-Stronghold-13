@@ -70,7 +70,7 @@
 	GLOB.dwarf_list = list(dwarf)
 	TEST_ASSERT_EQUAL(siege_march_prey(start), dwarf, "they make for the dwarf")
 	TEST_ASSERT_EQUAL(siege_march_leg(start, end), end, "a near goal is one leg")
-	dwarf.faction = list("goblin") // no prey, so the march alone moves it
+	dwarf.faction = list("goblin") // no prey, so the march alone moves it. The dwarf itself may take a step meanwhile.
 
 	var/mob/living/simple_animal/hostile/troll/siege/troll = allocate(/mob/living/simple_animal/hostile/troll/siege, start)
 	var/list/way = siege_find_way(troll, end)
@@ -82,8 +82,8 @@
 	qdel(table)
 	var/datum/component/siege_march/march = troll.AddComponent(/datum/component/siege_march)
 	var/until = world.time + 20 SECONDS
-	UNTIL(get_dist(troll, end) <= 1 || world.time > until)
-	TEST_ASSERT(get_dist(troll, end) <= 1, "the troll walks up to the dwarf")
+	UNTIL(get_dist(troll, dwarf) <= 1 || world.time > until)
+	TEST_ASSERT(get_dist(troll, dwarf) <= 1, "the troll walks up to the dwarf")
 	troll.death()
 	march.process(1)
 	TEST_ASSERT(QDELETED(march), "a dead attacker stops marching")
@@ -94,8 +94,8 @@
 	TEST_ASSERT(siege_step_cost(raider, middle, 0) > 1, "a shut door slows a raider")
 	raider.AddComponent(/datum/component/siege_march)
 	until = world.time + 20 SECONDS
-	UNTIL(get_dist(raider, end) <= 1 || world.time > until)
-	TEST_ASSERT(get_dist(raider, end) <= 1, "the raider comes through the door")
+	UNTIL(get_dist(raider, dwarf) <= 1 || world.time > until)
+	TEST_ASSERT(get_dist(raider, dwarf) <= 1, "the raider comes through the door")
 	door.set_density(TRUE)
 	var/datum/component/lock/lock = door.AddComponent(/datum/component/lock)
 	lock.locked = TRUE

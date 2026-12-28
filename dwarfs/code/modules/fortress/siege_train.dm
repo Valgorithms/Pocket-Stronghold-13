@@ -401,7 +401,16 @@
 		if(T && siege_step_cost(L, T, engine.storey) == 1 && (!place || get_dist(L, T) < get_dist(L, place)))
 			place = T
 			stands[L] = angle
-	return place
+	if(place)
+		return place
+	// No room left, as on planks: L does the work of somebody who isn't there yet.
+	for(var/mob/living/other as anything in stands)
+		var/turf/T = get_step(engine, turn(engine.dir, stands[other]))
+		if(T && get_dist(other, engine) > 2 && siege_step_cost(L, T, engine.storey) == 1)
+			stands[L] = stands[other]
+			stands -= other
+			return T
+	return null
 
 /// Pushes the engine onto next, beside it. Sleeps for as long as that takes. Returns FALSE when it can't be done now.
 /datum/siege_crew/engine/proc/push_on(turf/next, list/soldiers)
