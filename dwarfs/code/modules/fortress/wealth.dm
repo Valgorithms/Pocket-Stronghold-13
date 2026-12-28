@@ -28,6 +28,9 @@
 		var/obj/item/stack/S = O
 		value *= S.amount
 	else if(istype(item))
+		var/obj/item/clothing/garment = O
+		if(istype(garment))
+			value *= garment.wear_share()
 		value += item.gem_value()
 	return value
 

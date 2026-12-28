@@ -363,10 +363,11 @@
 	fishing_save_record(record)
 	weather_save_record(record)
 	wind_save_record(record)
+	clothes_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
-		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made, "frequency" = order.frequency, "last_period" = order.last_period, "conditions" = work_condition_records(order), "condition_note" = order.condition_note))
+		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made, "frequency" = order.frequency, "last_period" = order.last_period, "conditions" = work_condition_records(order), "condition_note" = order.condition_note, "standing" = order.standing))
 	record["orders"] = order_records
 	var/list/position_records = list()
 	for(var/id in positions)
@@ -424,6 +425,7 @@
 	fishing_load_record(record)
 	weather_load_record(record)
 	wind_load_record(record)
+	clothes_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])
@@ -452,6 +454,7 @@
 			order.make_path = make_path
 			order.amount = entry["amount"]
 			order.made = entry["made"]
+			order.standing = !!entry["standing"]
 		if(entry["frequency"] in list(WORK_FREQUENCY_DAILY, WORK_FREQUENCY_MONTHLY, WORK_FREQUENCY_SEASONALLY, WORK_FREQUENCY_YEARLY))
 			order.frequency = entry["frequency"]
 		order.last_period = istext(entry["last_period"]) ? entry["last_period"] : work_period_id(order.frequency)

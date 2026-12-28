@@ -386,7 +386,7 @@
 		for(var/datum/crafter_recipe/R as anything in subtypesof(/datum/crafter_recipe))
 			var/result = initial(R.result)
 			var/recipe_name = initial(R.name)
-			if(result && recipe_name && !choices[recipe_name])
+			if(result && recipe_name && !choices[recipe_name] && !initial(R.out_of_scraps))
 				choices[recipe_name] = result
 		sortTim(choices, GLOBAL_PROC_REF(cmp_text_asc))
 	return choices

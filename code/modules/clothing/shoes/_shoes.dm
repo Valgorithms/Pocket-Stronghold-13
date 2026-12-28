@@ -256,6 +256,8 @@
 
 /obj/item/clothing/shoes/attack_self(mob/user)
 	. = ..()
+	if(.) // It is being torn up.
+		return
 
 	if(DOING_INTERACTION_WITH_TARGET(user, src))
 		to_chat(user, span_warning("You're already interacting with [src]!"))

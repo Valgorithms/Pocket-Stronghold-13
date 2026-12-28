@@ -1549,6 +1549,8 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 			BP = H.get_bodypart(check_zone(def_zone))
 			if(!BP)
 				BP = H.bodyparts[1]
+	if(BP && (damagetype == BRUTE || damagetype == BURN))
+		H.wear_clothes_by_blow(BP.body_zone, damage)
 
 	switch(damagetype)
 		if(BRUTE)
