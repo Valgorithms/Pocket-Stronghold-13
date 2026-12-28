@@ -1,4 +1,5 @@
-// Taverns and temples (Fortress Mode), after Dwarf Fortress's locations.
+// Taverns and temples (Fortress Mode), after Dwarf Fortress's locations. Guildhalls are in
+// guilds.dm, libraries in libraries.dm.
 //
 // A location is a stockpile zone of kind FORTRESS_TAVERN or FORTRESS_TEMPLE, marked out
 // on the Plan page of the Fortress window like any stockpile and saved with them.
@@ -59,6 +60,10 @@
 /datum/fortress_state/proc/location_words(datum/stockpile/S)
 	if(S.kind == FORTRESS_BARRACKS)
 		return S.barracks_words()
+	if(S.kind == FORTRESS_GUILDHALL)
+		return S.guildhall_words()
+	if(S.kind == FORTRESS_LIBRARY)
+		return S.library_words()
 	var/value = round(S.location_value())
 	var/here = length(S.dwarves_inside())
 	if(S.kind == FORTRESS_TEMPLE)

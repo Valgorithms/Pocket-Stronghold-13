@@ -23,6 +23,7 @@
 - [Making Things](fortress/making-things.md)
 - [Crafts](fortress/crafts.md)
 - [Stockpiles, Taverns and Temples](fortress/stockpiles.md)
+- [Guilds and Libraries](fortress/guilds-libraries.md)
 - [Seasons and Food](fortress/seasons-food.md)
 - [Storeys: Caves and Hills](fortress/storeys.md)
 - [Mechanisms and Minecarts](fortress/mechanisms.md)

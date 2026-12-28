@@ -7,6 +7,8 @@
 // dwarf is in to watch, which cheers them, and leaves after VISITOR_STAY, or asks to stay
 // for good (petitions.dm).
 //
+// A library with a few books brings scholars as well, who study there (libraries.dm).
+//
 // Visitors are not fortress dwarves: they never work, are not saved and leave when
 // their stay is over. Elves come in human shape until they have a body of their own.
 
@@ -15,6 +17,8 @@
 #define VISITOR_STAY (10 MINUTES)
 /// Most visitors in the fortress at once.
 #define VISITOR_MAX 2
+/// The chance that the next one is a scholar, where both the tavern and the library draw visitors.
+#define VISITOR_SCHOLAR_CHANCE 40
 /// How long a performance can be watched.
 #define VISITOR_SHOW_TIME (12 SECONDS)
 /// Minimum living dwarves before a visitor may spin a villainous plot.
@@ -83,13 +87,17 @@
 	if(siege || length(visitors) >= VISITOR_MAX || caravan_minutes < next_visitor || !anyone_playing())
 		return
 	var/datum/stockpile/tavern = fortress_tavern()
+	var/datum/stockpile/library = library_worth_a_visit()
 	var/list/sources = visitor_sources()
-	if(!tavern || !length(sources))
+	if((!tavern && !library) || !length(sources))
 		return
 	next_visitor = caravan_minutes + VISITOR_INTERVAL
-	visitor_arrive(pick(sources), tavern)
+	if(library && (!tavern || prob(VISITOR_SCHOLAR_CHANCE)))
+		visitor_arrive(pick(sources), library, "scholar")
+	else
+		visitor_arrive(pick(sources), tavern)
 
-/// A visitor from source (list("civ", "race")) turns up in tavern. Returns the visitor.
+/// A visitor from source (list("civ", "race")) turns up in tavern, or in a library. Returns the visitor.
 /datum/fortress_state/proc/visitor_arrive(list/source, datum/stockpile/tavern, kind)
 	var/list/spots = list()
 	for(var/turf/T as anything in tavern.turfs())
@@ -123,10 +131,12 @@
 	tell_dwarves(span_notice(text))
 	return H
 
-/// H performs for the dwarves in the tavern it stands in, if any.
+/// H performs for the dwarves in the tavern it stands in, if any. A scholar ponders in its library.
 /datum/fortress_state/proc/visitor_perform(mob/living/carbon/human/H, kind = H.visitor_info?["kind"])
 	if(H.stat != CONSCIOUS)
 		return FALSE
+	if(kind == "scholar")
+		return !!ponder(H)
 	var/datum/stockpile/tavern = location_at(get_turf(H), storey_of(H), FORTRESS_TAVERN)
 	if(!tavern)
 		return FALSE
@@ -257,6 +267,7 @@
 #undef VISITOR_INTERVAL
 #undef VISITOR_STAY
 #undef VISITOR_MAX
+#undef VISITOR_SCHOLAR_CHANCE
 #undef VISITOR_SHOW_TIME
 #undef VISITOR_INTRIGUE_MIN_POP
 #undef VISITOR_INTRIGUE_MIN_WEALTH

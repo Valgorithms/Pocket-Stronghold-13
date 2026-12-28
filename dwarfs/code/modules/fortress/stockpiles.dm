@@ -13,7 +13,8 @@
 // A stockpile of kind FORTRESS_PASTURE is a pasture for animals (husbandry.dm); of kind
 // FORTRESS_TAVERN or FORTRESS_TEMPLE, a location (locations.dm); of kind FORTRESS_BEDROOM,
 // FORTRESS_OFFICE or FORTRESS_TOMB, a room of one dwarf's (rooms.dm); of kind FORTRESS_BARRACKS,
-// where squads train (training.dm). These zones hold no goods.
+// where squads train (training.dm); of kind FORTRESS_GUILDHALL, where dwarves learn crafts
+// (guilds.dm); of kind FORTRESS_LIBRARY, where they read and study (libraries.dm). These zones hold no goods.
 //
 // Stockpiles are saved with the fortress and drawn again when it loads. On a storey
 // map a stockpile lies on one storey (the marker's), and only counts goods there.
@@ -49,7 +50,7 @@
 
 /datum/stockpile/proc/tint()
 	var/static/list/colors = list("metal bars" = "#c0c0c0", "weapons" = "#c04040", "ranged weapons and ammo" = "#a04040", "shields" = "#c08040", "clothing and armour" = "#a060c0", "medical" = "#f06060",
-		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", FORTRESS_BEDROOM = "#6080c0", FORTRESS_OFFICE = "#c0a060", FORTRESS_TOMB = "#808090", FORTRESS_BARRACKS = "#906040", "drink" = "#4080c0", "tools" = "#e0c040", "gems" = "#40d0e0", "cloth and leather" = "#c09070", "stone and wood" = "#a07850")
+		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", FORTRESS_BEDROOM = "#6080c0", FORTRESS_OFFICE = "#c0a060", FORTRESS_TOMB = "#808090", FORTRESS_BARRACKS = "#906040", FORTRESS_GUILDHALL = "#b0a050", FORTRESS_LIBRARY = "#a07090", "drink" = "#4080c0", "tools" = "#e0c040", "gems" = "#40d0e0", "cloth and leather" = "#c09070", "stone and wood" = "#a07850")
 	return colors[kind] || "#ffffff"
 
 /// Draws the stockpile's floor tint.
@@ -83,6 +84,8 @@
 		.["owner_key"] = owner_key
 		.["owner_name"] = owner_name
 		.["occupied"] = occupied
+	if(craft)
+		.["craft"] = craft
 
 /datum/stockpile/proc/from_list(list/data)
 	if(!islist(data) || !istext(data["name"]))
@@ -102,15 +105,17 @@
 		owner_name = data["owner_name"]
 		owner_key = istext(data["owner_key"]) ? data["owner_key"] : null
 		occupied = !!data["occupied"]
+	if(kind == FORTRESS_GUILDHALL && istext(data["craft"]) && guild_crafts()[data["craft"]])
+		craft = data["craft"]
 	return x2 >= x1 && y2 >= y1 && x2 - x1 < STOCKPILE_MAX_SIDE && y2 - y1 < STOCKPILE_MAX_SIDE && z >= 1 && z <= world.maxz
 
 /// kind if a stockpile may be of it, else STOCKPILE_ANYTHING.
 /proc/stockpile_kind(kind)
 	return (stockpile_is_zone(kind) || (kind in trade_categories())) ? kind : STOCKPILE_ANYTHING
 
-/// TRUE for the kinds of stockpile that hold no goods: pastures, taverns, temples, barracks and rooms.
+/// TRUE for the kinds of stockpile that hold no goods: pastures, places and rooms.
 /proc/stockpile_is_zone(kind)
-	return kind == FORTRESS_PASTURE || kind == FORTRESS_TAVERN || kind == FORTRESS_TEMPLE || kind == FORTRESS_BARRACKS || stockpile_is_room(kind)
+	return kind == FORTRESS_PASTURE || kind == FORTRESS_TAVERN || kind == FORTRESS_TEMPLE || kind == FORTRESS_BARRACKS || kind == FORTRESS_GUILDHALL || kind == FORTRESS_LIBRARY || stockpile_is_room(kind)
 
 /// Adds I to a kind-to-count list, stacks by amount.
 /proc/stockpile_count_item(obj/item/I, list/counts)
@@ -171,6 +176,8 @@
 			qdel(S)
 			return "That overlaps the [other.name] stockpile."
 	stockpiles += S
+	if(S.kind == FORTRESS_GUILDHALL)
+		set_up_guildhall(S)
 	S.draw()
 	return S
 
@@ -280,6 +287,7 @@
 			"words" = words,
 			"owner" = S.owner_name,
 			"occupied" = !!S.occupied,
+			"craft" = S.craft,
 		))
 
 /// The living dwarves as list(key, name), for picking one in a window.
@@ -301,6 +309,12 @@
 		"zone_count" = fort.count_zones(FALSE),
 	)
 
+/datum/fortress_page/stocks/page_static_data(datum/fortress_window/window, mob/living/user)
+	var/list/crafts = list()
+	for(var/craft in guild_crafts())
+		crafts += list(list("key" = craft, "name" = "The [guild_crafts()[craft]["who"]]"))
+	return list("crafts" = crafts)
+
 /datum/fortress_page/stocks/page_act(datum/fortress_window/window, mob/living/carbon/human/user, action, list/params, datum/tgui/ui, datum/ui_state/state)
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(!fort.can_manage_stockpiles(user))
@@ -318,6 +332,11 @@
 				return FALSE
 			window.tell(user, "The [S.name] is no more.")
 			fort.remove_stockpile(S)
+			return TRUE
+		if("hall_craft")
+			if(!fort.set_hall_craft(S, params["craft"]))
+				return FALSE
+			window.tell(user, "The [S.name] is for [S.craft ? "the [guild_crafts()[S.craft]["who"]]" : "every craft"] now.")
 			return TRUE
 		if("assign_room")
 			if(!stockpile_is_room(S.kind) || S.occupied)

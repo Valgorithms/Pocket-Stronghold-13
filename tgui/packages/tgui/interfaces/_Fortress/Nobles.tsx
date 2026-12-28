@@ -44,6 +44,7 @@ const DUTIES: Record<string, string> = {
   manager: 'Posts orders and marks out work, rooms and burrows.',
   sheriff: 'Judges crimes and appoints the guards.',
   'chief medical dwarf': 'Looks after the wounded.',
+  scholar: 'Studies questions in the library and writes down the answers.',
   mayor: 'Leads the fortress. The dwarves elect one.',
 };
 

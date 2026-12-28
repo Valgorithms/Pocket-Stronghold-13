@@ -62,9 +62,11 @@ Bees sting until you are a competent farmer. Alt-click a hive to tell the dwarve
 1. At the scribe's desk make a quire out of three strings or one dry hide.
 2. Use the quire in your hand and choose what to write: an event of the fortress, or a manual of a skill you are competent in.
 3. Bind the written quire at the desk with leather and a string. This makes a codex.
-4. Read it by using it in your hand. Up to ten codices stand in a bookcase.
+4. Read it by using it in your hand. Up to ten codices and written quires fit in a bookcase.
 
 A manual teaches everyone who knows less of the skill than its writer did, once each. Reading also meets a dwarf's [need to learn](../dwarf/needs-focus.md), and writing the need to create. Use a blank quire on a book to copy it.
+
+Mark out a [library](guilds-libraries.md#libraries) around a bookcase to read in peace, and to have a scholar study there. The treatises scholars write teach more than manuals.
 
 ## Orders
 

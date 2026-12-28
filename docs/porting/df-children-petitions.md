@@ -39,6 +39,5 @@ left again (`fortress/visitors.dm`). Snatchers took sleeping grown dwarves, sinc
 
 ## What it leaves out
 
-- Guilds, guildhalls and libraries.
 - Petitions for citizenship and to slay beasts. A performer who stays is a citizen at once.
 - Twins, and dwarves who never marry or want no children.

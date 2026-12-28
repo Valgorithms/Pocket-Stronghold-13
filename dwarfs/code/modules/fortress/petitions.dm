@@ -1,11 +1,12 @@
 // Petitions (Fortress Mode), after Dwarf Fortress: people ask something of the fortress, and
 // whoever leads it says yes or no on the Petitions page of the Fortress window.
 //
-// - A performer who came for the tavern (visitors.dm) asks to stay for good.
+// - A performer who came for the tavern, or a scholar who came for the library (visitors.dm),
+//   asks to stay for good.
 // - A family driven from its home by goblins asks for shelter.
-// - The fortress's own dwarves ask for a tavern, or for a temple. A yes is a promise with a
-//   year to keep it in: they are glad when it is kept, and hold it against the fortress
-//   when it isn't.
+// - The fortress's own dwarves ask for a tavern, or for a temple, and a guild (guilds.dm) for
+//   a guildhall. A yes is a promise with a year to keep it in: they are glad when it is
+//   kept, and hold it against the fortress when it isn't.
 //
 // A petition that nobody answers lapses. While no player leads the fortress, a mayor nobody
 // plays answers for itself after a while: it takes people in, and leaves promises of
@@ -18,6 +19,7 @@
 #define PETITION_SHELTER "shelter"
 #define PETITION_TAVERN "tavern"
 #define PETITION_TEMPLE "temple"
+#define PETITION_GUILDHALL FORTRESS_GUILDHALL
 
 /// How long a petition waits for an answer.
 #define PETITION_LASTS 40
@@ -55,39 +57,66 @@
 
 // ---- asking -----------------------------------------------------------------
 
-/datum/fortress_state/proc/petition_of(kind)
+/// The open petition of kind, or null. With craft, only that of the guild of it.
+/datum/fortress_state/proc/petition_of(kind, craft)
 	RETURN_TYPE(/list)
 	for(var/list/petition as anything in petitions)
-		if(petition["kind"] == kind)
+		if(petition["kind"] == kind && (!craft || petition["craft"] == craft))
 			return petition
 
-/datum/fortress_state/proc/promise_of(kind)
+/datum/fortress_state/proc/promise_of(kind, craft)
 	RETURN_TYPE(/list)
 	for(var/list/promise as anything in promises)
-		if(promise["kind"] == kind)
+		if(promise["kind"] == kind && (!craft || promise["craft"] == craft))
 			return promise
 
 /// TRUE when somebody may ask for kind now.
 /datum/fortress_state/proc/petition_may_come(kind)
 	return length(petitions) < PETITION_MOST && !petition_of(kind) && !promise_of(kind) && caravan_minutes >= petition_rests[kind]
 
+/// What petition_rests keeps petition under: each guild asks for itself.
+/proc/petition_rest_key(list/petition)
+	return petition["craft"] ? "[petition["kind"]] [petition["craft"]]" : petition["kind"]
+
+/// TRUE when the guild of craft may ask for a hall now, and feels like it.
+/datum/fortress_state/proc/guild_may_ask(craft)
+	if(length(petitions) >= PETITION_MOST || petition_of(PETITION_GUILDHALL) || promise_of(PETITION_GUILDHALL, craft))
+		return FALSE
+	return caravan_minutes >= petition_rests["[PETITION_GUILDHALL] [craft]"] && prob(PETITION_CHANCE)
+
+/// The guild of craft is no more, and wants nothing.
+/datum/fortress_state/proc/forget_guild_petitions(craft)
+	petitions -= list(petition_of(PETITION_GUILDHALL, craft))
+	promises -= list(promise_of(PETITION_GUILDHALL, craft))
+
+/// The building that a petition or promise is about.
+/datum/fortress_state/proc/petition_thing(list/petition)
+	if(petition["kind"] == PETITION_GUILDHALL)
+		var/list/guild = guilds[petition["craft"]]
+		return "guildhall for [guild ? guild["name"] : "the [guild_crafts()[petition["craft"]]["who"]]"]"
+	return petition["kind"]
+
 /// What a petition asks, in a sentence.
 /proc/petition_text(list/petition)
 	switch(petition["kind"])
 		if(PETITION_RESIDENCY)
-			return "[petition["from"]] would like to live here for good, and perform in the tavern."
+			return "[petition["from"]] would like to live here for good, and [findtext(petition["from"], ", a scholar from ") ? "study in the library" : "perform in the tavern"]."
 		if(PETITION_SHELTER)
 			return "Goblins drove [petition["from"]] and their child from their home. They ask for shelter here, and will work for it."
 		if(PETITION_TAVERN)
 			return "The dwarves ask for a tavern with a table to sit at, within a year."
 		if(PETITION_TEMPLE)
 			return "The dwarves ask for a temple worth [TEMPLE_VALUE] or more, within a year."
+		if(PETITION_GUILDHALL)
+			return "[capitalize(petition["from"])], a guild of [guild_crafts()[petition["craft"]]["who"]], ask for a guildhall worth [GUILDHALL_VALUE] or more, within a year."
 
 /// Puts a petition before the leader. Returns it.
-/datum/fortress_state/proc/add_petition(kind, from, mob/who)
+/datum/fortress_state/proc/add_petition(kind, from, mob/who, craft)
 	var/list/petition = list("id" = next_petition_id++, "kind" = kind, "from" = from, "asked" = caravan_minutes)
 	if(who)
 		petition["who"] = WEAKREF(who)
+	if(craft)
+		petition["craft"] = craft
 	petitions += list(petition)
 	var/text = petition_text(petition)
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
@@ -114,7 +143,9 @@
 			return TRUE
 	return FALSE
 
-/datum/fortress_state/proc/promise_kept(kind)
+/datum/fortress_state/proc/promise_kept(kind, craft)
+	if(kind == PETITION_GUILDHALL)
+		return !!guildhall_for(craft)
 	return kind == PETITION_TEMPLE ? has_true_temple() : !!fortress_tavern()
 
 // ---- answering --------------------------------------------------------------
@@ -132,7 +163,7 @@
 		return null
 	var/kind = petition["kind"]
 	petitions -= list(petition)
-	petition_rests[kind] = caravan_minutes + PETITION_REST
+	petition_rests[petition_rest_key(petition)] = caravan_minutes + PETITION_REST
 	var/said = "[answerer] [accept ? "granted" : "refused"] a petition."
 	switch(kind)
 		if(PETITION_RESIDENCY)
@@ -155,21 +186,25 @@
 				said = "[petition["from"]] asked for shelter and were turned away."
 				give_fortress_thought("petition", /datum/mood_event/petition_refused)
 		else
-			var/thing = kind == PETITION_TEMPLE ? "temple" : "tavern"
+			var/thing = petition_thing(petition)
+			var/craft = petition["craft"]
 			if(accept)
-				promises += list(list("kind" = kind, "due" = caravan_minutes + PROMISE_MINUTES))
-				said = "[answerer] promised the dwarves a [thing] within a year."
+				var/list/promise = list("kind" = kind, "due" = caravan_minutes + PROMISE_MINUTES)
+				if(craft)
+					promise["craft"] = craft
+				promises += list(promise)
+				said = "[answerer] promised [craft ? "" : "the dwarves "]a [thing] within a year."
 			else
-				said = "[answerer] refused the dwarves a [thing]."
-				give_fortress_thought("petition", /datum/mood_event/petition_refused/building, thing)
+				said = "[answerer] refused [craft ? "" : "the dwarves "]a [thing]."
+				give_fortress_thought("petition", /datum/mood_event/petition_refused/building, craft ? "guildhall" : thing, craft)
 	add_chronicle(said)
 	tell_dwarves(span_boldnotice(said))
 	return said
 
-/// Everybody grown in the fortress has a thought.
-/datum/fortress_state/proc/give_fortress_thought(category, event_type, arg)
+/// Everybody grown in the fortress has a thought, or with craft only those of that craft.
+/datum/fortress_state/proc/give_fortress_thought(category, event_type, arg, craft)
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat != DEAD && !H.is_child())
+		if(H.stat != DEAD && !H.is_child() && (!craft || craft_of(H) == craft))
 			SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, category, event_type, null, null, arg)
 
 /// The visitor H lives here from now on.
@@ -221,19 +256,20 @@
 		return
 	for(var/list/promise as anything in promises.Copy())
 		var/kind = promise["kind"]
-		var/thing = kind == PETITION_TEMPLE ? "temple" : "tavern"
-		if(promise_kept(kind))
+		var/craft = promise["craft"]
+		var/thing = petition_thing(promise)
+		if(promise_kept(kind, craft))
 			promises -= list(promise)
-			var/text = "The dwarves have the [thing] they were promised."
+			var/text = craft ? "The fortress has the promised [thing]." : "The dwarves have the [thing] they were promised."
 			add_chronicle(text)
 			tell_dwarves(span_boldnotice(text))
-			give_fortress_thought("petition", /datum/mood_event/petition_granted/building, thing)
+			give_fortress_thought("petition", /datum/mood_event/petition_granted/building, craft ? "guildhall" : thing, craft)
 		else if(caravan_minutes >= promise["due"])
 			promises -= list(promise)
-			var/text = "The dwarves were promised a [thing], and a year later there is none."
+			var/text = craft ? "A [thing] was promised, and a year later there is none." : "The dwarves were promised a [thing], and a year later there is none."
 			add_chronicle(text)
 			tell_dwarves(span_boldwarning(text))
-			give_fortress_thought("petition", /datum/mood_event/promise_broken, thing)
+			give_fortress_thought("petition", /datum/mood_event/promise_broken, craft ? "guildhall" : thing, craft)
 	for(var/list/petition as anything in petitions.Copy())
 		if(petition["kind"] == PETITION_RESIDENCY)
 			var/datum/weakref/who = petition["who"]
@@ -268,7 +304,7 @@
 /// Nobody answered in time.
 /datum/fortress_state/proc/lapse_petition(list/petition)
 	petitions -= list(petition)
-	petition_rests[petition["kind"]] = caravan_minutes + PETITION_REST
+	petition_rests[petition_rest_key(petition)] = caravan_minutes + PETITION_REST
 	if(petition["kind"] == PETITION_RESIDENCY)
 		var/datum/weakref/who = petition["who"]
 		var/mob/living/carbon/human/H = who?.resolve()
@@ -302,11 +338,23 @@
 	if(!islist(saved))
 		return
 	for(var/list/petition in saved["open"])
-		if(isnum(petition["id"]) && isnum(petition["asked"]) && (petition["kind"] in list(PETITION_SHELTER, PETITION_TAVERN, PETITION_TEMPLE)))
-			petitions += list(list("id" = petition["id"], "kind" = petition["kind"], "from" = "[petition["from"]]", "asked" = petition["asked"]))
+		if(!isnum(petition["id"]) || !isnum(petition["asked"]))
+			continue
+		var/list/loaded = list("id" = petition["id"], "kind" = petition["kind"], "from" = "[petition["from"]]", "asked" = petition["asked"])
+		if(petition["kind"] == PETITION_GUILDHALL && guild_crafts()[petition["craft"]])
+			loaded["craft"] = petition["craft"]
+		else if(!(petition["kind"] in list(PETITION_SHELTER, PETITION_TAVERN, PETITION_TEMPLE)))
+			continue
+		petitions += list(loaded)
 	for(var/list/promise in saved["promises"])
-		if(isnum(promise["due"]) && (promise["kind"] in list(PETITION_TAVERN, PETITION_TEMPLE)))
-			promises += list(list("kind" = promise["kind"], "due" = promise["due"]))
+		if(!isnum(promise["due"]))
+			continue
+		var/list/loaded = list("kind" = promise["kind"], "due" = promise["due"])
+		if(promise["kind"] == PETITION_GUILDHALL && guild_crafts()[promise["craft"]])
+			loaded["craft"] = promise["craft"]
+		else if(!(promise["kind"] in list(PETITION_TAVERN, PETITION_TEMPLE)))
+			continue
+		promises += list(loaded)
 	for(var/kind in saved["rests"])
 		if(isnum(saved["rests"][kind]))
 			petition_rests[kind] = saved["rests"][kind]
@@ -318,6 +366,14 @@
 /// So many minutes of play, in words.
 /proc/play_minutes_text(minutes)
 	return DisplayTimeText(max(CEILING(minutes, 1), 1) MINUTES)
+
+/datum/fortress_state/proc/promise_text(list/promise)
+	switch(promise["kind"])
+		if(PETITION_GUILDHALL)
+			return "A [petition_thing(promise)], worth [GUILDHALL_VALUE] or more"
+		if(PETITION_TEMPLE)
+			return "A temple worth [TEMPLE_VALUE] or more"
+	return "A tavern with a table to sit at"
 
 /datum/fortress_page/petitions
 	id = "petitions"
@@ -336,7 +392,7 @@
 	for(var/list/promise as anything in fort.promises)
 		promised += list(list(
 			"kind" = promise["kind"],
-			"text" = promise["kind"] == PETITION_TEMPLE ? "A temple worth [TEMPLE_VALUE] or more" : "A tavern with a table to sit at",
+			"text" = fort.promise_text(promise),
 			"left" = play_minutes_text(promise["due"] - fort.caravan_minutes),
 		))
 	return list("petitions" = open, "promises" = promised, "can_answer" = !!fort.can_answer_petitions(user))
@@ -385,6 +441,7 @@
 #undef PETITION_SHELTER
 #undef PETITION_TAVERN
 #undef PETITION_TEMPLE
+#undef PETITION_GUILDHALL
 #undef PETITION_LASTS
 #undef PETITION_MAYOR_WAITS
 #undef PETITION_REST

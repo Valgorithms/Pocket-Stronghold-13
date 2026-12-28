@@ -79,6 +79,7 @@
 #include "fortress_cave_adaptation.dm"
 #include "first_steps.dm"
 #include "fortress_children.dm"
+#include "fortress_guilds.dm"
 #include "fortress_crafts.dm"
 #include "fortress_defences.dm"
 #include "fortress_dwarf_ai.dm"
