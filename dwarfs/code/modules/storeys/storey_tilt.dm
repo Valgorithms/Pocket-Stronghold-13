@@ -28,6 +28,13 @@
 #define STOREY_SHOWS_GROUND 3
 /// How many rows of the map a thing that stands on it hides behind it, at most.
 #define STOREY_THING_ROWS 2.2
+/// Deciseconds between two looks for stairs that lead up out of sight, and until the same stairs are looked at again.
+#define STOREY_AHEAD_EVERY (2 SECONDS)
+#define STOREY_AHEAD_AGAIN (1 MINUTES)
+/// How far round their top the floors are that the client is sent ahead of time.
+#define STOREY_AHEAD_REACH 8
+/// How far the viewer gets in a climb, in tiles. From further away it is another place, which shows at once.
+#define STOREY_CLIMB_REACH 2
 
 /datum/storey_view
 	/// TRUE while this client's view is tilted.
@@ -50,6 +57,16 @@
 	var/list/light_changed = alist()
 	/// The light that was on it then: turf -> text.
 	var/list/light_was = alist()
+	/// When this client may next be sent the floors at the top of stairs, and when again those at the top of each: REF() of stairs or a ladder -> world.time.
+	var/ahead_at = 0
+	var/list/ahead_from = alist()
+	/// The storey the viewer climbed from, where it was in view (turf -> TRUE), and until when it stays there. left is null at other times.
+	var/left_storey = 0
+	var/list/left
+	var/left_until = 0
+	/// Where its ground goes out of sight, as the last refresh found, and where it is fading out: turf -> TRUE.
+	var/list/leaving = alist()
+	var/list/fading = alist()
 
 /// Stands for undug rock in a tilted view. It is nowhere, which tells the view that it hides nothing.
 /obj/effect/storey_rock
@@ -100,6 +117,22 @@
 	if(tilt_way != looks())
 		refresh()
 
+/// Before new_tiles are drawn as seen from storey s: when the viewer climbed to it, the storey they come from stays for a moment.
+/datum/storey_view/proc/note_climb(list/new_tiles, s)
+	if(s < storey || world.time >= left_until)
+		left = null
+	var/turf/from = owner?.free_view?.centre
+	var/turf/center = get_turf(eye)
+	if(s <= storey || !from || owner.view_squash == 1 || from.z != center.z || get_dist(from, center) > STOREY_CLIMB_REACH)
+		return
+	left = alist()
+	left_storey = storey
+	left_until = world.time + STOREY_CLIMB_FADE
+	for(var/turf/T as anything in new_tiles)
+		if(!storey || (tiles?[T] && tiles[T][1] != "h"))
+			left[T] = TRUE
+	addtimer(CALLBACK(src, PROC_REF(climb_over)), STOREY_CLIMB_FADE)
+
 /// Works out the base storey, what shows of the storeys between it and the viewer's, and what lies on the ground.
 /datum/storey_view/proc/tilt_sort()
 	var/datum/free_view/V = owner?.free_view
@@ -110,6 +143,7 @@
 		ground_turn.Turn(-V.quarter)
 	flat = null
 	below = null
+	leaving = alist()
 	open = alist()
 	base = min(storey, 0)
 	tilted = V && owner.view_squash != 1
@@ -123,6 +157,8 @@
 			continue
 		open[T] = under
 		base = min(base, under)
+	if(left)
+		base = min(base, left_storey)
 	if(base == storey)
 		return
 	below = alist()
@@ -145,6 +181,14 @@
 				for(var/turf/there as anything in block(locate(max(1, FLOOR(x + 0.1, 1)), max(1, FLOOR(y + 0.1, 1)), T.z), locate(min(world.maxx, CEILING(x - 0.1, 1)), min(world.maxy, CEILING(y - 0.1, 1)), T.z)))
 					if(seen[there] < what)
 						seen[there] = what
+	if(left)
+		var/list/stays = below["[left_storey]"]
+		for(var/turf/T as anything in left)
+			if(stays[T] == STOREY_SHOWS_GROUND)
+				continue // seen from up here as well
+			stays[T] = STOREY_SHOWS_GROUND
+			if(base == left_storey)
+				leaving[T] = TRUE
 	flat = alist()
 	var/turf/center = get_turf(eye)
 	var/list/lit = tilt_lit(center)
@@ -254,6 +298,37 @@
 		if(site_keys[T] != key)
 			V.tile_changed(T)
 	site_keys = known
+	if(world.time >= ahead_at)
+		ahead_at = world.time + STOREY_AHEAD_EVERY
+		if(V.floors_ahead()) // the client has room for them
+			V.floors_ahead(floors_above())
+
+/// One floor of each look at the top of the stairs and ladders in view, where the viewer may go next.
+/datum/storey_view/proc/floors_above()
+	var/list/looks = alist()
+	for(var/turf/T as anything in tiles)
+		if(tiles[T][1] == "h")
+			continue
+		for(var/obj/structure/storey/P as anything in storey_pieces_on(T, storey))
+			var/foot
+			if(istype(P, /obj/structure/storey/stairs))
+				var/obj/structure/storey/stairs/S = P
+				foot = S.from_storey
+			else if(istype(P, /obj/structure/storey/ladder))
+				var/obj/structure/storey/ladder/L = P
+				foot = L.from_storey
+			if(foot != storey || P.storey <= storey || world.time < ahead_from[REF(P)])
+				continue
+			ahead_from[REF(P)] = world.time + STOREY_AHEAD_AGAIN
+			for(var/turf/there as anything in RANGE_TURFS(STOREY_AHEAD_REACH, T))
+				if(!storey_dug(there, P.storey))
+					continue
+				for(var/obj/structure/storey/F as anything in storey_drawn_pieces(there, P.storey))
+					if(F.floor)
+						looks["[F.type] [F.icon_state] [storey_joined_state(F)] [F.dir] [islist(F.materials) ? REF(F.materials) : F.materials]"] = F
+	. = list()
+	for(var/look, F in looks)
+		. += F
 
 // ---- What the tilted view asks ----
 
@@ -290,6 +365,10 @@
 /datum/free_view/ps13/proc/storey_look()
 	if(owner && !isnull(storey_looked) && storey_of(owner.eye) != storey_looked)
 		look_over(TRUE)
+
+/datum/free_view/ps13/fv_climbed()
+	var/datum/storey_view/SV = SSstorey_views.views[owner]
+	return !!SV?.left
 
 // Storeys are counted from another one than before: every picture stands at another height.
 /datum/free_view/ps13/fv_hill_rebase()
@@ -436,3 +515,7 @@
 #undef STOREY_SHOWS_THINGS
 #undef STOREY_SHOWS_GROUND
 #undef STOREY_THING_ROWS
+#undef STOREY_AHEAD_EVERY
+#undef STOREY_AHEAD_AGAIN
+#undef STOREY_AHEAD_REACH
+#undef STOREY_CLIMB_REACH
