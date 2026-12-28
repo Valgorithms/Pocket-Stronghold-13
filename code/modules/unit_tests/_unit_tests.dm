@@ -95,6 +95,7 @@
 #include "fortress_evil_lands.dm"
 #include "fortress_fire.dm"
 #include "fortress_fishing.dm"
+#include "fortress_hunting.dm"
 #include "fortress_food_decay.dm"
 #include "fortress_hospital.dm"
 #include "fortress_husbandry.dm"

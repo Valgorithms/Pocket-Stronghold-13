@@ -187,6 +187,7 @@ SUBSYSTEM_DEF(fortress)
 	CHECK_TICK
 	fort.check_food_decay()
 	fort.check_animals()
+	fort.check_hunting()
 	fort.check_locations()
 	fort.check_rooms()
 	fort.check_relationships()

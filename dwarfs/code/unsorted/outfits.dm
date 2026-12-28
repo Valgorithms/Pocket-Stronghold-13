@@ -27,6 +27,16 @@ If you want them to actualy show up, go to code\modules\client\preferences.dm on
 	head = /obj/item/reagent_containers/glass/bucket
 	head_materials = list(PART_PLANKS=/datum/material/wood/pine/treated, PART_INGOT=/datum/material/copper)
 
+/datum/outfit/dwarf/hunter
+	name = "Loadout Hunter"
+	l_hand = /obj/item/gun/bow
+	l_hand_grade = 1
+	l_hand_materials = list(PART_PLANKS=/datum/material/wood/treated, PART_STRING=/datum/material/cloth/pig_tail_cotton)
+	back = /obj/item/storage/quiver/arrows/full/copper
+	r_hand = /obj/item/kitchen/knife
+	r_hand_grade = 1
+	r_hand_materials = list(PART_HANDLE=/datum/material/wood/pine/treated, PART_HEAD=/datum/material/copper)
+
 /datum/outfit/dwarf/logger
 	name = "Loadout Logger"
 	back = /obj/item/axe

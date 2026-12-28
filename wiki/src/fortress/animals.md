@@ -17,4 +17,4 @@ A sheep that is butchered in its fleece gives a little wool with its meat and hi
 
 Animals walk with their own legs. Goats and sheep also graze and butt, hens peck, cats flick their tails, and all of them look round while they stand. Trolls, kobolds, plump men, bears and the undead swing their arms and paws when they strike.
 
-Wild animals appear around players as they explore, on each storey, rather than living everywhere at once.
+Wild animals appear around players and hunters as they explore, on each storey, rather than living everywhere at once. Goats, sheep and chickens run from people who come too near (see [Hunting](hunting.md)).

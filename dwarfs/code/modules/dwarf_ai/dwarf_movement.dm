@@ -316,6 +316,8 @@
 					if(istype(L))
 						L.limb_work_as("climb")
 					movable_pawn.set_storey(dest_storey)
+					if(istype(L) && L.pulling)
+						dwarf_ai_lug_along(L)
 					controller.movement_path.Cut(1, 2)
 					if(TICK_CHECK)
 						return
@@ -361,6 +363,14 @@
 			controller.CancelActions()
 		if(TICK_CHECK)
 			return
+
+/// Up or down a ladder with whatever L pulls.
+/proc/dwarf_ai_lug_along(mob/living/L)
+	var/atom/movable/burden = L.pulling
+	burden.forceMove(L.loc)
+	burden.set_storey(storey_of(L))
+	if(L.pulling != burden)
+		L.start_pulling(burden, supress_message = TRUE)
 
 /// Whoever was pushed, or swapped places with somebody, goes on from the tile they are on now, or looks for a new way
 /// at once when they are no longer beside theirs.
