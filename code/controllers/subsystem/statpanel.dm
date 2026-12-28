@@ -23,10 +23,10 @@ SUBSYSTEM_DEF(statpanels)
 /datum/controller/subsystem/statpanels/fire(resumed = FALSE)
 	if (!resumed)
 		num_fires++
-		global_data = list(
-			"TD: [round(SStime_track.time_dilation_current,1)]% AVG:([round(SStime_track.time_dilation_avg_fast,1)]%, [round(SStime_track.time_dilation_avg,1)]%, [round(SStime_track.time_dilation_avg_slow,1)]%)",
-			"Story: [GLOB.round_id ? GLOB.round_id : "NULL"]"
-		)
+		// How fast the game runs against the clock: 100% keeps up with it
+		global_data = list("Server speed: [clamp(round(100 - SStime_track.time_dilation_avg_fast, 1), 0, 100)]%")
+		if(GLOB.round_id)
+			global_data += "Story: [GLOB.round_id]"
 		src.currentrun = GLOB.clients.Copy()
 		mc_data = null
 	var/list/currentrun = src.currentrun
@@ -75,7 +75,7 @@ SUBSYSTEM_DEF(statpanels)
 
 	target.stat_panel.send_message("update_stat", list(
 		global_data = global_data,
-		ping_str = "Ping: [round(target.lastping, 1)]ms (Average: [round(target.avgping, 1)]ms)",
+		ping_str = "Ping: [round(target.avgping, 1)] ms",
 		other_str = target.mob?.get_status_tab_items(),
 	))
 

@@ -18,7 +18,7 @@ py -3 scripts/offline_ci.py run        # run suites selected by the branch diff
 
 | Suite | Workflow job(s) | What it checks |
 | --- | --- | --- |
-| `linters` | `ci_suite.yml:run_linters` | `check_filedirs.sh`, `check_changelogs.sh`, `check_grep.sh`, `check_misc.sh`, `dmi.test`, `mapmerge2.dmm_test`, `test_rigmesh_build_sync.py`, `json_verifier.py`, `check_storey_lookups.py`, optional `dreamchecker` |
+| `linters` | `ci_suite.yml:run_linters` | `check_filedirs.sh`, `check_changelogs.sh`, `check_grep.sh`, `check_misc.sh`, `dmi.test`, `mapmerge2.dmm_test`, `test_rigmesh_build_sync.py`, `test_gait.py`, `json_verifier.py`, `check_storey_lookups.py`, optional `dreamchecker` |
 | `tgui` | `ci_suite.yml:run_tgui` | `tools/build/build --ci lint tgui-test` |
 | `dm-compile` | `ci_suite.yml:compile_all_maps`, `test_windows` | Pinned BYOND compile (`dependencies.sh`) |
 | `storeys` | (local only) | `tools/build/build --ci storeys` |

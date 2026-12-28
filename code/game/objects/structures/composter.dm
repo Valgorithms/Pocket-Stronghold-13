@@ -59,6 +59,16 @@
 	deltimer(compost_timerid)
 	. = ..()
 
+/// A save keeps what is in it and that it was at work, but none of its timers.
+/obj/structure/composter/world_save_loaded()
+	. = ..()
+	compost_timerid = 0
+	water_timerid = has_water ? addtimer(CALLBACK(src, PROC_REF(refresh_water)), rand(2 MINUTES, 10 MINUTES), TIMER_STOPPABLE) : 0
+	mixed_timerid = is_mixed ? addtimer(CALLBACK(src, PROC_REF(refresh_mixed)), rand(2 MINUTES, 10 MINUTES), TIMER_STOPPABLE) : 0
+	is_composting = FALSE
+	if(!is_empty())
+		start_composting()
+
 /obj/structure/composter/examine(mob/user)
 	. = ..()
 	if(is_empty())
@@ -105,10 +115,14 @@
 			to_chat(user, span_warning("\The [src] is already mixed."))
 			return
 		to_chat(user, span_notice("You start mixing \the [src]'s contents..."))
+		var/obj/effect/temp_visual/motion/clods/clods = toss_clods()
 		if(I.use_tool(src, user, 3 SECONDS, volume=50, used_skill=/datum/skill/farming))
 			to_chat(user, span_notice("You mix \the [src]'s contents."))
 			is_mixed = TRUE
 			mixed_timerid = addtimer(CALLBACK(src, PROC_REF(refresh_mixed)), rand(2 MINUTES, 10 MINUTES), TIMER_STOPPABLE)
+			if(!compost_timerid && !is_composting)
+				start_composting() // fertilizer that lay still turns into soil now
+		qdel(clods)
 	else
 		. = ..()
 
@@ -166,7 +180,24 @@
 /obj/structure/composter/proc/start_composting()
 	is_composting = TRUE
 	compost_timerid = 0
+	give_off_smoke(/particles/smoke/campfire/steam, 0.12) // rotting warms it
 	START_PROCESSING(SSprocessing, src)
+
+/obj/structure/composter/proc/stop_composting()
+	is_composting = FALSE
+	give_off_smoke(/particles/smoke/campfire/steam, 0)
+
+/// Lumps of what lies on top hop up under the shovel.
+/obj/structure/composter/proc/toss_clods()
+	var/obj/effect/temp_visual/motion/clods/clods = storey_new(/obj/effect/temp_visual/motion/clods, get_turf(src), storey_of(src))
+	clods.color = soil ? "#a8643c" : fertilizer ? "#9c8a90" : "#6a9a48"
+	return clods
+
+/// What a shovel turns over. Art: tools/sprites/create_motion_effects.py.
+/obj/effect/temp_visual/motion/clods
+	name = "clods"
+	icon_state = "clods"
+	duration = 30 SECONDS // goes as soon as the mixing ends, which takes an unskilled hand longer
 
 /// Returns TRUE if it's empty, FALSE otherwise
 /obj/structure/composter/proc/is_empty()
@@ -211,7 +242,7 @@
 
 /obj/structure/composter/process(delta_time)
 	if(is_empty())
-		is_composting = FALSE
+		stop_composting()
 		return PROCESS_KILL
 	if(!is_composting)
 		return PROCESS_KILL
@@ -227,14 +258,12 @@
 		needs_update = TRUE
 	// make dirt only if mixed -> players decide what to make
 	else if(fertilizer && is_mixed)
-		converted = clamp(converted, 0, soil)
+		converted = clamp(converted, 0, fertilizer)
 		soil += converted
 		fertilizer -= converted
 		needs_update = TRUE
 	else
-		is_composting = FALSE
-		if(needs_update)
-			update_appearance(UPDATE_OVERLAYS)
+		stop_composting()
 		return PROCESS_KILL
 
 	if(needs_update)

@@ -386,18 +386,19 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 		"at_war" = at_war)
 
 /// Hostile sites within range regions of (x, y), nearest first, at most limit: what a
-/// fortress slot reads as "neighbours" to send raids and sieges.
+/// fortress slot reads as "neighbours" to send raids and sieges. Kobolds are at war with
+/// nobody but steal from everybody: the nearest of them is always among the neighbours.
 /datum/fortress_world/proc/hostile_neighbours(x, y, range = 12, limit = 6)
 	RETURN_TYPE(/list)
 	var/list/found = list()
 	for(var/list/site in sites)
-		if(!is_enemy_site(site))
+		var/list/civ = site["civ"] ? civ_by_id(site["civ"]) : null
+		if(!is_enemy_site(site) && civ?["race"] != "kobold")
 			continue
 		var/i = site["tile"]
 		var/distance = max(abs((i - 1) % width + 1 - x), abs(round((i - 1) / width) + 1 - y))
 		if(distance > range)
 			continue
-		var/list/civ = site["civ"] ? civ_by_id(site["civ"]) : null
 		var/race = civ ? civ["race"] : (site["type"] == "lair" ? "megabeast" : "necromancer")
 		var/list/entry = list("name" = site["name"], "type" = site["type"],
 			"race" = race, "civ" = civ ? civ["name"] : null, "distance" = distance)
@@ -411,7 +412,14 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 			at++
 		found.Insert(at, list(entry))
 	if(length(found) > limit)
+		var/list/thieves
+		for(var/list/entry in found)
+			if(entry["race"] == "kobold")
+				thieves = entry
+				break
 		found.Cut(limit + 1)
+		if(thieves && !(thieves in found))
+			found += list(thieves)
 	return found
 
 /// Peaceful civilizations other than the home one with a settlement within range
@@ -473,6 +481,8 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 	return best ? list(best, best_d) : null
 
 /datum/fortress_world/proc/is_enemy_site(list/site)
+	if(site["held_by"])
+		return FALSE // a fortress conquered it (site_changes.dm)
 	var/list/civ = site["civ"] ? civ_by_id(site["civ"]) : null
 	if(civ)
 		return civ["at_war"]
@@ -535,8 +545,10 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 		"river" = rivers[river[i] + 1],
 		"lakes" = near_lake ? TRUE : FALSE,
 		"temperature" = temperature[i],
+		"rainfall" = rainfall[i],
 		"evil" = evil[i],
 		"savagery" = savagery[i])
+	. += evil_site(i)
 	if(params_used)
 		. += underground_site(x, y)
 
@@ -593,7 +605,7 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 		parts += "savage"
 	else if(savagery[i] <= 20)
 		parts += "calm"
-	if(evil[i] >= 66)
+	if(evil[i] >= EVIL_LAND)
 		parts += "sinister"
 	if(i in volcanoes)
 		parts += "a volcano"
@@ -616,7 +628,7 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 	for(var/i in 1 to count)
 		var/x = (i - 1) % width + 1
 		var/y = round((i - 1) / width) + 1
-		if(embark_refusal(x, y, occupied))
+		if(embark_refusal(x, y, occupied) || evil[i] >= EVIL_LAND) // nobody is sent to evil land unasked
 			continue
 		var/score = rand(0, 5)
 		if("river" in wants)

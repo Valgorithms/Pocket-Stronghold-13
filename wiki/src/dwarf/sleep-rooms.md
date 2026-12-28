@@ -6,7 +6,7 @@ When dwarves tire, where they sleep, and how to give them bedrooms, offices and 
 
 A dwarf that has been awake for half an hour of play is tired, after three quarters of an hour very tired, and after an hour exhausted. Each step is a worse thought, so a fortress without sleep slides into [stress](stress-moods.md). Being tired never puts your dwarf to sleep: you choose when to lie down. The Status tab shows how rested you are.
 
-To sleep, lie down in a bed and use **Sleep** (IC tab). A minute in a bed makes up for half an hour awake, and a minute on the ground for about twenty minutes. A sleeper who is hurt wakes up. What you held lies beside you while you sleep, and you take it up again on waking.
+To sleep, lie down in a bed and use **Sleep** (Character tab). A minute in a bed makes up for half an hour awake, and a minute on the ground for about twenty minutes. A sleeper who is hurt wakes up. What you held lies beside you while you sleep, and you take it up again on waking.
 
 Where you slept gives a thought:
 
@@ -21,15 +21,13 @@ Dwarves nobody plays go to bed when they are tired. They look for their own bedr
 
 ## Marking out a room
 
-The leader or the manager marks out a room in **Stockpiles** (IC tab), like any other [zone](../fortress/stockpiles.md): choose **bedroom**, **office** or **tomb**. A fortress can have up to 60 rooms besides its stockpiles.
+The leader or the manager marks out a room on the [Plan](../fortress/fortress-window.md#the-plan), like any other [zone](../fortress/stockpiles.md): choose **bedroom**, **office** or **tomb**. A fortress can have up to 60 rooms besides its stockpiles.
 
 - A **bedroom** needs a bed.
 - An **office** needs a chair.
 - A **tomb** needs a sarcophagus.
 
-**Assign the room here**, in the same window, gives the room you stand in to a dwarf, or to nobody. A dwarf without a bedroom also claims a free one by sleeping in it. Married dwarves share a bedroom. A dwarf has one room of each kind, so giving it another frees the old one. When a dwarf dies its bedroom and office come free, and its tomb stays its own.
-
-**See the stocks** lists every room with its owner, value and rank.
+The **Stocks** page lists every room with its owner, value and rank, and gives a room to a dwarf or to nobody. A dwarf without a bedroom also claims a free one by sleeping in it. Married dwarves share a bedroom. A dwarf has one room of each kind, so giving it another frees the old one. When a dwarf dies its bedroom and office come free, and its tomb stays its own.
 
 ## How rich a room is
 

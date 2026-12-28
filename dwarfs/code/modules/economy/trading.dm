@@ -44,7 +44,7 @@
 	var/static/list/weights = list()
 	if(isnull(weights[id]))
 		var/obj/item/I = embark_make_supply(id, null)
-		weights[id] = I ? trade_weight(I) : 1
+		weights[id] = I ? trade_weight(I) : 0 // animals walk
 		qdel(I)
 	return weights[id]
 
@@ -209,6 +209,8 @@
 	for(var/id in caravan.wanted)
 		var/count = min(caravan.wanted[id], caravan.stock[id] || 0)
 		for(var/n in 1 to count)
+			if(caravan_lead_animal(id, D))
+				continue
 			var/obj/item/bought = embark_make_supply(id, drop)
 			if(bought)
 				if(drop_storey)
@@ -257,7 +259,7 @@
 		caravan.counter[REF(I)] = WEAKREF(I)
 	var/list/names = list()
 	for(var/obj/item/I as anything in extra)
-		names += I.name
+		names += "\a [I]"
 	to_chat(user, span_notice("The merchants refuse, but would take it if you added [english_list(names)]."))
 
 /// Fortress goods at the depot the merchants would add to make the deal: the
@@ -369,7 +371,7 @@
 	var/dy = clamp(W.y - D.y, -3, 3) * world.icon_size
 	for(var/n in 1 to min(length(goods), GOODS_SEEN))
 		var/obj/item/I = goods[n]
-		I.come_from(dx, dy + 8, 6, 10, 8 + n * 1.5)
+		I.come_from(dx, dy + 8, 6, 10, 8 + n * 1.5, GOODS_CARRIED_SIZE)
 
 #undef GOODS_SEEN
 
@@ -393,6 +395,8 @@
 			continue
 		seized_any = TRUE
 		for(var/n in 1 to count)
+			if(caravan_lead_animal(id, D))
+				continue
 			var/obj/item/seized = embark_make_supply(id, drop)
 			if(seized)
 				if(drop_storey)

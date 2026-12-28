@@ -17,5 +17,25 @@ GLOBAL_LIST_INIT(_kbMap, list(
 	"SPACEBAR" = "Space",
 	"ALT" = "Alt",
 	"SHIFT" = "Shift",
-	"CONTROL" = "Ctrl"
+	"CONTROL" = "Ctrl",
+	// as WebView2 names them
+	"ARROWUP" = "North",
+	"ARROWRIGHT" = "East",
+	"ARROWDOWN" = "South",
+	"ARROWLEFT" = "West",
+	"DELETE" = "Delete",
+	"BACKSPACE" = "Back",
+	"ENTER" = "Return",
+	"TAB" = "Tab",
+	" " = "Space"
+	))
+
+/// What BYOND calls the keys of the number pad that aren't digits.
+GLOBAL_LIST_INIT(numpad_keys, list(
+	"*" = "Multiply",
+	"+" = "Add",
+	"-" = "Subtract",
+	"." = "Decimal",
+	"/" = "Divide",
+	"Return" = "Return"
 	))

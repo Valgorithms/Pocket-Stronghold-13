@@ -4,16 +4,24 @@
 // a performer or traveller from the home civilization or a trade partner at peace
 // comes every VISITOR_INTERVAL minutes of play, unless the fortress is under attack.
 // The visitor turns up in the tavern, performs there every half minute while any
-// dwarf is in to watch, which cheers them, and leaves after VISITOR_STAY.
+// dwarf is in to watch, which cheers them, and leaves after VISITOR_STAY, or asks to stay
+// for good (petitions.dm).
+//
+// A library with a few books brings scholars as well, who study there (libraries.dm). A museum with an
+// artifact or a trophy on show brings sightseers (museums.dm).
 //
 // Visitors are not fortress dwarves: they never work, are not saved and leave when
-// their stay is over. Elves come in human shape until they have a body of their own.
+// their stay is over.
 
 /// Minutes of play between visitors.
 #define VISITOR_INTERVAL 20
 #define VISITOR_STAY (10 MINUTES)
 /// Most visitors in the fortress at once.
 #define VISITOR_MAX 2
+/// The chance that the next one is a scholar, where both the tavern and the library draw visitors.
+#define VISITOR_SCHOLAR_CHANCE 40
+/// The chance that the next one is a sightseer, where there is a museum besides.
+#define VISITOR_SIGHTSEER_CHANCE 35
 /// How long a performance can be watched.
 #define VISITOR_SHOW_TIME (12 SECONDS)
 /// Minimum living dwarves before a visitor may spin a villainous plot.
@@ -73,20 +81,29 @@
 	for(var/mob/living/carbon/human/H as anything in visitors.Copy())
 		if(QDELETED(H) || H.stat == DEAD)
 			visitors -= H
-		else if(world.time >= H.visitor_info["leaves_at"])
+		else if(visitor_waits_for_answer(H)) // petitions.dm
+			visitor_perform(H)
+		else if(world.time >= H.visitor_info["leaves_at"] && !visitor_asks_to_stay(H))
 			visitor_leave(H)
 		else
 			visitor_perform(H)
 	if(siege || length(visitors) >= VISITOR_MAX || caravan_minutes < next_visitor || !anyone_playing())
 		return
 	var/datum/stockpile/tavern = fortress_tavern()
+	var/datum/stockpile/library = library_worth_a_visit()
+	var/datum/stockpile/museum = museum_worth_a_visit()
 	var/list/sources = visitor_sources()
-	if(!tavern || !length(sources))
+	if((!tavern && !library && !museum) || !length(sources))
 		return
 	next_visitor = caravan_minutes + VISITOR_INTERVAL
-	visitor_arrive(pick(sources), tavern)
+	if(museum && ((!tavern && !library) || prob(VISITOR_SIGHTSEER_CHANCE)))
+		visitor_arrive(pick(sources), museum, "sightseer")
+	else if(library && (!tavern || prob(VISITOR_SCHOLAR_CHANCE)))
+		visitor_arrive(pick(sources), library, "scholar")
+	else
+		visitor_arrive(pick(sources), tavern)
 
-/// A visitor from source (list("civ", "race")) turns up in tavern. Returns the visitor.
+/// A visitor from source (list("civ", "race")) turns up in tavern, or in a library or museum. Returns the visitor.
 /datum/fortress_state/proc/visitor_arrive(list/source, datum/stockpile/tavern, kind)
 	var/list/spots = list()
 	for(var/turf/T as anything in tavern.turfs())
@@ -96,13 +113,10 @@
 	var/mob/living/carbon/human/H = new(spot)
 	if(tavern.storey)
 		H.set_storey(tavern.storey)
+	adventure_set_race(H, source["race"])
+	// A guest, not one of the fortress's dwarves.
+	GLOB.dwarf_list -= H
 	randomize_human(H)
-	if(source["race"] == "dwarf")
-		H.set_species(/datum/species/dwarf, icon_update = FALSE)
-		// A guest, not one of the fortress's dwarves.
-		GLOB.dwarf_list -= H
-	else if(!ishumanbasic(H))
-		H.set_species(/datum/species/human, icon_update = FALSE)
 	H.real_name = H.dna.species.random_name(H.gender, TRUE)
 	H.name = H.real_name
 	H.dna.real_name = H.real_name
@@ -120,22 +134,28 @@
 	tell_dwarves(span_notice(text))
 	return H
 
-/// The visitor performs for the dwarves in the tavern it stands in, if any.
-/datum/fortress_state/proc/visitor_perform(mob/living/carbon/human/H)
+/// H performs for the dwarves in the tavern it stands in, if any. A scholar ponders in its library, a sightseer looks round the museum.
+/datum/fortress_state/proc/visitor_perform(mob/living/carbon/human/H, kind = H.visitor_info?["kind"])
 	if(H.stat != CONSCIOUS)
 		return FALSE
+	if(kind == "scholar")
+		return !!ponder(H)
+	if(kind == "sightseer")
+		return sightsee(H)
 	var/datum/stockpile/tavern = location_at(get_turf(H), storey_of(H), FORTRESS_TAVERN)
 	if(!tavern)
 		return FALSE
-	var/list/audience = tavern.dwarves_inside()
+	var/list/audience = tavern.dwarves_inside() - H
 	if(!length(audience))
 		return FALSE
-	var/kind = H.visitor_info["kind"]
+	if(kind == "bard" && !(locate(/obj/item/lute) in H.held_items)) // Put down somewhere, for work.
+		kind = "storyteller"
 	H.visible_message(span_notice("[H] [visitor_kinds()[kind]]."))
 	visitor_show(H, kind)
 	for(var/mob/living/carbon/human/D as anything in audience)
 		SEND_SIGNAL(D, COMSIG_ADD_MOOD_EVENT, "tavern_performance", /datum/mood_event/tavern_performance, null, null, kind, tavern.name)
-	maybe_trigger_visitor_intrigue(H, tavern)
+	if(H.visitor_info)
+		maybe_trigger_visitor_intrigue(H, tavern)
 	return TRUE
 
 /// Occasionally turns a visiting performer into a scheming villain who tries to
@@ -153,11 +173,11 @@
 	var/list/candidates = list()
 	if(tavern)
 		for(var/mob/living/carbon/human/D as anything in tavern.dwarves_inside())
-			if(D != visitor && D.stat != DEAD && (D in GLOB.dwarf_list))
+			if(D != visitor && D.stat != DEAD && !D.is_child() && (D in GLOB.dwarf_list))
 				candidates += D
 	if(!length(candidates))
 		for(var/mob/living/carbon/human/D as anything in GLOB.dwarf_list)
-			if(D != visitor && D.stat != DEAD)
+			if(D != visitor && D.stat != DEAD && !D.is_child())
 				candidates += D
 	if(!length(candidates))
 		return null
@@ -252,6 +272,8 @@
 #undef VISITOR_INTERVAL
 #undef VISITOR_STAY
 #undef VISITOR_MAX
+#undef VISITOR_SCHOLAR_CHANCE
+#undef VISITOR_SIGHTSEER_CHANCE
 #undef VISITOR_SHOW_TIME
 #undef VISITOR_INTRIGUE_MIN_POP
 #undef VISITOR_INTRIGUE_MIN_WEALTH

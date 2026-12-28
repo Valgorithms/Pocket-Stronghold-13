@@ -87,6 +87,7 @@
 /datum/mind/Destroy()
 	SSticker.minds -= src
 	QDEL_LIST(antag_datums)
+	QDEL_NULL(notes_window)
 	set_current(null)
 	return ..()
 
@@ -227,37 +228,24 @@
 		else if(A.type == datum_type)
 			return A
 
-/datum/mind/proc/show_memory(mob/recipient, window=1)
+/// Opens the window with the notes, or without a window tells in the chat what somebody is after and what they wrote last.
+/datum/mind/proc/show_memory(mob/recipient, window = TRUE)
 	if(!recipient)
 		recipient = current
-	var/output = ""
 	if(window)
-		output += "<head><meta http-equiv='Content-Type' content='text/html; charset=utf-8'></head>"
-	output += "<B>[current.real_name] memories:</B><br>"
-	output += memory
-
-
-	var/list/all_objectives = list()
-	for(var/datum/antagonist/A in antag_datums)
-		output += A.antag_memory
-		all_objectives |= A.objectives
-
-	if(all_objectives.len)
-		output += "<B>My objectives:</B>"
-		var/obj_count = 1
-		for(var/datum/objective/objective in all_objectives)
-			output += "<br><B>Objective #[obj_count++]</B>: [objective.explanation_text]"
-			var/list/datum/mind/other_owners = objective.get_owners() - src
-			if(other_owners.len)
-				output += "<ul>"
-				for(var/datum/mind/M in other_owners)
-					output += "<li>Accomplice: [M.name]</li>"
-				output += "</ul>"
-
-	if(window)
-		recipient << browse(output,"window=memory")
-	else if(all_objectives.len || memory)
-		to_chat(recipient, "<i>[output]</i>")
+		if(!notes_window)
+			notes_window = new(src)
+		notes_window.ui_interact(recipient)
+		return
+	var/list/lines = note_aims()
+	var/list/written = notes()
+	if(length(written) > 3)
+		written.Cut(1, length(written) - 2)
+	lines += written
+	if(length(lines))
+		for(var/i in 1 to length(lines))
+			lines[i] = html_encode(lines[i])
+		to_chat(recipient, "<b>Your notes</b><br>[lines.Join("<br>")]")
 
 /datum/mind/Topic(href, href_list)
 	if(!check_rights(R_ADMIN))

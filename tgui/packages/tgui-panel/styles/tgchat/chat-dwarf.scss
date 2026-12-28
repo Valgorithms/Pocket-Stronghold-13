@@ -1,269 +1,316 @@
 /**
- * Copyright (c) 2020 Aleksej Komarov
+ * What the game writes in the chat, in the dwarven look. chat-dark.scss has every
+ * class; this file recolours those the fortress uses so that all of them can be read
+ * on dark stone (at least 4.5 to 1), and draws announcements without stripes.
  * SPDX-License-Identifier: MIT
  */
 
-@use 'sass:map';
-@use 'sass:color';
+$ink: hsl(37, 42%, 87%);
+$ink-dim: hsl(35, 17%, 66%);
+$brass: hsl(39, 66%, 60%);
+$brass-bright: hsl(42, 92%, 74%);
+$slate: hsl(205, 42%, 70%);
+$ember: hsl(9, 78%, 66%);
+$amber: hsl(28, 78%, 64%);
+$moss: hsl(88, 42%, 60%);
+$dusk: hsl(268, 38%, 78%);
 
-// Theme Colors
-$dwarf-bg-base: #392414;
-$dwarf-bg-second: #2a1a0f;
-$dwarf-button: #5b3920;
-$dwarf-text: #bc8435;
-$dwarf-accent: #ffd354;
+$stone: hsl(30, 14%, 11.5%);
+$stone-row: hsl(30, 14%, 15%);
+$stone-edge: hsl(30, 16%, 24%);
+$timber: hsl(26, 42%, 14%);
 
-// General styles
-em {
-  font-style: normal;
-  font-weight: bold;
+a,
+a:link,
+a.popt {
+  color: hsl(40, 85%, 70%);
 }
 
-img {
-  margin: 0;
-  padding: 0;
-  line-height: 1;
-  -ms-interpolation-mode: nearest-neighbor;
-  image-rendering: pixelated;
+a:visited,
+a.visited {
+  color: hsl(35, 45%, 66%);
 }
 
-img.icon {
-  height: 1em;
-  min-height: 16px;
-  width: auto;
-  vertical-align: bottom;
+a:hover {
+  color: $brass-bright;
 }
 
-// Theme-specific styles
-.dwarf:root {
-  --scrollbar-base: #392414;
-  --scrollbar-thumb: #bc8435;
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+h1.alert,
+h2.alert,
+.motd h1,
+.motd h2,
+.motd h3,
+.motd h4,
+.motd h5,
+.motd h6 {
+  color: $brass;
+  font-family: inherit;
 }
 
-body.dwarf {
-  background-color: $dwarf-bg-base;
-  color: $dwarf-text;
-  scrollbar-base-color: $dwarf-bg-second;
-  scrollbar-face-color: $dwarf-text;
-  scrollbar-3dlight-color: #432918;
-  scrollbar-highlight-color: #432918;
-  scrollbar-track-color: $dwarf-bg-second;
-  scrollbar-arrow-color: #929292;
-  scrollbar-shadow-color: $dwarf-text;
+.motd a,
+.motd a:link,
+.motd a:visited {
+  color: hsl(40, 85%, 70%);
 }
 
-// Links
-.dwarf a {
-  color: $dwarf-text;
+.highlight {
+  color: hsl(30, 30%, 8%);
+  background: $brass;
 }
 
-.dwarf a:hover,
-.dwarf .grid-item:hover,
-.dwarf .grid-item:active {
-  color: $dwarf-accent;
+// Speech
+.name {
+  color: $ink;
 }
 
-// Menu and buttons
-.dwarf #menu {
-  background-color: $dwarf-bg-base;
+.deadsay {
+  color: $dusk;
 }
 
-.dwarf #menu.tabs-classic .button.active {
-  background-color: #20b142;
+.ooc {
+  color: $slate;
 }
 
-.dwarf .button {
-  color: rgba(255, 255, 255, 0.5);
+.adminobserverooc {
+  color: hsl(190, 45%, 62%);
 }
 
-.dwarf .button:hover {
-  background-color: $dwarf-button;
+.adminooc,
+.admin {
+  color: hsl(222, 60%, 76%);
 }
 
-.dwarf .button.active {
-  background-color: $dwarf-text;
-  color: $dwarf-accent;
-  border-bottom-color: $dwarf-accent;
+.adminsay {
+  color: hsl(18, 85%, 64%);
 }
 
-// Under-menu and content
-.dwarf #under-menu,
-.dwarf #under-content {
-  background-color: $dwarf-bg-second;
+// Quiet news
+.info,
+.notice,
+.boldnotice,
+.adminnotice,
+.tinynotice,
+.tinynoticeital,
+.smallnotice,
+.smallnoticeital,
+.minoralert,
+.prioritytitle,
+.unconscious {
+  color: $slate;
 }
 
-// Grid items
-.dwarf .grid-item {
-  color: $dwarf-text;
+.hear {
+  color: $ink-dim;
 }
 
-.dwarf .grid-item:hover .grid-item-text {
-  background-color: $dwarf-button;
+// Good news
+.green,
+.nicegreen,
+.boldnicegreen,
+.greenannounce,
+.greentext {
+  color: $moss;
 }
 
-.dwarf .grid-item:active .grid-item-text {
-  background-color: $dwarf-text;
+// Something is in the way
+.warning,
+.boldwarning,
+.suicide {
+  color: $amber;
 }
 
-// Popup styles
-.popup {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  background: $dwarf-bg-second;
+// Something hurts
+.alert,
+.danger,
+.bolddanger,
+.tinydanger,
+.smalldanger,
+.alertwarning,
+.userdanger,
+.priorityalert,
+.adminhelp,
+.red,
+.rose,
+.redtext {
+  color: $ember;
 }
 
-.popup .close {
-  position: absolute;
-  background: $dwarf-text;
-  top: 0;
-  right: 0;
-  color: $dwarf-bg-base;
-  text-decoration: none;
-  z-index: 2;
-  padding: 0 10px;
-  height: 30px;
-  line-height: 30px;
+.userdanger {
+  font-size: 125%;
 }
 
-.popup .close:hover {
-  background: $dwarf-accent;
+// News for the whole fortress
+.announce,
+.boldannounce,
+.minorannounce,
+.priorityannounce {
+  color: $brass-bright;
 }
 
-.popup .head {
-  background: $dwarf-text;
-  color: $dwarf-accent;
-  padding: 0 10px;
-  height: 30px;
-  line-height: 30px;
-  text-transform: uppercase;
-  font-size: 0.9em;
-  font-weight: bold;
-  border-bottom: 2px solid green;
+.minorannounce {
+  font-size: 125%;
 }
 
-// Inputs
-.popup input {
-  border: 1px solid $dwarf-text;
-  background: hsl(0, 0%, 100%);
-  margin: 0;
-  padding: 5px;
-  outline: none;
-  color: $dwarf-bg-base;
+.priorityannounce {
+  font-size: 150%;
 }
 
-.popup input[type='text']:hover,
-.popup input[type='text']:active,
-.popup input[type='text']:focus {
-  border-color: green;
+.greentext,
+.redtext {
+  font-size: 125%;
 }
 
-.popup input[type='submit'] {
-  padding: 5px 10px;
-  background: $dwarf-text;
-  color: $dwarf-accent;
-  text-transform: uppercase;
-  font-size: 0.9em;
-  font-weight: bold;
+.grey {
+  color: $ink-dim;
 }
 
-.popup input[type='submit']:hover,
-.popup input[type='submit']:focus,
-.popup input[type='submit']:active {
-  background: $dwarf-accent;
-  cursor: pointer;
+.blue {
+  color: hsl(212, 62%, 72%);
 }
 
-// Context Menu
-.contextMenu {
-  background-color: $dwarf-bg-second;
-  position: fixed;
-  margin: 2px;
-  width: 150px;
+.purple,
+.revennotice,
+.revenboldnotice,
+.revenbignotice,
+.revenminor,
+.revenwarning,
+.revendanger,
+.ghostalert,
+.deconversion_message {
+  color: $dusk;
 }
 
-.contextMenu a {
-  display: block;
-  padding: 2px 5px;
-  text-decoration: none;
-  color: $dwarf-text;
+.phobia {
+  color: $ember;
+  animation: none;
 }
 
-.contextMenu a:hover {
-  background-color: $dwarf-button;
+.hypnophrase {
+  color: $dusk;
+  animation: none;
 }
 
-// Announcements
-.announcement_header {
-  padding: 0.5rem 0;
-  display: flex;
-  flex-direction: column;
+.connectionClosed,
+.fatalError {
+  background: hsl(9, 55%, 32%);
 }
 
-.ooc_alert {
-  background: $dwarf-bg-second;
-  border: 1px solid $dwarf-accent;
-  margin: 0.5em;
-  padding: 0.5em 0.5em 0.5em 0.2em;
-  color: hsl(0, 0%, 100%);
-  font-weight: bold;
-  display: flex;
-  flex-direction: column;
+.connectionClosed.restored {
+  background: hsl(92, 36%, 26%);
 }
 
-.ooc_announcement_text {
-  color: $dwarf-accent;
-  padding: 0.5em 0 0 0.35em;
-  display: flex;
-  flex-direction: column;
+.separator::before,
+.separator::after {
+  border-bottom-color: $stone-edge;
 }
 
-// Alerts
-.chat_alert {
-  color: hsl(0, 0%, 100%);
-  padding: 0.5rem 0.5rem;
-  box-shadow: none;
-  font-weight: bold;
-  margin: 1rem 0 1rem 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  border-width: 4px;
-  border-style: solid;
-}
-
-.chat_alert .major_announcement_title {
-  color: $dwarf-accent;
-}
-
-.chat_alert .minor_announcement_title {
-  color: $dwarf-accent;
-}
-
-.chat_alert .subheader_announcement_text {
-  color: $dwarf-accent;
-}
-
-.chat_alert .minor_announcement_text {
-  background-color: color.adjust($dwarf-text, $lightness: -10%);
-}
-
-.chat_alert .major_announcement_text {
-  background-color: color.adjust($dwarf-text, $lightness: -10%);
-}
-
-// Examine Block
+// What you see when you look closely at something
 .examine_block {
-  background: rgba(55, 55, 55, 0.1);
-  border: 1px solid rgba(55, 55, 55, 0.33);
-  margin: 2px 8px;
-  padding: 8px 12px;
-  max-width: 550px;
+  margin: 0.4em 0;
+  padding: 0.5em 0.75em;
+  max-width: 40em;
+  background: $stone;
+  border: 1px solid $stone-edge;
+  border-left: 3px solid hsl(37, 46%, 38%);
+  border-radius: 3px;
 }
 
 .examine_block hr {
-  border: none;
-  background: #222;
   height: 1px;
-  margin: 8px 4px 8px 4px;
+  margin: 0.5em 0;
+  background: $stone-edge;
+}
+
+.examine_title {
+  color: $brass;
+}
+
+.boxed_message {
+  background: $stone;
+  border-color: $stone-edge;
+  border-radius: 3px;
+
+  &.red_box {
+    background: hsl(9, 22%, 12%);
+    border-color: hsl(9, 45%, 36%);
+  }
+
+  &.green_box {
+    background: hsl(92, 16%, 11%);
+    border-color: hsl(92, 30%, 32%);
+  }
+
+  &.blue_box {
+    background: hsl(205, 18%, 12%);
+    border-color: hsl(205, 30%, 36%);
+  }
+
+  &.purple_box {
+    background: hsl(268, 16%, 13%);
+    border-color: hsl(268, 24%, 40%);
+  }
+}
+
+.fieldset_legend,
+.fieldset_legend::before {
+  background: hsl(30, 14%, 8%);
+}
+
+.ooc_alert {
+  color: $ink;
+  background: $stone;
+  border: 1px solid hsl(37, 46%, 38%);
+  border-radius: 3px;
+}
+
+.ooc_announcement_text {
+  color: $brass-bright;
+}
+
+// Announcements: a plain card with a coloured edge
+$edges: (
+  'default': hsl(37, 46%, 45%),
+  'green': hsl(92, 36%, 40%),
+  'blue': hsl(205, 38%, 46%),
+  'pink': hsl(340, 40%, 52%),
+  'yellow': hsl(44, 66%, 50%),
+  'orange': hsl(28, 66%, 50%),
+  'red': hsl(9, 58%, 48%),
+  'purple': hsl(268, 30%, 54%),
+  'grey': hsl(35, 10%, 46%),
+);
+
+@each $name, $edge in $edges {
+  .chat_alert_#{$name} {
+    margin: 0.75em 0;
+    color: $ink;
+    background: $stone;
+    border: 1px solid $stone-edge;
+    border-left: 3px solid $edge;
+    border-image: none;
+    border-radius: 3px;
+  }
+
+  .chat_alert_#{$name} .major_announcement_title,
+  .chat_alert_#{$name} .minor_announcement_title {
+    color: $brass-bright;
+  }
+
+  .chat_alert_#{$name} .subheader_announcement_text {
+    color: $ink-dim;
+  }
+
+  .chat_alert_#{$name} .minor_announcement_text,
+  .chat_alert_#{$name} .major_announcement_text {
+    color: $ink;
+    font-weight: normal;
+    line-height: 1.4;
+    background-color: transparent;
+  }
 }

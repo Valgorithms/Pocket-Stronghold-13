@@ -271,6 +271,9 @@ GLOBAL_LIST_INIT(storey_floor_turfs, alist())
 		storey_thing_moved(src)
 		if(length(light_sources) || length(affected_dynamic_lights))
 			storey_light_changed(get_turf(src), old) // its light left there
+	if(free_view_straights && ismob(src))
+		var/mob/walker = src
+		walker.storey_step_rises(old)
 	SEND_SIGNAL(src, COMSIG_MOVABLE_STOREY_CHANGED, old, new_storey)
 #ifdef CORE_HAS_ASSETS
 	if(ismob(src))

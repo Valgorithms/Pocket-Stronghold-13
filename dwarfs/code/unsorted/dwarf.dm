@@ -57,9 +57,12 @@
 	TIMER_COOLDOWN_START(source, COOLDOWN_DISCORD_HURT_NOTICE, 2 MINUTES)
 	ps13_send_player_notice(source.fortress_owner, "hurt", "[source.real_name] was hurt while you were away.")
 
-/// Appends dwarf-specific fortress status (notable personality traits and cave adaptation) on examine.
+/// Appends dwarf-specific fortress status (family, notable personality traits and cave adaptation) on examine.
 /datum/species/dwarf/proc/on_dwarf_examine(mob/living/carbon/human/source, mob/user, list/examine_list)
 	SIGNAL_HANDLER
+	var/list/family = GLOB.fortress.family_notes(source)
+	if(length(family))
+		examine_list += span_notice("[source.p_they(TRUE)] [english_list(family)].")
 	var/datum/personality_profile/profile = source.ensure_personality()
 	var/list/traits = profile.summary_traits()
 	if(length(traits))

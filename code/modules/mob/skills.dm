@@ -22,6 +22,7 @@
 		experience_multiplier += experience_multiplier_reasons[key]
 	var/gained = amt * experience_multiplier
 	if(gained > 0)
+		note_rough_work(skill)
 		// Using a skill clears its unused counter and wears off rust (skill_rust.dm).
 		S.unused_counter = 0
 		S.rust_counter = max(S.rust_counter - 1, 0)

@@ -12,7 +12,7 @@
 	human["skills"]["axe"] = SKILL_LEVEL_COMPETENT
 	TEST_ASSERT(istext(adventurer_check_sheet(human)), "a peasant can't afford two")
 	human["skills"] = list()
-	human["race"] = "elf"
+	human["race"] = "kobold"
 	TEST_ASSERT(istext(adventurer_check_sheet(human)), "only peoples that can be played are taken")
 	human["race"] = "human"
 	human["name"] = "<b>x</b>"
@@ -35,6 +35,77 @@
 	allocated += again
 	TEST_ASSERT(!isdwarf(again), "a saved human comes back human")
 	TEST_ASSERT_EQUAL(again.real_name, "Ada Reeve", "with their name")
+
+/// A goblin adventurer: raised in a town, an enemy to other goblins, understood by the party, never
+/// hungry, and still a goblin after a save.
+/datum/unit_test/adventurer_goblin
+
+/datum/unit_test/adventurer_goblin/proc/check(mob/living/carbon/human/H, when)
+	TEST_ASSERT(isgoblin(H), "[when]: a goblin")
+	TEST_ASSERT_EQUAL(H.real_name, "Snagub Reeve", "[when]: with their name")
+	TEST_ASSERT(!("goblin" in H.faction), "[when]: not on the goblins' side")
+	for(var/language in list(/datum/language/common, /datum/language/dwarven))
+		TEST_ASSERT(H.can_speak_language(language), "[when]: speaks [language]")
+	TEST_ASSERT(!H.can_speak_language(/datum/language/goblin), "[when]: grew up without Goblin")
+	TEST_ASSERT_EQUAL(H.get_skill_level(/datum/skill/melee/sword), SKILL_LEVEL_COMPETENT, "[when]: with their skills")
+
+/datum/unit_test/adventurer_goblin/Run()
+	var/list/sheet = adventurer_check_sheet(list("name" = "Snagub Reeve", "race" = "goblin", "gender" = "female", "background" = "hero", "profession" = "Swordsdwarf", "skills" = list("sword" = SKILL_LEVEL_COMPETENT)))
+	TEST_ASSERT(islist(sheet), "a goblin may set out")
+	var/mob/living/carbon/human/H = adventurer_make_body(sheet, "goblinkey", run_loc_floor_bottom_left)
+	allocated += H
+	check(H, "new")
+	var/mob/living/carbon/human/again = SSworld_save.load_dwarf(json_decode(json_encode(SSworld_save.save_dwarf(H))))
+	allocated += again
+	again.adventurer = TRUE
+	check(again, "loaded")
+	fortress_wake_dwarf(again)
+
+	// Whom an enemy goblin goes for, and whom the townspeople do not.
+	var/turf/near = get_step(run_loc_floor_bottom_left, EAST)
+	var/mob/living/carbon/human/species/goblin/raider = allocate(/mob/living/carbon/human/species/goblin, near)
+	raider.ai_controller = new /datum/ai_controller/goblin/home(raider)
+	raider.ai_controller.set_ai_status(AI_STATUS_OFF)
+	TEST_ASSERT("goblin" in raider.faction, "a raider is on the goblins' side")
+	var/datum/ai_controller/goblin/home/controller = raider.ai_controller
+	TEST_ASSERT(again in controller.seen(), "a raider goes for a goblin adventurer")
+	var/mob/living/simple_animal/hostile/troll/troll = allocate(/mob/living/simple_animal/hostile/troll, near)
+	troll.toggle_ai(AI_OFF)
+	troll.faction = list("goblin")
+	TEST_ASSERT(troll.CanAttack(again), "so does the goblins' troll")
+	TEST_ASSERT(troll.faction_check_mob(raider), "which leaves the raider alone")
+	var/mob/living/carbon/human/guard = adventure_make_person(near, "dwarf", MALE, "Guard", /datum/outfit/dwarf/speardwarf)
+	allocated += guard
+	var/list/threats = dwarf_ai_threats(guard)
+	TEST_ASSERT(raider in threats, "a guard fights the raider")
+	TEST_ASSERT(!(again in threats), "and not the goblin adventurer")
+	TEST_ASSERT(raider in dwarf_ai_threats(again), "a goblin adventurer nobody plays fights the raider")
+
+	// No need of food or drink, and blood comes back.
+	again.set_nutrition(0)
+	again.set_hydration(0)
+	again.blood_volume = BLOOD_VOLUME_NORMAL - 50
+	again.dna.species.handle_digestion(again, 2, 1)
+	TEST_ASSERT(again.nutrition > NUTRITION_LEVEL_HUNGRY, "a goblin is never hungry")
+	TEST_ASSERT(again.hydration > HYDRATION_LEVEL_THIRSTY, "nor thirsty")
+	var/blood = again.blood_volume
+	again.handle_blood(2, 1)
+	TEST_ASSERT(again.blood_volume > blood, "their blood comes back")
+
+	TEST_ASSERT_EQUAL(adventure_race_of(again), "goblin", "who settles down stays a goblin")
+	TEST_ASSERT(length(adventure_random_name("goblin", again)), "goblins have names of their own")
+
+	// A world made without goblins.
+	var/datum/fortress_world/old_world = GLOB.fortress_world
+	var/datum/fortress_world/made = new
+	made.params_used = list("values" = list("race_goblin" = 0))
+	GLOB.fortress_world = made
+	var/list/without = adventurer_races_here()
+	made.params_used["values"]["race_goblin"] = 1
+	var/list/with_goblins = adventurer_races_here()
+	GLOB.fortress_world = old_world
+	TEST_ASSERT(!("goblin" in without), "a world without goblins has no goblin adventurers")
+	TEST_ASSERT("goblin" in with_goblins, "a world with goblins has them")
 
 /// The lobby's side: an adventure begins in a peaceful settlement, takes in what the
 /// slot saved, travels, keeps the places behind it and ends when nobody is left.
@@ -210,6 +281,31 @@
 	TEST_ASSERT(A.check_cleared(), "it is once they are dead")
 	TEST_ASSERT_EQUAL(clearing["state"], "done", "and that does the quest to clear it")
 
+	// What is bought and sold is seen going from hand to hand.
+	var/list/keeper = list("name" = "", "race" = "human", "gender" = "female", "role" = "trader")
+	fort.adventure_place["residents"] += list(keeper)
+	var/mob/living/carbon/human/trader = A.spawn_resident(keeper, get_step(run_loc_floor_bottom_left, EAST))
+	allocated += trader
+	var/mob/living/carbon/human/buyer = allocate(/mob/living/carbon/human, run_loc_floor_bottom_left)
+	var/datum/adventure_talk/talk = new(buyer, trader)
+	var/datum/tgui/window = new(buyer, talk, "_AdventureTalk")
+	window.status = UI_INTERACTIVE
+	var/good = adventure_goods()[1]
+	A.coin = 500
+	TEST_ASSERT(talk.ui_act("buy", list("id" = good), window), "a ware is bought")
+	TEST_ASSERT_EQUAL(A.coin, 500 - adventure_good_price(good), "for its price")
+	var/obj/item/bought = buyer.get_active_held_item() || buyer.get_inactive_held_item()
+	TEST_ASSERT(istype(bought, adventure_goods()[good][3]), "and is in the buyer's hand")
+	TEST_ASSERT_EQUAL(passing(buyer.loc), 1, "the purse goes over")
+	TEST_ASSERT_EQUAL(passing(trader.loc), 1, "and the ware comes back")
+	if(buyer.get_active_held_item() != bought)
+		buyer.swap_hand()
+	TEST_ASSERT(talk.ui_act("sell", list(), window) && QDELETED(bought), "it can be sold again")
+	TEST_ASSERT_EQUAL(passing(buyer.loc) + passing(trader.loc), 4, "which is seen as well")
+	qdel(window)
+	qdel(talk)
+	fort.adventure_place["residents"] = list()
+
 	A.place["beast"] = "Urthog"
 	A.place["beast_kind"] = "dragon"
 	var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast = A.spawn_foe("beast", run_loc_floor_bottom_left)
@@ -231,6 +327,12 @@
 	TEST_ASSERT_EQUAL(length(companions), 1, "a saved visit brings the companions back")
 	TEST_ASSERT(!later.party["onekey"], "and leaves the dead out")
 	TEST_ASSERT_EQUAL(later.coin, A.coin, "with the purse as it was")
+
+/// How many pictures of things on their way set off from T.
+/datum/unit_test/adventure_state/proc/passing(turf/T)
+	. = 0
+	for(var/obj/effect/temp_visual/carried_off/picture in T)
+		.++
 
 /datum/unit_test/adventure_state/Destroy()
 	GLOB.adventure = null

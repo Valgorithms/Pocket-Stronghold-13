@@ -726,14 +726,16 @@ world
 ///
 /// Only the first argument is required.
 /proc/getFlatIcon(image/A, defdir, deficon, defstate, defblend, start = TRUE, no_anim = FALSE)
+	/// How solid A is, whatever its limbs do meanwhile.
+	var/own_alpha = A ? limbs_own_alpha(A) : 0
 	//Define... defines.
 	var/static/icon/flat_template = icon('icons/blanks/32x32.dmi', "nothing")
 
 	#define BLANK icon(flat_template)
 	#define SET_SELF(SETVAR) do { \
 		var/icon/SELF_ICON=icon(icon(curicon, curstate, base_icon_dir),"",SOUTH,no_anim?1:null); \
-		if(A.alpha<255) { \
-			SELF_ICON.Blend(rgb(255,255,255,A.alpha),ICON_MULTIPLY);\
+		if(own_alpha<255) { \
+			SELF_ICON.Blend(rgb(255,255,255,own_alpha),ICON_MULTIPLY);\
 		} \
 		if(A.color) { \
 			if(islist(A.color)){ \
@@ -757,7 +759,7 @@ world
 	#define addY1 add_size[INDEX_Y_LOW]
 	#define addY2 add_size[INDEX_Y_HIGH]
 
-	if(!A || A.alpha <= 0)
+	if(own_alpha <= 0)
 		return BLANK
 
 	var/noIcon = FALSE
@@ -820,7 +822,7 @@ world
 		if(!noIcon)
 			copy = image(icon=curicon, icon_state=curstate, layer=A.layer, dir=base_icon_dir)
 			copy.color = A.color
-			copy.alpha = A.alpha
+			copy.alpha = own_alpha
 			copy.blend_mode = curblend
 			layers[copy] = A.layer
 
@@ -894,8 +896,8 @@ world
 			else
 				flat.Blend(A.color, ICON_MULTIPLY)
 
-		if(A.alpha < 255)
-			flat.Blend(rgb(255, 255, 255, A.alpha), ICON_MULTIPLY)
+		if(own_alpha < 255)
+			flat.Blend(rgb(255, 255, 255, own_alpha), ICON_MULTIPLY)
 
 		if(no_anim)
 			//Clean up repeated frames

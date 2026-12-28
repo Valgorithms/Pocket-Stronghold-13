@@ -115,6 +115,7 @@
 	fortress_wake_dwarf(archer)
 	archer.set_stat(CONSCIOUS)
 	made += archer
+	GLOB.dwarf_list -= archer // or its own mind may take over while it draws, and run from the trolls
 	archer.drop_all_held_items()
 	var/obj/item/gun/bow/bow = allocate(/obj/item/gun/bow, archer)
 	TEST_ASSERT(archer.put_in_active_hand(bow), "archer holds bow in active hand")
@@ -122,9 +123,9 @@
 	TEST_ASSERT(archer.put_in_inactive_hand(arrow), "archer holds arrow in inactive hand")
 
 	var/mob/living/simple_animal/hostile/troll/far_troll = allocate(/mob/living/simple_animal/hostile/troll, locate(base.x + 3, base.y, base.z))
-	far_troll.AIStatus = AI_OFF
+	far_troll.toggle_ai(AI_OFF)
 	var/mob/living/simple_animal/hostile/troll/near_troll = allocate(/mob/living/simple_animal/hostile/troll, locate(base.x + 1, base.y, base.z))
-	near_troll.AIStatus = AI_OFF
+	near_troll.toggle_ai(AI_OFF)
 	TEST_ASSERT_EQUAL(dwarf_ai_ranged_weapon(archer), bow, "bow detected as ranged weapon")
 	TEST_ASSERT_EQUAL(far_troll.stat, CONSCIOUS, "far_troll is conscious")
 	TEST_ASSERT(same_storey(archer, far_troll), "archer and far_troll share storey")
@@ -133,6 +134,14 @@
 	TEST_ASSERT(storey_line_clear(get_turf(archer), get_turf(far_troll), storey_of(archer), list()), "line of sight to far_troll is clear")
 	TEST_ASSERT(dwarf_ai_can_fire_ranged(archer, far_troll, bow), "archer can fire at distance 3")
 	TEST_ASSERT(!dwarf_ai_can_fire_ranged(archer, near_troll, bow), "archer does not fire point-blank")
+	archer.next_move = 0
+	TEST_ASSERT(dwarf_ai_fire_ranged(archer, far_troll, bow) && !bow.chambered, "archer begins to draw, which takes a while")
+	TEST_ASSERT(dwarf_ai_fire_ranged(archer, far_troll, bow) && LAZYACCESS(archer.do_afters, bow) == 1, "and draws only once")
+	for(var/i in 1 to 100)
+		if(bow.chambered)
+			break
+		sleep(1)
+	TEST_ASSERT_EQUAL(bow.chambered, arrow, "the arrow lies on the bow")
 	archer.next_move = 0
 	TEST_ASSERT(dwarf_ai_fire_ranged(archer, far_troll, bow), "archer fires arrow at hostile target")
 	qdel(far_troll)
@@ -297,13 +306,13 @@
 
 	// 3. TGUI ui_act() auth and input sanitization tests.
 	var/old_usr = usr
-	var/datum/tgui/wd_guest_ui = new(guest, GLOB.work_details_panel, "_WorkDetails")
+	var/datum/tgui/wd_guest_ui = new(guest, GLOB.work_details_panel, "_Fortress")
 	wd_guest_ui.process_status()
-	var/datum/tgui/ov_guest_ui = new(guest, GLOB.fortress_overview_panel, "_FortressOverview")
+	var/datum/tgui/ov_guest_ui = new(guest, GLOB.fortress_overview_panel, "_Fortress")
 	ov_guest_ui.process_status()
-	var/datum/tgui/wd_mayor_ui = new(mayor, GLOB.work_details_panel, "_WorkDetails")
+	var/datum/tgui/wd_mayor_ui = new(mayor, GLOB.work_details_panel, "_Fortress")
 	wd_mayor_ui.process_status()
-	var/datum/tgui/ov_mayor_ui = new(mayor, GLOB.fortress_overview_panel, "_FortressOverview")
+	var/datum/tgui/ov_mayor_ui = new(mayor, GLOB.fortress_overview_panel, "_Fortress")
 	ov_mayor_ui.process_status()
 
 	// Unauthorized user rejected on Work Details & Fortress Overview panels.

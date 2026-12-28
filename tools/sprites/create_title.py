@@ -5,9 +5,9 @@ Run from the repository root:
 
 A small fortress in play, put together only from the game's own sprites: every tile, wall,
 tree, workshop, dwarf and wagon is a picture from the game's icon files, at its real size,
-and coloured with the game's own material palettes. The name hangs on the lobby's boards.
-Change the scene in MAP and draw(). The picture is 608x480, the default 19x15 view. The
-lobby's boards cover columns 1-5 and 14-18 of the upper half.
+and coloured with the game's own material palettes. The name hangs on a board like those of
+the lobby (create_lobby.py). Change the scene in MAP and draw(). The picture is 608x480, the
+default 19x15 view. The lobby's boards cover columns 1-5 and 14-19 of the upper half.
 """
 
 import argparse
@@ -21,6 +21,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
+import create_lobby  # noqa: E402
 import dmi  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..")
@@ -259,15 +260,9 @@ LETTERS = {  # strokes on a 4 by 6 grid, cut like runes: no curves
 
 
 def board(picture, left, top, wide, tall):
-    """A longer copy of the lobby's own board, on its own chains."""
-    plank = sprite("ui/lobbyv3/loadoutscreen", "bg")
-    chain = sprite("ui/lobbyv3/chains", "chains2").crop((0, 0, 10, 124))
-    for x in (left + 8, left + wide - 18):
-        picture.alpha_composite(chain.crop((0, 124 - top - 4, 10, 124)), (x, 0))
-    half = wide // 2
-    for x, source in ((0, 0), (half, plank.width - half)):
-        picture.alpha_composite(plank.crop((source, 0, source + half, tall // 2)), (left + x, top))
-        picture.alpha_composite(plank.crop((source, plank.height - tall // 2, source + half, plank.height)), (left + x, top + tall // 2))
+    """A longer board like the lobby's own, on its own chains."""
+    create_lobby.chains(picture, (left + 16, left + wide - 22), 0, top)
+    create_lobby.plank(picture, left, top, wide, tall, create_lobby.PLAIN)
 
 
 def name(picture, text, middle, top, unit, gap):

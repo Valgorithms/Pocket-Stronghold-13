@@ -34,6 +34,7 @@
 
 /mob/dead/new_player/Destroy()
 	GLOB.new_player_list -= src
+	QDEL_NULL(fortress_menu)
 	return ..()
 
 /mob/dead/new_player/prepare_huds()

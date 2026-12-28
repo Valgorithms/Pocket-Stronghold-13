@@ -1,3 +1,6 @@
+/// Every rack there is: a fortress with one wants hides (hunting.dm).
+GLOBAL_LIST_EMPTY(tanning_racks)
+
 /obj/structure/tanning_rack
 	name = "tanning rack"
 	desc = "Used for drying wet hide."
@@ -8,6 +11,10 @@
 	materials = /datum/material/wood/pine/treated
 	var/tanning_time = 1 MINUTES
 	var/timerid
+
+/obj/structure/tanning_rack/Initialize(mapload)
+	. = ..()
+	GLOB.tanning_racks += src
 
 /obj/structure/tanning_rack/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
@@ -32,6 +39,7 @@
 		timerid = addtimer(CALLBACK(src, PROC_REF(dry)), tanning_time, TIMER_STOPPABLE)
 
 /obj/structure/tanning_rack/Destroy()
+	GLOB.tanning_racks -= src
 	if(timerid)
 		deltimer(timerid)
 		timerid = null

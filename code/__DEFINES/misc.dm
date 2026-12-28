@@ -17,19 +17,21 @@
 #define BODYPARTS_LAYER			28		//Initially "AUGMENTS", this was repurposed to be a catch-all bodyparts flag
 #define BODY_ADJ_LAYER			27		//certain mutantrace features (snout, body markings) that must appear above the body parts
 #define BODY_LAYER				26		//underwear, undershirts, socks, eyes, lips(makeup)
-#define DAMAGE_LAYER			24		//damage indicators (cuts and burns)
-#define UNIFORM_LAYER			23
-#define ID_LAYER				22
-#define ID_CARD_LAYER 			21
-#define HANDS_PART_LAYER		20
-#define GLOVES_LAYER			19
-#define SHOES_LAYER				18
-#define EARS_LAYER				17
-#define SUIT_LAYER				16
-#define GLASSES_LAYER			15
-#define BELT_LAYER				14		//Possible make this an overlay of somethign required to wear a belt?
-#define SUIT_STORE_LAYER		13
-#define NECK_LAYER				12
+#define DAMAGE_LAYER			25		//damage indicators (cuts and burns)
+#define UNIFORM_LAYER			24
+#define ID_LAYER				23
+#define ID_CARD_LAYER 			22
+#define HANDS_PART_LAYER		21
+#define GLOVES_LAYER			20
+#define SHOES_LAYER				19
+#define EARS_LAYER				18
+#define SUIT_LAYER				17
+#define GLASSES_LAYER			16
+#define BELT_LAYER				15		//Possible make this an overlay of somethign required to wear a belt?
+#define SUIT_STORE_LAYER		14
+#define NECK_LAYER				13
+/// The baby in a sling, over the clothes and under the hair (families.dm).
+#define BABY_SLING_LAYER		12
 #define BACK_LAYER				11
 #define HAIR_LAYER				10		//TODO: make part of head layer?
 #define FACEMASK_LAYER			9
@@ -38,7 +40,8 @@
 #define LEGCUFF_LAYER			6
 #define HANDS_LAYER				5
 #define BODY_FRONT_LAYER		4
-#define HALO_LAYER				3		//blood cult ascended halo, because there's currently no better solution for adding/removing
+/// What foul rain leaves on somebody (evil_lands.dm).
+#define FILTH_LAYER				3
 #define TYPING_LAYER			2
 #define FIRE_LAYER				1		//If you're on fire
 #define TOTAL_LAYERS			30		//KEEP THIS UP-TO-DATE OR SHIT WILL BREAK ;_;
@@ -375,7 +378,6 @@ GLOBAL_LIST_INIT(pda_styles, sort_list(list(MONO, VT, ORBITRON, SHARE)))
 #define SECURITY_TRUSTED 3
 
 //Dummy mob reserve slots
-#define DUMMY_HUMAN_SLOT_PREFERENCES "dummy_preference_preview"
 #define DUMMY_HUMAN_SLOT_ADMIN "admintools"
 #define DUMMY_HUMAN_SLOT_MANIFEST "dummy_manifest_generation"
 

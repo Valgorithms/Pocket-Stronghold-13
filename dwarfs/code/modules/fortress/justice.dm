@@ -1,6 +1,6 @@
 // Justice (audit row "Justice"), after Dwarf Fortress's justice screen.
 //
-// Every dwarf can open Justice (IC tab) to see the fortress's cases and report a
+// Every dwarf can open Justice (Fortress tab) to see the fortress's cases and report a
 // crime: what happened, who did it and to whom. A dwarf killed by another dwarf opens
 // a murder case by itself, naming the killer, with the dwarves who saw it as
 // witnesses.
@@ -325,7 +325,7 @@
 		if(justice_guards[key])
 			return FALSE
 		justice_guards[key] = H.real_name
-		to_chat(H, span_boldnotice("You are now one of the fortress's guards. Question suspects in Justice (IC tab)."))
+		to_chat(H, span_boldnotice("You are now one of the fortress's guards. Question suspects in Justice (Fortress tab)."))
 		add_chronicle("[H.real_name] joined the fortress guard.")
 		return TRUE
 	if(!justice_guards[key])
@@ -430,7 +430,7 @@
 /// A villain tries to corrupt a resident through the social contest. On a win the
 /// resident joins the plot. Returns TRUE when the resident is corrupted.
 /datum/fortress_state/proc/corrupt_resident(datum/justice_plot/P, mob/living/carbon/human/villain, mob/living/carbon/human/target)
-	if(!P || !villain || !target || target == villain || target.stat == DEAD)
+	if(!P || !villain || !target || target == villain || target.stat == DEAD || target.is_child())
 		return FALSE
 	if(!(fortress_member_key(villain) in P.members) || (fortress_member_key(target) in P.members))
 		return FALSE
@@ -480,8 +480,8 @@
 		to_chat(interrogator, span_notice("[target.real_name] says nothing of use."))
 		to_chat(target, span_notice("[interrogator.real_name] questions you, but you keep your mouth shut."))
 		return null
-	// What the target knows, in order: a villainous plot they belong to, a case they
-	// are a suspect in, or nothing.
+	// What the target knows, in order: a villainous plot they belong to, that they are a
+	// vampire, a case they are a suspect in, or nothing.
 	var/datum/justice_plot/plot
 	for(var/datum/justice_plot/P as anything in justice_plots)
 		if(key in P.members)
@@ -498,6 +498,10 @@
 		for(var/member_name in names)
 			add_lead("question", member_name, "Question [member_name]: named in [plot.name].", C ? C.id : null)
 		add_lead("watch", target.real_name, "Watch [target.real_name]: belongs to [plot.name].", C ? C.id : null)
+	else if(target.vampire)
+		S.topic = "confession"
+		S.text = vampire_confession(target, C)
+		add_lead("watch", target.real_name, "Watch [target.real_name]: a vampire.", C ? C.id : null)
 	else if(C && (key in C.suspects))
 		S.topic = "confession"
 		S.text = "[target.real_name] confesses to [C.crime][C.victim ? " against [C.victim]" : ""]."
@@ -657,9 +661,9 @@
 
 /mob/living/carbon/human/verb/fortress_justice()
 	set name = "Justice"
-	set category = "IC"
+	set category = "Fortress"
 	set desc = "See the fortress's cases and report a crime."
-	GLOB.justice_panel.ui_interact(src)
+	open_fortress_window(src, "justice")
 
 GLOBAL_DATUM_INIT(justice_panel, /datum/justice_panel, new)
 
@@ -669,13 +673,6 @@ GLOBAL_DATUM_INIT(justice_panel, /datum/justice_panel, new)
 
 /datum/justice_panel/ui_state(mob/user)
 	return GLOB.conscious_state
-
-/datum/justice_panel/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "_Justice", "Justice")
-		ui.open()
-		ui.set_autoupdate(TRUE)
 
 /datum/justice_panel/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress

@@ -97,7 +97,7 @@
 /// TRUE while a player is in a living dwarf.
 /datum/fortress_state/proc/anyone_playing()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.client && H.stat != DEAD)
+		if((H.client || ps13_discord_mob_played(H)) && H.stat != DEAD)
 			return TRUE
 	return FALSE
 
@@ -128,7 +128,7 @@
 			continue
 		keys -= H.ckey
 		keys -= H.fortress_owner
-	return keys
+	return keys - GLOB.fortress.march_owners()
 
 /// Sends up to count migrants from the home civilization. Returns the dwarves that
 /// arrived.
@@ -159,11 +159,15 @@
 			H.fortress_reserved = reserved.Copy()
 			H.fortress_reserved_until = world.time + HOME_MIGRANT_RESERVE
 		. += H
+	maybe_hide_vampire(.)
+	var/mob/living/carbon/human/child = maybe_settle_family(., fortress_take_spot(spots, arrival))
+	if(child)
+		. += child
 	var/arrived = length(.)
 	if(home)
 		home["population"] = max(home["population"] - arrived, 0)
 	var/from = home ? " from [home["nearest"] || home["name"]]" : ""
-	var/text = "[arrived] migrant[arrived == 1 ? "" : "s"] arrived[from]."
+	var/text = "[arrived] migrant[arrived == 1 ? "" : "s"] arrived[from][child ? ", a child among them" : ""]."
 	add_chronicle(text)
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.client && H.stat != DEAD)
@@ -180,6 +184,7 @@
 		"Woodcutter" = "logging",
 		"Mason" = "masonry",
 		"Farmer" = "farming",
+		"Hunter" = "hunting",
 		"Cook" = "cooking",
 		"Blacksmith" = "smithing",
 		"Builder" = "construction")
@@ -234,24 +239,35 @@
 	if(isnum(record["noble_rank"]))
 		noble_rank = clamp(round(record["noble_rank"]), HOME_RANK_NONE, HOME_RANK_MOUNTAINHOME)
 
+/// The home civilization as the Fortress window shows it, or null when the fortress has none.
+/datum/fortress_state/proc/home_ui_data()
+	if(!home)
+		return null
+	return list(
+		"name" = home["name"],
+		"population" = home["population"],
+		"settlements" = home["settlements"],
+		"nearest" = home["nearest"],
+		"distance" = home["distance"],
+		"at_war" = !!home["at_war"],
+		"rank" = noble_rank ? noble_rank_name() : null,
+		"reported" = round(reported_wealth),
+		"caravan" = caravan_words(),
+		"wave_minutes" = fixed_waves < HOME_FIXED_WAVES ? max(round((fixed_waves + 1) * HOME_FIXED_WAVE_MINUTES - play_minutes), 0) : null,
+		"wave_wealth" = round(next_migrant_wealth),
+	)
+
+/datum/fortress_page/home
+	id = "home"
+
+/datum/fortress_page/home/page_data(datum/fortress_window/window, mob/living/user)
+	return list("home" = GLOB.fortress.home_ui_data())
+
 /mob/living/carbon/human/verb/home_civilization()
 	set name = "Home Civilization"
-	set category = "IC"
-	var/datum/fortress_state/fort = GLOB.fortress
-	if(!fort.home)
-		to_chat(src, span_notice("This fortress answers to no civilization."))
-		return
-	var/list/lines = list("<b>[html_encode(fort.home["name"])]</b>")
-	lines += "People at home: [fort.home["population"]] in [fort.home["settlements"] || "?"] settlements; the nearest is [html_encode(fort.home["nearest"] || "unknown")], [fort.home["distance"] || "?"] regions away."
-	if(fort.home["at_war"])
-		lines += "The civilization is at war, so fewer migrants set out."
-	lines += "Standing: [fort.noble_rank ? capitalize(fort.noble_rank_name()) : "an outpost of the civilization"]."
-	lines += "Wealth the liaison reported: [round(fort.reported_wealth)]. The liaison comes with the yearly caravan. [fort.caravan_words()]"
-	if(fort.fixed_waves < HOME_FIXED_WAVES)
-		lines += "The next migrant wave sets out in about [max(round((fort.fixed_waves + 1) * HOME_FIXED_WAVE_MINUTES - fort.play_minutes), 0)] minutes of play."
-	else
-		lines += "More migrants come once the liaison has reported [fort.next_migrant_wealth] wealth."
-	to_chat(src, span_notice(lines.Join("<br>")))
+	set category = "Fortress"
+	set desc = "See how the civilization you came from is doing, and when its caravan and migrants come."
+	open_fortress_window(src, "home")
 
 #undef HOME_FIXED_WAVE_MINUTES
 #undef HOME_MIGRANT_RESERVE

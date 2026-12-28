@@ -414,7 +414,18 @@
 	TEST_ASSERT_EQUAL(murder_hole_drop_turf(A, 0), A, "murder holes drop to the storey under them")
 	TEST_ASSERT(!murder_hole_drop_turf(C, 0), "nothing open under undug rock")
 
-	for(var/obj/structure/storey/P as anything in made)
+	// Water poured through a hole upstairs comes down on the surface under it, not on the storey of the hole or of whoever pours.
+	var/obj/structure/murder_hole/hole = storey_new(/obj/structure/murder_hole, C, 1)
+	made += hole
+	roofer.set_storey(1)
+	var/obj/item/reagent_containers/glass/bucket/bucket = allocate(/obj/item/reagent_containers/glass/bucket, C)
+	bucket.reagents.add_reagent(/datum/reagent/water, 50)
+	hole.pour(bucket, roofer, C)
+	var/obj/effect/temp_visual/pouring/stream = locate() in C
+	TEST_ASSERT_EQUAL(stream?.storey, 0, "poured water falls on the storey under the hole")
+	made += stream
+
+	for(var/atom/movable/P as anything in made)
 		if(!QDELETED(P))
 			qdel(P)
 
@@ -501,6 +512,7 @@
 	var/datum/map_generator/caves/upper/G = new(A.z)
 	G.storey = -1
 	SSmapping.storey_generators[STOREY_KEY(-1)] = G
+	SSwildlife.kinds_by_z = list() // an earlier test may have asked for this storey before it had a generator
 
 	var/found_troll = FALSE
 	for(var/datum/wildlife_kind/K as anything in SSwildlife.kinds_for(A.z, -1))
@@ -746,6 +758,11 @@
 	seen.set_storey(-2)
 	var/mob/living/carbon/human/covered = allocate(/mob/living/carbon/human, A)
 	covered.set_storey(-2)
+	var/mob/living/carbon/human/behind = allocate(/mob/living/carbon/human, B)
+	behind.set_storey(-2)
+	var/mob/living/simple_animal/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten, B)
+	beast.toggle_ai(AI_OFF)
+	beast.set_storey(-2)
 
 	var/datum/storey_test_client/C = new
 	allocated += C
@@ -768,8 +785,10 @@
 		faults += "the storey under the hole is not the ground (tilted [V.tilted], base [V.base], open [V.open[B]])"
 	if(V.flat?[far]?[1] == "h" || V.flat?[A]?[1] != "h")
 		faults += "the ground does not show where the line of sight through the hole meets it, and only there"
-	if(!V.tilt_shows(far, -2) || V.tilt_shows(A, -2))
+	if(!V.tilt_shows(seen) || V.tilt_shows(covered))
 		faults += "somebody down there does not show by the line of sight"
+	if(V.blanks[beast] || !V.blanks[behind] || view.fv_swung_nearer(beast) >= 0 || view.fv_swung_nearer(seen))
+		faults += "a beast right under the hole is hidden, a person there is not, or a floor does not cover its head"
 	if(V.blanks[seen] || !V.blanks[covered])
 		faults += "the person seen through the hole is hidden, or the one under the floor is not"
 	if(view.fv_storey_of(viewer) != 1 || view.fv_storey_of(seen) != 0)
@@ -777,6 +796,8 @@
 	var/list/parts = view.fv_tile_parts(A)
 	if(!istype(parts[3]["1"], /obj/structure/storey/dug))
 		faults += "the viewer's floor is not raised"
+	if(!view.floor_edge || !view.floor_ends(A, parts) || !view.fv_open_air(B, 1) || view.fv_open_air(A, 1) || view.fv_open_air(rock, 1))
+		faults += "the floor has no edge beside the hole, or has one where there is none"
 	parts = view.fv_tile_parts(B)
 	if(parts[3]["1"])
 		faults += "there is a floor over the hole"
@@ -788,6 +809,240 @@
 	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
 	if(V.tilted || V.flat || view.under_ground() || view.fv_storey_of(viewer) != -1)
 		faults += "the view stays tilted when it is not"
+	SSstorey_views.views -= C
+	V.owner = null
+	view.owner = null
+	TEST_ASSERT(!length(faults), jointext(faults, "; "))
+
+/// Whoever goes down from the surface sees its ground fade over them: in its own light, raised by a storey, and only what they saw.
+/datum/unit_test/storey_surface_fades
+
+/datum/unit_test/storey_surface_fades/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	TEST_ASSERT(A && B, "test floor too small")
+	for(var/turf/T as anything in list(A, B))
+		allocate(/obj/structure/storey/dug, T, -1)
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human, A)
+	var/datum/storey_test_client/C = new
+	allocated += C
+	C.eye = viewer
+	C.mob = viewer
+	var/datum/free_view/ps13/view = core_hooks().free_view_new_view(null)
+	allocated += view
+	C.free_view = view
+	view.owner = C
+	view.centre = A
+	viewer.set_storey(-1)
+	var/datum/storey_view/V = new(null)
+	allocated += V
+	V.owner = C
+	V.eye = viewer
+	V.see = STOREY_INVISIBILITY
+	SSstorey_views.views[C] = V
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+
+	var/list/faults = list()
+	view.surface_leaves(A)
+	var/list/there = list()
+	for(var/image/I as anything in view.leaving)
+		var/list/piece = view.leaving[I]
+		there[I.loc] = piece
+		if(!(I in C.images) || !view.fades_out(I))
+			faults += "the ground at [I.loc?.x],[I.loc?.y] is not on its way out"
+	if(!there[A] || !there[B])
+		faults += "the ground is gone at once"
+	else if(there[A][3] != 64 || there[A][6] != 1)
+		faults += "the ground is not a storey up ([there[A][3]], [there[A][6]])"
+	if(!V.tiles || length(there) > length(V.tiles))
+		faults += "more ground fades than there is in view"
+	view.leaving = list()
+	var/obj/structure/storey/stairs/way_down = allocate(/obj/structure/storey/stairs, B, 0, -1)
+	view.surface_leaves(A)
+	var/list/covered = list()
+	for(var/image/I as anything in view.leaving)
+		covered[I.loc] = TRUE
+	if(!covered[A] || covered[B])
+		faults += "grass fades over the hole of the stairs they came down"
+	qdel(way_down)
+	view.leaving = list()
+	view.surface_leaves(locate(A.x + 5, A.y, A.z))
+	if(length(view.leaving))
+		faults += "the ground of another place fades"
+	SSstorey_views.views -= C
+	C.free_view = null
+	view.owner = null
+	V.owner = null
+	TEST_ASSERT(!length(faults), jointext(faults, "; "))
+
+/// Seen from the surface in a tilted view, a way down is a hole in the ground with the steps in it, under the ground beside it.
+/datum/unit_test/storey_way_down_hole
+
+/datum/unit_test/storey_way_down_hole/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/up_at = locate(A.x + 3, A.y, A.z)
+	TEST_ASSERT(A && B && up_at, "test floor too small")
+	var/obj/structure/plant/decor/flower/flower = allocate(/obj/structure/plant/decor/flower, A)
+	var/mob/living/carbon/human/digger = allocate(/mob/living/carbon/human, B)
+	var/obj/structure/storey/stairs/S = storey_dig_stairs_down(A, 0, digger)
+	TEST_ASSERT(S, "dug stairs down from the surface")
+	allocated += S
+	TEST_ASSERT(QDELETED(flower), "a flower grows on where the stairs were dug")
+	TEST_ASSERT_EQUAL(storey_way_down(A), S, "the way down at the tile")
+	TEST_ASSERT(isnull(storey_way_down(B)), "there is no way down beside it")
+
+	var/datum/free_view/ps13/view = core_hooks().free_view_new_view(null)
+	allocated += view
+	var/seen = SOUTH|EAST
+	var/list/pieces = view.solid_pieces(S, TILT_SHAPE_CLIMB, seen)
+	var/list/faults = list()
+	var/holes = 0
+	for(var/list/piece as anything in pieces)
+		var/image/I = piece[1]
+		if(I.loc == A && I.override)
+			holes++
+			if(I.icon || length(I.underlays) != length(A.underlays))
+				faults += "the hole keeps the ground's picture, or loses its light"
+			continue
+		if(I.loc == A ? !I.mouse_opacity : I.mouse_opacity)
+			faults += "a click in the hole is not one on its tile"
+		if(I.plane != STOREY_BELOW_THING_PLANE && I.plane != STOREY_BELOW_GROUND_PLANE)
+			faults += "a piece is drawn over the ground"
+		if(piece[3] + piece[4] > 0)
+			faults += "a piece reaches [piece[3] + piece[4]] pixels over the ground"
+		if(piece[7])
+			faults += "a piece is lit twice"
+	if(holes != 1)
+		faults += "[holes] holes in the ground"
+
+	// Two ways down beside each other are one shaft, with no wall between them.
+	var/walls_before = length(pieces)
+	var/obj/structure/storey/stairs/beside = allocate(/obj/structure/storey/stairs, get_step(A, NORTH), 0, -1)
+	var/key = view.fv_solid_extra_key(S, TILT_SHAPE_CLIMB)
+	if(length(view.solid_pieces(S, TILT_SHAPE_CLIMB, seen)) >= walls_before)
+		faults += "a wall stands between two shafts that join"
+	qdel(beside)
+	if(view.fv_solid_extra_key(S, TILT_SHAPE_CLIMB) == key)
+		faults += "the shaft is not drawn again when its neighbour goes"
+
+	// Stairs that climb from the ground stand on it.
+	var/obj/structure/storey/stairs/climbs = allocate(/obj/structure/storey/stairs, up_at, 1, 0)
+	var/list/standing = view.solid_pieces(climbs, TILT_SHAPE_CLIMB, seen)
+	for(var/list/piece as anything in standing)
+		var/image/I = piece[1]
+		if(I.plane != FREE_VIEW_TILT_PLANE || I.loc != climbs)
+			faults += "stairs up from the ground are sunk in it"
+			break
+	var/list/again = view.solid_pieces(S, TILT_SHAPE_CLIMB, seen)
+	var/image/lit = again[length(again)][1]
+	lit.underlays += image('icons/effects/effects.dmi', "nothing")
+	var/light = length(lit.underlays)
+	view.solid_keep(pieces, again)
+	var/image/kept = again[length(again)][1]
+	if(kept != pieces[length(pieces)][1] || length(kept.underlays) != light)
+		faults += "a hole that is still there is drawn anew, or doesn't get its new light"
+
+	// From under the ground the same stairs stand on their foot, with new pictures.
+	var/datum/storey_test_client/C = new
+	allocated += C
+	C.eye = digger
+	C.mob = digger
+	view.owner = C
+	var/datum/storey_view/V = new(null)
+	allocated += V
+	V.tilted = TRUE
+	V.storey = -1
+	V.base = -1
+	V.tiles = alist()
+	SSstorey_views.views[C] = V
+	var/list/from_below = view.solid_pieces(S, TILT_SHAPE_CLIMB, seen)
+	var/image/first = from_below[1][1]
+	if(first.plane != FREE_VIEW_TILT_PLANE || view.leads_down(S))
+		faults += "the stairs are sunk for somebody at their foot"
+	if(length(view.solid_keep(pieces, from_below)))
+		faults += "pictures from under the ground are kept over it"
+	SSstorey_views.views -= C
+	view.owner = null
+	TEST_ASSERT(!length(faults), jointext(faults, "; "))
+
+/// Whoever climbs a stair in a tilted view sees the floors of the new storey fade in over the storey they came from.
+/datum/unit_test/storey_climb_fades
+
+/datum/unit_test/storey_climb_fades/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/far = locate(A.x + 4, A.y, A.z)
+	TEST_ASSERT(A && B && far, "test floor too small")
+	var/obj/structure/storey/dug/upper = allocate(/obj/structure/storey/dug, A, -1)
+	var/obj/structure/storey/dug/hole = allocate(/obj/structure/storey/dug, B, -1)
+	hole.open = TRUE
+	hole.floor = FALSE
+	for(var/turf/T as anything in list(A, B, far))
+		allocate(/obj/structure/storey/dug, T, -2)
+	allocate(/obj/structure/storey/stairs, B, -1, -2)
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human, A)
+	viewer.set_storey(-2)
+	var/mob/living/carbon/human/friend = allocate(/mob/living/carbon/human, A)
+	friend.set_storey(-2)
+
+	var/datum/storey_test_client/C = new
+	allocated += C
+	C.eye = viewer
+	C.mob = viewer
+	var/datum/free_view/ps13/view = core_hooks().free_view_new_view(null)
+	allocated += view
+	C.free_view = view
+	view.owner = C
+	view.centre = A
+	var/datum/storey_view/V = new(null)
+	allocated += V
+	V.owner = C
+	V.eye = viewer
+	V.see = STOREY_INVISIBILITY
+	SSstorey_views.views[C] = V
+	V.draw(storey_view_tiles(A, -2, 5, 5, list()), -2)
+
+	var/list/faults = list()
+	V.ahead_from = alist()
+	if(!(upper in V.floors_above()))
+		faults += "the floor at the top of the stairs is not sent ahead"
+	if(V.left || view.fv_climbed())
+		faults += "a storey was left before anybody climbed"
+
+	viewer.set_storey(-1)
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+	var/image/under = V.ground[A]
+	if(!view.fv_climbed() || V.flat?[A]?[1] == "h" || !V.fading[A] || under?.alpha)
+		faults += "the ground under the new floor is not fading out (climbed [view.fv_climbed()], [V.flat?[A]?[1]], alpha [under?.alpha])"
+	if(!V.tilt_shows(friend))
+		faults += "what stands on it went at once"
+	V.climb_over()
+	if(!V.left)
+		faults += "the storey under the floors went before they were there"
+	V.left_until = world.time
+	V.climb_over()
+	if(V.left || !V.stale)
+		faults += "the storey under the floors stays"
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+	under = V.ground[A]
+	if(V.flat?[A]?[1] != "h" || V.fading[A] || under?.alpha != 255)
+		faults += "the ground out of sight is not as it was (alpha [under?.alpha])"
+
+	// Whoever comes to a higher storey from another place sees it at once.
+	V.draw(storey_view_tiles(A, -2, 5, 5, list()), -2)
+	view.centre = far
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+	if(V.left || view.fv_climbed())
+		faults += "a jump counts as a climb"
+
+	// The light lies over the floor's picture, so that a picture still on its way to the client leaves no white floor.
+	var/list/layers = tilt_floor_layers(list('icons/effects/alphacolors.dmi', "#884422"), "#808080")
+	var/mutable_appearance/light = layers[1]
+	var/mutable_appearance/picture = layers[2]
+	if(light.blend_mode != BLEND_MULTIPLY || picture.blend_mode == BLEND_MULTIPLY || picture.layer >= light.layer)
+		faults += "a floor's picture is laid over its light"
+
 	SSstorey_views.views -= C
 	V.owner = null
 	view.owner = null
@@ -834,6 +1089,15 @@
 	walker.Move(get_step(A, NORTH), NORTH)
 	var/list/slide = walker.straight_slide
 	var/left = walker.storey_step
+	// Put on the next tile, as a camera or somebody who is pushed is, it glides as well.
+	walker.forceMove(A)
+	var/list/put = walker.straight_slide
+	walker.forceMove(B)
+	walker.forceMove(C)
+	walker.set_storey(0)
+	var/datum/storey_step/put_up = walker.storey_step_now()
+	walker.forceMove(locate(A.x + 4, A.y, A.z))
+	var/away = walker.straight_slide || walker.storey_step
 	free_view_straights = views
 
 	TEST_ASSERT(up && top && down && off, "every step on the stairs is noted")
@@ -849,4 +1113,7 @@
 	TEST_ASSERT_EQUAL(off.height_left(off.time / 2), 0, "level from there on")
 	TEST_ASSERT(crate_up && crate_up.first == up.first && crate_up.bend == up.bend, "a crate goes up as a person does")
 	TEST_ASSERT(!left, "a step on level ground is no climb")
+	TEST_ASSERT(put && put[1] == 0 && put[2] == world.icon_size, "whoever is put on the next tile slides there")
+	TEST_ASSERT(put_up?.from_storey == -1 && put_up.to_storey == 0 && put_up.east == -world.icon_size && put_up.height_left() == -TILT_STOREY / 2, "and goes up or down when they come to another storey with it")
+	TEST_ASSERT(!away, "but nobody slides over a longer way")
 	TEST_ASSERT(slide && slide[1] == 0 && slide[2] == -world.icon_size, "it slides over the ground")

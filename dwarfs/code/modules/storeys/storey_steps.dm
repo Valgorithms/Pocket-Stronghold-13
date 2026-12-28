@@ -40,10 +40,14 @@
 		return . + (S.storey - storey) * TILT_STOREY * part
 
 /// Notes a step that this just made, from a storey of a tile to where it is now, for the tilted views to draw.
+/// Whatever puts it on the tile beside counts: the client glides that as well, and a camera that is moved so would snap back after every step.
 /atom/movable/proc/storey_step_made(turf/from, from_storey)
 	var/datum/storey_step/before = storey_step
 	storey_step = null
 	if(!isturf(from) || !isturf(loc) || from.z != z || get_dist(from, loc) != 1)
+		if(ismob(src) && from != loc)
+			var/mob/elsewhere = src
+			elsewhere.straight_slide = null
 		return
 	var/way = get_dir(from, loc)
 	var/height = storey_stand_height(from, from_storey)
@@ -81,6 +85,17 @@
 	S.first = height - now
 	S.bend = edge - now
 	storey_step = S
+
+/// This went from storey old to another one. When it was put there in the very tick it was moved to this tile, the way up or down is part of that step.
+/mob/proc/storey_step_rises(old)
+	if(moving_diagonally || !isturf(loc))
+		return
+	var/datum/storey_step/S = storey_step
+	var/list/slide = straight_slide
+	if(S?.started == world.time && S.end == loc)
+		storey_step_made(S.start, S.from_storey)
+	else if(slide && slide[3] == world.time)
+		storey_step_made(locate(x + slide[1] / world.icon_size, y + slide[2] / world.icon_size, z), old)
 
 /// Returns the step this is drawn in now, or null.
 /atom/movable/proc/storey_step_now()

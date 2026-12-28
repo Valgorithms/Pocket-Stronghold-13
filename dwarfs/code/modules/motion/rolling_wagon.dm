@@ -1,7 +1,7 @@
-// The caravan's wagon comes rolling up to the depot behind a pair of goats, and rolls away again
-// when the merchants leave. Trade waits for neither: the caravan is at the depot from the start.
+// The caravan's wagon comes rolling up to the depot behind a pair of goats, or a pair of horses for human merchants, and
+// rolls away again when the merchants leave. Trade waits for neither: the caravan is at the depot from the start.
 //
-// Art: tools/sprites/create_rolling.py; the goats are the fortress's own.
+// Art: tools/sprites/create_rolling.py; the animals are the fortress's own.
 
 /// How far off the wagon comes into sight, in tiles, where there is room.
 #define WAGON_ROAD 9
@@ -21,7 +21,13 @@
 	layer = MOB_LAYER
 	world_save_tracked = FALSE
 
+/obj/effect/draft_goat/horse
+	name = "draft horse"
+	icon = 'dwarfs/icons/mob/big_animals.dmi'
+	icon_state = "horse_dun"
+
 /obj/structure/caravan_wagon
+	var/drawn_by_horses = FALSE
 	/// The goats that pull it.
 	var/list/goats
 	/// The tile it stands on when it has arrived.
@@ -53,13 +59,13 @@
 	if(!goats)
 		goats = list()
 		for(var/n in 1 to 2)
-			goats += storey_new(/obj/effect/draft_goat, loc, storey_of(src))
+			goats += storey_new(drawn_by_horses ? /obj/effect/draft_goat/horse : /obj/effect/draft_goat, loc, storey_of(src))
 	var/ahead = direction == EAST ? 1 : -1
 	for(var/n in 1 to length(goats))
 		var/obj/effect/draft_goat/goat = goats[n]
 		goat.forceMove(get_step(src, direction) || loc)
 		goat.setDir(direction)
-		goat.pixel_x = (n == 1 ? 9 : 1) * ahead
+		goat.pixel_x = (n == 1 ? 9 : 1) * ahead + (drawn_by_horses ? 12 * ahead - 16 : 0) // a horse is two tiles long
 		goat.pixel_y = n == 1 ? 7 : -2
 		goat.layer = MOB_LAYER + 0.01 * n
 

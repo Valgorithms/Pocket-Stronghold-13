@@ -92,6 +92,8 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	if(client)
 		update_sight()
 		storey_view_update(client)
+		if(client.weather_view)
+			client.show_weather()
 		return
 	// No client to run update_sight: keep what the mob can see (and target) on its storey,
 	// past the surface turfs over it.
@@ -228,11 +230,15 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		if(V)
 			SSstorey_views.views -= C
 			qdel(V)
-		return
-	if(!V)
-		V = new /datum/storey_view(C)
-		SSstorey_views.views[C] = V
-	V.refresh()
+	else
+		if(!V)
+			V = new /datum/storey_view(C)
+			SSstorey_views.views[C] = V
+		V.refresh()
+	// The ground of the other storey is there now. The floors that a tilted view raises over it have to come with it, not a tick later.
+	if(C.view_squash != 1)
+		var/datum/free_view/ps13/looking = C.free_view
+		looking?.storey_look()
 
 /// What one client off the surface sees on its storey.
 /datum/storey_view
@@ -287,6 +293,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	tiles = null
 	flat = null
 	below = null
+	left = null
 	open = null
 	eye = null
 	owner = null
@@ -585,6 +592,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 
 /// Draws new_tiles (from storey_view_tiles()) as seen from storey s, and what stands on them.
 /datum/storey_view/proc/draw(list/new_tiles, s)
+	note_climb(new_tiles, s)
 	tiles = new_tiles
 	storey = s
 	tilt_sort() // what lies flat on the ground of a tilted view (storey_tilt.dm)
@@ -607,6 +615,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 			ground_keys -= T
 			dark -= T
 			dark_shown -= T
+			fading -= T
 	for(var/turf/T as anything in laid)
 		var/list/info = laid[T]
 		var/image/G = ground[T]
@@ -640,7 +649,20 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		if(G.transform != ground_turn)
 			G.transform = ground_turn
 			D.transform = ground_turn
-		draw_dark(T, D, info[5])
+		var/fades = leaving[T]
+		if(!fades || !surface || !fading[T])
+			draw_dark(T, D, info[5])
+		if(!fades)
+			if(fading[T])
+				fading -= T
+				G.alpha = 255
+		else if(!fading[T])
+			fading[T] = TRUE
+			if(surface) // it can't fade itself, so it goes dark
+				dark_shown[T] = null
+				animate(D, alpha = STOREY_DARK_ALPHA, time = STOREY_CLIMB_FADE)
+			else
+				animate(G, alpha = 0, time = STOREY_CLIMB_FADE)
 
 	for(var/atom/movable/AM as anything in blanks)
 		if(!hide[AM] || QDELETED(AM))
@@ -658,6 +680,13 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	if(length(add))
 		owner.images += add
 	tilt_tell()
+
+/// The floors of the new storey are all there: what lies under them goes.
+/datum/storey_view/proc/climb_over()
+	if(!left || world.time < left_until)
+		return
+	left = null
+	stale = STOREY_STALE_ALL
 
 /// Only the light changed: darkens and brightens the tiles of the last refresh.
 /datum/storey_view/proc/relight()
@@ -694,7 +723,7 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	var/shown = info[4]
 	var/hidden
 	if(below && AM.storey < storey && !storey_shares(AM, storey))
-		hidden = AM.invisibility <= STOREY_INVISIBILITY && AM.plane != LIGHTING_PLANE && !tilt_shows(AM.loc, AM.storey)
+		hidden = AM.invisibility <= STOREY_INVISIBILITY && AM.plane != LIGHTING_PLANE && !tilt_shows(AM)
 	else
 		hidden = storey_hidden_from(AM, storey, isnull(shown) || below ? storey : shown, !isnull(shown) || info[1] != "h")
 	if(lowers && !storey_shares(AM, storey) && storey_outgrows_tile(AM))

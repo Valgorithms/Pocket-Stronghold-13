@@ -79,10 +79,22 @@
 	var/mob/living/L = owner
 	return L?.limbs_can()
 
+// limb_habits.dm
+/obj/effect/limb_rig/person/dweller/breathes()
+	var/mob/living/carbon/human/H = owner
+	return istype(H) && H.limb_stands_about()
+
 /obj/effect/limb_rig/person/dweller/held_shape(s)
 	var/mob/living/carbon/human/H = owner
 	var/obj/item/I = istype(H) ? H.limb_held(s) : null
 	return I ? I.limb_shape : 0
+
+/obj/effect/limb_rig/person/dweller/held_pointed(s, list/hold, list/at, turn, amount, angle, sign, slide)
+	var/mob/living/carbon/human/H = owner
+	var/obj/item/tool = istype(H) ? H.limb_held(s) : null
+	if((facing & (EAST|WEST)) && tool?.limb_head_low)
+		angle += 180
+	return ..()
 
 /// What is in this person's right ("r") or left ("l") hand.
 /mob/living/carbon/human/proc/limb_held(s)
@@ -122,14 +134,22 @@
 /mob/living/carbon/human/proc/limb_gait(pace)
 	if(body_position == LYING_DOWN)
 		return "crawl"
+	if(in_deep_water())
+		return "swim"
+	if(sneak && !pulling)
+		return "sneak"
+	if(length(GLOB.loose_liquids) && liquid_slowdown(loc, storey) >= 0.6)
+		return "wade"
 	if(!storey)
 		var/turf/open/water/water = loc
-		if(istype(water) && !water.frozen)
+		if(istype(water) && !water.frozen && !storey_floor_thing(water, 0))
 			return "wade"
 	else if(STOREY_IS_ROCK(storey) && isturf(loc))
 		var/obj/structure/storey/dug/dug = storey_piece_at(loc, storey, /obj/structure/storey/dug)
 		if(dug?.fluid == "water")
 			return "wade"
+	if(siege_crew?.pushes(src))
+		return "roll engine"
 	if(pulling && isturf(pulling.loc))
 		var/hand = limb_held("r") && !limb_held("l") ? " l" : ""
 		return (isliving(pulling) || pulling.density ? "haul" : "tow") + hand

@@ -24,6 +24,10 @@
 /datum/species/human
 	limb_masks = 'dwarfs/icons/effects/limb_masks_human.dmi'
 
+/datum/species/elf
+	limb_masks = 'dwarfs/icons/effects/limb_masks_elf.dmi'
+	limb_joints_type = /datum/limb_joints/elf
+
 // Read off the naked bodies: a row counted from the top of the picture is at 15.5 minus that row here.
 /datum/limb_joints/dwarf
 	crown_y = 10
@@ -65,6 +69,24 @@
 	wide_row = 23
 	hand_columns = list(8, 24)
 
+// A human with two pixels more leg, and slimmer.
+/datum/limb_joints/elf
+	crown_y = 16
+	neck_y = 8.5
+	shoulder_y = 5.5
+	elbow_y = 1.5
+	waist_y = -2
+	hip_y = -3
+	hand_y = -5
+	fist_y = -2
+	knee_y = -9
+	shoulder_out = 5
+	elbow_out = 5.5
+	hip_out = 2
+	hem_from = 21
+	wide_row = 19
+	hand_columns = list(10, 22)
+
 // The pieces have pictures of their own, or none, and block no glow.
 /obj/effect/limb_rig/blocks_emissive = FALSE
 /obj/effect/limb_rig/icon = null
@@ -101,7 +123,10 @@
 	return isanimal(M) ? /obj/effect/limb_rig/person/dweller/creature : /obj/effect/limb_rig/person/dweller
 
 /datum/core_hooks/ps13/limb_gaits()
-	return limb_way_sizes() + limb_creature_gaits()
+	return limb_way_sizes() + limb_creature_gaits() + limb_engine_gaits()
+
+/datum/core_hooks/ps13/limb_steps()
+	return limb_creature_steps() + limb_engine_steps()
 
 /// People are drawn with overlays alone: the bodyparts, the clothes over them, and in HANDS_LAYER what they hold.
 /datum/core_hooks/ps13/limb_state(mob/living/carbon/human/H)
@@ -145,12 +170,38 @@
 			break
 		var/right = !(i % 2)
 		if(right)
-			state.r_held += pictures[shown]
+			state.r_held += limb_held_lifted(pictures[shown])
 		else
-			state.l_held += pictures[shown]
+			state.l_held += limb_held_lifted(pictures[shown])
 		if(istype(I, /obj/item/shield))
 			state.strapped += right ? "r" : "l"
 	return state
+
+// A tall people's hands are higher up than the pictures of held things are drawn for (OFFSET_HANDS). A pixel offset stays
+// upright while the hand turns, so on moving limbs the transform does the lifting.
+
+/// Returns the picture of a held thing with its transform lifting it instead of its offset.
+/proc/limb_held_lifted(mutable_appearance/picture)
+	if(!picture.pixel_z)
+		return picture
+	var/mutable_appearance/lifted = new(picture)
+	var/matrix/higher = matrix(picture.transform)
+	higher.Translate(0, picture.pixel_z)
+	lifted.transform = higher
+	lifted.pixel_z = 0
+	return lifted
+
+/// The core looks for the handle by pixel_y: gives it the lifted pictures to read with their height there. They are not shown.
+/obj/effect/limb_rig/person/dweller/proc/read_lifted()
+	for(var/s in held_images)
+		var/mutable_appearance/shown = held_images[s]
+		var/matrix/higher = shown?.transform
+		if(!higher?.f)
+			continue
+		var/mutable_appearance/read = new(shown)
+		read.transform = null
+		read.pixel_y += higher.f
+		held_images[s] = read
 
 /// The pictures of what this person wears that may hang down over the legs: the core reads from them how far it does.
 /mob/living/carbon/human/proc/limb_robes()

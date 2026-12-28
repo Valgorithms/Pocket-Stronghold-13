@@ -221,17 +221,17 @@ GLOBAL_LIST_INIT(storey_lazy_gens, alist())
 				storey_place_sky_cell(T, storey, FALSE, TRUE)
 			if("G")
 				var/obj/structure/storey/floor/F = storey_place_sky_cell(T, storey, FALSE, FALSE)
-				if(F && surface_is_frozen())
-					F.icon_state = "snow-0"
+				if(F)
+					F.icon_state = "[surface_look()]-0"
 			if("P")
 				var/obj/structure/storey/floor/F = storey_place_sky_cell(T, storey, FALSE, FALSE)
-				if(F && surface_is_frozen())
-					F.icon_state = "snow-0"
+				if(F)
+					F.icon_state = "[surface_look()]-0"
 				place_tree(T, /obj/structure/plant/tree/pine)
 			if("A")
 				var/obj/structure/storey/floor/F = storey_place_sky_cell(T, storey, FALSE, FALSE)
-				if(F && surface_is_frozen())
-					F.icon_state = "snow-0"
+				if(F)
+					F.icon_state = "[surface_look()]-0"
 				place_tree(T, /obj/structure/plant/tree/apple)
 		return
 	switch(code)

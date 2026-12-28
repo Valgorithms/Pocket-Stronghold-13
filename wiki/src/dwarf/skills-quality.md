@@ -16,4 +16,6 @@ What you make gets a quality grade from 1 to 6, shown with Dwarf Fortress's mark
 - Making something you **prefer**, or from a material you prefer, adds to the roll. Examine a dwarf to see their preferences.
 - However skilled you are, a masterwork comes at most one time in three.
 
+What you forge yourself gets its grade from the hammer work instead: see [the anvil](../fortress/making-things.md#better-quality).
+
 Better quality adds more to the fortress's created wealth (see [Titles, Wealth and Migrants](../fortress/titles-wealth.md)).

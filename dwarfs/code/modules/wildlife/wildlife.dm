@@ -18,6 +18,13 @@
 // gets that storey's cave animals around them on that storey, and animals are
 // counted, kept and removed by the storey they stand on. A place is
 // list(turf, storey).
+//
+// Hunters nobody plays (dwarf_ai/dwarf_hunting.dm) count like players while they look
+// for game, with a smaller share: list(turf, storey, share). All of them together keep
+// no more than hunter_cap animals that no player is near.
+//
+// How wild animals notice people, bolt and keep together is in prey.dm, the tracks they
+// leave in animal_tracks.dm.
 
 /datum/wildlife_kind
 	var/path
@@ -46,6 +53,10 @@ SUBSYSTEM_DEF(wildlife)
 	var/local_range = 24
 	/// ...and how many each player gets around them.
 	var/local_share = 6
+	/// How many a hunter nobody plays gets...
+	var/hunter_share = 4
+	/// ...and the most there are for all such hunters together.
+	var/hunter_cap = 24
 	/// New animals appear this far from the player...
 	var/ring_min = 13
 	/// ...and no farther.
@@ -89,10 +100,11 @@ SUBSYSTEM_DEF(wildlife)
 	if(istext(generator_type))
 		generator_type = text2path(generator_type)
 	if(ispath(generator_type, /datum/map_generator/surface))
-		return list(
+		return evil_wildlife(list(
 			new /datum/wildlife_kind(/mob/living/simple_animal/chicken, 60, 1, 3),
 			new /datum/wildlife_kind(/mob/living/simple_animal/goat, 40, 1, 3),
-			new /datum/wildlife_kind(/mob/living/simple_animal/hostile/bear, 10))
+			new /datum/wildlife_kind(/mob/living/simple_animal/sheep, 30, 2, 4),
+			new /datum/wildlife_kind(/mob/living/simple_animal/hostile/bear, 10)))
 	if(ispath(generator_type, /datum/map_generator/caves))
 		var/datum/map_generator/caves/cave = generator_type
 		var/depth = initial(cave.hardness_level) // 1 upper to 5 bottom
@@ -102,7 +114,7 @@ SUBSYSTEM_DEF(wildlife)
 			new /datum/wildlife_kind(/mob/living/simple_animal/hostile/troll, 20 + depth * 10))
 	return list()
 
-/// Places (list(turf, storey)) of the living players wild animals spawn around.
+/// Places (list(turf, storey)) of the living players and the hunters wild animals spawn around.
 /datum/controller/subsystem/wildlife/proc/visitors()
 	. = list()
 	for(var/mob/living/player as anything in GLOB.alive_player_list)
@@ -112,6 +124,11 @@ SUBSYSTEM_DEF(wildlife)
 		var/s = storey_of(player)
 		if(T && length(kinds_for(T.z, s)))
 			. += list(list(T, s))
+	for(var/mob/living/carbon/human/hunter as anything in GLOB.fortress?.hunters_out())
+		var/turf/T = get_turf(hunter)
+		var/s = storey_of(hunter)
+		if(T && hunter.hunting_trip.seeking() && !hunter.client && length(kinds_for(T.z, s)))
+			. += list(list(T, s, hunter_share))
 
 /// TRUE when a living player is within range tiles of T on its level and storey.
 /datum/controller/subsystem/wildlife/proc/player_near(turf/T, range, list/visitors, storey = 0)
@@ -122,9 +139,9 @@ SUBSYSTEM_DEF(wildlife)
 	return FALSE
 
 /// TRUE once animal A must stop being wild: it is tamed, pulled, buckled,
-/// inside the fortress, has a player in it, or is a spider that nested.
+/// inside the fortress, kept in a pasture, has a player in it, or is a spider that nested.
 /datum/controller/subsystem/wildlife/proc/claimed(mob/living/simple_animal/A)
-	if(A.client || A.tame || A.pulledby || A.buckled || length(A.buckled_mobs))
+	if(A.client || A.tame || A.pasture_name || A.follow_key || A.pulledby || A.buckled || length(A.buckled_mobs))
 		return TRUE
 	var/turf/T = get_turf(A)
 	if(!T || istype(T.loc, /area/fortress))
@@ -144,6 +161,8 @@ SUBSYSTEM_DEF(wildlife)
 
 /// TRUE when a wild animal may stand at T on storey.
 /datum/controller/subsystem/wildlife/proc/site_ok(turf/T, storey = 0)
+	if(T && liquid_covers(T, storey, 1))
+		return FALSE
 	if(storey)
 		if(!T || T.is_blocked_turf(storey = storey) || !(istype(T.loc, /area/cavesgen) || istype(T.loc, /area/surface)))
 			return FALSE
@@ -179,6 +198,8 @@ SUBSYSTEM_DEF(wildlife)
 /// Starts owning wild animal A.
 /datum/controller/subsystem/wildlife/proc/adopt(mob/living/simple_animal/A)
 	wild += A
+	A.wild_born = TRUE
+	A.AddComponent(/datum/component/wild_sense)
 	RegisterSignal(A, COMSIG_PARENT_QDELETING, PROC_REF(release))
 
 /// Stops owning A: it is no longer wild, or it is being deleted.
@@ -186,6 +207,9 @@ SUBSYSTEM_DEF(wildlife)
 	SIGNAL_HANDLER
 	wild -= A
 	UnregisterSignal(A, COMSIG_PARENT_QDELETING)
+	QDEL_NULL(A.wild_sense)
+	if(A.stat != DEAD)
+		A.wild_born = FALSE // the body of a wild animal is still game
 
 /// Picks a kind by weight from kinds.
 /datum/controller/subsystem/wildlife/proc/pick_kind(list/kinds)
@@ -205,6 +229,13 @@ SUBSYSTEM_DEF(wildlife)
 /datum/controller/subsystem/wildlife/proc/cycle(list/visitors)
 	if(isnull(visitors))
 		visitors = visitors()
+	startling = null
+	wash_tracks()
+	var/list/players = list()
+	for(var/list/place as anything in visitors)
+		if(length(place) < 3)
+			players += list(place)
+	var/apart = 0 // how many no player is near
 	var/removed = 0
 	for(var/mob/living/simple_animal/A as anything in wild.Copy())
 		if(A.stat == DEAD || claimed(A))
@@ -215,6 +246,8 @@ SUBSYSTEM_DEF(wildlife)
 			release(A)
 			qdel(A)
 			removed++
+		else if(!player_near(T, keep_range, players, storey_of(A)))
+			apart++
 	var/placed = 0
 	var/left = budget
 	for(var/list/place as anything in shuffle(visitors.Copy()))
@@ -226,7 +259,10 @@ SUBSYSTEM_DEF(wildlife)
 		for(var/mob/living/simple_animal/A as anything in wild)
 			if(A.z == V.z && A.storey == s && get_dist(A, V) <= local_range)
 				near++
-		var/deficit = min(local_share - near, cap - length(wild), left)
+		var/for_hunter = length(place) >= 3
+		var/deficit = min((for_hunter ? place[3] : local_share) - near, cap - length(wild), left)
+		if(for_hunter)
+			deficit = min(deficit, hunter_cap - apart)
 		if(deficit <= 0)
 			continue
 		var/datum/wildlife_kind/K = pick_kind(kinds_for(V.z, s))
@@ -246,5 +282,7 @@ SUBSYSTEM_DEF(wildlife)
 			adopt(A)
 			placed++
 			left--
-	last_report = "[length(wild)]/[cap] around [length(visitors)] player\s, +[placed] -[removed]"
+			if(for_hunter)
+				apart++
+	last_report = "[length(wild)]/[cap] around [length(players)] player\s and [length(visitors) - length(players)] hunter\s, +[placed] -[removed]"
 	return placed

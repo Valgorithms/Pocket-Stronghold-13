@@ -31,7 +31,10 @@
 	if(!length(contents) && !reagents.total_volume)
 		.+="<br>It's empty."
 	. += "<hr>"
-	. += span_notice("Alt-click to toggle open. Ctrl-click to take out what is in it.")
+	. += span_notice(use_hint())
+
+/obj/structure/quern/proc/use_hint()
+	return "Alt-click to toggle open. Ctrl-click to take out what is in it."
 
 /obj/structure/quern/attackby(obj/item/I, mob/user, params)
 	if(SEND_SIGNAL(I, COMSIG_CAN_GRIND))
@@ -66,6 +69,7 @@
 		if(!open)
 			to_chat(user, span_warning("[src] has to be opened first."))
 			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
+		show_pouring(S, user)
 		var/vol = S.reagents.trans_to(src, S.amount_per_transfer_from_this, transfered_by=user)
 		if(vol)
 			to_chat(user, span_notice("You transfer [vol]u to [src]"))
@@ -88,26 +92,35 @@
 	var/channel = playsound(src, 'dwarfs/sounds/tools/quern/quern_mill_long.ogg', 70, TRUE)
 	user.limb_work_as("grind")
 	if(do_after(user, work_time, src) && !QDELETED(src) && !QDELETED(user) && !open)
-		var/flour_before = reagents.get_reagent_amount(/datum/reagent/flour)
-		var/datum/reagent/existing_flour = reagents.has_reagent_subtype(/datum/reagent/flour)
-		if(existing_flour)
-			flour_before = existing_flour.volume
-		if(contents.len)
-			var/obj/item/growable/G = contents[1]
-			SEND_SIGNAL(G, COMSIG_ITEM_GRINDED, src)
-		else // has grain reagents
-			var/datum/reagent/grain/G = reagents.has_reagent_subtype(/datum/reagent/grain)
-			if(G)
-				SEND_SIGNAL(G, COMSIG_REAGENT_GRINDED, src)
-		var/datum/reagent/after_flour = reagents.has_reagent_subtype(/datum/reagent/flour)
-		if(after_flour && after_flour.volume > flour_before && GLOB.fortress)
-			GLOB.fortress.count_reagent_orders(after_flour.type, after_flour.volume - flour_before)
+		grind_once()
 		to_chat(user, span_notice("You finish working at [src]."))
 	else if(!QDELETED(src))
 		stop_sound_channel_nearby(src, channel)
 	if(!QDELETED(src))
 		busy_operating = FALSE
 		update_appearance()
+
+/// Grinds the first thing in it, or else some of its grain, and counts what comes of it for the work orders.
+/obj/structure/quern/proc/grind_once(grain_first = FALSE)
+	var/flour_before = reagents.get_reagent_amount(/datum/reagent/flour)
+	var/list/dye_before = list()
+	for(var/datum/reagent/dye/D in reagents.reagent_list)
+		dye_before[D.type] = D.volume
+	var/datum/reagent/existing_flour = reagents.has_reagent_subtype(/datum/reagent/flour)
+	if(existing_flour)
+		flour_before = existing_flour.volume
+	var/datum/reagent/grain/grain = reagents.has_reagent_subtype(/datum/reagent/grain)
+	if(contents.len && !(grain_first && grain))
+		var/obj/item/growable/G = contents[1]
+		SEND_SIGNAL(G, COMSIG_ITEM_GRINDED, src)
+	else if(grain)
+		SEND_SIGNAL(grain, COMSIG_REAGENT_GRINDED, src)
+	var/datum/reagent/after_flour = reagents.has_reagent_subtype(/datum/reagent/flour)
+	if(after_flour && after_flour.volume > flour_before && GLOB.fortress)
+		GLOB.fortress.count_reagent_orders(after_flour.type, after_flour.volume - flour_before)
+	for(var/datum/reagent/dye/D in reagents.reagent_list)
+		if(D.volume > dye_before[D.type])
+			GLOB.fortress?.count_reagent_orders(D.type, D.volume - dye_before[D.type])
 
 /obj/structure/quern/AltClick(mob/user)
 	if(!CanReach(user))
@@ -145,6 +158,8 @@
 			icon_state = "millstone_open_grain"
 		else if(reagents.has_reagent_subtype(/datum/reagent/flour))
 			icon_state = "millstone_open_flour"
+		else if(main_dye(reagents))
+			icon_state = "millstone_open_dye_[main_dye(reagents).dye]"
 		else
 			icon_state = "millstone_open"
 	else

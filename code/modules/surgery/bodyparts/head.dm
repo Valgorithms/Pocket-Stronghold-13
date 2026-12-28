@@ -34,6 +34,9 @@
 
 	var/lip_style = null
 	var/lip_color = "white"
+	/// How much higher than a dwarf's hair and face this one's are drawn, in pixels.
+	var/hair_higher = 0
+	var/face_higher = 0
 
 
 /obj/item/bodypart/head/Destroy()
@@ -173,6 +176,8 @@
 			hairstyle = "Bald"
 			hair_color = "000"
 			hair_alpha = initial(hair_alpha)
+		hair_higher = S.offset_features[OFFSET_HAIR]?[2] || 0
+		face_higher = S.offset_features[OFFSET_FACE]?[2] || 0
 		// lipstick
 		if(H.lip_style && (LIPS in S.species_traits))
 			lip_style = H.lip_style
@@ -205,6 +210,7 @@
 					var/image/facial_overlay = image(S.icon, "[S.icon_state]", -HAIR_LAYER, SOUTH)
 					facial_overlay.color = "#" + facial_hair_color
 					facial_overlay.alpha = hair_alpha
+					facial_overlay.pixel_z = hair_higher
 					. += facial_overlay
 
 			//Applies the debrained overlay if there is no brain
@@ -226,17 +232,23 @@
 					var/image/hair_overlay = image(S2.icon, "[S2.icon_state]", -HAIR_LAYER, SOUTH)
 					hair_overlay.color = "#" + hair_color
 					hair_overlay.alpha = hair_alpha
+					hair_overlay.pixel_z = hair_higher
 					. += hair_overlay
-
+			if(species_id == "elf")
+				var/image/ears_overlay = image('icons/mob/human_face.dmi', "elf_ears", -HAIR_LAYER, SOUTH)
+				ears_overlay.color = "#[skintone2hex(skin_tone)]"
+				. += ears_overlay
 
 		// lipstick
 		if(lip_style)
 			var/image/lips_overlay = image('icons/mob/human_face.dmi', "lips_[lip_style]", -BODY_LAYER, SOUTH)
 			lips_overlay.color = lip_color
+			lips_overlay.pixel_z = face_higher
 			. += lips_overlay
 
 		// eyes
 		var/image/eyes_overlay = image('icons/mob/human_face.dmi', "eyes_missing", -BODY_LAYER, SOUTH)
+		eyes_overlay.pixel_z = face_higher
 		. += eyes_overlay
 		if(eyes)
 			eyes_overlay.icon_state = eyes.eye_icon_state

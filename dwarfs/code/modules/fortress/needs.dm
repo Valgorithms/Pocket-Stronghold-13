@@ -130,7 +130,7 @@
 /// Every half minute (SSfortress): unmet needs drift down for every living dwarf.
 /datum/fortress_state/proc/check_needs()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(QDELETED(H) || H.stat == DEAD || HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
+		if(QDELETED(H) || H.stat == DEAD || H.is_child() || HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 			continue
 		for(var/id in personality_needs())
 			var/value = get_need(H, id)
@@ -317,10 +317,12 @@
 	return dwarf_ai_meet_need(H, controller, best.id)
 
 /// Tries to satisfy need id for H: queues a behavior and returns TRUE when it
-/// found somewhere to go. Needs met by the dwarf's own work (crafting, learning,
+/// found somewhere to go. Needs met by the dwarf's own work (crafting,
 /// martial practice, a good meal, a drink it finds itself) return FALSE here.
 /proc/dwarf_ai_meet_need(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, id)
 	var/datum/fortress_state/fort = GLOB.fortress
+	if(H.vampire && (id == NEED_DRINK || id == NEED_EAT_WELL))
+		return FALSE
 	switch(id)
 		if(NEED_PRAY)
 			if(!fort.prayer_ready(H))
@@ -329,7 +331,15 @@
 		if(NEED_SOCIAL, NEED_TAKE_IT_EASY)
 			if(world.time < controller.blackboard["dwarf_tavern_until"])
 				return fort.location_at(get_turf(H), storey_of(H), FORTRESS_TAVERN) ? TRUE : FALSE
-			return dwarf_ai_go_to_place(H, controller, FORTRESS_TAVERN)
+			return dwarf_ai_go_to_place(H, controller, FORTRESS_TAVERN) || (id == NEED_TAKE_IT_EASY && dwarf_ai_visit_museum(H, controller))
+		if(NEED_LEARN)
+			if(dwarf_ai_read(H, controller))
+				return TRUE
+			// Nothing to read in sight: the library has books. The next look finds them there.
+			if(!fort.fortress_library() || fort.library_here(H) || !dwarf_ai_go_to_place(H, controller, FORTRESS_LIBRARY))
+				return FALSE
+			controller.blackboard[BB_NEED_WORK_AT] = 0
+			return TRUE
 		if(NEED_DRINK)
 			var/atom/drink = dwarf_ai_find_drink(H, controller)
 			if(drink)
@@ -355,6 +365,7 @@
 		var/turf/spot = dwarf_ai_spot_in(H, controller, S)
 		if(spot)
 			controller.blackboard["dwarf_social_kind"] = kind
+			controller.blackboard["dwarf_target_storey"] = S.storey
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/visit, spot)
 			return TRUE
 	return FALSE

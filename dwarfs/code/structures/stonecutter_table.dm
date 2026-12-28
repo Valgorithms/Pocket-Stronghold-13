@@ -1,12 +1,12 @@
-// This is not obtainable in the game yet, since it has no use
 /obj/structure/crafter/stonecutter_table
-	name = "stonecutter's table"
-	desc = "A place to make all your stone wonders."
+	name = "craftsdwarf's table"
+	desc = "A place to carve bone, stone and wood into small things."
 	icon = 'dwarfs/icons/structures/workshops.dmi'
 	icon_state = "stonecutter_table"
 	density = TRUE
 	anchored = TRUE
 	materials = list(PART_PLANKS=/datum/material/wood/pine/treated, PART_INGOT=/datum/material/iron)
+	used_recipe_type = /datum/crafter_recipe/craft_recipe
 	craft_sound = 'dwarfs/sounds/structures/crafters/mason.ogg'
 
 /obj/structure/crafter/stonecutter_table/build_material_icon(_file, state)

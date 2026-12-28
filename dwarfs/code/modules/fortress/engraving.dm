@@ -188,7 +188,10 @@
 	if(fort.engravings[engraving_key(T, storey)])
 		to_chat(user, span_warning("[stone] is already engraved."))
 		return TRUE
-	var/subject = tgui_input_list(user, "What will you engrave?", "Engrave", fort.engraving_subjects())
+	var/list/subjects = list()
+	for(var/told in fort.engraving_subjects())
+		subjects += list(pick_line(told, told, icon = "monument"))
+	var/subject = pick_one(user, "Engrave", "What will the picture show?", subjects)
 	if(!subject || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(I) || !user.is_holding(I) || !user.Adjacent(T) || storey_of(user) != storey || !can_engrave(T, storey))
 		return TRUE
 	to_chat(user, span_notice("You start engraving [stone]..."))

@@ -11,6 +11,7 @@
 		/obj/structure/crafter,
 		/obj/structure/fence,
 		/obj/structure/musician,
+		/obj/structure/showpiece,
 		/obj/structure/storey,
 		/obj/structure/storey/ladder,
 	) + typesof(/obj/structure/ladder)

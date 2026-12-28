@@ -50,12 +50,13 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 	var/list/names = title_names()
 	return names[clamp(rank, 1, names.len)]
 
-/// Dwarves alive right now.
+/// Dwarves alive right now, without captives.
 /datum/fortress_state/proc/population()
 	. = 0
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat != DEAD)
+		if(H.stat != DEAD && !H.marching?.captive)
 			.++
+	. += dwarves_away()
 
 /// The host's scale for every title need, in percent.
 /datum/fortress_state/proc/title_scale()
@@ -174,24 +175,38 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_needs()
 	fort.check_sleep()
 	fort.check_season()
+	fort.check_weather()
+	fort.check_wind()
+	fort.check_evil_land()
 	CHECK_TICK
 	fort.check_cave_adaptation()
 	fort.check_justice()
 	fort.check_squads()
 	fort.check_ghosts()
 	fort.check_engravings()
+	fort.check_showpieces()
 	CHECK_TICK
 	fort.check_food_decay()
 	fort.check_animals()
+	fort.check_hunting()
 	fort.check_locations()
 	fort.check_rooms()
 	fort.check_relationships()
+	fort.check_families()
 	fort.check_visitors()
+	fort.check_performers()
+	fort.check_petitions()
+	fort.check_guilds()
 	CHECK_TICK
 	fort.check_designations()
+	fort.check_plan_sight()
 	fort.check_dwarf_ai()
 	fort.check_siege()
+	fort.check_captives()
+	fort.check_missions()
+	fort.check_werebeasts()
 	fort.check_stockpiles()
+	fort.check_clothes()
 	fort.tick_work_orders()
 	fort.check_first_steps()
 	fort.check_fallen()
@@ -201,7 +216,7 @@ SUBSYSTEM_DEF(fortress)
 	else if(fort.needs_election())
 		fort.start_election()
 
-// ---- Fortress Overview TGUI ----------------------------------------------------------
+// ---- the overview, nobles, burrows and chronicle in the Fortress window --------------
 
 GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 
@@ -209,13 +224,6 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 
 /datum/fortress_overview_panel/ui_state(mob/user)
 	return GLOB.conscious_state
-
-/datum/fortress_overview_panel/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "_FortressOverview", "Fortress Overview")
-		ui.open()
-		ui.set_autoupdate(TRUE)
 
 /datum/fortress_overview_panel/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress
@@ -259,7 +267,8 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 			"can_take_over" = !!fort.can_take_over_position(user, id),
 		))
 	data["positions"] = pos_list
-	data["election_active"] = !!fort.election
+	data["election"] = fort.election_data(user)
+	data["can_mandate"] = !!fort.holds_position(user, FORTRESS_POSITION_MAYOR)
 
 	var/list/mandate_list = list()
 	for(var/datum/fortress_mandate/mandate as anything in fort.mandates)
@@ -275,18 +284,10 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 	data["civilian_alert_active"] = !!fort.civilian_alert_active
 	data["active_alert_burrow"] = fort.active_alert_burrow
 	data["max_burrows"] = BURROW_MAX_COUNT
-	data["max_side"] = BURROW_MAX_SIDE
-	var/turf/here = get_turf(user)
-	data["current_pos"] = list(
-		"x" = here ? here.x : 1,
-		"y" = here ? here.y : 1,
-		"z" = here ? here.z : 1,
-		"storey" = storey_of(user),
-	)
 	var/list/dwarf_list = list()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.stat != DEAD)
-			dwarf_list += list(list("key" = fortress_member_key(H), "name" = H.real_name, "squad" = !!fort.squad_of(H), "is_npc" = fortress_position_is_npc(H)))
+			dwarf_list += list(list("key" = fortress_member_key(H), "name" = H.real_name, "squad" = !!fort.squad_of(H), "is_npc" = fortress_position_is_npc(H), "child" = !!H.is_child()))
 	data["dwarves"] = dwarf_list
 	var/list/burrow_list = list()
 	for(var/id in fort.burrows)
@@ -328,15 +329,6 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(!user)
 		return FALSE
-	if(action == "open_wiki")
-		var/page = istext(params["page"]) ? params["page"] : ""
-		var/url = ps13_wiki_url("", page)
-		if(user.client && url)
-			user.client << link(url)
-		else if(url)
-			var/datum/discord_watch/browser = ps13_discord_watch_for_mob(user)
-			browser?.open_link(url)
-		return TRUE
 	if(!fort)
 		return FALSE
 	if(action == "take_over_position")
@@ -358,6 +350,14 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 			if(!target)
 				return FALSE
 		return fort.appoint_position(user, pos_id, target)
+	if(action == "vote")
+		if(!fort.election || !istext(params["key"]))
+			return FALSE
+		var/datum/weakref/candidate = fort.election.candidates[params["key"]]
+		return fort.cast_vote(user, candidate?.resolve())
+	if(action == "mandate")
+		INVOKE_ASYNC(fort, TYPE_PROC_REF(/datum/fortress_state, ask_mandate), user)
+		return TRUE
 	if(!fort.can_manage_stockpiles(user))
 		return FALSE
 	switch(action)
@@ -400,9 +400,3 @@ GLOBAL_DATUM_INIT(fortress_overview_panel, /datum/fortress_overview_panel, new)
 		if("deactivate_alert")
 			return fort.set_civilian_alert(user, FALSE, null)
 	return FALSE
-
-/mob/living/carbon/human/verb/fortress_overview()
-	set name = "Fortress Overview"
-	set category = "IC"
-	set desc = "View fortress titles, wealth, nobles, mandates, burrows, civilian alerts, and recent chronicle."
-	GLOB.fortress_overview_panel.ui_interact(src)

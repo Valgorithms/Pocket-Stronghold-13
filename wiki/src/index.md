@@ -53,9 +53,10 @@
     <h3>The Fortress</h3>
     <p>Run the stronghold: titles, noble offices, burrows, work orders, dwarf AI, storeys, food and machines.</p>
     <ul>
+      <li><a href="fortress/fortress-window.html">The Fortress Window</a></li>
       <li><a href="fortress/titles-wealth.html">Titles &amp; Wealth</a></li>
       <li><a href="fortress/positions.html">Positions &amp; Mayor</a></li>
-      <li><a href="fortress/burrows-alerts.html">Burrows &amp; Overview</a></li>
+      <li><a href="fortress/burrows-alerts.html">Burrows &amp; Alerts</a></li>
       <li><a href="fortress/job-board.html">Job Board</a></li>
       <li><a href="fortress/work-details.html">Work Details &amp; AI</a></li>
       <li><a href="fortress/stockpiles.html">Stockpiles &amp; Zones</a></li>
@@ -84,6 +85,7 @@
     <ul>
       <li><a href="defence/squads.html">Squads</a></li>
       <li><a href="defence/threats.html">Raids &amp; Beasts</a></li>
+      <li><a href="defence/siege-engines.html">Ballistas &amp; Catapults</a></li>
       <li><a href="defence/justice.html">Justice &amp; Plots</a></li>
     </ul>
   </section>
@@ -98,6 +100,6 @@
   </section>
 </div>
 
-> **Tip:** Most fortress windows open from verbs in the **IC** tab: **Fortress Overview**, **Stockpiles**, **Work Details**, **Work Order Rules**, **Squads**, **Justice**, **Relationships**, **Animals**, **Pray** and **Home Civilization**. Camera controls (**Toggle 2.5D Tilted View**, **Turn View Left**, **Turn View Right**, **Reset View North**) live in the **OOC** tab.
+> **Tip:** **Fortress** in the **Fortress** tab opens [one window](fortress/fortress-window.md) with everything about your fortress. **Pray**, **Sleep** and **Spar** are in the **Character** tab. Camera controls (**Toggle 2.5D Tilted View**, **Turn View Left**, **Turn View Right**, **Reset View North**) are in the **View** tab.
 
 Pocket Stronghold is a game mode of the Civ13 community; the [Civ13 wiki](https://civ13.github.io/Civ13/wiki/) covers Civ13 and its other modes. Back to the [website](../index.html) or the [roadmap](../roadmap.html).

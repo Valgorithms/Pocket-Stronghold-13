@@ -5,7 +5,9 @@
  *   do: they walk in a manner of their own, and strike and flinch with the core's movements. A new one needs a plan in
  *   tools/sprites/create_creature_masks.py, a /datum/limb_joints here, and limb_masks and limb_joints_type on its type.
  * - The others have moving pictures. BYOND itself shows the "movement" state of their icon while they glide, and
- *   an attack plays the state "[icon_state]_attack" once. tools/sprites/create_creature_gaits.py draws both.
+ *   an attack plays the state "[icon_state]_attack" once. With nothing to do they play "[icon_state]_idle" or "_look".
+ *   Some have the same from between their sides, for the turned 2.5D view (creature_slants.dm).
+ *   tools/sprites/create_creature_gaits.py draws these, and create_megabeasts.py those of the big beasts.
  */
 
 /// How long a creature that takes a single step is on its way.
@@ -15,8 +17,10 @@
 /// Above these, in pixels per tenth of a second, a big creature runs, and then sprints.
 #define CREATURE_WALK_PACE 9
 #define CREATURE_RUN_PACE 14
-/// How likely one with nothing to do shifts about, each time it is looked at.
-#define CREATURE_IDLE_CHANCE 8
+/// How likely one with nothing to do shifts about, each time it is looked at, which is every two seconds.
+#define CREATURE_IDLE_CHANCE 35
+/// How long one of its own pictures plays at most. It starts no other in that time.
+#define CREATURE_IDLE_TIME (4 SECONDS)
 
 /mob/living/simple_animal
 	/// The masks that cut this creature into moving limbs, or null for one that has none.
@@ -32,8 +36,12 @@
 	var/tmp/limbs_after = 0
 	/// When it last took a step.
 	var/tmp/stepped_at = 0
+	/// Tenths of a second from one step to the next while set_off_to() walks it somewhere, or 0.
+	var/tmp/walk_lag = 0
 	/// Set while it may be grazing, pecking or the like, which a step breaks off.
 	var/tmp/passing_time = FALSE
+	/// Until when it may be.
+	var/tmp/passing_until = 0
 
 /mob/living/simple_animal/hostile/troll
 	limb_masks = 'dwarfs/icons/effects/limb_masks_troll.dmi'
@@ -171,7 +179,7 @@
 	return state
 
 // The load is one of the things that hang on the kobold, which nobody sees while its limbs move.
-/mob/living/simple_animal/hostile/retaliate/kobold/lair/limb_look()
+/mob/living/simple_animal/hostile/retaliate/kobold/limb_look()
 	var/datum/limb_state/state = ..()
 	if(state && load)
 		var/mutable_appearance/picture = new(load)
@@ -184,6 +192,7 @@
 /proc/limbs_send_masks(client/C)
 	var/static/list/masks = list(
 		'dwarfs/icons/effects/limb_masks_dwarf.dmi', 'dwarfs/icons/effects/limb_masks_goblin.dmi', 'dwarfs/icons/effects/limb_masks_human.dmi',
+		'dwarfs/icons/effects/limb_masks_elf.dmi',
 		'dwarfs/icons/effects/limb_masks_troll.dmi', 'dwarfs/icons/effects/limb_masks_kobold.dmi', 'dwarfs/icons/effects/limb_masks_kobold2.dmi',
 		'dwarfs/icons/effects/limb_masks_plumpman.dmi', 'dwarfs/icons/effects/limb_masks_bear.dmi',
 		'dwarfs/icons/effects/limb_blank.dmi', 'dwarfs/icons/effects/limb_blank_64.dmi')
@@ -207,58 +216,55 @@
 		"waddle" = list(34, 13, 3),
 		"shamble" = list(20, 18, 5))
 
-/obj/effect/limb_rig/person/dweller/creature/gait_pose(which, angle)
-	return limb_creature_pose(which, angle, facing) || ..()
+/// The numbers of their steps (limb_step_size() in the core), for a leg of 11 pixels: what is shorter takes shorter steps.
+/proc/limb_creature_steps()
+	return list(
+		"lumber" = limb_step_like("walk", list("round" = 5.5, "least" = 4, "twist" = 9, "sway" = 1.2)),
+		"scurry" = limb_step_like("jog", list("ground" = 13, "round" = 2.6, "fold" = 40, "lift" = 8, "lean" = 6, "twist" = 5)),
+		"waddle" = limb_step_like("walk", list("ground" = 12, "round" = 3.5, "fold" = 14, "loaded" = 4, "leaving" = 10, "lift" = 3, "twist" = 5, "sway" = 1)),
+		"shamble" = limb_step_like("limp", list("round" = 6)))
 
-/// The pose of a creature's gait at an angle of its round, or null for a gait it shares with people.
-/proc/limb_creature_pose(which, angle, facing)
+/obj/effect/limb_rig/person/dweller/creature/gait_pose(which, angle)
+	return limb_creature_pose(which, angle, facing, step_pose(which, angle)) || ..()
+
+/// The pose of a creature's gait at an angle of its round, or null for a gait it shares with people. steps has its legs.
+/proc/limb_creature_pose(which, angle, facing, list/steps)
 	var/side = facing & (EAST|WEST)
 	var/ahead = facing == EAST ? 1 : -1
 	var/s = sin(angle)
+	var/onto = limb_step_onto(steps, s)
 	var/twice = sin(angle * 2)
 	var/list/P
 	switch(which)
 		if("lumber")
 			// All its weight goes from one leg onto the other, and the arms hang.
-			P = limb_gait_pose("walk", angle, facing)
-			P["r_arm"] = side ? -24 * s : 7 + 4 * s
-			P["l_arm"] = side ? 24 * s : 7 - 4 * s
-			P["lean"] = side ? ahead * (6 + 3 * twice) : 5 * s
-			P["head"] = side ? ahead * -4 : -4 * s
-			P["hip"] = side ? 0 : 1.2 * s
+			P = steps || limb_gait_pose("walk", angle, facing)
+			limb_arm_held(P, "r", side, -24 * s, 10, 7)
+			limb_arm_held(P, "l", side, 24 * s, 10, 7)
+			P["lean"] = side ? ahead * (6 + 3 * twice) : 5 * onto
+			P["head"] = side ? ahead * -4 : -4 * onto
+			P["hip"] = side ? 0 : 1.2 * onto
 			P["nod"] = 0.6 + 0.6 * twice
 		if("scurry")
 			// Quick short steps on legs that hardly bend, with the hands held up in front.
-			P = limb_gait_pose("walk", angle, facing)
-			if(side)
-				P["r_leg"] = 32 * s
-				P["l_leg"] = -32 * s
-				P["r_knee"] = -8 * max(0, cos(angle))
-				P["l_knee"] = 8 * min(0, cos(angle))
-				P["r_arm"] = 22 - 14 * s
-				P["l_arm"] = 22 + 14 * s
-				P["lean"] = ahead * (6 + 3 * twice)
-			else
-				P["lean"] = 4 * s
+			P = steps || limb_gait_pose("walk", angle, facing)
+			limb_arm_held(P, "r", side, 22 - 14 * s, 40)
+			limb_arm_held(P, "l", side, 22 + 14 * s, 40)
+			P["lean"] = side ? ahead * (6 + 3 * twice) : 4 * onto
+			P["head"] = side ? ahead * -4 : -4 * onto
 			P["nod"] = 0.5 + 0.5 * twice
 		if("waddle")
 			// Legs too short to bend: it rocks from foot to foot.
-			P = limb_gait_pose("walk", angle, facing)
-			P["r_arm"] = side ? -12 * s : 14 + 8 * s
-			P["l_arm"] = side ? 12 * s : 14 - 8 * s
-			P["r_elbow"] = 0
-			P["l_elbow"] = 0
-			P["lean"] = side ? ahead * 4 * twice : 9 * s
-			P["head"] = side ? ahead * -3 * twice : -5 * s
+			P = steps || limb_gait_pose("walk", angle, facing)
+			limb_arm_held(P, "r", side, -12 * s, 0, 14 + 8 * s)
+			limb_arm_held(P, "l", side, 12 * s, 0, 14 - 8 * s)
+			P["lean"] = side ? ahead * 4 * twice : 9 * onto
+			P["head"] = side ? ahead * -3 * twice : -7 * onto
 		if("shamble")
 			// One leg drags, and the arms reach for whatever is ahead.
-			P = limb_way_pose("limp", angle, facing, null)
-			P["r_arm"] = side ? 80 + 5 * s : 12
-			P["l_arm"] = side ? 66 - 5 * s : 12
-			P["r_elbow"] = side ? 6 : -8
-			P["l_elbow"] = side ? 14 : -8
-			P["r_ashort"] = side ? 0 : 3.5 + 0.5 * s
-			P["l_ashort"] = side ? 0 : 3 - 0.5 * s
+			P = limb_way_pose("limp", angle, facing, null, steps)
+			limb_arm_held(P, "r", side, 80 + 5 * s, 6, 8)
+			limb_arm_held(P, "l", side, 66 - 5 * s, 14, 8)
 	return P
 
 // They glide for as long as the step takes, so that they walk over the ground and don't dart from tile to tile.
@@ -268,25 +274,40 @@
 	var/inner = moving_diagonally
 	if(!inner && !glide_size_override && !pulledby && !throwing && !client && isturf(from))
 		set_glide_size(DELAY_TO_GLIDE_SIZE(creature_step_time()))
+	if(!inner && livestock && isturf(from)) // before it glides: a picture that changes on the way stops the movement
+		show_pace(glide_size_override ? 32 / glide_size_override * world.tick_lag : creature_step_time())
 	. = ..()
 	if(inner || loc == from || !isturf(from) || !isturf(loc))
 		return
 	stepped_at = world.time
 	if(passing_time)
 		passing_time = FALSE
-		flick(icon_state, src)
+		creature_flick()
 	if(limb_masks)
 		creature_step(loc.x - from.x, loc.y - from.y)
 
-/// How long the step it takes now lasts: as long as the one before when it is on its way somewhere.
+/// How long the step it takes now lasts: what set_off_to() was told, or else as long as the one before when it is on
+/// its way somewhere.
 /mob/living/simple_animal/proc/creature_step_time()
+	if(walk_lag)
+		return walk_lag
 	var/since = world.time - stepped_at
 	return since > 0 && since <= CREATURE_WALK_GAP ? since : CREATURE_CALM_STEP
 
-/mob/living/simple_animal/hostile/creature_step_time()
-	. = ..()
-	if(target && . == CREATURE_CALM_STEP)
-		return min(., max(1, move_to_delay) * world.tick_lag)
+/// Sends it after goal, up to near tiles from it, a step every lag tenths of a second. Use it instead of walk_to(), whose
+/// steps don't tell how long they last, and stop_walking() to end it.
+/mob/living/simple_animal/proc/set_off_to(atom/goal, near = 0, lag = 3)
+	walk_lag = max(1, lag)
+	walk_to(src, goal, near, lag)
+
+/mob/living/simple_animal/proc/stop_walking()
+	walk_lag = 0
+	walk(src, 0)
+
+/// One step nearer to goal, up to near tiles from it. It glides for as long as wait, after which the next one comes.
+/mob/living/simple_animal/proc/step_nearer(atom/goal, near = 0, wait = 0.3 SECONDS)
+	var/turf/next = get_step_to(src, goal, near)
+	return next ? Move(next, get_dir(src, next), DELAY_TO_GLIDE_SIZE(wait)) : FALSE
 
 /// Swings the legs for a step of so many tiles, as fast as the step is drawn.
 /mob/living/simple_animal/proc/creature_step(tiles_x, tiles_y)
@@ -325,9 +346,13 @@
 
 /// Plays one of its own moving pictures once, if it has it. Returns TRUE when it does.
 /mob/living/simple_animal/proc/creature_plays(what)
-	if(stat != CONSCIOUS || !limb_has_state(icon, "[icon_state]_[what]"))
+	if(stat != CONSCIOUS)
 		return FALSE
-	flick("[icon_state]_[what]", src)
+	if(livestock)
+		show_pace(INFINITY) // these pictures are called after how it stands
+	if(!limb_has_state(icon, "[icon_state]_[what]"))
+		return FALSE
+	creature_flick("_[what]")
 	return TRUE
 
 // The arm or the jaw strikes, so the body need not tip over.
@@ -346,10 +371,14 @@
 
 /// Now and then one that stands about scratches itself, looks round, grazes or pecks.
 /mob/living/simple_animal/proc/creature_idle()
-	if(stat != CONSCIOUS || client || pulledby || world.time < stepped_at + CREATURE_WALK_GAP || !prob(CREATURE_IDLE_CHANCE) || !isturf(loc) || !limbs_seen())
+	if(stat != CONSCIOUS || client || pulledby || has_buckled_mobs() || world.time < stepped_at + CREATURE_WALK_GAP || !prob(CREATURE_IDLE_CHANCE) || !isturf(loc) || !limbs_seen())
 		return FALSE
 	if(!length(limb_fidgets))
-		passing_time = creature_plays("idle")
+		if(world.time < passing_until)
+			return FALSE
+		passing_time = prob(50) && creature_plays("look") || creature_plays("idle")
+		if(passing_time)
+			passing_until = world.time + CREATURE_IDLE_TIME
 		return passing_time
 	return (!limb_rig || limb_rig.mode == LIMBS_IDLE) && limb_act(pick(limb_fidgets))
 
@@ -361,3 +390,4 @@
 #undef CREATURE_WALK_PACE
 #undef CREATURE_RUN_PACE
 #undef CREATURE_IDLE_CHANCE
+#undef CREATURE_IDLE_TIME

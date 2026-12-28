@@ -29,24 +29,43 @@ People walk, work and fight on limbs cut from the picture they already have, wit
   that calls `attack_hand()` or `attackby()` itself calls `limb_touch()` or `limb_use()` first.
 - What people do by the way (talking, dressing, reaching into a bag, standing about) is in `limb_habits.dm`. Use
   `limb_aside("nod")` for a movement that must not interrupt work or a fight.
+- Whoever stands about breathes (`limb_stands_about()`), from one small movement to the next, and is see-through behind their
+  limbs all the while. Ask `limbs_own_alpha(thing)`, never `alpha`, whether somebody can be seen.
 - Sitting, lounging or lying on bare ground: `person.rest_on_ground("legs out")` and `person.rise_from_ground()`. The ways are
   `limb_floor_ways()`; work outside `works_on_ground()` (`limb_floor.dm`) makes them get up.
 - Work nothing waits for, such as prayer: `limb_work_for("pray", 4 SECONDS)`. Dances, tales and music:
   `limbs_perform("dance jig", time)` and `limbs_play(lute, "strings", 45, time)`. A new seat overrides `limb_seat()`.
 - A new weapon strikes by its `atck_type`; override `limb_blow()` for another blow. Set `limb_shape` when it has a
-  head across its handle, a barrel or an edge.
+  head across its handle, a barrel or an edge. Set `limb_head_low` when it is carried head down and turns the wrong way round at work.
 - A new people needs masks from `tools/sprites/create_limb_masks.py`, and `limb_masks` and `limb_joints_type` on its species.
 - Creatures (`limb_creatures.dm`): one on two legs is cut like a person, with masks from `tools/sprites/create_creature_masks.py` and
-  `limb_masks` on its type. Any other has a movement state in its icon for walking, and `<state>_attack` and `<state>_idle` where it
-  has them, all drawn by `tools/sprites/create_creature_gaits.py`. The browser page shows the walks and the limbs, but no `flick()`.
+  `limb_masks` on its type. Any other has a movement state in its icon for walking, and `<state>_attack`, `<state>_idle` and
+  `<state>_look` where it has them, drawn by `tools/sprites/create_creature_gaits.py`, or by `create_megabeasts.py` for the big beasts.
+  The 2.5D view turned to a diagonal shows its nearest side, unless its icon has `<state>_slant`, `_slant_walk`, `_slant_attack` and `_slant_idle`
+  (`dwarfs/code/modules/free_view/creature_slants.dm`; `ALL_ROUND` in `create_megabeasts.py` draws them).
+  A picture wider than its tile is centred with `base_pixel_x` and `base_pixel_y`, and the turned views keep it over its tile by them.
+  The dragon, the bronze colossus and the horned forgotten beast move by a skeleton: change their gait, joint limits and timing in `dragon_gait.py`,
+  `gait.py` and `brute_gait.py` in `tools/sprites/beasts/`, and run `python3 tools/sprites/test_gait.py`. What they share is in `bones.py` and in `figure.py`, where every part is a solid and depth decides what hides what.
+
+In the 2.5D view fences and gates are solid and join their neighbours (`dwarfs/code/modules/free_view/fences.dm`). A new kind sets `faces`
+and gets its sides from `tools/sprites/create_fence_faces.py`.
 
 Things that move of themselves live in `dwarfs/code/modules/motion/`, their art in `tools/sprites/`:
 
 - The thing itself changes at once and only its picture travels: `thing.come_from(dx, dy)`, `thing.go_to(target)`,
-  `raise_dust(T, storey, "dig_dust")`, `give_off_smoke(kind, amount)`.
+  `raise_dust(T, storey, "dig_dust")`, `give_off_smoke(kind, amount)`. Two people who trade: `user.limb_trade(other, given, got)`,
+  with `handed_look("purse")` for coins. Something tipped out: `target.show_pouring(bucket, user)` before it is empty.
+- A new crop needs a `<species>-cut` state (`tools/sprites/create_cut_plants.py`) for its stubble.
 - A structure with `gives_way` gets `brushed(mob)` when somebody walks through it on its storey.
-- The browser page plays animated states and movement states, but no `flick()` and no particles.
+- Play an icon state once with `show_flick(state, thing)`, not `flick()`: the browser page shows it too. The page also shows
+  animated states, movement states and particles, but nothing that `animate()` moves.
+- Things that work for hours (hides, demijohns, lit lanterns) loop in their own icon states, drawn by
+  `tools/sprites/create_slow_things.py`. Such work stops with its timers when a world is saved: start it again in `world_save_loaded()`.
 - Keep it slow and soft: nothing flashes, and light changes by a shade or two.
+- Whoever walks glides until their next step, or they dart, stop or jump. A loop that takes steps gives `Move()` its own wait
+  as `DELAY_TO_GLIDE_SIZE(wait)`. A creature goes with `set_off_to(goal, near, lag)` and `stop_walking()`, not `walk_to()` and
+  `walk()`, or takes one step with `step_nearer()`. Lags are tenths of a second. Push things aside with `shoved_to(T)`.
+  `Entered()` comes when a step begins: whatever takes a walker off the map waits for the step to end, as the cage trap does.
 
 ## Storey maps
 

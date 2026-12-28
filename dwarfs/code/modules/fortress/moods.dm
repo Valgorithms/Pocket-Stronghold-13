@@ -49,6 +49,7 @@
 		/obj/structure/crafter/workbench = list("workbench", /datum/skill/smithing, list(/obj/item/ingot = 2, /obj/item/stack/sheet/mineral/gem = 1, /obj/item/stack/sheet/leather = 1)),
 		/obj/structure/crafter/carpenter_table = list("carpenter's table", /datum/skill/carpentry, list(/obj/item/stack/sheet/planks = 3, /obj/item/ingot = 1, /obj/item/stack/sheet/mineral/gem = 1)),
 		/obj/structure/crafter/tailor_table = list("tailor's table", /datum/skill/tailoring, list(/obj/item/stack/sheet/cloth = 4, /obj/item/stack/sheet/leather = 1, /obj/item/stack/sheet/mineral/gem = 1)),
+		/obj/structure/crafter/stonecutter_table = list("craftsdwarf's table", /datum/skill/bone_carving, list(/obj/item/stack/sheet/bone = 3, /obj/item/stack/sheet/string = 1, /obj/item/stack/sheet/mineral/gem = 1)),
 	)
 
 /// Dwarves alive needed before moods strike, scaled like the title ladder.
@@ -59,7 +60,7 @@
 /datum/fortress_state/proc/mood_candidates()
 	. = list()
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat == DEAD || !(H.client || dwarf_ai_running(H)) || artifact_makers[fortress_member_key(H)])
+		if(H.stat == DEAD || H.is_child() || H.marching || !(H.client || dwarf_ai_running(H)) || artifact_makers[fortress_member_key(H)])
 			continue
 		. += H
 
@@ -175,6 +176,9 @@
 		artifact.apply_material(mood.materials)
 	artifact.grade = 6
 	artifact.update_stats(6)
+	var/obj/item/clothing/garment = artifact
+	if(istype(garment))
+		garment.never_wears = TRUE
 	var/artifact_name = artifact_name()
 	var/kind_name = initial(artifact.name)
 	artifact.name = "[artifact_name], [kind_name]"

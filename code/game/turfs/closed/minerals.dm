@@ -148,7 +148,7 @@
 		if(ishuman(AM))
 			var/mob/living/carbon/human/digger = AM
 			var/obj/item/pick = digger.is_holding_tool(TOOL_PICKAXE)
-			if(pick)
+			if(pick && !storey_dug(src, storey_of(digger)))
 				storey_cell_attackby(src, storey_of(digger), pick, digger, FALSE)
 		return
 	if(ishuman(AM))

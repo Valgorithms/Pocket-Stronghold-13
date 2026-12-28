@@ -305,6 +305,20 @@ GLOBAL_LIST_EMPTY(cooking_recipes)
 	for(var/datum/reagent/R in _reagents)
 		reagents[R.type] = R.volume
 
+	// The very things a recipe names come first, then other kinds of them: a trout is a fish, and crab is meat.
+	return match_recipe(recipes, contents, reagents, FALSE) || match_recipe(recipes, contents, reagents, TRUE) || GLOB.cooking_recipes[failed_recipe]
+
+/// The ingredient of recipe that a thing of this type is, or null. With kinds, any kind of the ingredient will do.
+/datum/cooking_recipe/proc/ingredient_for(type, kinds)
+	if(type in req_items)
+		return type
+	if(kinds)
+		for(var/wanted in req_items)
+			if(ispath(type, wanted))
+				return wanted
+
+/// The recipe that contents and reagents, amounts by type, make exactly, or null.
+/proc/match_recipe(list/recipes, list/contents, list/reagents, kinds)
 	var/list/recipe_matches_items = list()
 	var/list/recipe_matches_reagents = list()
 
@@ -316,8 +330,9 @@ GLOBAL_LIST_EMPTY(cooking_recipes)
 	for(var/datum/cooking_recipe/recipe in recipes)
 		for(var/O in contents)
 			var/amt = contents[O]
-			if(O in recipe.req_items)
-				recipe_matches_items[recipe.type][O] = amt
+			var/ingredient = recipe.ingredient_for(O, kinds)
+			if(ingredient)
+				recipe_matches_items[recipe.type][ingredient] += amt
 
 		for(var/R in reagents)
 			var/vol = reagents[R]
@@ -343,4 +358,3 @@ GLOBAL_LIST_EMPTY(cooking_recipes)
 				break
 		if(matched)
 			return recipe
-	return GLOB.cooking_recipes[failed_recipe]

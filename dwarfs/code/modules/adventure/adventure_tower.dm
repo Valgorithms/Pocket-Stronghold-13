@@ -307,7 +307,7 @@
 	tomb = null
 	waiting = FALSE
 	toggle_ai(AI_ON)
-	flick("skeleton_rise", src)
+	show_flick("skeleton_rise", src)
 	limbs_after = world.time + 1.4 SECONDS
 
 /// It heard a fight at T: it goes there, out of its sarcophagus if it lies in one.

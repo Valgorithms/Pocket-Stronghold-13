@@ -95,7 +95,7 @@
 
 		var/oldtransform = AM.transform
 		var/oldcolor = AM.color
-		var/oldalpha = AM.alpha
+		var/oldalpha = limbs_own_alpha(AM)
 		animate(AM, transform = matrix() - matrix(), alpha = 0, color = rgb(0, 0, 0), time = 10)
 		for(var/i in 1 to 5)
 			//Make sure the item is still there after our sleep
