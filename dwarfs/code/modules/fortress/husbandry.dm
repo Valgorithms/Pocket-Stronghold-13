@@ -105,9 +105,8 @@
 	if(!animal_storey)
 		on_grass = istype(T, /turf/open/floor/dirt/grass)
 	else if(!STOREY_IS_ROCK(animal_storey))
-		var/turf/open/floor/dirt/grass/grass = /turf/open/floor/dirt/grass
 		var/obj/structure/storey/floor/F = storey_piece_at(T, animal_storey, /obj/structure/storey/floor)
-		on_grass = F && F.icon == initial(grass.icon) && (F.icon_state == initial(grass.icon_state) || F.icon_state == "snow-0")
+		on_grass = F?.is_grassy()
 	if(world.time < A.last_grazed + PASTURE_GRAZE_TIME || !on_grass)
 		return
 	A.last_grazed = world.time

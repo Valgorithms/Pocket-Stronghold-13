@@ -269,6 +269,10 @@
 			walls[s] = fv_wall_beside(T, text2num(s))
 	return list(walls, openings, floors, top, null, ground)
 
+/// The light of the hour (daylight.dm). When it changes, everything in view is lit again.
+/datum/free_view/ps13/fv_light_sky_key()
+	return GLOB.outdoors.light_key
+
 /datum/free_view/ps13/fv_tile_light(turf/T)
 	if(!T)
 		return "#ffffff"

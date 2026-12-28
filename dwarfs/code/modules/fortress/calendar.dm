@@ -9,11 +9,14 @@
 // - Winter freezes the water on the surface level. Ice can be walked on at full
 //   speed but not drunk from or filled from. Spring thaws it. Where the embark site is
 //   hot (temperature CALENDAR_WARM_SITE or more) winter never freezes anything.
-// - Snow lies on the grass all winter there. It is a picture only.
+// - Snow lies on the grass all winter there, and in autumn the grass is dry and yellow. These are
+//   pictures only. Apple trees blossom in spring, turn in autumn and are bare in winter (tree.dm).
 // - Plants on the surface stop growing in winter, and seeds cannot be planted in
 //   frozen surface soil. Underground farms grow all year.
 // - Goblins do not set out on raids in winter.
 // - Caravans already come in their race's season (foreign_trade.dm).
+//
+// Day and night are in daylight.dm, rain and snow in weather.dm.
 //
 // The date shows in the Status tab, and chronicle entries are dated with it.
 
@@ -101,7 +104,7 @@
 		return
 	var/quiet = isnull(applied_season)
 	applied_season = season
-	set_surface_frozen(season == CALENDAR_WINTER && winter_freezes())
+	dress_surface()
 	if(quiet)
 		return
 	var/text
@@ -121,30 +124,56 @@
 /proc/surface_is_frozen()
 	return GLOB.fortress?.applied_season == CALENDAR_WINTER && winter_freezes()
 
-/// Freezes the surface, or thaws it: ice on the water and snow on the grass, hilltops included.
-/// Every turf is looked up anew: water is dug and filled in, and grass burns, between seasons.
-/proc/set_surface_frozen(frozen)
+/// How the grass of the surface looks now: "snow", "autumn", or "grass" itself. Where winter brings
+/// no frost it stays green all year.
+/proc/surface_look()
+	if(!winter_freezes())
+		return "grass"
+	switch(GLOB.fortress?.applied_season)
+		if(CALENDAR_AUTUMN)
+			return "autumn"
+		if(CALENDAR_WINTER)
+			return "snow"
+	return "grass"
+
+/// The season the trees of the surface show. Where winter brings no frost they never turn.
+/proc/tree_season()
+	var/season = GLOB.fortress?.applied_season
+	if(!season || (season >= CALENDAR_AUTUMN && !winter_freezes()))
+		return "summer"
+	return season_name(season)
+
+/// Dresses the surface for the season that applies, hilltops included: ice on the water, the look of
+/// the grass, and the leaves of the trees. Every turf is looked up anew: water is dug and filled in,
+/// and grass burns, between seasons.
+/proc/dress_surface()
 	if(!GLOB.surface_z)
 		return
-	var/turf/open/floor/dirt/grass/grass = /turf/open/floor/dirt/grass
-	var/grass_icon = initial(grass.icon)
-	var/bare = initial(grass.icon_state)
+	var/frozen = surface_is_frozen()
+	var/look = surface_look()
 	for(var/turf/T as anything in block(locate(1, 1, GLOB.surface_z), locate(world.maxx, world.maxy, GLOB.surface_z)))
 		if(istype(T, /turf/open/water))
 			var/turf/open/water/W = T
 			W.set_frozen(frozen)
 		else if(istype(T, /turf/open/floor/dirt/grass))
 			var/turf/open/floor/dirt/grass/G = T
-			G.set_snowy(frozen)
+			G.set_look(look)
 		for(var/storey in T.storey_pieces)
 			if(text2num(storey) <= 0)
 				continue
 			for(var/obj/structure/storey/floor/F in T.storey_pieces[storey])
-				if(F.icon == grass_icon && (F.icon_state == bare || F.icon_state == "snow-0"))
-					F.icon_state = frozen ? "snow-0" : bare
+				if(F.is_grassy())
+					F.icon_state = "[look]-0"
+		for(var/obj/structure/plant/tree/tree in T) // any storey: those of caves keep their look
+			tree.update_appearance(UPDATE_ICON_STATE)
 		CHECK_TICK
 
-// The pictures of ice and snow are drawn by tools/sprites/create_winter.py.
+/// TRUE when this floor is grass, in whatever season: the top of a hill.
+/obj/structure/storey/floor/proc/is_grassy()
+	var/turf/open/floor/dirt/grass/grass = /turf/open/floor/dirt/grass
+	return icon == initial(grass.icon) && (icon_state in list("grass-0", "autumn-0", "snow-0"))
+
+// The pictures of ice and snow are drawn by tools/sprites/create_winter.py, those of autumn by create_seasons.py.
 /// The ice is a sheet this many tiles wide and high: a tile shows the part it stands on.
 #define ICE_SHEET 8
 /// How many pictures of open snow there are besides the plain one.
@@ -178,14 +207,21 @@
 	color = initial(color) // saves from before ice had its own picture hold a tint
 	icon_state = frozen ? "ice-[x % ICE_SHEET]-[y % ICE_SHEET]" : liquid_state(base_icon_state, src, water_shape())
 
-/// Lays snow over the grass, or melts it.
-/turf/open/floor/dirt/grass/proc/set_snowy(snowy)
-	var/picture = snowy ? "snow" : initial(base_icon_state)
-	if(base_icon_state == picture)
+/// Gives the grass the look of a season (surface_look()).
+/turf/open/floor/dirt/grass/proc/set_look(look)
+	if(base_icon_state == look)
 		return
-	base_icon_state = picture
-	name = snowy ? "snowy grass" : initial(name)
-	desc = snowy ? "Snow lies over the grass. It will melt in spring." : initial(desc)
+	base_icon_state = look
+	switch(look)
+		if("snow")
+			name = "snowy grass"
+			desc = "Snow lies over the grass. It will melt in spring."
+		if("autumn")
+			name = "dry grass"
+			desc = "It has gone yellow with the autumn."
+		else
+			name = initial(name)
+			desc = initial(desc)
 	set_smoothed_icon_state(smoothing_junction || NONE)
 
 /turf/open/floor/dirt/grass/set_smoothed_icon_state(new_junction)

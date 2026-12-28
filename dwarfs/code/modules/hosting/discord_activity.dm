@@ -136,6 +136,10 @@
 	var/list/storey_ground_apps = null
 	/// Cached appearance IDs for off-surface darkness alpha values.
 	var/list/storey_dark_apps = null
+	/// Cached appearance IDs of falling rain and snow, by picture.
+	var/list/weather_apps = null
+	/// The light and weather of the last frame; a change of either draws every tile again.
+	var/last_sky = null
 	/// Moving limbs wire caches.
 	var/list/limb_tracks = null
 	var/list/limb_held = null
@@ -153,6 +157,7 @@
 	atom_to_id = alist()
 	storey_ground_apps = alist()
 	storey_dark_apps = alist()
+	weather_apps = alist()
 	last_storey = 0
 	limbs_over()
 	limb_masks_sent = list()
@@ -793,6 +798,19 @@
 		W.whole = TRUE
 		W.next_whole = 0
 
+	// The weather and the light of the hour, for whoever is on the surface or over it.
+	var/falling = null
+	var/list/outdoor_lit = null
+	var/outdoors = PW && center && is_on_surface(M)
+	if(outdoors)
+		falling = GLOB.fortress.falling()
+		var/sky_now = "[GLOB.outdoors.light_key] [falling]"
+		if(PW.last_sky != sky_now)
+			PW.last_sky = sky_now
+			W.next_whole = 0
+		if(GLOB.outdoors.strength < 255)
+			outdoor_lit = storey_lit_turfs(storey_lights_near(center, s, view_radius), s)
+
 	if(W.names_z != z || W.turf_names_told.len > 2000)
 		W.turf_names_told = alist()
 		W.new_turf_names = list()
@@ -875,6 +893,13 @@
 				var/dark_app = dark_app_index(PW, D, sinfo[5])
 				if(dark_app)
 					row += list(dark_app, 0, 0, 0, 0)
+			if(outdoors && (!sinfo || sinfo[1] != "h"))
+				if(falling && falls_on(T, s))
+					row += list(weather_app_index(PW, D, T, falling), 0, 0, 0, 0)
+				var/list/night = outdoor_darkness(T, outdoor_lit)
+				var/night_app = night && dark_app_index(PW, D, night)
+				if(night_app)
+					row += list(night_app, 0, 0, 0, 0)
 			view_cells[T] = row
 	W.near = next_near
 	W.mob_tiles = new_mob_tiles
@@ -1200,7 +1225,7 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/fname = site?.fortress_name || "Pocket Stronghold"
 	if(fort)
-		lines += "[fname] ([capitalize(fort.title_name())]) - [fort.date_text()]"
+		lines += "[fname] ([capitalize(fort.title_name())]) - [fort.date_text()], [fort.outdoors_text()]"
 		lines += "Storey: [storey_name(storey_of(M))] | Pop: [fort.population()] | Wealth: [round(fort.created_wealth)]"
 		if(fort.siege && length(fort.siege.living()))
 			lines += "THREAT: [fort.siege.civ || fort.siege.race || "Hostile"] [fort.siege.siege ? "siege" : "raid"] ([length(fort.siege.living())])"

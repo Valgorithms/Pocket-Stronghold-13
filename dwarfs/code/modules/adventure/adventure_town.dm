@@ -172,6 +172,7 @@
 				is_door ||= spot[1] == a && spot[2] == b
 			// The floor runs under the walls, so a broken wall leaves floor and not a hole.
 			T = T.ChangeTurf(floor, /turf/open/floor/dirt)
+			T.roofed = TRUE
 			if(is_door)
 				put_door(T)
 			else if(a == a1 || b == b1 || a == a1 + w - 1 || b == b1 + d - 1)
@@ -374,6 +375,7 @@
 		for(var/a in 0 to lot.w - 1)
 			var/turf/T = state.at(lot.x_of(a, b), lot.y_of(a, b))
 			T = T.ChangeTurf(/turf/open/floor/rock, /turf/open/floor/dirt)
+			T.roofed = TRUE
 			if(!a || a == lot.w - 1 || b == lot.d - 1)
 				T.PlaceOnTop(wall)
 	var/obj/structure/forge/forge = put(lot, /obj/structure/forge, 1, 4)

@@ -13,8 +13,8 @@
 // more, and whoever strikes with that one sees it.
 
 /// Minutes into a season the moon is full, and for how long.
-#define MOON_RISES 14
-#define MOON_LENGTH 4
+#define MOON_RISES FORTRESS_NIGHTFALL
+#define MOON_LENGTH (FORTRESS_DAY - FORTRESS_NIGHTFALL)
 /// Minutes ahead that a cursed player is warned.
 #define MOON_WARNING 2
 #define WEREBEAST_LEAST_AGE (45 MINUTES)

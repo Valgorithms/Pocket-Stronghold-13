@@ -543,6 +543,7 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 		"river" = rivers[river[i] + 1],
 		"lakes" = near_lake ? TRUE : FALSE,
 		"temperature" = temperature[i],
+		"rainfall" = rainfall[i],
 		"evil" = evil[i],
 		"savagery" = savagery[i])
 	if(params_used)

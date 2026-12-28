@@ -92,6 +92,8 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	if(client)
 		update_sight()
 		storey_view_update(client)
+		if(client.weather_view)
+			client.show_weather()
 		return
 	// No client to run update_sight: keep what the mob can see (and target) on its storey,
 	// past the surface turfs over it.

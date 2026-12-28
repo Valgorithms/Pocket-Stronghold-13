@@ -203,7 +203,7 @@
 	fort.check_werebeasts(TRUE)
 	TEST_ASSERT(!H.beast_form, "nobody turns before the moon is full")
 	H.take_overall_damage(30)
-	fort.caravan_minutes = 15
+	fort.caravan_minutes = FORTRESS_NIGHTFALL + 1
 	TEST_ASSERT(fort.full_moon(), "later it is full")
 	fort.check_werebeasts(TRUE)
 	var/mob/living/simple_animal/hostile/werebeast/B = H.beast_form

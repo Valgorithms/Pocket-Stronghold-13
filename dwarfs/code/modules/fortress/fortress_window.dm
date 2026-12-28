@@ -59,7 +59,7 @@
 		"name" = embark_site()?.fortress_name,
 		"title" = capitalize(fort.title_name()),
 		"population" = fort.population(),
-		"date" = fort.date_text(),
+		"date" = "[fort.date_text()] - [fort.outdoors_text()]",
 		"can_manage" = !!fort.can_manage_stockpiles(user),
 		"standing" = fort.standing_words(user),
 		"badges" = fort.window_badges(user),

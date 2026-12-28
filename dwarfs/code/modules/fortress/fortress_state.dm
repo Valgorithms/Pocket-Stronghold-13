@@ -175,6 +175,7 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_needs()
 	fort.check_sleep()
 	fort.check_season()
+	fort.check_weather()
 	CHECK_TICK
 	fort.check_cave_adaptation()
 	fort.check_justice()
