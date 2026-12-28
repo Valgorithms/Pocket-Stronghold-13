@@ -112,13 +112,16 @@
 	dwarf.drop_all_held_items()
 
 	// 6. 1-tile corridor traffic yield nudges an idle unbuckled AI blocker onto an open side tile.
-	var/mob/living/carbon/human/blocker = embark_make_dwarf(list("name" = "Urist Blocker", "profession" = "Mason"), t3)
+	var/turf/yield_from = locate(base.x + 1, base.y + 2, base.z)
+	var/turf/yield_blocked = locate(base.x + 2, base.y + 2, base.z)
+	var/mob/living/carbon/human/blocker = embark_make_dwarf(list("name" = "Urist Blocker", "profession" = "Mason"), yield_blocked)
 	made += blocker
+	blocker.set_storey(0)
 	dwarf_ai_take(blocker)
-	dwarf.forceMove(t2)
+	dwarf.forceMove(yield_from)
 	dwarf.set_storey(0)
-	TEST_ASSERT(dwarf_ai_yield_step(dwarf, t3, 0), "yield_step nudges idle blocker aside")
-	TEST_ASSERT(get_turf(blocker) != t3, "blocker moved off the blocked tile")
+	TEST_ASSERT(dwarf_ai_yield_step(dwarf, yield_blocked, 0), "yield_step nudges idle blocker aside")
+	TEST_ASSERT(get_turf(blocker) != yield_blocked, "blocker moved off the blocked tile")
 
 /datum/unit_test/dwarf_ai_cross_storey/proc/plan(datum/ai_controller/dwarf/controller)
 	controller.blackboard["dwarf_next_think"] = 0

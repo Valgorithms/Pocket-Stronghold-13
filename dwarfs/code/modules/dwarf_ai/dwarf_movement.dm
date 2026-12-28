@@ -418,7 +418,7 @@
 	if(!here || !blocked)
 		return FALSE
 	var/mob/living/blocker
-	for(var/mob/living/L as anything in storey_contents_at(blocked, step_storey))
+	for(var/mob/living/L in storey_contents_at(blocked, step_storey))
 		if(L != mover && L.density && !L.buckled && L.stat == CONSCIOUS && !L.client)
 			blocker = L
 			break
