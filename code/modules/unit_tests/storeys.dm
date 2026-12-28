@@ -914,6 +914,15 @@
 	walker.Move(get_step(A, NORTH), NORTH)
 	var/list/slide = walker.straight_slide
 	var/left = walker.storey_step
+	// Put on the next tile, as a camera or somebody who is pushed is, it glides as well.
+	walker.forceMove(A)
+	var/list/put = walker.straight_slide
+	walker.forceMove(B)
+	walker.forceMove(C)
+	walker.set_storey(0)
+	var/datum/storey_step/put_up = walker.storey_step_now()
+	walker.forceMove(locate(A.x + 4, A.y, A.z))
+	var/away = walker.straight_slide || walker.storey_step
 	free_view_straights = views
 
 	TEST_ASSERT(up && top && down && off, "every step on the stairs is noted")
@@ -929,4 +938,7 @@
 	TEST_ASSERT_EQUAL(off.height_left(off.time / 2), 0, "level from there on")
 	TEST_ASSERT(crate_up && crate_up.first == up.first && crate_up.bend == up.bend, "a crate goes up as a person does")
 	TEST_ASSERT(!left, "a step on level ground is no climb")
+	TEST_ASSERT(put && put[1] == 0 && put[2] == world.icon_size, "whoever is put on the next tile slides there")
+	TEST_ASSERT(put_up?.from_storey == -1 && put_up.to_storey == 0 && put_up.east == -world.icon_size && put_up.height_left() == -TILT_STOREY / 2, "and goes up or down when they come to another storey with it")
+	TEST_ASSERT(!away, "but nobody slides over a longer way")
 	TEST_ASSERT(slide && slide[1] == 0 && slide[2] == -world.icon_size, "it slides over the ground")

@@ -220,7 +220,7 @@
 		return FALSE
 	var/turf/ahead = get_step(src, limb_facing(dir))
 	var/obj/structure/campfire/fire = ahead && storey_locate(/obj/structure/campfire, ahead, src)
-	var/name = pick("breathe", "breathe", "shift weight", "shift weight", "look round", "look round", "scratch", "roll shoulders")
+	var/name = pick(limb_idle_moves(limb_rig?.low))
 	if(fire?.burning)
 		name = "warm hands"
 	else if(GLOB.fortress?.location_at(get_turf(src), storey_of(src), FORTRESS_TAVERN))
