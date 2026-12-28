@@ -331,6 +331,8 @@
 */
 /turf/proc/LinkBlockedWithAccess(turf/destination_turf, mover)
 	var/reverse_dir = get_dir(destination_turf, src)
+	if(siege_wont_wade(mover, destination_turf) || (ISDIAGONALDIR(reverse_dir) && !siege_cuts_corner(mover, destination_turf, src))) // dwarfs/code/modules/fortress/siege_breach.dm
+		return TRUE
 	for(var/obj/iter_object in destination_turf)
 		if(!iter_object.CanAStarPass(reverse_dir, mover))
 			return TRUE

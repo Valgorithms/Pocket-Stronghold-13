@@ -102,6 +102,8 @@
 		return
 
 /turf/closed/wall/attackby(obj/item/C, mob/user, params)
+	if(mend(C, user)) // dwarfs/code/modules/mechanisms/field_engines.dm
+		return TRUE
 	if(digging_tools && (C.tool_behaviour in digging_tools))
 		try_mine(C, user)
 		return
