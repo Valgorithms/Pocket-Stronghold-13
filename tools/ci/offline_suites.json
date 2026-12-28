@@ -6,7 +6,7 @@
       "id": "linters",
       "workflow": "ci_suite.yml",
       "jobs": ["run_linters"],
-      "description": "File dirs, changelogs, map/code greps, JSON verifier, rigmesh sync unit test, DMI/mapmerge tests, storey lookup check, and optional DreamChecker.",
+      "description": "File dirs, changelogs, map/code greps, JSON verifier, rigmesh sync unit test, the bronze colossus's gait, DMI/mapmerge tests, storey lookup check, and optional DreamChecker.",
       "paths": [
         "**",
         "!site/**",
@@ -28,6 +28,7 @@
         {"run": ["{python}", "-B", "-m", "dmi.test"], "env": {"PYTHONPATH": "tools"}},
         {"run": ["{python}", "-B", "-m", "mapmerge2.dmm_test"], "needs": ["python-bidict"], "env": {"PYTHONPATH": "tools"}},
         {"run": ["{python}", "-B", "-m", "unittest", "tools/build/test_rigmesh_build_sync.py", "-v"]},
+        {"run": ["{python}", "-B", "tools/sprites/test_gait.py"]},
         {"run": ["{python}", "-B", "tools/json_verifier.py", "config/rigmesh.example.json"]},
         {"run": ["{python}", "-B", "core/tools/storeys/check_storey_lookups.py", "check", "--dme", "tgstation.dme", "--baseline", "tools/ci/storey_lookups_baseline.json"]},
         {"run": ["{dreamchecker}"], "needs": ["dreamchecker"]}

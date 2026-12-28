@@ -109,10 +109,16 @@ class Sketch:
     # Masks: which pixels a shape covers.
 
     def polygon(self, points):
-        image = Image.new("L", (self.width * FINE, self.height * FINE))
-        ImageDraw.Draw(image).polygon([(x * FINE, y * FINE) for x, y in points], fill=255)
-        small = image.resize((self.width, self.height), Image.Resampling.BOX)
-        return np.array(small) >= 128
+        # Only the part of the picture it lies in is cut out fine.
+        left, top = (max(0, math.floor(min(p[k] for p in points)) - 1) for k in (0, 1))
+        right, low = (min(size, math.ceil(max(p[k] for p in points)) + 2) for k, size in ((0, self.width), (1, self.height)))
+        mask = np.zeros((self.height, self.width), bool)
+        if right <= left or low <= top:
+            return mask
+        image = Image.new("L", ((right - left) * FINE, (low - top) * FINE))
+        ImageDraw.Draw(image).polygon([((x - left) * FINE, (y - top) * FINE) for x, y in points], fill=255)
+        mask[top:low, left:right] = np.array(image.resize((right - left, low - top), Image.Resampling.BOX)) >= 128
+        return mask
 
     def shape(self, points, sharp=False):
         return self.polygon(points if sharp else curve(points, closed=True))

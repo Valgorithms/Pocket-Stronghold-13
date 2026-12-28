@@ -20,6 +20,9 @@ They are flat drawings, like the dragon and the dwarves: plain tones, one darker
 along the low side, thin lines, and far limbs in one dark tone. flat_draw.py holds the
 drawing tools and beasts/ has one file for each beast. To add one, write its file there
 and give it a line in BEASTS.
+
+The bronze colossus is moved by a skeleton with a gait worked out from how people walk (beasts/gait.py). Nothing is
+written while that finds a foot that slides, a joint past its limits or one that jumps.
 """
 
 import argparse
@@ -32,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
 from beasts.blob import blob, blob_dead  # noqa: E402
+from beasts import gait  # noqa: E402
 from beasts.brute import brute, brute_dead  # noqa: E402
 from beasts.colossus import colossus, colossus_asleep, colossus_dead  # noqa: E402
 from beasts.hydra import hydra, hydra_asleep, hydra_dead  # noqa: E402
@@ -43,20 +47,25 @@ SIZE = (144, 128)
 FRAMES = 6
 # What a beast plays once: how many frames it takes and how long each lasts.
 ONCE = {"attack": (8, 1.1), "idle": (12, 2.5)}
+# The beasts that keep their own time: how many frames each movement takes and how long each lasts.
+PACES = {"colossus": {doing: (pace["pictures"], pace["time"] / pace["pictures"]) for doing, pace in gait.GAITS.items()}}
 OUTPUT = os.path.join(HERE, "..", "..", "dwarfs", "icons", "mob", "megabeasts.dmi")
 
-# Icon state: the living beast, the dead one, and how long a frame lasts as it stands and as it walks.
+# Icon state: the living beast, the dead one, and how long a frame lasts as it stands and as it walks, unless it is in PACES.
 BEASTS = {
     "hydra": (hydra, hydra_dead, 2.5, 1.5),
     "roc": (roc, roc_dead, 3, 1),
-    "colossus": (colossus, colossus_dead, 4, 2),
+    "colossus": (colossus, colossus_dead, None, None),
     "forgotten_spider": (spider, spider_dead, 2.5, 1),
     "forgotten_blob": (blob, blob_dead, 3, 2),
     "forgotten_brute": (brute, brute_dead, 3, 1.5),
 }
 
 # The beasts that are drawn from between their sides too.
-ALL_ROUND = ("forgotten_brute",)
+ALL_ROUND = ("colossus", "forgotten_brute")
+
+# The beasts that are one figure looked at from every side. The others' left is their right the other way round.
+SOLID = (colossus,)
 
 # The beasts that keep a lair, asleep: the drawing, how many frames it takes and how long each lasts.
 SLEEPERS = {
@@ -69,11 +78,13 @@ SLEEPERS = {
 def sides(beast, t, doing):
     """One moment of a beast from the south, north, east and west."""
     south, north, east = (beast(facing, t, doing).image() for facing in ("south", "north", "east"))
-    return [south, north, east, ImageOps.mirror(east)]
+    return [south, north, east, beast("west", t, doing).image() if beast in SOLID else ImageOps.mirror(east)]
 
 
 def slants(beast, t, doing):
     """The same moment from between them: it faces southeast, northwest, northeast and southwest."""
+    if beast in SOLID:
+        return [beast(facing, t, doing).image() for facing in ("southeast", "northwest", "northeast", "southwest")]
     southeast, northeast = (beast(facing, t, doing).image() for facing in ("southeast", "northeast"))
     return [southeast, ImageOps.mirror(northeast), northeast, ImageOps.mirror(southeast)]
 
@@ -82,20 +93,25 @@ def build(names):
     sheet = dmi.Dmi(*SIZE)
     for name in names:
         alive, dead, stand_delay, walk_delay = BEASTS[name]
-        for doing, delay in (("stand", stand_delay), ("walk", walk_delay)):
+        paces = PACES.get(name) or {"stand": (FRAMES, stand_delay), "walk": (FRAMES, walk_delay), **ONCE}
+        for doing in ("stand", "walk"):
+            count, delay = paces[doing]
             state = sheet.state(name, dirs=4, movement=doing == "walk")
-            state.frames = [image for i in range(FRAMES) for image in sides(alive, i / FRAMES, doing)]
-            state.delays = [delay] * FRAMES
-        for doing, (count, delay) in ONCE.items():
+            state.frames = [image for i in range(count) for image in sides(alive, i / count, doing)]
+            state.delays = [delay] * count
+        for doing in ONCE:
+            count, delay = paces[doing]
             state = sheet.state(f"{name}_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
             state.frames = [image for i in range(count) for image in sides(alive, i / (count - 1), doing)]
             state.delays = [delay] * count
         if name in ALL_ROUND:
-            for doing, delay in (("stand", stand_delay), ("walk", walk_delay)):
+            for doing in ("stand", "walk"):
+                count, delay = paces[doing]
                 state = sheet.state(f"{name}_slant" + ("_walk" if doing == "walk" else ""), dirs=4)
-                state.frames = [image for i in range(FRAMES) for image in slants(alive, i / FRAMES, doing)]
-                state.delays = [delay] * FRAMES
-            for doing, (count, delay) in ONCE.items():
+                state.frames = [image for i in range(count) for image in slants(alive, i / count, doing)]
+                state.delays = [delay] * count
+            for doing in ONCE:
+                count, delay = paces[doing]
                 state = sheet.state(f"{name}_slant_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
                 state.frames = [image for i in range(count) for image in slants(alive, i / (count - 1), doing)]
                 state.delays = [delay] * count
@@ -161,7 +177,10 @@ def main():
     cut = list(cut_off(sheet))
     for entry in cut:
         print("cut off at the edge:", *entry)
-    if cut:
+    wrong = [fault for doing in gait.GAITS for fault in gait.faults(doing)]
+    for fault in wrong:
+        print("the colossus moves wrongly:", fault)
+    if cut or wrong:
         return 1
     if not args.no_write and not args.only:
         sheet.to_file(OUTPUT)
