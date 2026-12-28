@@ -229,6 +229,14 @@
 /datum/ai_behavior/dwarf_fight/adventurer/may_fight(mob/living/carbon/human/H)
 	return !adventure_badly_hurt(H)
 
+/// Archers of the party and of a town don't shoot through their own people.
+/datum/ai_behavior/dwarf_fight/adventurer/may_shoot(mob/living/carbon/human/H, mob/living/target)
+	for(var/turf/T as anything in get_line(H, target))
+		for(var/mob/living/carbon/human/other in storey_contents(T, H))
+			if(other != H && other != target && other.stat != DEAD && (other.adventurer || other.adventure_role))
+				return FALSE
+	return TRUE
+
 /datum/ai_behavior/dwarf_fight/adventurer/perform(delta_time, datum/ai_controller/dwarf/controller, mob/living/target)
 	. = ..()
 	var/datum/adventure_state/A = GLOB.adventure

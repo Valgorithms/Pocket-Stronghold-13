@@ -17,7 +17,7 @@
 	. = list()
 	var/datum/adventure_dice/dice = place_dice("captives")
 	for(var/n in 1 to dice.between(1, 2))
-		. += list(list("name" = "", "race" = dice.choose(list("human", "dwarf")), "gender" = dice.choose(list(MALE, FEMALE)), "role" = "captive", "chain" = n))
+		. += list(list("name" = "", "race" = dice.choose(list("human", "dwarf", "elf")), "gender" = dice.choose(list(MALE, FEMALE)), "role" = "captive", "chain" = n))
 
 /// The tile somebody is chained on.
 /datum/adventure_state/proc/captive_spot(list/resident)

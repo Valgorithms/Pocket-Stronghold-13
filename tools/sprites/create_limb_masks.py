@@ -48,6 +48,8 @@ BODIES = {
     'goblin': Body(PLAIN, states_of('goblin'), 16, 19, 23, 21, 21, 27, 4),
     'human': Body(GREY, states_of('human', head=('human_head_m',), chest=('human_chest_m',), r_arm=('human_r_arm', 'human_r_hand'),
                                   l_arm=('human_l_arm', 'human_l_hand')), 13, 16, 21, 20, 19, 26, 4),
+    'elf': Body(GREY, states_of('elf', head=('elf_head_m',), chest=('elf_chest_m',), r_arm=('elf_r_arm', 'elf_r_hand'),
+                                l_arm=('elf_l_arm', 'elf_l_hand')), 11, 14, 19, 18, 17, 25, 4),
 }
 
 

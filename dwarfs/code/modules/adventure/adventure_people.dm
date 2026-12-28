@@ -10,7 +10,7 @@
 // Roles: the leader gives quests; the trader, the grocer and in a large place the outfitter
 // buy and sell; guards fight what threatens the place; a wanderer may join the party. The
 // smith, baker, innkeeper, performer, gardener, woodcutter, herder and water carrier keep
-// the place going.
+// the place going. Elves have a bowyer and a weaver and no smith (adventure_town_elves.dm).
 
 #define BB_DWARF_THREAT "dwarf_threat"
 #define BB_DWARF_TARGET "dwarf_target"
@@ -33,6 +33,9 @@
 /// The people a settlement of this size has, by role.
 /datum/adventure_state/proc/settlement_roles()
 	. = list("leader", "trader", "grocer", "smith", "baker", "innkeeper", "performer", "gardener", "woodcutter", "herder", "carrier", "guard", "guard", "wanderer")
+	if(is_elven())
+		. -= "smith"
+		. += list("bowyer", "weaver")
 	if(place["large"])
 		. += list("guard", "outfitter", "wanderer", "villager", "villager", "villager")
 
@@ -43,6 +46,9 @@
 			return "bard"
 		if("carrier")
 			return "water carrier"
+		if("woodcutter")
+			if(is_elven())
+				return "wood gatherer"
 		if("leader")
 			switch(place["race"])
 				if("dwarf")
@@ -59,7 +65,7 @@
 		return make_captives()
 	if(place["kind"] != "settlement")
 		return
-	var/race = place["race"] == "dwarf" ? "dwarf" : "human" // elves have no body of their own yet
+	var/race = (place["race"] in list("dwarf", "elf")) ? place["race"] : "human"
 	for(var/role in settlement_roles())
 		. += list(list("name" = "", "race" = race, "gender" = pick(MALE, FEMALE), "role" = role))
 
@@ -91,6 +97,8 @@
 	return T || centre
 
 /datum/adventure_state/proc/resident_outfit(role)
+	if(is_elven() && role != "captive" && role != "retired adventurer")
+		return elf_outfit(role)
 	switch(role)
 		if("guard")
 			return /datum/outfit/dwarf/speardwarf
@@ -130,6 +138,16 @@
 	l_hand = /obj/item/lute
 
 /datum/adventure_state/proc/resident_skills(role)
+	if(is_elven())
+		switch(role)
+			if("guard")
+				return list("spear" = SKILL_LEVEL_ADEQUATE, "bow" = SKILL_LEVEL_COMPETENT)
+			if("wanderer")
+				return list("spear" = SKILL_LEVEL_ADEQUATE, "bow" = SKILL_LEVEL_ADEQUATE, "medicine" = SKILL_LEVEL_NOVICE)
+			if("bowyer")
+				return list("carpentry" = SKILL_LEVEL_COMPETENT)
+			if("weaver")
+				return list("tailoring" = SKILL_LEVEL_COMPETENT)
 	switch(role)
 		if("guard")
 			return list("spear" = SKILL_LEVEL_COMPETENT)

@@ -4,7 +4,7 @@ Walk the same world as an adventurer, alone or with a party: take on quests, fig
 
 ## Your adventurer
 
-Open the **Adventure** page of the [Fortress Menu](lobby.md) in the lobby and pick the **Your adventurer** tab. You choose a name, a people (dwarf, human or goblin), a background, a trade and skills. Your trade sets the clothes and gear you start with.
+Open the **Adventure** page of the [Fortress Menu](lobby.md) in the lobby and pick the **Your adventurer** tab. You choose a name, a people (dwarf, human, elf or goblin), a background, a trade and skills. Your trade sets the clothes and gear you start with.
 
 | Background | Skill points |
 | --- | --- |
@@ -18,6 +18,8 @@ A goblin adventurer grew up among dwarves or humans. They speak as people in the
 - They need no food or drink.
 - They can't wear a heavy plate helmet.
 - A world made without goblins has no goblin adventurers.
+
+An elf adventurer is taller and slimmer than the others, with pointed ears, and has no beard. They can wear and use whatever a human can. A world made without elves has no elf adventurers.
 
 **Keep** saves them. The adventurer you kept is the one you bring to every adventure you join. From the first visit on, the adventure keeps their wounds, skills and pack.
 
@@ -50,6 +52,16 @@ The people work by day, go to the tavern in the evening and sleep in their own b
 - **Tools** people lay down are theirs, and you can't take them while they see you.
 
 The party shares one purse. **Adventure Log** in the Character tab shows the purse, renown, party, quests and the foes left where you are. The **Story** chat tab keeps what happened to you.
+
+### Elven settlements
+
+Elves work no metal, so their places differ:
+
+- **A bowyer** has a workshop where others have a smithy. They carve bows, wooden arrows, spears and shields, and lay them on their table to sell.
+- **A weaver** works at a loom in a house and brings the cloth to the trader's stall.
+- **A wood gatherer** splits fallen branches in the woodyard. Elves fell no trees.
+- **Their stalls** have bows, wooden weapons and shields, tunics, cloth, bandages and food. Nothing there is of metal.
+- **Their guards** shoot from a distance and use a spear up close.
 
 ## Quests
 

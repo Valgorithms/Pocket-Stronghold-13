@@ -41,6 +41,7 @@
 	if(length(soldiers))
 		TEST_ASSERT_EQUAL(length(soldiers), 3, "The army marches")
 		var/mob/living/carbon/human/captain = soldiers[1]
+		TEST_ASSERT(iself(captain), "An elven army is one of elves")
 		TEST_ASSERT(("war_The Silver Groves" in captain.faction), "The soldiers fight for their civilization")
 		var/datum/ai_controller/goblin/controller = captain.ai_controller
 		TEST_ASSERT_EQUAL(controller?.ally_faction, "war_The Silver Groves", "They spare each other")

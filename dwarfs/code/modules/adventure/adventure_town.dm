@@ -1,7 +1,7 @@
 // Builds a settlement from its plan (adventure_town_plan.dm), inside and out (Adventure Mode).
 //
 // Dwarves build in stone, humans and elves in wood. Floors are packed dirt or rough stone,
-// indoors and out. What stands in a building is what its people work, eat and sleep with, so
+// indoors and out, and boards in the houses of elves. What stands in a building is what its people work, eat and sleep with, so
 // every seat looks at its table and every bench has its back to a wall, and each spot
 // somebody uses is noted in the plan for adventure_town_work.dm.
 //
@@ -51,6 +51,9 @@
 	chair = look[5]
 	var/stone = wall == /turf/closed/wall/stone
 	floor = stone ? /turf/open/floor/rock : /turf/open/floor/dirt
+	if(state.is_elven())
+		floor = /turf/open/floor/wooden
+		door_materials = list(PART_PLANKS = /datum/material/wood/pine/treated, PART_INGOT = /datum/material/bone)
 	fence = stone ? /obj/structure/fence/stone : /obj/structure/fence/wooden
 	gate = stone ? /obj/structure/gate/stone : /obj/structure/gate/wooden
 	if(stone || dice.chance(40))
@@ -65,7 +68,10 @@
 			if("tavern")
 				build_tavern(lot)
 			if("smithy")
-				build_smithy(lot)
+				if(state.is_elven())
+					build_bowyer(lot)
+				else
+					build_smithy(lot)
 			if("bakery")
 				build_bakery(lot)
 			if("guardhouse")
@@ -458,6 +464,8 @@
 	put_seat(lot, "home seat", far == 1 ? 2 : far - 1, yard + 1, far == 1 ? "less" : "more")
 	put_seat(lot, "home seat", far, yard + 2, "out")
 	put_torch(lot, round(lot.w / 2), back, "in")
+	if(state.is_elven() && !mayor && number % 2)
+		put_house_loom(lot)
 	town.note_in(lot, "home", lot.door, yard + 1, "in")
 	put(lot, /obj/item/reagent_containers/glass/cup/wooden, far, yard + 1)
 	if(!yard)

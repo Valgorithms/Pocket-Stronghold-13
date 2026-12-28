@@ -80,6 +80,7 @@
 	page_look()
 
 /obj/effect/limb_rig/person/dweller/note_holds(sync = TRUE, notify = TRUE)
+	read_lifted()
 	..()
 	page_look()
 

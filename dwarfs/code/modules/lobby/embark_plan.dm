@@ -75,6 +75,7 @@
 		"shield" = list("Shield", /datum/skill/melee/shield),
 		"bow" = list("Bow", /datum/skill/ranged/bow),
 		"crossbow" = list("Crossbow", /datum/skill/ranged/crossbow),
+		"bow" = list("Bow", /datum/skill/ranged/bow),
 		"siege_engines" = list("Siege engines", /datum/skill/siege_engines),
 		"appraisal" = list("Appraisal", /datum/skill/appraisal),
 		"medicine" = list("Medicine", /datum/skill/medicine))

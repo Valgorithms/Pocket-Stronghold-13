@@ -290,6 +290,10 @@
 /datum/ai_behavior/dwarf_fight/proc/may_fight(mob/living/carbon/human/H)
 	return !!dwarf_ai_on_duty(H)
 
+/// FALSE while H should hold their arrows, whatever stands in the way.
+/datum/ai_behavior/dwarf_fight/proc/may_shoot(mob/living/carbon/human/H, mob/living/target)
+	return TRUE
+
 /datum/ai_behavior/dwarf_fight/perform(delta_time, datum/ai_controller/dwarf/controller, mob/living/target)
 	. = ..()
 	var/mob/living/carbon/human/H = controller.pawn
@@ -303,7 +307,7 @@
 		dwarf_ai_strike(H, target)
 		return
 	var/obj/item/gun/ranged = dwarf_ai_ranged_weapon(H)
-	if(ranged && dwarf_ai_can_fire_ranged(H, target, ranged))
+	if(ranged && may_shoot(H, target) && dwarf_ai_can_fire_ranged(H, target, ranged))
 		dwarf_ai_fire_ranged(H, target, ranged)
 
 /datum/ai_behavior/dwarf_fight/finish_action(datum/ai_controller/dwarf/controller, succeeded)

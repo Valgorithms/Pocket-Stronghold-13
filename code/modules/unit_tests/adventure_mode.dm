@@ -12,7 +12,7 @@
 	human["skills"]["axe"] = SKILL_LEVEL_COMPETENT
 	TEST_ASSERT(istext(adventurer_check_sheet(human)), "a peasant can't afford two")
 	human["skills"] = list()
-	human["race"] = "elf"
+	human["race"] = "kobold"
 	TEST_ASSERT(istext(adventurer_check_sheet(human)), "only peoples that can be played are taken")
 	human["race"] = "human"
 	human["name"] = "<b>x</b>"
