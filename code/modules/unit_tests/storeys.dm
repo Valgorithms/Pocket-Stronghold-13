@@ -802,6 +802,58 @@
 	view.owner = null
 	TEST_ASSERT(!length(faults), jointext(faults, "; "))
 
+/// Whoever goes down from the surface sees its ground fade over them: in its own light, raised by a storey, and only what they saw.
+/datum/unit_test/storey_surface_fades
+
+/datum/unit_test/storey_surface_fades/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	TEST_ASSERT(A && B, "test floor too small")
+	for(var/turf/T as anything in list(A, B))
+		allocate(/obj/structure/storey/dug, T, -1)
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human, A)
+	var/datum/storey_test_client/C = new
+	allocated += C
+	C.eye = viewer
+	C.mob = viewer
+	var/datum/free_view/ps13/view = core_hooks().free_view_new_view(null)
+	allocated += view
+	C.free_view = view
+	view.owner = C
+	view.centre = A
+	viewer.set_storey(-1)
+	var/datum/storey_view/V = new(null)
+	allocated += V
+	V.owner = C
+	V.eye = viewer
+	V.see = STOREY_INVISIBILITY
+	SSstorey_views.views[C] = V
+	V.draw(storey_view_tiles(A, -1, 5, 5, list()), -1)
+
+	var/list/faults = list()
+	view.surface_leaves(A)
+	var/list/there = list()
+	for(var/image/I as anything in view.leaving)
+		var/list/piece = view.leaving[I]
+		there[I.loc] = piece
+		if(!(I in C.images) || !view.fades_out(I))
+			faults += "the ground at [I.loc?.x],[I.loc?.y] is not on its way out"
+	if(!there[A] || !there[B])
+		faults += "the ground is gone at once"
+	else if(there[A][3] != 64 || there[A][6] != 1)
+		faults += "the ground is not a storey up ([there[A][3]], [there[A][6]])"
+	if(!V.tiles || length(there) > length(V.tiles))
+		faults += "more ground fades than there is in view"
+	view.leaving = list()
+	view.surface_leaves(locate(A.x + 5, A.y, A.z))
+	if(length(view.leaving))
+		faults += "the ground of another place fades"
+	SSstorey_views.views -= C
+	C.free_view = null
+	view.owner = null
+	V.owner = null
+	TEST_ASSERT(!length(faults), jointext(faults, "; "))
+
 /// Whoever climbs a stair in a tilted view sees the floors of the new storey fade in over the storey they came from.
 /datum/unit_test/storey_climb_fades
 

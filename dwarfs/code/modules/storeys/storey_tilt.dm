@@ -376,8 +376,55 @@
 
 /// Looks around at once when the viewer went to another storey. The ground changes in that very tick, so what stands on it can't wait for the next look.
 /datum/free_view/ps13/proc/storey_look()
-	if(owner && !isnull(storey_looked) && storey_of(owner.eye) != storey_looked)
-		look_over(TRUE)
+	if(!owner || isnull(storey_looked) || storey_of(owner.eye) == storey_looked)
+		return
+	var/turf/from = storey_looked ? null : centre
+	look_over(TRUE)
+	if(from)
+		surface_leaves(from)
+
+/// The viewer went down from the surface, from: the ground they saw there stays over them for a moment and fades, as a floor of rock does.
+/datum/free_view/ps13/proc/surface_leaves(turf/from)
+	var/datum/storey_view/SV = under_ground()
+	var/turf/center = get_turf(owner?.eye)
+	if(!SV || !center || from.z != center.z || get_dist(from, center) > STOREY_CLIMB_REACH)
+		return
+	var/up = -SV.base
+	var/list/frame = SV.tilt_frame()
+	var/list/size = getviewsize(owner.view)
+	var/reach = frame ? sqrt(frame[3] * frame[3] + max(frame[4], frame[5]) ** 2) : max(size[1], size[2]) / 2
+	var/list/angles = leg_angles()
+	var/each = leg_each(angles)
+	var/list/sets = raised_sets_for(angles)
+	var/list/alike = list() // look and light -> the piece of the first such tile
+	var/list/add = list()
+	for(var/turf/T in dview(CEILING(reach, 1), from))
+		if(!SV.tiles[T] || isopenspace(T) || (frame && !storey_in_frame(T.x - center.x, T.y - center.y, frame)))
+			continue
+		var/key = "[T.icon][T.icon_state][T.color][surface_light(T)]"
+		var/list/first = alike[key]
+		var/list/piece
+		if(first)
+			piece = first.Copy()
+			var/image/free_view_picture/like = first[1]
+			var/image/free_view_picture/I = new(null, T)
+			I.appearance = like.appearance
+			I.layer = tilt_layer(T, up, TILT_TOP)
+			I.icon_dx = 0
+			I.icon_dy = 0
+			I.plain_pos = TRUE
+			I.tilt_key = like.tilt_key
+			piece[1] = I
+			piece[8] = T
+		else
+			piece = floor_piece(T, T, up * TILT_STOREY, up)
+			alike[key] = piece
+		run_raised(piece, angles, each, sets)
+		leaving[piece[1]] = piece
+		add += piece[1]
+	owner.images += add
+	for(var/image/I as anything in add)
+		fade_to(I, 0, TRUE)
 
 /datum/free_view/ps13/fv_climbed()
 	var/datum/storey_view/SV = SSstorey_views.views[owner]
@@ -489,6 +536,10 @@
 /datum/free_view/ps13/fv_piece_shade(list/piece)
 	var/image/I = piece[1]
 	var/turf/T = isturf(I.loc) ? I.loc : get_turf(I.loc)
+	var/datum/storey_view/SV = under_ground()
+	if(SV && piece[6] + SV.base >= 0) // the surface, on its way out of sight, is as bright as it was
+		var/list/lit = rgb2num(surface_light(T))
+		return list(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,1, lit[1] / 255, lit[2] / 255, lit[3] / 255, 0)
 	var/list/dark = under_darkness(T, piece[6])
 	if(!dark && piece[8] != T)
 		dark = under_darkness(piece[8], piece[6])
