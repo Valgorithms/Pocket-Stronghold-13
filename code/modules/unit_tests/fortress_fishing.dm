@@ -116,7 +116,7 @@
 	fort.fishing_load_record(record)
 	TEST_ASSERT_EQUAL(fort.fishing_season, season, "the season comes back")
 	TEST_ASSERT_EQUAL(fort.fishing_spot_at(pond, 0).left, 1, "with the fish that are left")
-	TEST_ASSERT_EQUAL(fort.biggest_fish?["kilos"], biggest, "and the biggest catch")
+	TEST_ASSERT(abs(fort.biggest_fish?["kilos"] - biggest) < 0.05, "and the biggest catch") // JSON keeps fewer digits of 5.2 than DM
 	fort.fishing_load_record(list())
 	TEST_ASSERT(!length(fort.fishing_spots) && !fort.biggest_fish, "an older save has none")
 
