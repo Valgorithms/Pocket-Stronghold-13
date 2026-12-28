@@ -5,6 +5,11 @@
 // /datum/view_data viewport wrapper, storey_index multi-storey fortresses,
 // dynamic lighting corners, and core moving limbs (CORE_HAS_LIMBS).
 
+/// This game's own shapes: a drawbridge on end or on its way (drawbridge.dm), a bed (beds_tables.dm), and a fence or its gate (fences.dm).
+#define TILT_SHAPE_BRIDGE 101
+#define TILT_SHAPE_BED 102
+#define TILT_SHAPE_FENCE 103
+
 /// Plane master for 2.5D raised walls, furniture, and upright pictures.
 /// Relays independently onto RENDER_PLANE_MASTER above RENDER_PLANE_GAME / RENDER_PLANE_ABOVE_GAME
 /// and below RENDER_PLANE_NON_GAME / HUD_PLANE so straight-plane mode never double-rotates.
@@ -20,6 +25,9 @@
 /datum/core_hooks/ps13/free_view_tiles_icon()
 	return 'core/core/icons/free_view_tiles.dmi'
 
+/datum/core_hooks/ps13/free_view_walls_icon()
+	return 'dwarfs/icons/effects/tilt_walls.dmi'
+
 /datum/core_hooks/ps13/free_view_clients()
 	return GLOB.clients
 
@@ -34,6 +42,10 @@
 
 /datum/core_hooks/ps13/free_view_chat_plane()
 	return null
+
+// Nothing on that plane shows by itself: it says what glows, and what stands before a glow. Nearly every thing carries such a black copy of itself.
+/datum/core_hooks/ps13/free_view_piece_unseen(mutable_appearance/P)
+	return P.plane == EMISSIVE_PLANE
 
 /datum/core_hooks/ps13/free_view_new_view(client/C)
 	return new /datum/free_view/ps13(C)
@@ -183,8 +195,12 @@
 /datum/free_view/ps13/fv_is_floor_turf(turf/T)
 	return istype(T, /turf/open) && !isopenspace(T)
 
+/// TRUE where the picture of T shows which way it lies, so that it is turned with the map: walls, planks, tiles and furrows, and
+/// grass and water at their edges. Open grass, water, earth and sand look the same from every side.
 /datum/free_view/ps13/fv_turf_shows(turf/T)
-	return istype(T, /turf/closed)
+	if(istype(T, /turf/closed) || istype(T, /turf/open/floor/wooden) || istype(T, /turf/open/floor/tiles) || istype(T, /turf/open/floor/bigtiles) || istype(T, /turf/open/floor/tilled))
+		return TRUE
+	return istype(T, /turf/open) && !isopenspace(T) && !isnull(T.smoothing_junction) && T.smoothing_junction != 255
 
 /datum/free_view/ps13/fv_is_opening(atom/A)
 	return istype(A, /obj/structure/mineral_door) && A.density
@@ -269,12 +285,18 @@
 			walls[s] = fv_wall_beside(T, text2num(s))
 	return list(walls, openings, floors, top, null, ground)
 
+/// The light of the hour (daylight.dm). When it changes, everything in view is lit again.
+/datum/free_view/ps13/fv_light_sky_key()
+	return GLOB.outdoors.light_key
+
 /datum/free_view/ps13/fv_tile_light(turf/T)
 	if(!T)
 		return "#ffffff"
 	var/datum/storey_view/SV = under_ground()
-	if(SV)
-		return under_light(T, SV)
+	return SV ? under_light(T, SV) : surface_light(T)
+
+/// The light on T at the surface, as a colour: the hour's and that of the lamps.
+/datum/free_view/ps13/proc/surface_light(turf/T)
 	var/area/our_area = T.loc
 	if(!T.lighting_object)
 		if(our_area?.static_lighting && our_area.base_lighting_alpha < 255)
@@ -327,13 +349,38 @@
 		return 0 // a log on its side, which has no seat and back
 	if(istype(A, /obj/structure/chair))
 		return TILT_SHAPE_CHAIR
-	if(istype(A, /obj/structure/bed) || istype(A, /obj/structure/closet))
+	if(istype(A, /obj/structure/bed))
+		return istype(A, /obj/structure/bed/bedding) ? 0 : TILT_SHAPE_BED
+	if(istype(A, /obj/structure/closet))
 		return TILT_SHAPE_BOX
 	if(istype(A, /obj/structure/mineral_door))
 		return TILT_SHAPE_DOOR
 	if(istype(A, /obj/structure/stairs) || istype(A, /obj/structure/ladder) || istype(A, /obj/structure/storey/stairs) || istype(A, /obj/structure/storey/ladder))
 		return TILT_SHAPE_CLIMB
+	if(istype(A, /obj/structure/drawbridge))
+		var/obj/structure/drawbridge/bridge = A
+		return bridge.density || !isnull(bridge.swing_angle) ? TILT_SHAPE_BRIDGE : 0 // lying, it is part of the ground
+	if(istype(A, /obj/structure/fence) || istype(A, /obj/structure/gate))
+		return TILT_SHAPE_FENCE
 	return 0
+
+/datum/free_view/ps13/fv_solid_extra_key(atom/A, shape)
+	if(shape == TILT_SHAPE_CLIMB && leads_down(A))
+		return shaft_key(A.loc) // storey_ways_down.dm
+	if(shape == TILT_SHAPE_FENCE)
+		var/obj/structure/fence/fence = A
+		return istype(fence) && (fence.smoothing_junction & (NORTH|SOUTH)) ? ",[fence.fence_beyond(NORTH)][fence.fence_beyond(SOUTH)]" : ""
+	if(shape != TILT_SHAPE_BRIDGE)
+		return ..()
+	var/obj/structure/drawbridge/bridge = A
+	return ",[bridge.swing_angle],[!!bridge.beside(turn(bridge.dir, 90))],[!!bridge.beside(turn(bridge.dir, -90))]"
+
+/datum/free_view/ps13/fv_solid_extra_pieces(atom/A, shape, seen, lift, storey)
+	if(shape == TILT_SHAPE_BRIDGE)
+		return bridge_pieces(A, seen, lift, storey) // drawbridge.dm
+	if(shape == TILT_SHAPE_FENCE)
+		return istype(A, /obj/structure/gate) ? gate_pieces(A, seen, lift, storey) : fence_pieces(A, seen, lift, storey) // fences.dm
+	return shape == TILT_SHAPE_BED ? bed_pieces(A, seen, lift, storey) : ..() // beds_tables.dm
 
 /datum/free_view/ps13/fv_solid_is_table(atom/A)
 	return istype(A, /obj/structure/table)
@@ -400,24 +447,28 @@ SUBSYSTEM_DEF(free_view)
 
 /client/verb/toggle_tilted_view()
 	set name = "Toggle 2.5D Tilted View"
-	set category = "OOC"
+	set category = "View"
 	free_view_tilt(view_squash == 1)
 
 /client/verb/turn_view_left()
 	set name = "Turn View Left"
-	set category = "OOC"
+	set category = "View"
 	var/datum/free_view/V = free_view_get()
 	if(V)
 		V.turn_by(-45)
 
 /client/verb/turn_view_right()
 	set name = "Turn View Right"
-	set category = "OOC"
+	set category = "View"
 	var/datum/free_view/V = free_view_get()
 	if(V)
 		V.turn_by(45)
 
 /client/verb/square_view()
 	set name = "Reset View North"
-	set category = "OOC"
+	set category = "View"
 	free_view_square()
+
+#undef TILT_SHAPE_BRIDGE
+#undef TILT_SHAPE_BED
+#undef TILT_SHAPE_FENCE

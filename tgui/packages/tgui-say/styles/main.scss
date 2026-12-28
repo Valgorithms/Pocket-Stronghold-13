@@ -1,0 +1,87 @@
+/**
+ * The speech bar: dark stone in a timber frame, like the windows
+ * (tgui/styles/themes/dwarf.scss). SPDX-License-Identifier: MIT
+ */
+
+@use 'sass:meta';
+
+@include meta.load-css('~tgui/styles/reset');
+
+html,
+body,
+#react-root {
+  height: 100%;
+  overflow: hidden;
+  background: hsl(30, 14%, 8%);
+}
+
+.Bar {
+  // What is written, by where it goes
+  --channel: hsl(39, 66%, 60%);
+
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 4px;
+  color: hsl(37, 42%, 87%);
+  font-family: Verdana, Geneva, sans-serif;
+  font-size: 13px;
+  background: hsl(30, 14%, 8%);
+  border: 1px solid hsl(30, 40%, 31%);
+  border-left: 4px solid var(--channel);
+}
+
+.Bar--Whisper {
+  --channel: hsl(35, 17%, 66%);
+}
+
+.Bar--Me {
+  --channel: hsl(88, 42%, 60%);
+}
+
+.Bar--OOC {
+  --channel: hsl(205, 42%, 70%);
+}
+
+.Bar--Admin {
+  --channel: hsl(18, 85%, 64%);
+}
+
+.Bar__channel {
+  height: 24px;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  color: var(--channel);
+  font: inherit;
+  font-weight: bold;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: hsl(26, 42%, 14%);
+  border: 1px solid hsl(28, 42%, 21%);
+  border-radius: 2px;
+  outline: none;
+
+  &:hover {
+    background: hsl(28, 42%, 21%);
+  }
+}
+
+.Bar__text {
+  margin: 0 0.25rem 0 0.6rem;
+  padding: 2px 0;
+  overflow: hidden auto;
+  color: inherit;
+  font: inherit;
+  line-height: 20px;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(30, 40%, 31%) transparent;
+
+  &::placeholder {
+    color: hsl(35, 17%, 58%);
+  }
+}

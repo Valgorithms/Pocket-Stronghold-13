@@ -4,18 +4,29 @@ How to pick an embark site on the world map, prepare the first wagon and arrive 
 
 ## Picking a site
 
-The lobby's world map shows civilizations, settlements, neighbours and megabeast lairs (see [Worlds and the World Designer](worlds.md)). **Find Site** helps you pick an embark site. Where you settle matters:
+Choose **Found a fortress** in the [Fortress Menu](lobby.md). The map shows civilizations, settlements and megabeast lairs (see [Worlds and the World Designer](worlds.md)). Click a place to read about its land and its neighbours, or tick what you want under **Find a site**, such as a river or woods, and pick from the places it lists. Where you settle matters:
 
 - your **home civilization** is the dwarf civilization with the nearest settlement; it sends migrants, a yearly caravan and a liaison;
 - hostile **neighbours** within raid range decide who attacks you (see [Raids, Sieges and Beasts](../defence/threats.md));
+- on **evil land** foul rain and fog come over the surface and the dead get up again (see [Evil Lands](../defence/evil-lands.md)). The panel of the place says so, and **Find a site** never lists such a place;
 - peaceful civilizations within reach send their own caravans (see [Caravans and Trade](../trade/caravans.md)).
 
-## Preparing the journey
+Then name the fortress and press **Pack the wagon for this site**.
 
-Before leaving, the party leader prepares the first wagon in the **Prepare for the Journey** window: the seven dwarves who go, each one's profession and extra skills, and the supplies, all paid from one budget of embark points: 1,000, unless the host gave the world another number. Skills can be bought up to proficient.
+## Packing the wagon
 
-**Play Now** fills in a ready, balanced plan. It includes a builder's hammer: use it in your hand to pick what to build. Every building needs one, so bring at least one if you make your own plan. Plans can be saved as named templates (up to ten) and loaded for later embarks.
+The party leader packs the first wagon on the **Embark** page:
+
+- **Dwarves**: pick one of the seven, then set their name, profession and skills. Skills can be bought up to proficient.
+- **Supplies and animals**: how much of everything the wagon carries, and the [animals](../fortress/animals.md) that walk beside it: goats, sheep, chickens, cats, dogs, cattle, pigs and horses. Animals arrive tame. Bring a male and a female to breed them. The balanced plan has none.
+- **Plans**: keep the plan under a name (up to ten), or use one you kept.
+
+Skills and supplies are paid from one budget of embark points: 1,000, unless the host gave the world another number. The page starts with a ready, balanced plan. **Embark** leaves with what the page shows, and **Play now** leaves at once with the balanced plan.
+
+![The Embark page: seven dwarves on the left, the picked one's name, profession and skills on the right](../images/fortress-menu-embark.png)
+
+The balanced plan includes a builder's hammer: use it in your hand to pick what to build. Every building needs one, so bring at least one if you make your own plan.
 
 ## Arriving
 
-On the fortress's first start the wagon and the seven dwarves arrive at the map edge. Players claim them as they join. Until then the dwarf AI runs the unclaimed dwarves so the work starts at once; the leader can turn that off in the roster, and then unclaimed dwarves sleep until someone takes them.
+On the fortress's first start the wagon and the seven dwarves arrive at the map edge. Players claim them as they join. Until then the dwarf AI runs the unclaimed dwarves so the work starts at once; the leader can turn that off in the fortress's settings, and then unclaimed dwarves sleep until someone takes them.

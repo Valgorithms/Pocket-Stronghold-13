@@ -1,199 +1,162 @@
-// The Fortress Roster window (tgui "_FortressRoster") in the Fortress Mode lobby.
-// Lists the fortresses a player belongs to or may join by invite (every fortress for
-// admins), and for the picked one shows its members with when they were last seen,
-// the whitelist, join requests and bans. The leader and admins manage it from here;
-// a member can leave or go to it, and choose whether their dwarf works under the
-// dwarf AI while they are away. Admins can also shut a fortress down, update it and
-// delete it (fortress_admin.dm).
+// The Fortresses page of the Fortress Menu: every fortress and adventure of this lobby, and
+// a page of its own for the picked one.
+//
+// Anybody may go to a public fortress, ask to join a private one, set out to reclaim a fallen
+// one and read any chronicle. Whoever belongs to a fortress or is invited to it also sees who
+// lives there and when they were last seen. The leader and admins manage it from here; a member
+// can leave, and choose whether their dwarf works under the dwarf AI while they are away.
+// Admins can also shut a fortress down, update it and delete it (fortress_admin.dm).
 
-/mob/dead/new_player/proc/fortress_roster(id)
-	var/datum/fortress_roster_view/view = new(src)
-	view.selected = id
-	view.ui_interact(src)
+/// How long a picked fortress's chronicle is kept before its save is read again.
+#define CHRONICLE_KEPT (20 SECONDS)
 
-/datum/fortress_roster_view
-	var/mob/dead/new_player/viewer
-	var/selected
+/datum/fortress_menu/proc/is_admin()
+	if(viewer?.client)
+		return check_rights_for(viewer.client, R_ADMIN) ? TRUE : FALSE
+	var/key = me()
+	return key && ps13_agent_is_admin(key) ? TRUE : FALSE
 
-/datum/fortress_roster_view/New(mob/dead/new_player/viewer)
-	src.viewer = viewer
+/// May the viewer see who belongs to this fortress?
+/datum/fortress_menu/proc/can_see(datum/fortress_record/record)
+	var/key = me()
+	return record.is_member(key) || (key in record.whitelist) || is_admin()
 
-/datum/fortress_roster_view/ui_state(mob/user)
-	return GLOB.always_state
+/// May the viewer change who belongs to this fortress?
+/datum/fortress_menu/proc/can_manage(datum/fortress_record/record)
+	return record.owner == me() || is_admin()
 
-/datum/fortress_roster_view/ui_status(mob/user, datum/ui_state/state)
-	return user == viewer && isnewplayer(user) ? UI_INTERACTIVE : UI_CLOSE
+/datum/fortress_menu_page/fortresses
+	id = "fortresses"
 
-/datum/fortress_roster_view/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui && !QDELETED(src))
-		ui = new(user, src, "_FortressRoster", "Fortress Roster")
-		ui.open()
-
-/datum/fortress_roster_view/ui_close(mob/user)
-	qdel(src)
-
-/datum/fortress_roster_view/Destroy()
-	viewer = null
-	return ..()
-
-/datum/fortress_roster_view/proc/is_admin()
-	return viewer?.client && check_rights_for(viewer.client, R_ADMIN)
-
-/// May the viewer see this fortress's roster?
-/datum/fortress_roster_view/proc/can_see(datum/fortress_record/record)
-	var/key = viewer?.ckey
-	return is_admin() || record.is_member(key) || (key in record.whitelist)
-
-/// May the viewer change this fortress's roster?
-/datum/fortress_roster_view/proc/can_manage(datum/fortress_record/record)
-	return is_admin() || record.owner == viewer?.ckey
-
-/datum/fortress_roster_view/proc/selected_record()
-	RETURN_TYPE(/datum/fortress_record)
-	var/datum/fortress_record/record = GLOB.fortress_store.get(selected)
-	return record && can_see(record) ? record : null
-
-/datum/fortress_roster_view/ui_data(mob/user)
-	var/datum/fortress_store/store = GLOB.fortress_store
-	store.load()
-	var/list/fortresses = list()
-	for(var/id in store.records)
-		var/datum/fortress_record/record = store.records[id]
-		if(!can_see(record))
-			continue
-		fortresses += list(list("id" = id, "name" = record.name, "owner" = record.owner, "state" = record.state_text(),
-			"requests" = length(record.requests), "yours" = record.owner == viewer.ckey))
-	var/list/data = list(
-		"fortresses" = fortresses,
-		"admin" = is_admin(),
-		"allow_private" = store.allow_private,
-		"away_days" = FORTRESS_LEADER_AWAY_DAYS,
-		"me" = viewer.ckey)
-	var/datum/fortress_record/record = selected_record()
+/datum/fortress_menu_page/fortresses/page_data(datum/fortress_menu/window, mob/dead/new_player/user)
+	var/datum/fortress_record/record = GLOB.fortress_store.get(window.selected)
 	if(!record)
-		return data
+		return list("fortresses" = window.fortress_list(), "fortress" = null)
+	return list("fortress" = window.fortress_data(record))
+
+/datum/fortress_menu_page/fortresses/page_act(datum/fortress_menu/window, mob/dead/new_player/user, action, list/params)
+	if(action == "select")
+		window.selected = istext(params["id"]) ? params["id"] : null
+		return TRUE
+	return window.fortress_act(user, action, params)
+
+/// Everything the page of one fortress shows.
+/datum/fortress_menu/proc/fortress_data(datum/fortress_record/record)
+	var/datum/fortress_store/store = GLOB.fortress_store
+	var/list/saved = kept_data("saved [record.id]", CHRONICLE_KEPT) || keep_data("saved [record.id]", store.saved_state(record))
+	. = store.list_row(record, me())
+	.["chronicle"] = saved["chronicle"]
+	if(!can_see(record))
+		return
 	var/today = fortress_today()
+	var/list/here = lobby_players()
 	var/list/members = list()
 	for(var/key in uniqueList(list(record.owner) + record.members))
 		var/seen = record.last_seen(key)
-		members += list(list("key" = key, "leader" = key == record.owner, "online" = !!GLOB.directory[key],
+		members += list(list("key" = key, "name" = shown_account(key), "you" = key == me(), "leader" = key == record.owner,
+			"online" = GLOB.directory[key] || here[key] ? TRUE : FALSE,
 			"days" = seen ? today - seen : null, "visits" = record.visits(key), "works" = !(key in record.ai_rest)))
-	var/list/requests = list()
-	for(var/key in record.requests)
-		requests += list(list("key" = key, "when" = record.requests[key]))
-	var/list/bans = list()
-	for(var/key in record.banned)
-		bans += list(list("key" = key, "when" = record.banned[key]))
-	data["fortress"] = list(
-		"id" = record.id,
-		"name" = record.name,
-		"owner" = record.owner,
-		"state" = record.state_text(),
+	.["roster"] = list(
+		"manage" = can_manage(record) ? TRUE : FALSE,
+		"admin" = is_admin() && viewer.client ? TRUE : FALSE,
+		"allow_private" = store.allow_private && !record.adventure,
+		"away_days" = FORTRESS_LEADER_AWAY_DAYS,
 		"status" = record.state,
 		"stopping" = record.stopping(),
 		"updating" = record.updating(),
-		"public" = record.is_public(),
 		"open_to_all" = record.open_to_all,
 		"leader_only" = record.leader_only,
 		"ai_work" = record.ai_work,
 		"members" = members,
-		"whitelist" = record.whitelist - record.members - record.owner,
-		"requests" = requests,
-		"banned" = bans,
-		"can_manage" = can_manage(record),
-		"can_join" = record.admits(viewer.ckey),
-		"wake_refusal" = record.state == FORTRESS_STATE_PARKED ? record.wake_refusal(viewer.ckey) : null)
-	return data
+		"invited" = named_accounts(record.whitelist - record.members - record.owner),
+		"requests" = named_accounts(record.requests),
+		"banned" = named_accounts(record.banned),
+	)
 
-/datum/fortress_roster_view/ui_act(action, list/params)
-	. = ..()
-	if(.)
-		return
+/// Account keys as list("key", "name", "when") for the menu. keys may map each to when it was put there.
+/proc/named_accounts(list/keys)
+	. = list()
+	for(var/key in keys)
+		. += list(list("key" = key, "name" = shown_account(key), "when" = keys[key]))
+
+/// What can be done with a fortress, from the Start page and from its own page.
+/datum/fortress_menu/proc/fortress_act(mob/dead/new_player/user, action, list/params)
 	var/datum/fortress_store/store = GLOB.fortress_store
-	if(action == "select")
-		selected = params["id"]
-		return TRUE
-	var/datum/fortress_record/record = selected_record()
-	if(!record)
+	var/datum/fortress_record/record = store.get(params["id"])
+	if(!record || record.deleted)
 		return FALSE
-	if(action == "shut_down" || action == "update" || action == "delete")
-		return admin_act(action, record)
+	var/me = me()
 	var/key = normalize_fortress_account_key("[params["key"]]")
 	switch(action)
-		if("join")
-			INVOKE_ASYNC(viewer, TYPE_PROC_REF(/mob/dead/new_player, fortress_join), record)
+		if("open")
+			selected = record.id
+			return show_page(user, "fortresses")
+		if("go")
+			user.fortress_join(record)
 			return TRUE
+		if("stop_waiting")
+			record.waiting -= me
+			ps13_discord_mark_waiting(me, null)
+			return TRUE
+		if("ask")
+			return report(user, user.fortress_ask(record), "You asked to join [record.name]. You'll hear back when [shown_account(record.owner)] answers.")
+		if("reclaim")
+			return report(user, user.fortress_reclaim(record))
 		if("leave")
-			if(viewer.ckey == record.owner)
-				to_chat(viewer, span_warning("Hand over the lead before you leave [html_encode(record.name)]."))
+			if(me == record.owner)
+				return report(user, "Hand over the lead before you leave [record.name].")
+			if(!store.remove_player(record, me))
 				return FALSE
-			if(store.remove_player(record, viewer.ckey))
-				to_chat(viewer, span_notice("You left [html_encode(record.name)]."))
-			return TRUE
+			return report(user, null, "You left [record.name].")
 		if("dwarf_works")
 			// Members choose for their own dwarf; the leader and admins for anyone's.
-			if(key != viewer.ckey && !can_manage(record))
+			if(key != me && !can_manage(record))
 				return FALSE
 			return store.set_dwarf_works(record, key, params["value"] ? TRUE : FALSE)
+		if("shut_down", "update", "delete")
+			return admin_act(action, record)
 	if(!can_manage(record))
 		return FALSE
-	var/admin_note = viewer.ckey == record.owner ? "" : " (admin)"
+	. = manage_act(user, action, params["value"] ? TRUE : FALSE, record, key)
+	if(. && me != record.owner && action != "invite")
+		log_admin("[key_name(user)] used the leader's controls of fortress [record.id] ([record.name]) as an admin: [action] [key].")
+
+/// What only the leader and admins do.
+/datum/fortress_menu/proc/manage_act(mob/dead/new_player/user, action, value, datum/fortress_record/record, key)
+	var/datum/fortress_store/store = GLOB.fortress_store
 	switch(action)
 		if("invite")
-			INVOKE_ASYNC(src, PROC_REF(invite_prompt), record)
-			return TRUE
+			return report(user, store.invite(record, key, me()), "You invited [shown_account(key)] to [record.name].")
 		if("approve", "reject")
-			if(!store.answer_request(record, key, action == "approve"))
-				return FALSE
-			var/client/C = GLOB.directory[key]
-			if(C)
-				to_chat(C, span_notice("[viewer.ckey] [action == "approve" ? "approved" : "rejected"] your request to join [html_encode(record.name)]."))
-			return TRUE
+			return store.answer_and_tell(record, key, action == "approve", me())
 		if("remove")
-			if(store.remove_player(record, key))
-				log_admin("[key_name(viewer)] removed [key] from fortress [record.id] ([record.name])[admin_note].")
-			return TRUE
+			return store.remove_player(record, key)
 		if("ban")
-			var/error = store.ban(record, key)
-			if(error)
-				to_chat(viewer, span_warning(html_encode(error)))
-				return FALSE
-			log_admin("[key_name(viewer)] banned [key] from fortress [record.id] ([record.name])[admin_note].")
-			return TRUE
+			return report(user, store.ban(record, key))
 		if("unban")
-			if(store.unban(record, key))
-				log_admin("[key_name(viewer)] lifted [key]'s ban from fortress [record.id] ([record.name])[admin_note].")
-			return TRUE
+			return store.unban(record, key)
 		if("lead")
-			if(store.at_lead_limit(key))
-				to_chat(viewer, span_warning("[key] already leads as many fortresses as one player may."))
-				return FALSE
+			if(!store.may_take_lead(record, key))
+				return report(user, "[shown_account(key)] already leads as many as one player may.")
 			if(!store.hand_over(record, key))
 				return FALSE
-			log_admin("[key_name(viewer)] made [key] the leader of fortress [record.id] ([record.name])[admin_note].")
-			var/client/C = GLOB.directory[key]
-			if(C)
-				to_chat(C, span_boldnotice("You now lead [html_encode(record.name)]."))
-			return TRUE
+			tell_account(key, span_boldnotice("You now lead [html_encode(record.name)]."))
 		if("public")
-			store.set_public(record, params["value"] ? TRUE : FALSE)
-			return TRUE
+			store.set_public(record, value)
 		if("leader_only")
-			store.set_leader_only(record, params["value"] ? TRUE : FALSE)
-			return TRUE
+			store.set_leader_only(record, value)
 		if("ai_work")
-			store.set_ai_work(record, params["value"] ? TRUE : FALSE)
-			return TRUE
-	return FALSE
+			store.set_ai_work(record, value)
+		else
+			return FALSE
+	return TRUE
 
-/datum/fortress_roster_view/proc/invite_prompt(datum/fortress_record/record)
-	var/key = tgui_input_text(viewer, "Invite whom to [record.name]? Type their ckey.", "Invite a player", "", 32, encode = FALSE)
-	if(!key || QDELETED(src) || QDELETED(viewer) || !can_manage(record))
-		return
-	var/error = GLOB.fortress_store.invite(record, key, viewer.ckey)
+/// Says what is wrong, or that it went well. Always TRUE, so that the page is drawn again.
+/datum/fortress_menu/proc/report(mob/user, error, done)
 	if(error)
-		to_chat(viewer, span_warning(html_encode(error)))
-	else
-		to_chat(viewer, span_notice("Invited [html_encode(normalize_fortress_account_key(key))] to [html_encode(record.name)]."))
-	SStgui.update_uis(src)
+		tell(user, error, FALSE)
+	else if(done)
+		tell(user, done)
+	return TRUE
+
+#undef CHRONICLE_KEPT

@@ -41,3 +41,5 @@
 
 /// Darkness of a storey tile with no light at all.
 #define STOREY_DARK_ALPHA 255
+/// How long the storey one climbed from stays under the floors that fade in over it, a little longer than they take.
+#define STOREY_CLIMB_FADE (0.6 SECONDS)

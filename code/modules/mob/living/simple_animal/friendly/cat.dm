@@ -25,7 +25,7 @@ GLOBAL_LIST_EMPTY(cats)
 	maxbodytemp = 400
 	animal_species = /mob/living/simple_animal/pet/cat
 	childtype = list(/mob/living/simple_animal/pet/cat/kitten)
-	butcher_results = list(/obj/item/food/meat/slab = list(1,2), /obj/item/stack/sheet/tallow = list(0,2))
+	butcher_results = list(/obj/item/food/meat/slab = list(1,2), /obj/item/stack/sheet/tallow = list(0,2), /obj/item/stack/sheet/bone = list(1, 1))
 	hide_type = /obj/item/stack/sheet/animalhide/cat
 	response_help_continuous = "pets"
 	response_help_simple = "pet"
@@ -56,7 +56,6 @@ GLOBAL_LIST_EMPTY(cats)
 							'sound/creatures/meow6.ogg',
 							'sound/creatures/meow7.ogg',
 							'sound/creatures/meow8.ogg')
-	var/fed = FALSE
 
 /mob/living/simple_animal/pet/cat/male
 /mob/living/simple_animal/pet/cat/male/Initialize(_gender=null)
@@ -170,7 +169,7 @@ GLOBAL_LIST_EMPTY(cats)
 	if(!stat && !resting && !buckled)
 		turns_since_scan++
 		if(turns_since_scan > 5)
-			walk_to(src, 0)
+			stop_walking()
 			turns_since_scan = 0
 
 #undef MAX_CATS

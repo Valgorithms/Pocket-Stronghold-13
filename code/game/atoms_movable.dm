@@ -844,6 +844,9 @@
 	. = FALSE
 	move_stacks++
 	var/atom/oldloc = loc
+	var/old_storey = storey
+	if(free_view_straights)
+		free_view_note_moved(src)
 	if(destination)
 		///zMove already handles whether a pull from another movable should be broken.
 		if(pulledby && !currently_z_moving)
@@ -884,6 +887,8 @@
 			if(old_area)
 				old_area.Exited(src, NONE)
 
+	if(free_view_straights && animate_movement && loc != oldloc)
+		storey_step_made(oldloc, old_storey) // the client glides it to the tile beside, as it does a step
 	Moved(oldloc, NONE, TRUE)
 
 /atom/movable/proc/onTransitZ(old_z,new_z)

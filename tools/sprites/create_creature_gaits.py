@@ -1,8 +1,8 @@
 """Give the creatures on four legs, eight legs and none to speak of their moving pictures.
 
 BYOND shows the "movement" state of an icon by itself while a creature glides from tile to tile. A blow plays
-"<state>_attack" once, and something to do between times "<state>_idle" (limb_creatures.dm). Creatures on two legs with
-arms move on limbs instead: see create_creature_masks.py.
+"<state>_attack" once, and something to do between times "<state>_idle" or "<state>_look" (limb_creatures.dm). Creatures
+on two legs with arms move on limbs instead: see create_creature_masks.py. The dragon is drawn by create_megabeasts.py.
 
 Every frame is made out of the standing picture. A PLAN below says which boxes of it are legs, head and tail; these are
 cut out, moved, and laid back over the body. Run it again after changing a standing picture; the states it made before
@@ -68,6 +68,23 @@ class Puppet:
         for name in order:
             piece = self.body if name == 'body' else self.pieces[name]
             out.alpha_composite(moves[name](piece) if name in moves else piece)
+        return out
+
+    def healed(self, order, moves):
+        """The same, and a crack of a pixel or two that opens between two pieces keeps the colour it had."""
+        out = self.frame(order, moves)
+        torn = out.copy()
+
+        def solid(x, y):
+            return 0 <= x < torn.width and 0 <= y < torn.height and torn.getpixel((x, y))[3]
+        for y in range(out.height):
+            for x in range(out.width):
+                colour = self.whole.getpixel((x, y))
+                if not colour[3] or torn.getpixel((x, y))[3]:
+                    continue
+                if any(any(solid(x - n * a, y - n * b) for n in (1, 2)) and any(solid(x + n * a, y + n * b) for n in (1, 2))
+                       for a, b in ((1, 0), (0, 1), (1, 1), (1, -1))):
+                    out.putpixel((x, y), colour)
         return out
 
 
@@ -143,7 +160,7 @@ def step(t, reach, lift, still=0.6):
 
 
 # ---- The creatures ----
-# Each is a function of a view's picture and what it does ("walk", "attack" or "idle"), which returns the frames.
+# Each is a function of a view's picture and what it does ("walk", "attack", "idle", "look" and so on), which returns the frames.
 
 WALK = 8
 STEPS = {'near_hind': 0, 'near_fore': 0.25, 'far_hind': 0.5, 'far_fore': 0.75}
@@ -153,11 +170,13 @@ def times(count):
     return [i / count for i in range(count)]
 
 
-def goat(top, foot, legs, head, neck, front, graze, butt, scruff=None, reach=2.6, lift=2.4):
+def goat(top, foot, legs, head, neck, front, graze, butt, scruff=None, reach=2.6, lift=2.4, tail=None):
     """legs: the boxes of each in the side view. head: its boxes, and neck the joint. front: the boxes of the two fore
     legs seen from ahead and from behind. graze: how far the head turns and comes down to do so, and butt how far it
-    turns. scruff: the box of the back that slopes down with the neck."""
+    turns. scruff: the box of the back that slopes down with the neck. tail: its box side on, or None where the coat
+    hides it, and the one that hangs down behind."""
     order = ('far_hind', 'far_fore', 'body', 'scruff', 'near_hind', 'near_fore', 'head')
+    beside, behind = tail
 
     def side(picture, what):
         puppet = Puppet(picture)
@@ -166,7 +185,18 @@ def goat(top, foot, legs, head, neck, front, graze, butt, scruff=None, reach=2.6
         for name, boxes in legs.items():
             puppet.cut(name, *boxes, leave=26)
         frames = []
-        if what == 'walk':
+        if what == 'look':
+            # It lifts its head and looks about, chews twice, and flicks its tail.
+            names = order
+            if beside:
+                puppet.cut('tail', beside)
+                names = ('tail',) + order
+            for angle, dy, flick in LOOKS:
+                moves = {'head': turn(angle, *neck, dy=dy)}
+                if beside:
+                    moves['tail'] = fan(beside[2] + 1, beside[0], -flick)
+                frames.append(puppet.healed(names, moves))
+        elif what == 'walk':
             for t in times(WALK):
                 moves = {'head': slide(0, 0.8 + 0.8 * sin(4 * pi * t))}
                 for name, start in STEPS.items():
@@ -199,6 +229,11 @@ def goat(top, foot, legs, head, neck, front, graze, butt, scruff=None, reach=2.6
         puppet.cut('left', *boxes[1], leave=26)
         names = ('body', 'right', 'left') + (('head',) if skull else ())
         frames = []
+        if what == 'look':
+            if facing == NORTH:
+                puppet.cut('tail', behind, leave=99)
+                return [puppet.healed(names + ('tail',), {'tail': leg(behind[1], behind[3], dx)}) for dx in (1, 2, 1, -1, -2, -1, 1, 0)]
+            return [puppet.healed(names, {'head': slide(dx, dy)}) for dx, dy in ((0, -1), (1, -1), (1, -1), (1, 0), (-1, -1), (-1, -1), (-1, 0), (0, 0))]
         if what == 'walk':
             for t in times(WALK):
                 up = [step(t + start, 0, lift)[1] for start in (0, 0.5)]
@@ -211,27 +246,30 @@ def goat(top, foot, legs, head, neck, front, graze, butt, scruff=None, reach=2.6
             for dy in down:
                 frames.append(puppet.frame(names, {'head': slide(0, dy)} if skull else {}))
         return frames
-    return side, ahead
+    return side, ahead, ('walk', 'attack', 'idle', 'look')
 
+
+# How far the head of a goat that looks about is turned up, how far it comes down, and how far its tail goes up.
+LOOKS = ((-5, 0, 0), (-10, -1, 2), (-12, -1, -1), (-12, -1, 2), (-9, 0, -1), (-11, -1, 0), (-9, 0, 0), (-4, 0, 0))
 
 RAM = goat(
     22, 31,
     dict(near_hind=[(3, 22, 8, 31)], far_hind=[(9, 24, 14, 31)], near_fore=[(15, 22, 20, 31)], far_fore=[(21, 22, 25, 31)]),
     head=[(16, 0, 31, 12), (24, 13, 31, 21)], neck=(18, 11),
     front={SOUTH: (([(10, 25, 15, 31)], [(16, 25, 21, 31)]), [(6, 0, 25, 9), (10, 10, 21, 16)]), NORTH: (([(11, 25, 15, 31)], [(17, 25, 21, 31)]), None)},
-    graze=(30, 8), butt=34, scruff=(8, 0, 15, 12))
+    graze=(30, 8), butt=34, scruff=(8, 0, 15, 12), tail=(None, (13, 9, 17, 20)))
 EWE = goat(
     22, 31,
     dict(near_hind=[(5, 22, 7, 31), (8, 28, 9, 31)], far_hind=[(10, 27, 14, 31)], near_fore=[(15, 22, 19, 31), (20, 30, 20, 31)], far_fore=[(20, 22, 24, 29), (21, 30, 24, 31)]),
     head=[(20, 0, 31, 9), (15, 10, 31, 14), (24, 15, 31, 22)], neck=(19, 13),
     front={SOUTH: (([(10, 25, 15, 31)], [(16, 25, 21, 31)]), [(9, 4, 22, 9), (10, 10, 21, 16)]), NORTH: (([(11, 25, 15, 31)], [(17, 25, 21, 31)]), None)},
-    graze=(34, 7), butt=36, scruff=(5, 0, 14, 14))
+    graze=(34, 7), butt=36, scruff=(5, 0, 14, 14), tail=(None, (13, 9, 17, 20)))
 KID = goat(
     24, 31,
     dict(near_hind=[(4, 24, 8, 31)], far_hind=[(9, 26, 13, 31)], near_fore=[(14, 24, 17, 31)], far_fore=[(18, 26, 22, 31)]),
     head=[(16, 0, 31, 15), (19, 16, 31, 18), (24, 19, 31, 21)], neck=(20, 19),
     front={SOUTH: (([(10, 25, 15, 31)], [(16, 25, 21, 31)]), [(0, 0, 31, 23)]), NORTH: (([(10, 26, 15, 31)], [(16, 26, 21, 31)]), None)},
-    graze=(48, 6), butt=34, reach=2.4)
+    graze=(48, 6), butt=34, reach=2.4, tail=((0, 15, 3, 19), (14, 14, 17, 19)))
 
 
 def hen(neck, head, base, near, far, face, nape):
@@ -255,6 +293,10 @@ def hen(neck, head, base, near, far, face, nape):
                 bob = round(1.2 * sin(4 * pi * t))
                 (ndx, nup), (fdx, fup) = step(t, 2.4, 2), step(t + 0.5, 2.4, 2)
                 frames.append(puppet.frame(order, {'head': slide(bob), 'near': leg(27, 31, ndx, nup), 'far': leg(27, 31, fdx, fup)}))
+        elif what == 'look':
+            # The head jerks from one place to the next and waits there.
+            for angle, dx, dy in ((-12, 0, -1), (-12, 0, -1), (14, 1, 0), (14, 1, 0), (-6, -1, -1), (-6, -1, -1), (0, 0, 0)):
+                frames.append(puppet.healed(order, {'head': turn(angle, *neck, dx=dx, dy=dy)}))
         else:
             for down, tip, _ in peck:
                 frames.append(puppet.frame(order, {'head': then(turn(down, *neck), turn(tip, *hip)), 'body': turn(tip, *hip)}))
@@ -272,11 +314,14 @@ def hen(neck, head, base, near, far, face, nape):
                 moves = {name: leg(27, 31, 0, step(t + start, 0, 2)[1]) for name, start in (('right', 0), ('left', 0.5))}
                 moves['head'] = slide(0, 0.6 + 0.6 * sin(4 * pi * t))
                 frames.append(puppet.frame(order, moves))
+        elif what == 'look':
+            for dx, dy in ((1, -1), (1, -1), (-1, -1), (-1, -1), (1, 0), (1, 0), (0, 0)):
+                frames.append(puppet.healed(order, {'head': slide(dx, dy)}))
         else:
             for _, _, dy in peck:
                 frames.append(puppet.frame(order, {'head': slide(0, dy if facing == SOUTH else dy * 0.6)}))
         return frames
-    return side, ahead, ('walk', 'idle')
+    return side, ahead, ('walk', 'idle', 'look')
 
 
 def chick():
@@ -303,8 +348,9 @@ def chick():
     return side, ahead, ('walk', 'idle')
 
 
-def cat(top, legs, tail, back_tail, front, reach, lift):
-    """legs: as for goats. tail, back_tail: its boxes side on and seen from behind, and the columns of its root and tip."""
+def cat(top, legs, tail, back_tail, front, reach, lift, head, face):
+    """legs: as for goats. tail, back_tail: its boxes side on and seen from behind, and the columns of its root and tip.
+    head: its box side on, and the joint of the neck. face: the box of the head seen from ahead and from behind."""
     order = ('tail', 'far_hind', 'far_fore', 'body', 'near_hind', 'near_fore')
     flick = (0, 1.5, 3, 2, -1, -2, 1, 2.5, 0)
 
@@ -314,6 +360,10 @@ def cat(top, legs, tail, back_tail, front, reach, lift):
         puppet.cut('tail', *boxes)
         for name, held in legs.items():
             puppet.cut(name, *held, leave=30)
+        if what == 'look':
+            box, neck = head
+            puppet.cut('head', box, stay=[(box[0], box[3] - 1, neck[0] + 1, box[3])])
+            return [puppet.healed(order + ('head',), {'head': turn(angle, *neck, dy=dy)}) for angle, dy in GLANCES]
         if what != 'walk':
             return [puppet.frame(order, {'tail': fan(root, tip, -dy)}) for dy in flick]
         frames = []
@@ -334,6 +384,9 @@ def cat(top, legs, tail, back_tail, front, reach, lift):
         puppet.cut('right', *front[0], leave=30)
         puppet.cut('left', *front[1], leave=30)
         frames = []
+        if what == 'look':
+            puppet.cut('head', face, stay=[(face[0] + 2, face[3], face[2] - 2, face[3])])
+            return [puppet.healed(names + ('head',), {'head': slide(dx)}) for dx in (0, 1, 1, 1, 0, -1, -1, 0)]
         if what != 'walk':
             for dy in flick:
                 frames.append(puppet.frame(names, {'tail': fan(root, tip, -dy)} if 'tail' in names else {'body': slide(0, dy > 2)}))
@@ -345,7 +398,11 @@ def cat(top, legs, tail, back_tail, front, reach, lift):
                 moves['tail'] = fan(root, tip, 1.5 * sin(2 * pi * t))
             frames.append(puppet.frame(names, moves))
         return frames
-    return side, ahead, ('walk', 'idle')
+    return side, ahead, ('walk', 'idle', 'look')
+
+
+# How far the head of a cat that looks about is turned up, and how far it comes down.
+GLANCES = ((-8, 0), (-14, -1), (-14, -1), (-14, -1), (-4, 0), (8, 0), (8, 0), (0, 0))
 
 
 def furmogus():
@@ -433,96 +490,30 @@ def spider():
     return side, ahead
 
 
-def dragon():
-    shade = (66, 76, 110)
-
-    def side(picture, what):
-        puppet = Puppet(picture)
-        # The near legs, which join the body above, and then what shows of the far ones: those are drawn anew behind it.
-        puppet.cut('near_fore', (61, 50, 70, 61), (61, 62, 72, 64), (61, 65, 75, 68), (64, 69, 84, 79), leave=62, but=[shade])
-        puppet.cut('near_hind', (30, 58, 41, 64), (30, 65, 41, 71), (30, 72, 50, 79), leave=64, but=[shade])
-        puppet.cut('rest', (70, 55, 86, 75), (28, 55, 36, 70), (38, 66, 50, 76), only=[shade])
-        puppet.cut('rest', (37, 65, 50, 79), (62, 65, 86, 79))
-        puppet.copy('far_fore', 'near_fore', 4, -5, colour=shade)
-        puppet.copy('far_hind', 'near_hind', 3, -5, colour=shade)
-        puppet.cut('gum', (94, 53, 108, 57), leave=99)
-        puppet.cut('jaw', (80, 47, 93, 56), (94, 53, 108, 60), stay=[(80, 47, 93, 53)])
-        puppet.copy('mouth', 'gum', 0, colour=(93, 43, 51))
-        puppet.cut('head', (72, 0, 111, 60))
-        puppet.cut('tail', (0, 34, 27, 62))
-        puppet.cut('wing', (39, 14, 56, 29), stay=[(50, 24, 56, 29)])
-        order = ('far_hind', 'far_fore', 'tail', 'body', 'wing', 'mouth', 'jaw', 'head', 'near_hind', 'near_fore')
-        tops = dict(near_hind=(56, 79), near_fore=(48, 79), far_hind=(51, 74), far_fore=(43, 74))
-
-        def pose(feet, head=0, tail=0, wing=0, bite=0):
-            nod = fan(72, 111, head)
-            moves = {'head': nod, 'jaw': then(turn(bite, 82, 48), nod), 'mouth': then(turn(bite * 0.35, 82, 48), nod), 'tail': fan(28, 1, tail), 'wing': turn(wing, 57, 28)}
-            for name, (dx, up) in feet.items():
-                moves[name] = leg(*tops[name], dx, up)
-            return puppet.frame(order, moves)
-        if what == 'walk':
-            return [pose({name: step(t + start, 6, 6) for name, start in STEPS.items()}, head=1.6 * sin(4 * pi * t), tail=3 * sin(2 * pi * t),
-                         wing=5 * sin(2 * pi * t)) for t in times(WALK)]
-        if what == 'attack':
-            return [pose({}, *moment) for moment in ((-4, 1, 8, 6), (-8, 3, 14, 16), (-7, 3, 14, 20), (3, 0, 4, 18), (5, -2, 0, 0), (2, -1, 0, 0), (0, 0, 0, 0))]
-        return [pose({}, *moment) for moment in ((0, 1), (1, 2), (2, 3, 2), (2, 2, 4), (1, 0, 4), (0, -1, 2), (0, 0))]
-
-    def ahead(picture, what, facing):
-        puppet = Puppet(picture)
-        if facing == SOUTH:
-            legs = dict(right=([(40, 58, 49, 69), (39, 69, 53, 74)], 55, 74), left=([(57, 60, 65, 70), (55, 71, 71, 79)], 55, 79))
-            boxes, root, tip = (81, 28, 111, 51), 80, 97
-        else:
-            legs = dict(right=([(36, 65, 54, 79)], 60, 79), left=([(65, 64, 82, 79)], 60, 79))
-            boxes, root, tip = (0, 50, 37, 64), 38, 15
-        for name, (held, _, _) in legs.items():
-            puppet.cut(name, *held, leave=held[0][1] + 4)
-        puppet.cut('tail', boxes)
-        order = ('tail', 'body', 'right', 'left')
-
-        def pose(ups=(0, 0), body=0, tail=0):
-            moves = {'body': slide(0, body), 'tail': fan(root, tip, tail)}
-            for (name, (_, top, foot)), up in zip(legs.items(), ups):
-                moves[name] = leg(top, foot, 0, up)
-            return puppet.frame(order, moves)
-        if what == 'walk':
-            frames = []
-            for t in times(WALK):
-                ups = []
-                for (name, (_, _, foot)), start in zip(legs.items(), (0, 0.5)):
-                    way, up = step(t + start, 2.5, 5)
-                    # A foot that is ahead stands lower in the picture, or higher when it is seen from behind.
-                    ups.append(max(foot - 79, up + (-way if facing == SOUTH else way) + (0 if foot < 79 else 2.5)))
-                frames.append(pose(ups, 0.5 - 0.6 * cos(4 * pi * t), 3 * sin(2 * pi * t)))
-            return frames
-        if what == 'attack':
-            towards = 1 if facing == SOUTH else -0.5
-            return [pose(body=dy * towards, tail=tail) for dy, tail in ((-1, 2), (-3, 4), (-3, 5), (3, 0), (4, -3), (2, -1), (0, 0))]
-        return [pose(tail=tail) for tail in (1, 2, 3, 2, 0, -1, 0)]
-    return side, ahead
-
-
 BROWN_HEN = hen((18, 18), [(16, 0, 31, 16), (18, 17, 31, 18)], (16, 15, 20, 18), [(11, 28, 14, 31)], [(15, 28, 19, 31)], (14, 0, 21, 16), (8, 0, 20, 14))
 WHITE_HEN = hen((20, 18), [(17, 0, 31, 15), (20, 16, 23, 17)], (16, 14, 22, 17), [(11, 28, 13, 29), (13, 30, 15, 31)], [(15, 28, 17, 29), (16, 30, 20, 31)], (17, 0, 23, 16), (8, 0, 14, 15))
 CAT = cat(
     26, dict(near_hind=[(12, 27, 14, 31)], far_hind=[(10, 28, 11, 31)], near_fore=[(23, 27, 25, 31)], far_fore=[(21, 28, 22, 31)]),
-    tail=([(0, 22, 8, 29)], 9, 1), back_tail=([(4, 25, 9, 29)], 11, 6), front=([(12, 28, 15, 31)], [(16, 28, 20, 31)]), reach=2.4, lift=1.8)
+    tail=([(0, 22, 8, 29)], 9, 1), back_tail=([(4, 25, 9, 29)], 11, 6), front=([(12, 28, 15, 31)], [(16, 28, 20, 31)]), reach=2.4, lift=1.8,
+    head=((21, 14, 31, 23), (22, 21)), face=(11, 15, 22, 23))
 KITTEN = cat(
     27, dict(near_hind=[(13, 28, 14, 31)], far_hind=[(11, 29, 12, 31)], near_fore=[(20, 28, 21, 31)], far_fore=[(18, 29, 19, 31)]),
-    tail=([(4, 25, 9, 30)], 10, 6), back_tail=None, front=([(13, 28, 15, 31)], [(16, 28, 19, 31)]), reach=1.8, lift=1.6)
+    tail=([(4, 25, 9, 30)], 10, 6), back_tail=None, front=([(13, 28, 15, 31)], [(16, 28, 19, 31)]), reach=1.8, lift=1.6,
+    head=((18, 20, 31, 27), (19, 25)), face=(13, 21, 20, 26))
 
 
 CREATURES = {
     'goat_brown_m': ('animals.dmi', RAM), 'goat_blue_m': ('animals.dmi', RAM),
     'goat_brown_f': ('animals.dmi', EWE), 'goat_blue_f': ('animals.dmi', EWE),
     'goat_brown_baby': ('animals.dmi', KID), 'goat_blue_baby': ('animals.dmi', KID),
+    'sheep_m': ('animals.dmi', RAM), 'sheep_m_shorn': ('animals.dmi', RAM), 'sheep_f': ('animals.dmi', EWE), 'sheep_f_shorn': ('animals.dmi', EWE),
+    'sheep_lamb': ('animals.dmi', KID),
     'chicken_brown': ('animals.dmi', BROWN_HEN), 'chicken_white': ('animals.dmi', WHITE_HEN), 'chicken_baby': ('animals.dmi', chick()),
     'cat': ('animals.dmi', CAT), 'kitten': ('animals.dmi', KITTEN), 'furmogus': ('animals.dmi', furmogus()),
-    'spider': ('hostile.dmi', spider()), 'dragon': ('112x80.dmi', dragon()),
+    'spider': ('hostile.dmi', spider()),
 }
 # How long a frame lasts, in tenths of a second.
-DELAYS = {'walk': 0.6, 'attack': 0.7, 'idle': 2}
-SLOWER = {'dragon': 1.8}
+DELAYS = {'walk': 0.6, 'attack': 0.7, 'idle': 2, 'look': 2.5}
 
 
 def frames_of(state, side, ahead, what):
@@ -555,7 +546,7 @@ def main():
                 sheet.states.remove(state)
             state = sheet.state(label, dirs=4, movement=what == 'walk', loop=dmi.LOOP_UNLIMITED if what == 'walk' else dmi.LOOP_ONCE)
             state.frames = frames
-            state.delays = [round(DELAYS[what] * SLOWER.get(name, 1), 2)] * count
+            state.delays = [DELAYS[what]] * count
     if not options.preview:
         for icon, sheet in sheets.items():
             sheet.to_file(str(MOBS / icon))

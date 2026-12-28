@@ -94,7 +94,7 @@
 /// Players always get melancholy (never taking control away); AI dwarves escalate
 /// through melancholy -> tantrum -> berserk based on stress and prior breakdowns.
 /datum/fortress_state/proc/start_breakdown(mob/living/carbon/human/H, forced_kind = null)
-	if(!H || QDELETED(H) || H.stat == DEAD)
+	if(!H || QDELETED(H) || H.stat == DEAD || H.is_child())
 		return FALSE
 	var/key = fortress_member_key(H)
 	if(in_breakdown(H) || world.time < (next_breakdown[key] || 0))

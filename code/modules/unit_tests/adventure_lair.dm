@@ -75,7 +75,7 @@
 	beast.forceMove(beast.hoard)
 	beast.handle_automated_action()
 	TEST_ASSERT(beast.rest, "with nobody left it lies down again")
-	for(var/kind in list("dragon", "hydra", "roc", "bronze colossus"))
+	for(var/kind in list("dragon", "hydra", "roc", "bronze colossus", "titan"))
 		var/mob/living/simple_animal/hostile/path = megabeast_path(kind)
 		TEST_ASSERT("[initial(path.icon_state)]_asleep" in icon_states(initial(path.icon)), "there is a picture of a [kind] asleep")
 	GLOB.fortress.slain_beasts -= "Urthog"

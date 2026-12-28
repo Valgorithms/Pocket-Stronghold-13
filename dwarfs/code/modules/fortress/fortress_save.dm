@@ -15,6 +15,9 @@
 // they had left. Strange moods and mayor elections are not saved; a mood in
 // progress simply ends with the round.
 //
+// Captives, vampires and the cursed are saved as well (hidden_threats.dm), and squads away
+// on missions with what they carry (missions.dm).
+//
 // Files, in the save folder: dwarves.json and fortress.json.
 
 /mob
@@ -39,11 +42,11 @@
 
 /// TRUE when H is stored as a fortress dwarf.
 /datum/controller/subsystem/world_save/proc/keep_dwarf(mob/living/carbon/human/H)
-	if(QDELETED(H))
-		return FALSE
+	if(QDELETED(H) || H.marching)
+		return FALSE // whoever marches with a squad is saved with it (marching.dm)
 	// A living adventurer is saved with the party (adventure_state.dm); a dead one
 	// stays where they fell.
-	if(H.adventurer ? H.stat != DEAD : !isdwarf(H))
+	if(H.adventurer ? H.stat != DEAD : !isdwarf(H) && !H.fortress_citizen)
 		return FALSE
 	var/turf/T = get_turf(H)
 	return T && (T.z in saved_levels())
@@ -63,11 +66,17 @@
 		"nutrition" = round(H.nutrition, 0.1),
 		"hydration" = round(H.hydration, 0.1))
 	if(!isdwarf(H))
-		record["species"] = "human" // an adventurer or companion
+		record["species"] = adventure_race_of(H) // an adventurer, a companion or a citizen
 	if(H.fortress_profession)
 		record["profession"] = H.fortress_profession
 	if(H.fortress_wave)
 		record["wave"] = H.fortress_wave
+	if(H.is_child())
+		record["child"] = H.child_born
+	if(H.performs)
+		record["performs"] = H.performs
+	if(H.fortress_citizen)
+		record["citizen"] = TRUE
 	record["uid"] = fortress_identity_key(H)
 	if(H.awake_minutes > 0)
 		record["awake"] = round(H.awake_minutes, 0.1)
@@ -99,10 +108,47 @@
 			worn += list(item)
 	if(length(worn))
 		record["items"] = worn
+	if(H.vampire)
+		record["vampire"] = H.vampire_next
+	if(H.werebeast)
+		record["werebeast"] = list("metal" = "[H.werebeast]", "since" = H.werebeast_since)
 	var/list/limbs = save_limbs(H)
 	if(limbs)
 		record["limbs"] = limbs
+	if(H.stat != DEAD)
+		save_ailments(H, record)
+	else
+		save_resting_place(H, record)
 	return record
+
+/// Adds to record what is wrong with the living H inside: poison, want of breath, lost blood and hurt organs.
+/datum/controller/subsystem/world_save/proc/save_ailments(mob/living/carbon/human/H, list/record)
+	if(H.getToxLoss() > 0)
+		record["tox"] = round(H.getToxLoss(), 0.1)
+	if(H.getOxyLoss() > 0)
+		record["oxy"] = round(H.getOxyLoss(), 0.1)
+	if(H.blood_volume < BLOOD_VOLUME_NORMAL)
+		record["blood"] = round(H.blood_volume, 0.1)
+	var/list/organs = list()
+	for(var/obj/item/organ/O as anything in H.internal_organs)
+		if(O.damage > 0 && O.slot)
+			organs[O.slot] = round(O.damage, 0.1)
+	if(length(organs))
+		record["organs"] = organs
+
+/// Puts what save_ailments() wrote back on H.
+/datum/controller/subsystem/world_save/proc/load_ailments(mob/living/carbon/human/H, list/record)
+	var/list/organs = record["organs"]
+	for(var/slot in organs)
+		var/obj/item/organ/O = H.getorganslot(slot)
+		if(O && isnum(organs[slot]))
+			O.setOrganDamage(clamp(organs[slot], 0, O.maxHealth))
+	if(isnum(record["blood"]))
+		H.blood_volume = clamp(record["blood"], 0, BLOOD_VOLUME_NORMAL)
+	if(isnum(record["tox"]))
+		H.setToxLoss(max(record["tox"], 0))
+	if(isnum(record["oxy"]))
+		H.setOxyLoss(max(record["oxy"], 0))
 
 /// Makes the dwarf in record, dressed and in place. Returns it, or null when
 /// its place no longer exists.
@@ -110,10 +156,18 @@
 	var/turf/T = locate(record["x"], record["y"], record["z"])
 	if(!T)
 		return null
-	var/mob/living/carbon/human/H = new(T)
+	var/path = istext(record["type"]) ? text2path(record["type"]) : null
+	if(!ispath(path, /mob/living/carbon/human))
+		path = /mob/living/carbon/human
+	var/mob/living/carbon/human/H = new path(T)
 	if(isnum(record["storey"]) && record["storey"])
 		H.set_storey(record["storey"])
-	adventure_set_race(H, record["species"] || "dwarf")
+	var/people = istext(record["people"]) ? text2path(record["people"]) : null
+	if(ispath(people, /datum/species))
+		if(H.dna.species.type != people)
+			H.set_species(people, icon_update = FALSE)
+	else
+		adventure_set_race(H, record["species"] || "dwarf")
 	var/list/look = record["look"]
 	for(var/name in fortress_dwarf_look_vars())
 		if(!isnull(look?[name]))
@@ -125,6 +179,11 @@
 		eyes.eye_color = H.eye_color
 		eyes.old_eye_color = H.eye_color
 	H.fortress_owner = record["owner"]
+	if(record["citizen"])
+		H.fortress_citizen = TRUE
+		GLOB.dwarf_list |= H
+	if(record["performs"] == "scholar" || (record["performs"] in visitor_kinds()))
+		H.performs = record["performs"]
 	if(istext(record["profession"]))
 		H.fortress_profession = record["profession"]
 	if(istext(record["wave"]))
@@ -172,11 +231,22 @@
 	var/burn = isnum(record["burn"]) ? max(record["burn"], 0) : 0
 	H.take_overall_damage(brute, burn)
 	load_limbs(H, record["limbs"])
+	if(!record["dead"])
+		load_ailments(H, record)
+	if(isnum(record["vampire"]))
+		H.make_vampire(record["vampire"])
+	var/list/curse = record["werebeast"]
+	if(islist(curse) && ispath(text2path(curse["metal"]), /datum/material))
+		H.werebeast = text2path(curse["metal"])
+		H.werebeast_since = isnum(curse["since"]) ? curse["since"] : 0
+	if(isnum(record["child"]))
+		H.become_child(record["child"])
 	H.update_body()
 	H.update_hair()
 	H.update_body_parts()
 	if(record["dead"])
 		H.death()
+		load_resting_place(H, record)
 	return H
 
 /// Writes every fortress dwarf to folder. Returns how many.
@@ -208,10 +278,14 @@
 			.++
 		CHECK_TICK
 
-/// The sleeping or AI-run dwarf that belongs to ckey, if there is one.
+/// The sleeping or AI-run dwarf that belongs to ckey, if there is one, or the one that is away
+/// with a squad (marching.dm).
 /proc/fortress_waiting_dwarf(ckey)
 	if(!ckey)
 		return null
+	. = march_waiting(ckey)
+	if(.)
+		return
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(GLOB.adventure && !H.adventurer)
 			continue // a visited fortress's own dwarves are nobody's to take
@@ -226,7 +300,7 @@
 		return null
 	var/mob/living/carbon/human/first
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.fortress_owner || H.key || !H.fortress_profession || !fortress_dwarf_free(H))
+		if(!isdwarf(H) || H.fortress_owner || H.key || H.vampire || H.beast_form || H.snatched || !H.fortress_profession || !fortress_dwarf_free(H))
 			continue
 		if(length(H.fortress_reserved) && world.time < H.fortress_reserved_until && !(ckey in H.fortress_reserved))
 			continue
@@ -273,20 +347,32 @@
 	squads_save_record(record)
 	ghosts_save_record(record)
 	engravings_save_record(record)
+	statues_save_record(record)
 	megabeast_save_record(record)
 	stockpiles_save_record(record)
 	burrows_save_record(record)
 	work_details_save_record(record)
+	hunting_save_record(record)
 	relationships_save_record(record)
+	families_save_record(record)
+	petitions_save_record(record)
+	guilds_save_record(record)
+	libraries_save_record(record)
 	designations_save_record(record)
 	visitors_save_record(record)
 	adventure_save_record(record)
 	first_steps_save_record(record)
 	events_save_record(record)
+	hidden_threats_save_record(record)
+	missions_save_record(record)
+	fishing_save_record(record)
+	weather_save_record(record)
+	wind_save_record(record)
+	clothes_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
-		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made, "frequency" = order.frequency, "last_period" = order.last_period, "conditions" = work_condition_records(order), "condition_note" = order.condition_note))
+		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made, "frequency" = order.frequency, "last_period" = order.last_period, "conditions" = work_condition_records(order), "condition_note" = order.condition_note, "standing" = order.standing))
 	record["orders"] = order_records
 	var/list/position_records = list()
 	for(var/id in positions)
@@ -324,16 +410,28 @@
 	squads_load_record(record)
 	ghosts_load_record(record)
 	engravings_load_record(record)
+	statues_load_record(record)
 	megabeast_load_record(record)
 	stockpiles_load_record(record)
 	burrows_load_record(record)
 	work_details_load_record(record)
+	hunting_load_record(record)
 	relationships_load_record(record)
+	families_load_record(record)
+	petitions_load_record(record)
+	guilds_load_record(record)
+	libraries_load_record(record)
 	designations_load_record(record)
 	visitors_load_record(record)
 	adventure_load_record(record)
 	first_steps_load_record(record)
 	events_load_record(record)
+	hidden_threats_load_record(record)
+	missions_load_record(record)
+	fishing_load_record(record)
+	weather_load_record(record)
+	wind_load_record(record)
+	clothes_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])
@@ -357,11 +455,12 @@
 			order.kind = JOB_ORDER_KIND_HAUL
 			order.stockpile_name = entry["stockpile"]
 		var/make_path = istext(entry["make_path"]) ? text2path(entry["make_path"]) : null
-		if(entry["kind"] == JOB_ORDER_KIND_MAKE && (ispath(make_path, /obj) || ispath(make_path, /datum/reagent)) && isnum(entry["amount"]) && isnum(entry["made"]))
+		if(entry["kind"] == JOB_ORDER_KIND_MAKE && orderable_path(make_path) && isnum(entry["amount"]) && isnum(entry["made"]))
 			order.kind = JOB_ORDER_KIND_MAKE
 			order.make_path = make_path
 			order.amount = entry["amount"]
 			order.made = entry["made"]
+			order.standing = !!entry["standing"]
 		if(entry["frequency"] in list(WORK_FREQUENCY_DAILY, WORK_FREQUENCY_MONTHLY, WORK_FREQUENCY_SEASONALLY, WORK_FREQUENCY_YEARLY))
 			order.frequency = entry["frequency"]
 		order.last_period = istext(entry["last_period"]) ? entry["last_period"] : work_period_id(order.frequency)

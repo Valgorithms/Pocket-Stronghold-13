@@ -7,7 +7,7 @@
 	icon_state = "chicken_brown"
 	maxHealth = 25
 	health = 25
-	butcher_results = list(/obj/item/food/meat/slab=list(1,4))
+	butcher_results = list(/obj/item/food/meat/slab=list(1,4), /obj/item/stack/sheet/bone = list(1, 1))
 	childtype = list(/mob/living/simple_animal/chicken/baby)
 	animal_species = /mob/living/simple_animal/chicken
 	// Used for icon state: see ./Initialize
@@ -129,11 +129,11 @@
 		if(istype(partner, /mob/living/simple_animal/chicken) && partner.gender == FEMALE)
 			var/mob/living/simple_animal/chicken/H = partner
 			if(!H.fertile)
-				walk_to(src, H, 0, 6)
+				set_off_to(H, 0, 6)
 				sleep(max(1, get_dist(src, H) * max(speed, 1)))
 				if(QDELETED(src))
 					return
-				walk_to(src, 0)
+				stop_walking()
 				if(QDELETED(H) || stat == DEAD || H.stat == DEAD || !same_storey(src, H))
 					return
 				fertilize(H)

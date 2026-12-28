@@ -48,6 +48,15 @@
 	GLOB.goblin_list -= C
 	. = ..()
 
+/// Goblins need no food or drink, though they can have both. What they lose is simply back,
+/// so wounds and blood mend as they do for somebody who eats.
+/datum/species/goblin/handle_digestion(mob/living/carbon/human/H, delta_time, times_fired)
+	if(H.nutrition < NUTRITION_LEVEL_FED)
+		H.set_nutrition(NUTRITION_LEVEL_FED)
+	if(H.hydration < HYDRATION_LEVEL_NORMAL)
+		H.set_hydration(HYDRATION_LEVEL_NORMAL)
+	return ..()
+
 /datum/species/goblin/random_name(gender,unique,lastname)
 	var/first = GLOB.language_adjectives[pick(GLOB.language_adjectives)]["Goblin"]
 	var/last = GLOB.language_nouns[pick(GLOB.language_nouns)]["Goblin"]

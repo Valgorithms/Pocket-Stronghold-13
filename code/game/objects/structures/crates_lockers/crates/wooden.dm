@@ -16,11 +16,11 @@
 
 /obj/structure/closet/crate/wooden/after_open(mob/living/user, force)
 	. = ..()
-	flick("[initial(icon_state)]_opening", src)
+	show_flick("[initial(icon_state)]_opening", src)
 
 /obj/structure/closet/crate/wooden/after_close(mob/living/user, force)
 	. = ..()
-	flick("[initial(icon_state)]_closing", src)
+	show_flick("[initial(icon_state)]_closing", src)
 
 /obj/structure/closet/crate/Initialize()
 	. = ..()

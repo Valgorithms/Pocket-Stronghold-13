@@ -80,8 +80,7 @@
 				S.apply_material(materials)
 				S.pixel_x = rand(-8, 8)
 				S.pixel_y = rand(-8, 8)
-			digged_up = TRUE
-			icon_state = "stone_dug"
+			set_dug_up()
 			user.visible_message(span_notice("<b>[user]</b> digs up some stones.") ,span_notice("You dig up some stones."))
 
 /turf/open/floor/sand
@@ -105,8 +104,7 @@
 			digdown(user)
 		else
 			new/obj/item/stack/ore/smeltable/sand(src, rand(3,6))
-			digged_up = TRUE
-			icon_state = "sand_dug"
+			set_dug_up()
 			user.visible_message(span_notice("<b>[user]</b> digs up some sand.") , \
 				span_notice("You dig up some sand."))
 
@@ -123,6 +121,7 @@
 				return FALSE
 			digged_up = FALSE
 			icon_state = "sand"
+			liquid_ground_changed(src, 0)
 			user.visible_message(span_notice("<b>[user]</b> patches the hole in [src].") , \
 				span_notice("You patch a hole in [src]."))
 	else
@@ -146,15 +145,14 @@
 			digdown(user)
 		else
 			new/obj/item/stack/dirt(src, rand(2,5))
+			find_clay(src, user)
 			user.visible_message(span_notice("<b>[user]</b> digs up some dirt.") , \
 				span_notice("You dig up some dirt."))
 			if(istype(src, /turf/open/floor/dirt/grass))
 				var/turf/open/floor/dirt/T = ChangeTurf(/turf/open/floor/dirt)
-				T.digged_up = TRUE
-				T.icon_state = "soil_dug"
+				T.set_dug_up()
 			else
-				digged_up = TRUE
-				icon_state = "soil_dug"
+				set_dug_up()
 
 /turf/open/floor/dirt/attackby(obj/item/I, mob/user, params)
 	if(I.tool_behaviour == TOOL_HOE)
@@ -186,6 +184,7 @@
 				return FALSE
 			digged_up = FALSE
 			icon_state = "soil"
+			liquid_ground_changed(src, 0)
 			user.visible_message(span_notice("<b>[user]</b> patches the hole in [src].") , \
 				span_notice("You patch a hole in [src]."))
 	else
@@ -209,6 +208,7 @@
 /turf/open/floor/tilled/proc/take_plant(obj/structure/plant/P)
 	myplant = P
 	P.plot = src
+	clear_stubble(src)
 	P.update_appearance()
 	RegisterSignal(P, COMSIG_PLANT_DAMAGE_TICK, PROC_REF(on_damage))
 	RegisterSignal(P, COMSIG_PLANT_EAT_TICK, PROC_REF(on_eat))
@@ -243,7 +243,12 @@
 			water_text+="Looks extremely dry."
 	.+=water_text
 
+/turf/open/floor/tilled/Initialize(mapload)
+	. = ..()
+	GLOB.tilled_fields[src] = TRUE
+
 /turf/open/floor/tilled/Destroy()
+	GLOB.tilled_fields -= src
 	if(myplant)
 		QDEL_NULL(myplant)
 	return ..()
@@ -443,7 +448,14 @@
 		if(C.is_refillable())
 			to_chat(user, span_warning("[src] is frozen solid."))
 			return
+		if(istype(C, /obj/item/fishing_rod))
+			to_chat(user, span_warning("[src] is frozen solid. The fish are out of reach until spring."))
+			return
 		return ..()
+	var/obj/item/fishing_rod/rod = C
+	if(istype(rod))
+		rod.fish(user, src, 0)
+		return
 	if(C.is_refillable())
 		var/obj/item/reagent_containers/CC = C
 		if(CC.reagents.total_volume == CC.volume)
@@ -470,7 +482,7 @@
 
 /turf/open/water/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	. = ..()
-	if(reagents && !frozen && !storey_of(arrived))
+	if(reagents && !frozen && !storey_of(arrived) && !storey_floor_thing(src, 0))
 		reagents.expose(arrived)
 		for(var/atom/A in arrived)
 			reagents.expose(A)
@@ -488,8 +500,8 @@
 
 /turf/open/floor/dirt/grass/Initialize(mapload)
 	. = ..()
-	if(surface_is_frozen() && z == GLOB.surface_z)
-		set_snowy(TRUE)
+	if(z == GLOB.surface_z)
+		set_look(surface_look())
 	if(prob(5))
 		var/mutable_appearance/rock = mutable_appearance('dwarfs/icons/turf/decals.dmi', "rock[rand(1, 6)]")
 		rock.pixel_x += rand(-12, 12)
@@ -497,6 +509,8 @@
 		add_overlay(rock)
 	if(prob(1) && !is_blocked_turf())
 		new /obj/structure/plant/decor/flower(src)
+		if(mapload)
+			bees_at_flower(src)
 
 /turf/open/floor/dirt/grass/Destroy(force)
 	for(var/obj/structure/plant/decor/flower/flower in src)

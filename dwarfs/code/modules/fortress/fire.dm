@@ -9,10 +9,12 @@
 // and goes out once nothing is left to burn.
 //
 // Fires start from the dragon's breath, from burning objects (SSfire_burning), and
-// from start_fortress_fire(). Water (a splashed bucket) puts a fire out.
+// from start_fortress_fire(). Water (a splashed bucket) puts a fire out, and so does rain (weather.dm).
 
 #define FIRE_SPREAD_CHANCE 25
 #define FIRE_DAMAGE 8
+/// How likely rain or snow puts out an open fire in a round of burning, in percent.
+#define FIRE_RAIN_CHANCE 25
 
 GLOBAL_LIST_EMPTY(fortress_fires)
 
@@ -128,23 +130,63 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 	if(!isturf(T) || !fortress_fire_fuel(T, storey))
 		qdel(src)
 		return FALSE
+	var/wet = GLOB.fortress.falling() && falls_on(src)
+	if(wet && prob(FIRE_RAIN_CHANCE))
+		qdel(src)
+		return FALSE
 	for(var/obj/O in T)
 		if(storey_of(O) == storey && fortress_flammable(O))
 			O.take_damage(FIRE_DAMAGE, BURN, FIRE, 0)
 	for(var/mob/living/L in T)
 		if(storey_of(L) == storey)
+			if(L.stat == DEAD)
+				L.AddComponent(/datum/component/pyre) // risen_dead.dm
+				continue
 			L.adjust_fire_stacks(1)
 			L.IgniteMob()
 	if(storey == 0 && istype(T, /turf/open/floor/dirt/grass) && prob(30))
 		T.ChangeTurf(/turf/open/floor/dirt)
 	for(var/direction in GLOB.cardinals)
-		if(prob(FIRE_SPREAD_CHANCE))
+		if(prob(wet ? FIRE_SPREAD_CHANCE / 4 : FIRE_SPREAD_CHANCE))
 			start_fortress_fire(get_step(T, direction), storey)
 	return TRUE
 
-/// A dragon's breath sets fire to where its victim stands.
+/// A dragon's breath sets fire to where its victim stands, once the flames are there.
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon/proc/breathe_fire(mob/living/victim)
-	start_fortress_fire(get_turf(victim), storey_of(victim))
+	if(creature_plays("breath"))
+		var/obj/effect/temp_visual/fire_breath/flames = storey_new(/obj/effect/temp_visual/fire_breath, loc, storey_of(src))
+		flames.blow_from(src)
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(start_fortress_fire), get_turf(victim), storey_of(victim)), 0.6 SECONDS)
+
+/// The flames out of a dragon's jaws. tools/sprites/create_motion_effects.py draws them, and says where in the picture
+/// the jaws are.
+/obj/effect/temp_visual/fire_breath
+	name = "flames"
+	icon = 'dwarfs/icons/effects/motion.dmi'
+	icon_state = "fire_breath"
+	randomdir = FALSE
+	duration = 1.6 SECONDS
+
+/// Lays the flames against the jaws of dragon.
+/obj/effect/temp_visual/fire_breath/proc/blow_from(mob/living/dragon)
+	var/way = limb_facing(dragon.dir)
+	setDir(way)
+	// Where its jaws are, from the corner of its tile.
+	switch(way)
+		if(EAST)
+			pixel_x = 75
+			pixel_y = -11
+		if(WEST)
+			pixel_x = -139
+			pixel_y = -11
+		if(SOUTH)
+			pixel_x = -32
+			pixel_y = -49
+		else
+			pixel_x = -32
+			pixel_y = 63
+			layer = dragon.layer - 0.01 // its head hides them where they begin
 
 #undef FIRE_SPREAD_CHANCE
 #undef FIRE_DAMAGE
+#undef FIRE_RAIN_CHANCE

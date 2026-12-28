@@ -1,5 +1,5 @@
-// Megabeasts (Fortress Mode), after Dwarf Fortress's dragons, hydras, rocs and
-// bronze colossi. Each one is a named beast with a lair on the world map
+// Megabeasts (Fortress Mode), after Dwarf Fortress's dragons, hydras, rocs,
+// bronze colossi and titans. Each one is a named beast with a lair on the world map
 // (megabeast_lairs.dm); a fortress with a lair in raid range gets it in its
 // "neighbours" list. Once the fortress is a village, the nearest living beast comes
 // for it, once a round at most, sooner when its lair is near.
@@ -8,6 +8,7 @@
 // - Hydra: seven heads strike at once, and its wounds close while it lives.
 // - Roc: fast, and its blows throw dwarves to the ground.
 // - Bronze colossus: slow and very hard to bring down.
+// - Titan: flings whoever its long arms hit.
 //
 // At home in its lair (an adventure's, adventure_lair.dm) a beast sleeps on its hoard until
 // somebody comes in. See "at home" below.
@@ -30,6 +31,8 @@
 #define BEAST_PATIENCE (15 SECONDS)
 /// How low it is when it starts to get up, of its height.
 #define BEAST_CROUCH 0.72
+/// How many tiles a titan flings whoever it hits.
+#define TITAN_FLING 2
 
 /datum/fortress_state
 	/// Beast name to the name of who killed it.
@@ -51,6 +54,8 @@
 			return /mob/living/simple_animal/hostile/cave_dragon/megabeast/roc
 		if("bronze colossus")
 			return /mob/living/simple_animal/hostile/cave_dragon/megabeast/colossus
+		if("titan")
+			return /mob/living/simple_animal/hostile/cave_dragon/megabeast/titan
 	return /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon
 
 /// Records a beast's death, once.
@@ -133,6 +138,7 @@
 		animate(src, transform = matrix(), time = 0)
 	. = ..()
 	GLOB.fortress.beast_slain(beast_name || name, slayer)
+	GLOB.fortress.note_kill(beast_name || name, kind, slayer) // statue_subjects.dm
 
 /// What a bite does besides its damage.
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/strike_effect(mob/living/victim)
@@ -143,13 +149,11 @@
 	if(. && isliving(target) && target != src)
 		strike_effect(target)
 
-// Art: the dragon is the cave dragon, tinted; tools/sprites/create_dragon_asleep.py draws it asleep.
-// tools/sprites/create_megabeasts.py draws the rest.
+// Art: tools/sprites/create_megabeasts.py draws them all. The dragon looks like the cave dragon.
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon
-	desc = "A great scaled wyrm. Smoke curls from its jaws."
+	desc = "A long green wyrm without wings. Smoke curls from its jaws."
 	kind = "dragon"
-	color = "#ff8060"
 	health = 3000
 	maxHealth = 3000
 	melee_damage_lower = 35
@@ -167,12 +171,12 @@
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/hydra
 	desc = "A scaled beast with seven heads. Cut one and the wound already closes."
 	kind = "hydra"
-	icon = 'dwarfs/icons/mob/megabeasts.dmi'
+	icon = 'dwarfs/icons/mob/hydra.dmi'
 	icon_state = "hydra"
 	icon_living = "hydra"
 	icon_dead = "hydra_dead"
-	base_pixel_x = -56
-	pixel_x = -56
+	base_pixel_x = -96
+	pixel_x = -96
 	health = 2500
 	maxHealth = 2500
 	melee_damage_lower = 15
@@ -187,12 +191,12 @@
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/roc
 	desc = "A bird the size of a house, with talons like ploughs."
 	kind = "roc"
-	icon = 'dwarfs/icons/mob/megabeasts.dmi'
+	icon = 'dwarfs/icons/mob/roc.dmi'
 	icon_state = "roc"
 	icon_living = "roc"
 	icon_dead = "roc_dead"
-	base_pixel_x = -56
-	pixel_x = -56
+	base_pixel_x = -104
+	pixel_x = -104
 	health = 1800
 	maxHealth = 1800
 	melee_damage_lower = 25
@@ -221,6 +225,25 @@
 	attack_verb_continuous = "smashes"
 	attack_sound = 'sound/weapons/genhit3.ogg'
 
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/titan
+	desc = "A hunched black giant with arms longer than its legs. Its great head has teeth and no eyes, and its back is covered in warts."
+	kind = "titan"
+	icon = 'dwarfs/icons/mob/titan.dmi'
+	icon_state = "titan"
+	icon_living = "titan"
+	icon_dead = "titan_dead"
+	base_pixel_x = -84
+	pixel_x = -84
+	health = 4000
+	maxHealth = 4000
+	melee_damage_lower = 30
+	melee_damage_upper = 55
+	attack_verb_simple = "claw"
+	attack_verb_continuous = "claws"
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/titan/strike_effect(mob/living/victim)
+	victim.safe_throw_at(get_edge_target_turf(victim, get_dir(src, victim) || dir), TITAN_FLING, 1, src)
+
 // ---- at home ---------------------------------------------------------------------
 //
 // Asleep on its hoard, a beast lifts its head when it notices somebody: from afar if they
@@ -245,7 +268,7 @@
 	lie_down()
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/lie_down()
-	walk(src, 0)
+	stop_walking()
 	rest = BEAST_ASLEEP
 	show_rest()
 
@@ -266,11 +289,14 @@
 	transform = low
 	animate(src, transform = matrix(), time = 0.8 SECONDS, easing = SINE_EASING)
 
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/watch_sight()
+	return rest == BEAST_ASLEEP ? 0 : BEAST_SIGHT
+
 /// Whoever it notices first in its lair: a light is seen from afar.
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/notice()
 	var/least = INFINITY
 	for(var/mob/living/carbon/human/H in dview(BEAST_SIGHT, get_turf(src)))
-		if(H.stat == DEAD || faction_check_mob(H) || !same_storey(src, H))
+		if(H.stat == DEAD || faction_check_mob(H) || !same_storey(src, H) || H.unnoticed_by(src))
 			continue
 		var/turf/T = get_turf(H)
 		var/distance = get_dist(src, H)
@@ -327,7 +353,7 @@
 	if(AIStatus != AI_ON)
 		toggle_ai(AI_ON) // or it would never get there
 	if(loc != hoard)
-		walk_to(src, hoard, 0, move_to_delay)
+		set_off_to(hoard, 0, move_to_delay)
 	else if(!notice())
 		lie_down()
 
@@ -414,3 +440,4 @@
 #undef BEAST_REACH
 #undef BEAST_PATIENCE
 #undef BEAST_CROUCH
+#undef TITAN_FLING

@@ -39,18 +39,19 @@
 				take_overall_damage(stamina = 60)
 
 		dna.species.spec_life(src, delta_time, times_fired) // for mutantraces
+		swim_in_lake()
 
 	//Update our name based on whether our face is obscured/disfigured
 	name = get_visible_name()
 
 	if(!stat && mind && client)
 		var/ourtext = get_input_text()
-		if(ourtext && ourtext[1] != "*")
+		if(client.speech_bar?.speaking || (ourtext && ourtext[1] != "*"))
 			create_typing_indicator()
 		else
 			remove_typing_indicator()
 
-	limb_idle()
+	limbs_live()
 
 	if(stat != DEAD)
 		return TRUE

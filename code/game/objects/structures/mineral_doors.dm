@@ -68,13 +68,14 @@
 	isSwitchingStates = TRUE
 	playsound(src, openSound, 100, TRUE)
 	set_opacity(FALSE)
-	flick("[initial(icon_state)]opening",src)
+	show_flick("[initial(icon_state)]opening", src)
 	sleep(10)
 	set_density(FALSE)
 	door_opened = TRUE
 	layer = OPEN_DOOR_LAYER
 	update_icon()
 	free_views_door_moved(src)
+	liquid_ground_changed(loc, storey)
 	isSwitchingStates = FALSE
 
 	if(close_delay != -1)
@@ -88,7 +89,7 @@
 		return
 	isSwitchingStates = TRUE
 	playsound(src, closeSound, 100, TRUE)
-	flick("[initial(icon_state)]closing",src)
+	show_flick("[initial(icon_state)]closing", src)
 	sleep(10)
 	set_density(TRUE)
 	set_opacity(TRUE)
@@ -96,6 +97,7 @@
 	layer = initial(layer)
 	update_icon()
 	free_views_door_moved(src)
+	liquid_ground_changed(loc, storey)
 	isSwitchingStates = FALSE
 
 /// A save keeps whether the door stood open, not what it blocks of the sight. It also keeps

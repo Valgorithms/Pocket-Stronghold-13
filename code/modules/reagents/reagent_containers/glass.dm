@@ -89,6 +89,7 @@
 			to_chat(user, span_warning("[target] is full."))
 			return TRUE
 
+		target.show_pouring(src, user)
 		var/trans = reagents.trans_to(target, amount_per_transfer_from_this, transfered_by = user)
 		to_chat(user, span_notice("You transfer [trans] unit\s of the contents to [target]."))
 		target.update_appearance()
@@ -114,6 +115,7 @@
 								span_notice("You splash [src]'s contents on [target]."))
 			reagents.expose(target, TOUCH)
 			user.limb_splash(target)
+			target.show_pouring(src, user)
 			reagents.clear_reagents()
 			target.update_appearance()
 		return TRUE

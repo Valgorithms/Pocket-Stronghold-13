@@ -75,7 +75,7 @@ SUBSYSTEM_DEF(bot_bridge)
 /client/verb/verify_discord()
 	set name = "Verify Discord"
 	set category = "OOC"
-	set desc = "Link this BYOND account to your Discord account with a code from /approveme."
+	set desc = "Link this BYOND account to your Discord account with a code from /civ verify."
 	var/datum/discord_link/linker = discord_link()
 	if(!linker.enabled() && config)
 		linker.configure(CONFIG_GET(string/webhook_address), CONFIG_GET(string/webhook_key))
@@ -85,7 +85,7 @@ SUBSYSTEM_DEF(bot_bridge)
 	if(linker.linked_id(ckey))
 		to_chat(src, span_notice("This BYOND account is already linked to Discord."))
 		return
-	var/code = input(src, "In Discord, run /approveme and leave the ckey empty. The bot sends you a private code like ABCD-EFGH. Type it here.\n\nNever type a code someone else gave you: it would link your BYOND account to their Discord.", "Verify Discord") as text|null
+	var/code = tgui_input_text(src, "In Discord, run /civ verify and click Get in-game code. The bot sends you a private code like ABCD-EFGH. Type it here. Never type a code someone else gave you: it would link your BYOND account to their Discord.", "Verify Discord", max_length = 64, encode = FALSE)
 	if(!code || QDELETED(src))
 		return
 	var/player_ckey = ckey

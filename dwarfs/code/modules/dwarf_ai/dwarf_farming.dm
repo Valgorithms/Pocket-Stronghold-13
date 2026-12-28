@@ -35,7 +35,7 @@
 	return null
 
 /// Chooses farm work for H. Returns TRUE when it queued something.
-/proc/dwarf_ai_farm(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+/proc/dwarf_ai_farm(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, harvest_only = FALSE)
 	var/atom/empty_plot
 	var/best_empty = INFINITY
 	var/list/plots = list()
@@ -65,7 +65,7 @@
 		if(dist < best_empty)
 			best_empty = dist
 			empty_plot = plot
-	if(!empty_plot)
+	if(!empty_plot || harvest_only)
 		return FALSE
 	if(dwarf_farm_carried_seeds(H, empty_plot))
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_sow, empty_plot)
@@ -102,20 +102,8 @@
 
 /// Autonomous foraging when local food reserves are low and ripe wild crops exist nearby.
 /proc/dwarf_ai_forage(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	var/food_seen = 0
-	for(var/atom/movable/AM in range(DWARF_FARM_SIGHT, H))
-		if(!same_storey(H, AM))
-			continue
-		if(istype(AM, /obj/item/food))
-			var/obj/item/food/F = AM
-			if(!F.rotten)
-				food_seen++
-		else if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
-			for(var/obj/item/food/F in AM.contents)
-				if(!F.rotten)
-					food_seen++
-		if(food_seen >= 6)
-			return FALSE
+	if(dwarf_ai_food_in_sight(H, controller, DWARF_FARM_SIGHT, 6) >= 6)
+		return FALSE
 	var/obj/structure/plant/wild = dwarf_ai_find_wild_food(H, controller)
 	if(!wild)
 		return FALSE

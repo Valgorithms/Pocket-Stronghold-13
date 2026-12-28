@@ -5,7 +5,7 @@
 //   - in a crate or other closed store, at a quarter of the speed;
 //   - outdoors in winter (calendar.dm), not at all;
 //   - anywhere else, at full speed.
-// Raw meat and eggs keep FOOD_FRESH_MEAT minutes, dough FOOD_FRESH_DOUGH, crops
+// Raw meat, fish and eggs keep FOOD_FRESH_MEAT minutes, dough FOOD_FRESH_DOUGH, crops
 // FOOD_FRESH_CROP, cooked food FOOD_FRESH_COOKED. Seeds, burned food and anything
 // marked preserved never rot. Rotten food looks it, and a dwarf who eats it may throw
 // up and feels sick at heart.
@@ -34,7 +34,7 @@ GLOBAL_LIST_EMPTY(perishable_food)
 		var/obj/item/food/F = I
 		if(F.preserved_food)
 			return null
-		if(istype(F, /obj/item/food/meat) || istype(F, /obj/item/food/intestines) || istype(F, /obj/item/food/egg))
+		if(istype(F, /obj/item/food/meat) || istype(F, /obj/item/food/fish) || istype(F, /obj/item/food/slice/meat/fish) || istype(F, /obj/item/food/intestines) || istype(F, /obj/item/food/egg))
 			return FOOD_FRESH_MEAT
 		if(istype(F, /obj/item/food/dough) || istype(F, /obj/item/food/flat_dough))
 			return FOOD_FRESH_DOUGH

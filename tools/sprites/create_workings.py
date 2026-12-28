@@ -7,8 +7,10 @@ moving ones are cut from them, so the script can be run again after redrawing on
 - mechanisms.dmi: lever_throwing, lever_returning, pull_cord_pulling, pressure_plate_press,
   rock_drop_falling and rock_drop_hauling.
 - crate.dmi: wooden_opening and wooden_closing.
-- drawbridge.dmi: the whole bridge, lowered, raised, raising and lowering. Its timber is in the
-  template colours of the first material (red), its iron in iron's own.
+- drawbridge.dmi: the lowered bridge, its end on the bank and its underside, each for the four ways it
+  falls; the game tips the pieces itself (drawbridge.dm). drawbridge_raised.dmi: the bridge on end.
+  drawbridge_faces.dmi: the pieces for the tilted view. Their timber is in the template colours of the first material (red),
+  their iron in iron's own.
 
 Run from the repository root:
     python3 tools/sprites/create_workings.py [--preview preview.png]
@@ -257,8 +259,10 @@ def draw_crate(sheet):
 
 # ---- the drawbridge -------------------------------------------------------------------------
 
-W, H = 32, 48
+W, H = 32, 80
 LENGTH = 32
+LANDING = 22  # how far its end reaches onto the bank
+STANDS = 44  # how tall it stands in the flat view: BRIDGE_STANDS in drawbridge.dm
 IRON = [(36, 38, 42, 255), (62, 65, 71, 255), (92, 96, 103, 255), (128, 132, 139, 255)]
 
 
@@ -301,50 +305,84 @@ def underside():
     return rows
 
 
-def chain(canvas, x, low, high, sway=0):
-    """Links from the bridge up to the pulleys, which are out of the picture."""
-    for i, y in enumerate(range(low, high)):
-        at = x + round(sway * math.sin(math.pi * (y - low) / max(1, high - low)))
-        if 0 <= H - 1 - y < H:
-            canvas[H - 1 - y, at] = IRON[3 if i % 4 < 2 else 1]
-            if i % 4 in (1, 2):
-                canvas[H - 1 - y, at + 1] = IRON[2 if i % 4 == 1 else 1]
+def landing(rows):
+    """The end of the bridge that lies on the far bank: the last boards, and an iron shoe across them."""
+    out = np.zeros_like(rows)
+    out[:LANDING] = rows[:LANDING]
+    for i, shade in enumerate((1, 3, 2, 0)):
+        out[LANDING - 4 + i, :] = IRON[shade]
+    for x in (4, 15, 27):  # the bolts
+        out[LANDING - 3, x] = IRON[0]
+    return out
 
 
-def bridge(turn):
-    """One segment turned up by so many degrees on its near edge."""
+def turned(rows):
+    """rows, from the hinge outwards, as four pictures lying on the ground: falling south, north, east and west."""
+    north = rows[::-1]
+    return [np.rot90(north, 2), north, np.rot90(north, -1), np.rot90(north, 1)]
+
+
+def on_canvas(picture):
+    """picture at the bottom of a canvas that is tall enough for the standing bridge."""
     canvas = np.zeros((H, W, 4), np.uint8)
-    angle = math.radians(turn)
-    top, under = deck(), underside()
-    # A step along the deck goes back over the ground and up; both go up the picture.
-    tall = LENGTH * (math.cos(angle) + 1.12 * math.sin(angle))
-    # Past the eye's own slope (45 degrees) the underside shows.
-    side = under if turn > 48 else top
-    reach = min(H - 3, max(1, round(tall)))
-    for up in range(reach):
-        row = side[min(LENGTH - 1, int(up / reach * LENGTH))].copy()
-        if 20 < turn <= 48:
-            red = row[:, 1] == 0
-            row[red, 0] = np.maximum(20, row[red, 0].astype(int) - 20)
-        canvas[H - 1 - up] = row
-    if turn > 48:
-        # The end boards, seen from the front as the thickness of the deck.
-        for i, shade in enumerate((7, 6)):
-            canvas[H - 1 - reach - i] = WOOD[shade]
-        canvas[H - 1 - reach - 1, :] = WOOD[8]
-    if turn:
-        for x in (1, 29):
-            chain(canvas, x, min(H - 1, reach - 4), H)
+    canvas[H - picture.shape[0]:] = picture
     return canvas
 
 
+def upright(rows):
+    """The deck standing on end, STANDS pixels tall, with its end boards along the top."""
+    picture = np.zeros((STANDS, W, 4), np.uint8)
+    for up in range(STANDS):
+        picture[STANDS - 1 - up] = rows[min(LENGTH - 1, int(up / STANDS * LENGTH))]
+    picture[0, :], picture[1, :] = WOOD[8], WOOD[7]
+    for x in (1, 28):  # what is left of the chains, slack from the corners
+        for i in range(12):
+            picture[2 + i, x + (i % 4 > 1)] = IRON[3 if i % 4 < 2 else 1]
+    return picture
+
+
+def edge_on(mirror):
+    """The standing deck from its side: its thickness, over the whole tile's depth."""
+    picture = np.zeros((LENGTH + STANDS, W, 4), np.uint8)
+    for y in range(LENGTH + STANDS):
+        for i, shade in enumerate((2, 5, 6, 5, 3)):
+            top = y < LENGTH
+            picture[y, i] = WOOD[shade + 2 if top else shade - (y % 8 == 0)]
+    return picture[:, ::-1] if mirror else picture
+
+
 def draw_bridge(path):
+    """Four pictures each, for the way the bridge falls. The hinge is on the other side of its first tile."""
+    sheet = dmi.Dmi(W, LENGTH)
+    top, under = deck(), underside()
+    for name, rows in (("lowered", top), ("landing", landing(top)), ("lowered_under", under), ("landing_under", landing(under))):
+        add(sheet, name, turned(rows), [1], 4)
+    add(sheet, "folded", [np.zeros((LENGTH, W, 4), np.uint8)], [1])
+    sheet.to_file(path)
+    return sheet
+
+
+def draw_bridge_raised(path):
+    """The standing bridge in the flat view. From the south one sees the underside of one that falls south, and the
+    deck of one that falls north. Both stand at the bottom of their tile: what is north of it lies in the dark, and
+    a picture that reached up there would be cut off."""
     sheet = dmi.Dmi(W, H)
-    add(sheet, "lowered", [bridge(0)], [1])
-    add(sheet, "raised", [bridge(90)], [1])
-    add(sheet, "raising", [bridge(t) for t in (12, 28, 46, 64, 80)], [1.5, 1.5, 1.5, 1.5, 1.5])
-    # It comes down faster and faster, and bounces once.
-    add(sheet, "lowering", [bridge(t) for t in (72, 50, 22, 0, 8, 0)], [1.5, 1, 1, 1, 1, 1])
+    top, under = deck(), underside()
+    add(sheet, "raised", [on_canvas(p) for p in (upright(under), upright(top), edge_on(False), edge_on(True))], [1], 4)
+    sheet.to_file(path)
+    return sheet
+
+
+def draw_bridge_faces(path):
+    """The same for the tilted view, which stands and tips the pieces itself: their bottom is the end by the hinge."""
+    sheet = dmi.Dmi(W, LENGTH)
+    top, under = deck(), underside()
+    for name, rows in (("lowered", top), ("landing", landing(top)), ("lowered_under", under), ("landing_under", landing(under))):
+        add(sheet, name, [rows[::-1].copy()], [1])
+    edge = np.zeros((LENGTH, W, 4), np.uint8)
+    for y in range(LENGTH):
+        edge[y, :] = WOOD[(7, 6, 6, 5, 6, 6, 7, 4)[y % 8]]
+    add(sheet, "edge", [edge], [1])
     sheet.to_file(path)
     return sheet
 
@@ -377,7 +415,9 @@ def main():
             work(sheet)
         sheet.to_file(path)
         done.append((sheet, [s.name for s in sheet.states if s.name.endswith(("ing", "_press"))]))
-    done.append((draw_bridge(os.path.join(STRUCTURES, "drawbridge.dmi")), ["lowered", "raised", "raising", "lowering"]))
+    done.append((draw_bridge(os.path.join(STRUCTURES, "drawbridge.dmi")), ["lowered", "landing", "lowered_under"]))
+    done.append((draw_bridge_raised(os.path.join(STRUCTURES, "drawbridge_raised.dmi")), ["raised"]))
+    draw_bridge_faces(os.path.join(STRUCTURES, "drawbridge_faces.dmi"))
     if args.preview:
         preview(done, args.preview)
 

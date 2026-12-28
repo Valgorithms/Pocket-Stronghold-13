@@ -5,7 +5,7 @@
 // alone for GHOST_ANGRY_TIME more it turns angry: the fright is worse and it shoves
 // the dwarves it reaches.
 //
-// A dwarf is laid to rest when its body lies in a closed sarcophagus, or when a
+// A dwarf is laid to rest when its body lies in a closed sarcophagus or a grave (risen_dead.dm), or when a
 // memorial slab is engraved with its name (for bodies that are lost or out of reach).
 // Its ghost then fades away for good.
 //
@@ -27,6 +27,8 @@
 /datum/fortress_state/proc/laid_to_rest(mob/living/carbon/human/body)
 	if(body.real_name in memorials)
 		return TRUE
+	if(istype(body.loc, /obj/structure/grave))
+		return TRUE
 	var/obj/structure/closet/crate/sarcophagus/S = body.loc
 	return istype(S) && !S.opened
 
@@ -41,6 +43,12 @@
 			unburied_since -= ref
 			if(ghost)
 				lay_ghost_to_rest(body, ghost)
+			continue
+		if(body.walks_undead()) // no ghost while the body itself is up
+			unburied_since -= ref
+			if(ghost)
+				fortress_ghosts -= ref
+				qdel(ghost)
 			continue
 		if(isnull(unburied_since[ref]))
 			unburied_since[ref] = world.time
@@ -67,7 +75,7 @@
 	var/obj/effect/fortress_ghost/ghost = new(T, body)
 	ghost.set_storey(storey_of(body))
 	fortress_ghosts[REF(body)] = ghost
-	var/text = "The ghost of [body.real_name] has risen. Bury the body in a sarcophagus or engrave a memorial slab to lay it to rest."
+	var/text = "The ghost of [body.real_name] has risen. Bury the body or engrave a memorial slab to lay it to rest."
 	add_chronicle("The ghost of [body.real_name] has risen.")
 	tell_dwarves(span_warning(text))
 	return ghost
@@ -118,7 +126,7 @@
 	var/turf/next = get_step(src, pick(GLOB.cardinals))
 	if(next && (storey ? storey_walkable(next, storey) : !isclosedturf(next)))
 		var/haunted = storey
-		forceMove(next)
+		shoved_to(next, 1 SECONDS)
 		set_storey(haunted)
 	for(var/mob/living/carbon/human/H in viewers(GHOST_SCARE_RANGE, src))
 		if(H.stat != CONSCIOUS || !(H in GLOB.dwarf_list) || !same_storey(src, H))
@@ -222,7 +230,10 @@ GLOBAL_LIST_EMPTY(memorial_slabs)
 	if(!names.len)
 		to_chat(user, span_warning("No dwarf waits for a memorial."))
 		return TRUE
-	var/pick = tgui_input_list(user, "Whose memorial?", "Memorial slab", names)
+	var/list/lines = list()
+	for(var/dead_name in names)
+		lines += list(pick_line(dead_name, dead_name, icon = "cross"))
+	var/pick = pick_one(user, "Memorial slab", "Whose name do you engrave?", lines)
 	if(!pick || QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(I) || !user.is_holding(I) || engraved_name || !user.Adjacent(src) || !same_storey(src, user))
 		return TRUE
 	carve(pick, user)

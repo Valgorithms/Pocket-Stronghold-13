@@ -99,8 +99,6 @@
 	///world.timeofday they connected
 	var/connection_timeofday
 
-	///If the client is currently in player preferences
-	var/inprefs = FALSE
 	///Used for limiting the rate of topic sends by the client to avoid abuse
 	var/list/topiclimiter
 	///Used for limiting the rate of clicks sends by the client to avoid abuse
@@ -111,9 +109,6 @@
 
 	///these persist between logins/logouts during the same round.
 	var/datum/player_details/player_details
-
-	///Should only be a key-value list of north/south/east/west = atom/movable/screen.
-	var/list/char_render_holders
 
 	///Amount of keydowns in the last keysend checking interval
 	var/client_keysend_amount = 0

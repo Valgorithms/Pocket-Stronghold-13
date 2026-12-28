@@ -211,7 +211,7 @@
 		// It slides out over the rim as the tub goes over.
 		I.come_from(dx * 0.6, dy * 0.6 + 6, rand(3, 5), 3, rand(2, 5))
 	update_appearance()
-	flick("minecart_tipping", src)
+	show_flick("minecart_tipping", src)
 	visible_message(span_notice("[src] tips its load out."))
 
 /obj/structure/blueprint/minecart_track

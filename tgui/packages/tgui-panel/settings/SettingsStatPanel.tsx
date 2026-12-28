@@ -1,22 +1,22 @@
 import { useDispatch, useSelector } from 'tgui/backend';
 import {
+  Box,
   Button,
   LabeledList,
-  NoticeBox,
   Section,
   Slider,
   Stack,
 } from 'tgui-core/components';
 import { toFixed } from 'tgui-core/math';
-import { capitalize } from 'tgui-core/string';
 
 import { updateSettings } from './actions';
 import { selectSettings } from './selectors';
 
-const TabsViews = ['default', 'classic', 'scrollable'];
-const LinkedToChat = () => (
-  <NoticeBox color="red">Unlink Stat Panel from chat!</NoticeBox>
-);
+const TabsViews = [
+  { style: 'default', name: 'Tabs' },
+  { style: 'classic', name: 'Buttons' },
+  { style: 'scrollable', name: 'One line' },
+];
 
 export function SettingsStatPanel(props) {
   const { statLinked, statFontSize, statTabsStyle } =
@@ -29,23 +29,23 @@ export function SettingsStatPanel(props) {
         <Stack.Item>
           <LabeledList>
             <LabeledList.Item label="Tabs" verticalAlign="middle">
-              {TabsViews.map((view) => (
+              {TabsViews.map(({ style, name }) => (
                 <Button
-                  key={view}
+                  key={style}
                   color="transparent"
-                  selected={statTabsStyle === view}
+                  selected={statTabsStyle === style}
                   onClick={() =>
-                    dispatch(updateSettings({ statTabsStyle: view }))
+                    dispatch(updateSettings({ statTabsStyle: style }))
                   }
                 >
-                  {capitalize(view)}
+                  {name}
                 </Button>
               ))}
             </LabeledList.Item>
             <LabeledList.Item label="Font size">
               <Stack.Item grow>
                 {statLinked ? (
-                  <LinkedToChat />
+                  <Box color="label">The same as in the chat.</Box>
                 ) : (
                   <Slider
                     width="100%"
@@ -70,12 +70,11 @@ export function SettingsStatPanel(props) {
           <Button
             fluid
             icon={statLinked ? 'unlink' : 'link'}
-            color={statLinked ? 'bad' : 'good'}
             onClick={() =>
               dispatch(updateSettings({ statLinked: !statLinked }))
             }
           >
-            {statLinked ? 'Unlink from chat' : 'Link to chat'}
+            {statLinked ? 'Give it its own font size' : 'Use the font size of the chat'}
           </Button>
         </Stack.Item>
       </Stack>

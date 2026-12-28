@@ -1,13 +1,13 @@
 // Megabeast lairs on the world map (Fortress Mode). World generation gives a few
 // named megabeasts a lair each, in the wildest places: dragons and bronze colossi in
-// the mountains, hydras in marshes, rocs on open high ground. A lair is a hostile
+// the mountains, hydras in marshes, rocs on open high ground, titans in forests and on the ice. A lair is a hostile
 // site, so fortresses in range get it in their "neighbours" list with the beast's
 // name and kind (megabeasts.dm sends the attack). A slot that kills the beast says
 // so in relations.json ("slain"), and the lobby marks the lair slain for everyone.
 
 /// The kinds of megabeast a lair can hold.
 /proc/megabeast_kinds()
-	return list("dragon", "hydra", "roc", "bronze colossus")
+	return list("dragon", "hydra", "roc", "bronze colossus", "titan")
 
 /datum/fortress_world/proc/place_megabeasts(wanted)
 	var/placed = 0
@@ -36,14 +36,18 @@
 	switch(biome[i])
 		if("mountain")
 			return roll_chance(70) ? "dragon" : "bronze colossus"
-		if("marsh", "forest")
+		if("marsh")
 			return "hydra"
-		if("hills", "tundra", "glacier", "desert")
+		if("forest")
+			return roll_chance(50) ? "titan" : "hydra"
+		if("tundra", "glacier")
+			return roll_chance(50) ? "titan" : "roc"
+		if("hills", "desert")
 			return "roc"
 	return roll_pick(megabeast_kinds())
 
 /datum/fortress_world/proc/lair_name(kind)
-	var/list/places = list("dragon" = "Cave", "hydra" = "Mire", "roc" = "Eyrie", "bronze colossus" = "Ruin")
+	var/list/places = list("dragon" = "Cave", "hydra" = "Mire", "roc" = "Eyrie", "bronze colossus" = "Ruin", "titan" = "Shrine")
 	var/list/words = list("Ash", "Bone", "Ember", "Silent", "Broken", "Red", "Hollow", "Sorrow", "Iron", "Black")
 	return "The [roll_pick(words)] [places[kind] || "Lair"]"
 

@@ -11,6 +11,7 @@
 
 /datum/unit_test/fortress_dwarf_social/Run()
 	var/datum/fortress_state/fort = GLOB.fortress
+	SSfortress.can_fire = FALSE // its own half-minute round would have the tavern's company talk once more
 	old_piles = fort.stockpiles
 	old_bonds = fort.bonds
 	old_next_visitor = fort.next_visitor
@@ -66,6 +67,7 @@
 	// Personalities that clash start a grudge instead, so these two are alike.
 	var/datum/personality_profile/nature = friend.ensure_personality()
 	nature.facets = dwarf.ensure_personality().facets.Copy()
+	fort.bonds = list() // a round that was already going may have had them talk
 	fort.check_relationships()
 	TEST_ASSERT_EQUAL(fort.bond_between(dwarf.real_name, friend.real_name), 4, "two dwarves of one wave talking in the tavern grow a bond four times as fast")
 
@@ -91,9 +93,13 @@
 		TEST_ASSERT(mood.mood_events["tavern_performance"], "the performance cheers the dwarves")
 	var/mob/living/carbon/human/elf = fort.visitor_arrive(list("civ" = "The Silver Groves", "race" = "elf"), tavern, "poet")
 	made += elf
-	TEST_ASSERT(istype(elf) && !isdwarf(elf), "an elf visitor is not a dwarf")
+	TEST_ASSERT(istype(elf) && iself(elf), "an elf visitor is an elf")
+	TEST_ASSERT(!(elf in GLOB.dwarf_list), "and no dwarf of the fortress")
 	visitor.visitor_info["leaves_at"] = world.time
+	var/old_rest = fort.petition_rests["residency"]
+	fort.petition_rests["residency"] = INFINITY // it doesn't ask to live here (fortress_petitions)
 	fort.check_visitors()
+	fort.petition_rests["residency"] = old_rest
 	TEST_ASSERT(QDELETED(visitor), "the visitor leaves when its stay is over")
 	TEST_ASSERT(!(visitor in fort.visitors), "and the fortress forgets it")
 
@@ -116,6 +122,7 @@
 	controller.SelectBehaviors(1)
 
 /datum/unit_test/fortress_dwarf_social/Destroy()
+	SSfortress.can_fire = TRUE
 	var/datum/fortress_state/fort = GLOB.fortress
 	for(var/datum/stockpile/S as anything in fort.stockpiles.Copy())
 		fort.remove_stockpile(S)

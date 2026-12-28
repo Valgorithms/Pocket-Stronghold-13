@@ -38,7 +38,7 @@
 			if(HAS_TRAIT(M, TRAIT_PACIFISM))
 				to_chat(M, span_warning("You don't want to hurt [name]!"))
 				return
-			if(prob(M.get_skill_modifier(/datum/skill/melee/martial, SKILL_MISS_MODIFIER)))
+			if(!M.begin_hidden_blow(src) && prob(M.get_skill_modifier(/datum/skill/melee/martial, SKILL_MISS_MODIFIER)))
 				M.visible_message(span_warning("[M]'s attack misses [src]!") , \
 									span_userdanger("Your attack misses [src]!") , span_hear("You hear a swoosh!") , COMBAT_MESSAGE_RANGE, M)
 				to_chat(src, span_warning("[M]'s attack misses you!"))
@@ -51,7 +51,8 @@
 			to_chat(M, span_danger("You [response_harm_simple] [name]!"))
 			playsound(loc, attacked_sound, 25, TRUE, -1)
 			var/damage = rand(M.dna.species.punchdamagelow, M.dna.species.punchdamagehigh) + M.get_skill_modifier(/datum/skill/melee/martial, SKILL_DAMAGE_MODIFIER)
-			attack_threshold_check(damage, attack_type = BLUNT)
+			attack_threshold_check(damage * M.hidden_blow, attack_type = BLUNT)
+			M.end_hidden_blow(src)
 			log_combat(M, src, "attacked")
 			updatehealth()
 			if(stat != DEAD)

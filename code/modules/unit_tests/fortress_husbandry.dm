@@ -22,7 +22,7 @@
 	TEST_ASSERT(fort.pasture_animals_near(herder, meadow) >= 2, "The animals near the herder go to the pasture")
 	TEST_ASSERT_EQUAL(goat.pasture_name, "Meadow", "The goat is in the pasture")
 	TEST_ASSERT_EQUAL(fort.pasture_animal_counts(meadow)[goat.name], 1, "The pasture counts its goat")
-	TEST_ASSERT(findtext(fort.stocks_report(), "Meadow"), "The stocks report names the pasture")
+	TEST_ASSERT(findtext(json_encode(fort.zones_ui_data()), "Meadow"), "The Stocks page names the pasture")
 
 	animal_graze(goat)
 	TEST_ASSERT(goat.fed, "A grazing goat is fed")

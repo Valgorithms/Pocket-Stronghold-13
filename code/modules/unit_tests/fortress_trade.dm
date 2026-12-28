@@ -2,8 +2,8 @@
 /// appraisal, only the broker trades while there is one, and a caravan at the
 /// depot survives a save.
 /datum/unit_test/fortress_trade/Run()
-	TEST_ASSERT_EQUAL(appraised_value_text(123, SKILL_LEVEL_NONE), "~100?", "A poor appraiser should guess to the nearest 50")
-	TEST_ASSERT_EQUAL(appraised_value_text(123, SKILL_LEVEL_COMPETENT), "~120", "A fair appraiser should see values to the nearest 10")
+	TEST_ASSERT_EQUAL(appraised_value_text(123, SKILL_LEVEL_NONE), "maybe 100", "A poor appraiser should guess to the nearest 50")
+	TEST_ASSERT_EQUAL(appraised_value_text(123, SKILL_LEVEL_COMPETENT), "about 120", "A fair appraiser should see values to the nearest 10")
 	TEST_ASSERT_EQUAL(appraised_value_text(123, SKILL_LEVEL_PROFICIENT), "123", "A good appraiser should see exact values")
 	TEST_ASSERT_EQUAL(trade_mood(9, 10), "bad", "Giving less than taken should be refused")
 	TEST_ASSERT_EQUAL(trade_mood(10, 10), "average", "An even trade should be barely fair")

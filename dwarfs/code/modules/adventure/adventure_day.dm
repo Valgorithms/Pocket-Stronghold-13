@@ -1,5 +1,5 @@
 // The hour of a place (Adventure Mode). A day takes about twenty minutes, and the light on
-// the surface follows it, in every place but a visited fortress. A settlement's people live by
+// the surface follows it, in every place but a visited fortress, which has its own days (daylight.dm). A settlement's people live by
 // it (/datum/town_life), and a camp begins in the evening. The hour is kept with the place, so a
 // save comes back at the same time of day.
 
@@ -14,14 +14,10 @@
 	var/day = 0
 	var/part = TOWN_WORK
 	var/next_beat = 0
-	var/list/area/sky = list()
-	var/light_now
 
 /datum/place_day/New(datum/adventure_state/_state)
 	state = _state
-	for(var/area/A in GLOB.sortedAreas)
-		if(A.type == /area/surface || A.type == /area/fortress/surface)
-			sky += A
+	GLOB.outdoors.keeper = src
 	var/list/kept = GLOB.fortress.adventure_place["clock"]
 	if(islist(kept) && kept["visit"] == state.visit)
 		minute = kept["minute"]
@@ -31,6 +27,8 @@
 
 /datum/place_day/Destroy()
 	STOP_PROCESSING(SSprocessing, src)
+	if(GLOB.outdoors.keeper == src)
+		GLOB.outdoors.keeper = null
 	state = null
 	return ..()
 
@@ -63,21 +61,10 @@
 	var/static/list/hours = list(
 		list(0, "#c9b6d6", 170), list(1, "#ffffff", 255), list(TOWN_DUSK - 1, "#ffffff", 255), list(TOWN_DUSK + 1, "#f0b27a", 200),
 		list(TOWN_DUSK + 3, "#9c86b8", 140), list(TOWN_BEDTIME, "#5d74b0", 90), list(TOWN_DAY - 1, "#5d74b0", 90), list(TOWN_DAY, "#c9b6d6", 170))
-	for(var/i in 2 to length(hours))
-		var/list/later = hours[i]
-		if(when > later[1])
-			continue
-		var/list/sooner = hours[i - 1]
-		var/share = (when - sooner[1]) / (later[1] - sooner[1])
-		return list(BlendRGB(sooner[2], later[2], share), round(sooner[3] + (later[3] - sooner[3]) * share))
-	return list("#ffffff", 255)
+	return light_between(hours, when)
 
 /datum/place_day/proc/shine()
 	var/list/light = light_at(minute)
-	if(light_now == light[1] + "[light[2]]")
-		return
-	light_now = light[1] + "[light[2]]"
-	for(var/area/A as anything in sky)
-		A.set_base_lighting(light[1], light[2])
+	GLOB.outdoors.shine(light[1], light[2])
 
 #undef DAY_BEAT

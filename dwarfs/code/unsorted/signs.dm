@@ -8,7 +8,6 @@
 	materials = /datum/material/stone
 	var/add_decal_1 = "none"
 	var/add_decal_2 = "none"
-	var/picked_color
 	var/mutable_appearance/decal_overlay_1
 	var/mutable_appearance/decal_overlay_2
 	var/mutable_appearance/scribbels
@@ -69,51 +68,40 @@
 		ui.open()
 		ui.set_autoupdate(TRUE)
 
+/// The pictures a sign can carry, as the window shows them. They are white, so that it can colour them.
+/obj/structure/sign/proc/decal_pictures()
+	var/static/list/pictures
+	if(!pictures)
+		pictures = list()
+		for(var/decal in sign_decals - "none")
+			pictures += list(list("id" = decal, "name" = replacetext(decal, "_", " "),
+				"picture" = icon2base64(icon('dwarfs/icons/structures/sign_symbols.dmi', decal, SOUTH, 1))))
+	return pictures
+
+/obj/structure/sign/ui_static_data(mob/user)
+	return list("decals" = decal_pictures(), "most" = MAX_MESSAGE_LEN)
+
 /obj/structure/sign/ui_data(mob/user)
-	. = ..()
-	.["decals"] = sign_decals
-	.["text"] = sign_text
-	.["selected_decal_1"] = add_decal_1
-	.["selected_decal_2"] = add_decal_2
+	return list("text" = sign_text, "left" = add_decal_1, "right" = add_decal_2, "colour" = sanitize_sign_color(text_color))
 
-/obj/structure/sign/ui_act(action, params, datum/tgui/ui)
+/obj/structure/sign/ui_act(action, list/params, datum/tgui/ui)
 	. = ..()
-	if(.)
+	if(. || action != "write")
 		return
-	switch(action)
-		if("set_decal_1")
-			var/d1 = params["selected_decal_1"]
-			if(!(d1 in sign_decals))
-				return FALSE
-			add_decal_1 = d1
-			return TRUE
-		if("set_decal_2")
-			var/d2 = params["selected_decal_2"]
-			if(!(d2 in sign_decals))
-				return FALSE
-			add_decal_2 = d2
-			return TRUE
-		if("pick_color")
-			var/chosen = input(usr, "What color?") as color|null
-			if(QDELETED(src) || QDELETED(usr) || !istext(chosen) || (!isAdminGhostAI(usr) && (!usr.Adjacent(src) || !same_storey(usr, src))))
-				return FALSE
-			picked_color = sanitize_sign_color(chosen)
-			return TRUE
-		if("write")
-			var/raw_text = istext(params["text"]) ? params["text"] : ""
-			var/color_to_use = picked_color || text_color
-			if(isAdminGhostAI(usr))
-				write(raw_text, add_decal_1, add_decal_2, color_to_use)
-				ui?.close()
-				return TRUE
-			if(!usr || !same_storey(usr, src))
-				return FALSE
-			var/obj/item/chisel/I = usr.get_active_held_item()
-			if(!istype(I))
-				to_chat(usr, span_alert("You need to be holding a chisel"))
-				return FALSE
-			if(I.use_tool(src, usr, 5, volume=50) && !QDELETED(src) && !QDELETED(usr) && same_storey(usr, src))
-				write(raw_text, add_decal_1, add_decal_2, color_to_use)
-			ui?.close()
-			return TRUE
+	INVOKE_ASYNC(src, PROC_REF(carve), ui.user, istext(params["text"]) ? params["text"] : "", params["left"], params["right"], params["colour"])
+	ui.close()
+	return TRUE
 
+/// Carves words and pictures into the sign, with the chisel in user's hand.
+/obj/structure/sign/proc/carve(mob/user, words, left, right, colour)
+	if(!isAdminGhostAI(user))
+		if(!same_storey(user, src))
+			return FALSE
+		var/obj/item/chisel/tool = user.get_active_held_item()
+		if(!istype(tool))
+			to_chat(user, span_warning("Hold a chisel to carve the sign."))
+			return FALSE
+		if(!tool.use_tool(src, user, 5, volume=50) || QDELETED(src) || QDELETED(user) || !same_storey(user, src))
+			return FALSE
+	write(words, left, right, colour)
+	return TRUE

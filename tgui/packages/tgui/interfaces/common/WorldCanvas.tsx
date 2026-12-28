@@ -16,6 +16,7 @@ export type Site = {
   name: string;
   civ: number | null;
   slain?: BooleanLike;
+  held?: BooleanLike;
 };
 
 export type Tile = { x: number; y: number };
@@ -76,6 +77,7 @@ const RACE_COLORS = {
   lair: [255, 140, 0],
   slain: [120, 120, 120],
   ruin: [40, 34, 30],
+  held: [96, 176, 255],
 };
 
 // Low and high colours for the number layers.
@@ -146,6 +148,9 @@ const siteColor = (world: WorldData, site: Site) => {
   }
   if (site.type === 'ruin') {
     return RACE_COLORS.ruin;
+  }
+  if (site.held) {
+    return RACE_COLORS.held;
   }
   if (!site.civ) {
     return RACE_COLORS.tower;
@@ -277,6 +282,8 @@ export const WorldCanvas = (props: CanvasProps) => {
       width={world.width * scale}
       height={world.height * scale}
       style={{
+        display: 'block',
+        maxWidth: '100%',
         cursor: onSelect ? 'crosshair' : undefined,
         imageRendering: 'pixelated',
       }}
@@ -286,8 +293,10 @@ export const WorldCanvas = (props: CanvasProps) => {
         }
         const box = event.currentTarget.getBoundingClientRect();
         onSelect(
-          Math.floor((event.clientX - box.left) / scale) + 1,
-          Math.floor((event.clientY - box.top) / scale) + 1,
+          Math.floor(((event.clientX - box.left) / box.width) * world.width) +
+            1,
+          Math.floor(((event.clientY - box.top) / box.height) * world.height) +
+            1,
         );
       }}
     />

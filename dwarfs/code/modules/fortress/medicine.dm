@@ -551,7 +551,7 @@ GLOBAL_LIST_EMPTY(surgery_tables)
 
 /// The picture of a wooden limb on its owner.
 /obj/item/bodypart/proc/wooden_limb_icon(dropped)
-	var/people = species_id == "dwarf" ? "dwarf" : "human"
+	var/people = (species_id in list("dwarf", "elf")) ? species_id : "human"
 	return list(image('dwarfs/icons/mob/wooden_limbs.dmi', "[people]_[body_zone]", -BODYPARTS_LAYER, dropped ? SOUTH : 0))
 
 /// Gives H the wooden limb that goes at zone. Returns it, or null when it has a limb there.
@@ -705,13 +705,15 @@ GLOBAL_LIST_EMPTY(surgery_tables)
 /proc/choose_surgery(mob/living/user, mob/living/carbon/human/H, obj/item/knife)
 	var/list/choices = list()
 	for(var/list/need in surgery_needed(H))
-		choices[need[3]] = need
+		var/picture
+		if(need[1] == SURGERY_FIT)
+			picture = thing_picture((need[2] in list(BODY_ZONE_L_ARM, BODY_ZONE_R_ARM)) ? /obj/item/wooden_limb/arm : /obj/item/wooden_limb/leg)
+		choices += list(pick_line(need, need[3], picture = picture, icon = need[1] == SURGERY_SET ? "bone" : "cut"))
 	if(!length(choices))
 		to_chat(user, span_notice("[H] needs no surgery."))
 		return
 	var/mess = surgery_mess(H)
-	var/choice = tgui_input_list(user, "[H] lies [mess ? "on a poor place for surgery" : "on the surgery table"]. Each cut has a [surgery_chance(user, mess)]% chance to go well.", "Surgery", choices)
-	var/list/need = choices[choice]
+	var/list/need = pick_one(user, "Surgery", "[H] lies [mess ? "on a poor place for surgery" : "on the surgery table"]. Each cut has a [surgery_chance(user, mess)]% chance to go well.", choices)
 	if(!need || !can_operate(user, H, knife))
 		return
 	operate(user, H, knife, need[1], need[2])

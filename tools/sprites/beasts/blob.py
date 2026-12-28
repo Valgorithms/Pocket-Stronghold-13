@@ -4,7 +4,7 @@ import math
 
 from flat_draw import Sketch, curve, moved
 
-from . import BONE, GROUND, wave
+from . import BONE, GROUND, blow, swell, wave
 
 SHELL, SHELL_SHADE, SHELL_LINE = (212, 172, 104), (172, 130, 76), (72, 46, 32)
 FLESH, SHADE, FAR, LINE = (100, 168, 156), (72, 130, 124), (50, 96, 98), (24, 50, 58)
@@ -22,9 +22,27 @@ def feeler(s, points, wide, sway, far=False):
             s.dot(x + 1, y, SHADE, s.inside(mask))
 
 
-def swaying(t, i, walking):
-    size = 4 if walking else 2.5
-    return size * wave(t, i * 0.23), size * 0.6 * wave(t, i * 0.23 + 0.25)
+def swaying(t, i, doing, inwards=1):
+    """Where the tip of a feeler is from where it rests. inwards is -1 where the middle lies to its left."""
+    if doing == "attack":
+        # They curl back and lash out.
+        back, hit = blow(t, 0.04 * (i % 3))
+        return (11 * back - 2 * hit) * inwards, -13 * back + 6 * hit
+    size = 4 if doing == "walk" else 3.5 + (3 * swell(t) if doing == "idle" else 0)
+    return size * wave(t, i * 0.23) + 0.8 * (size - 2.5) * inwards, size * 0.6 * wave(t, i * 0.23 + 0.25)
+
+
+def heave(t, doing):
+    """How far the shell is up."""
+    if doing == "attack":
+        back, hit = blow(t)
+        return 3 * back - 2 * hit
+    return (1.5 if doing == "walk" else 1.2) * wave(t)
+
+
+def blink(t, doing):
+    """Whether its eye is shut."""
+    return doing == "idle" and (0.3 < t < 0.42 or 0.55 < t < 0.65)
 
 
 def spikes(s, places):
@@ -65,10 +83,11 @@ def shell_front(s, low):
             s.stroke(curve([(x, y - high * 0.3), (x + part * 3, y + high * 0.1), (x + part * 2, y + high * 0.45)]), SHELL_SHADE)
 
 
-def blob_south(t, walking):
+def blob_south(t, doing):
     s = Sketch()
-    bob = (1.5 if walking else 0.8) * wave(t)
-    s.both_sides(lambda half, side: feeler(half, [(44, 96), (24, 92), (10, 84), (8, 70)], 13, swaying(t, side + 5, walking), True))
+    walking = doing == "walk"
+    bob = heave(t, doing)
+    s.both_sides(lambda half, side: feeler(half, [(44, 96), (24, 92), (10, 84), (8, 70)], 13, swaying(t, side + 5, doing), True))
     s.part(s.shape([(20, 104), (24, 90), (48, 82), (96, 82), (120, 90), (124, 104), (112, 111), (32, 111)]), SHADE, LINE)
     shell_front(s, bob)
     spread = 2 * wave(t, 0.5) if walking else wave(t, 0.5)
@@ -76,23 +95,24 @@ def blob_south(t, walking):
     s.part(s.shape(skirt), FLESH, LINE, SHADE, (0, 3))
 
     def front(half, side):
-        feeler(half, [(46, 102), (30, 106), (18, 100), (16, 88)], 13, swaying(t, side, walking))
-        feeler(half, [(58, 104), (46, 113), (32, 114), (24, 108)], 12, swaying(t, side + 2, walking))
-        feeler(half, [(64, 86), (56, 72), (52, 62), (44, 58)], 7, swaying(t, side + 3, walking))
+        feeler(half, [(46, 102), (30, 106), (18, 100), (16, 88)], 13, swaying(t, side, doing))
+        feeler(half, [(58, 104), (46, 113), (32, 114), (24, 108)], 12, swaying(t, side + 2, doing))
+        feeler(half, [(64, 86), (56, 72), (52, 62), (44, 58)], 7, swaying(t, side + 3, doing))
 
     s.both_sides(front)
-    eye(s, 72, 92 - bob * 0.5, 13, 3 * wave(t, 0.1))
+    eye(s, 72, 92 - bob * 0.5, 13, 3 * wave(t, 0.1), blink(t, doing))
     s.stroke(curve([(64, 109), (72, 111), (80, 109)]), LINE)
     return s
 
 
-def blob_north(t, walking):
+def blob_north(t, doing):
     s = Sketch()
-    bob = (1.5 if walking else 0.8) * wave(t)
+    walking = doing == "walk"
+    bob = heave(t, doing)
 
     def back(half, side):
-        feeler(half, [(60, 60), (46, 40), (38, 30), (28, 28)], 7, swaying(t, side + 3, walking), True)
-        feeler(half, [(40, 94), (20, 92), (9, 84), (8, 72)], 13, swaying(t, side, walking), True)
+        feeler(half, [(60, 60), (46, 40), (38, 30), (28, 28)], 7, swaying(t, side + 3, doing), True)
+        feeler(half, [(40, 94), (20, 92), (9, 84), (8, 72)], 13, swaying(t, side, doing), True)
 
     s.both_sides(back)
     spread = 2 * wave(t, 0.5) if walking else wave(t, 0.5)
@@ -102,7 +122,7 @@ def blob_north(t, walking):
         s.dot(x, y, SHADE)
         s.dot(x + 1, y, SHADE)
     shell_front(s, bob)
-    s.both_sides(lambda half, side: feeler(half, [(36, 104), (24, 110), (14, 108), (8, 98)], 10, swaying(t, side + 2, walking)))
+    s.both_sides(lambda half, side: feeler(half, [(36, 104), (24, 110), (14, 108), (8, 98)], 10, swaying(t, side + 2, doing)))
     return s
 
 
@@ -132,12 +152,13 @@ def shell_side(s, x, y, turn=0.0):
     s.stroke(at(winding), SHELL_LINE, s.inside(rim))
 
 
-def blob_east(t, walking):
+def blob_east(t, doing):
     s = Sketch()
-    bob = (1.5 if walking else 0.8) * wave(t)
+    walking = doing == "walk"
+    bob = heave(t, doing)
     creep = 3 * wave(t, 0.5) if walking else wave(t, 0.5)
-    feeler(s, [(104, 74), (112, 58), (118, 46), (130, 42)], 7, swaying(t, 3, walking), True)
-    feeler(s, [(104, 98), (124, 100), (133, 92), (135, 78)], 12, swaying(t, 5, walking), True)
+    feeler(s, [(104, 74), (112, 58), (118, 46), (130, 42)], 7, swaying(t, 3, doing, -1), True)
+    feeler(s, [(104, 98), (124, 100), (133, 92), (135, 78)], 12, swaying(t, 5, doing, -1), True)
     body = s.shape([(4 - creep, 109), (14, 98), (30, 92), (70, 92), (92, 82), (100, 70), (114, 68), (124, 76), (126, 92), (120 + creep, 110), (70, 112), (20, 112)])
     s.part(body, FLESH, LINE, SHADE, (0, 4))
     shell_side(s, 58, 60 - bob)
@@ -146,16 +167,16 @@ def blob_east(t, walking):
     for x, y in ((24, 105), (40, 108), (62, 108), (84, 106), (104, 100), (98, 106)):
         s.dot(x, y, SHADE)
         s.dot(x + 1, y, SHADE)
-    eye(s, 113, 82 - bob * 0.5, 11, 3 + 2 * wave(t, 0.1))
+    eye(s, 113, 82 - bob * 0.5, 11, 3 + 2 * wave(t, 0.1), blink(t, doing))
     s.stroke(curve([(110, 101), (117, 103), (123, 100)]), LINE)
-    feeler(s, [(102, 78), (100, 62), (104, 50), (114, 46)], 7, swaying(t, 4, walking))
-    feeler(s, [(100, 104), (116, 112), (130, 111), (137, 102)], 12, swaying(t, 0, walking))
-    feeler(s, [(84, 104), (74, 112), (60, 114), (50, 110)], 11, swaying(t, 1, walking))
+    feeler(s, [(102, 78), (100, 62), (104, 50), (114, 46)], 7, swaying(t, 4, doing, -1))
+    feeler(s, [(100, 104), (116, 112), (130, 111), (137, 102)], 12, swaying(t, 0, doing, -1))
+    feeler(s, [(84, 104), (74, 112), (60, 114), (50, 110)], 11, swaying(t, 1, doing, -1))
     return s
 
 
-def blob(facing, t, walking):
-    return {"south": blob_south, "north": blob_north, "east": blob_east}[facing](t, walking)
+def blob(facing, t, doing):
+    return {"south": blob_south, "north": blob_north, "east": blob_east}[facing](t, doing)
 
 
 def blob_dead():
