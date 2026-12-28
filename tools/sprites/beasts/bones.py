@@ -31,6 +31,22 @@ def plus(a, b):
     return tuple(x + y for x, y in zip(a, b))
 
 
+def on_toes(ankle, pitch, up, ball, tip):
+    """Puts what is described from an ankle where its foot is. up is how high the ankle stands, and ball and tip are how far
+    ahead of it the foot rests and ends. The toes bend at the ball as the heel lifts, so that they never dip into the ground."""
+    high = plus(ankle, turn((ball, 0, -up), "right", pitch))[2]
+    toes = max(pitch, -math.degrees(math.asin(min(1.0, max(0.0, high / (tip - ball))))))
+
+    def place(point):
+        a, r, u = point
+        if a > ball:
+            ahead, _, above = turn((a - ball, 0, u + up), "right", toes - pitch)
+            a, u = ball + ahead, above - up
+        return plus(ankle, turn((a, r, u), "right", pitch))
+
+    return place
+
+
 def smooth(x):
     x = min(1.0, max(0.0, x))
     return x * x * x * (x * (6 * x - 15) + 10)

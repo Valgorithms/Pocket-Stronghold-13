@@ -8,6 +8,8 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from beasts import brute, brute_gait, colossus, gait  # noqa: E402
+from beasts.bones import on_toes  # noqa: E402
+from beasts.figure import pieces  # noqa: E402
 
 
 class GaitTest(unittest.TestCase):
@@ -43,6 +45,26 @@ class GaitTest(unittest.TestCase):
                     if layer.mask[y, x] and tuple(shown[y, x][:3]) != figure.ink:
                         self.assertIn(tuple(shown[y, x][:3]), (tuple(layer.sketch.pixels[y, x][:3]), layer.tone), (facing, x, y))
                 self.assertGreater((shown == again).all(axis=2).mean(), 0.985)
+
+    def test_the_ribs_come_through_the_hide_in_no_specks(self):
+        for facing in ("northeast", "west", "south", "southeast"):
+            for i in range(0, 18, 3):
+                figure = brute.figure(brute_gait.pose(i / 18, "walk"), facing)
+                nearest = figure.by_depth()[1][-1]
+                ribs = [(k, layer) for k, layer in enumerate(figure.layers) if layer.whole]
+                self.assertEqual(len(ribs), 6)
+                for k, layer in ribs:
+                    self.assertFalse([piece for piece in pieces(layer.mask & (nearest == k)) if len(piece) < 5], (facing, i, k))
+
+    def test_toes_never_dip_into_the_ground(self):
+        for moves, soles in ((brute_gait, brute_gait.SOLES), (gait, None)):
+            for i in range(120):
+                for key, leg in moves.pose(i / 120, "walk")["legs"].items():
+                    up, _, ball = soles[key[0]] if soles else (gait.ANKLE_UP, 0, gait.BALL_AHEAD)
+                    tip = 13 if soles else gait.TOE_AHEAD + 1
+                    foot = on_toes(leg["ankle"], leg["pitch"], up, ball, tip)
+                    for ahead in (ball, (ball + tip) / 2, tip):
+                        self.assertGreater(foot((ahead, 0, -up))[2], -0.75, (moves.__name__, i, key))
 
     def test_a_sliding_hand_of_the_brute_is_found(self):
         real = brute_gait.pose

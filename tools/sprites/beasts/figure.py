@@ -18,6 +18,7 @@ MIDDLE, FEET = 72, 111
 DEPTH = 0.3
 # Two soft parts grow together where one stands out from the other by less than this.
 JOIN = 4.0
+SPECK = 9  # Pixels.
 NOWHERE = -1e9
 
 
@@ -37,7 +38,10 @@ def hull(points):
 
 class Layer:
     """One solid as it is seen: its own sketch, and how near it is at each pixel of its mask. soft ones have no line where they
-    grow out of each other, and the others have one wherever they meet anything."""
+    grow out of each other, and the others have one wherever they meet anything. A whole one is not seen in specks: where only a
+    few pixels of it would come through what hides it, they stay hidden."""
+
+    whole = False
 
     def __init__(self, mask, near, tone, soft):
         self.sketch, self.mask, self.near, self.tone, self.soft = Sketch(), mask, np.where(mask, near, NOWHERE), tone, soft
@@ -76,14 +80,24 @@ class Figure:
         self.layers.append(Layer(mask, near, tone, soft))
         return self.layers[-1]
 
+    def by_depth(self):
+        """How near each solid is at each pixel, and their numbers there from the farthest to the nearest."""
+        near = np.stack([layer.near for layer in self.layers])
+        near += np.arange(len(self.layers))[:, None, None] * 0.01
+        first = near.argmax(axis=0)
+        for i, layer in enumerate(self.layers):
+            if layer.whole:
+                for piece in pieces(layer.mask & (first == i)):
+                    if len(piece) < SPECK:
+                        near[i][tuple(np.transpose(piece))] = NOWHERE
+        return near, np.argsort(near, axis=0)
+
     def finish(self):
         """The picture: at each pixel the nearest solid."""
         out = Sketch()
         if not self.layers:
             return out
-        near = np.stack([layer.near for layer in self.layers])
-        near += np.arange(len(self.layers))[:, None, None] * 0.01
-        order = np.argsort(near, axis=0)
+        near, order = self.by_depth()
         first = order[-1]
         gap = np.take_along_axis(near, order[-1:], 0)[0]
         there = gap > NOWHERE / 2
@@ -110,6 +124,20 @@ class Figure:
             lines |= there & (other >= 0) & (owner > other) & ~(soft[owner] & soft[other]) & ~dark & ~shifted(dark, dx, dy)
         out.pixels[lines] = ink
         return out
+
+
+def pieces(mask):
+    """The parts of a mask that do not touch each other, as lists of pixels."""
+    left, out = set(map(tuple, np.argwhere(mask).tolist())), []
+    while left:
+        piece = [left.pop()]
+        for y, x in piece:
+            for spot in [(y + dy, x + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)]:
+                if spot in left:
+                    left.remove(spot)
+                    piece.append(spot)
+        out.append(piece)
+    return out
 
 
 def filled(near, mask):
@@ -172,9 +200,10 @@ class Solid:
 
 
 class Horn(Solid):
-    """A round thing along a line of places, with its thickness at evenly spaced spots of it."""
+    """A round thing along a line of places, with its thickness at evenly spaced spots of it. over is how much nearer than it is
+    each place counts, for what lies on a skin that folds and swells: only what stands out further than that hides it."""
 
-    def __init__(self, figure, places, widths):
+    def __init__(self, figure, places, widths, over=None):
         self.figure, self.layer = figure, None
         steps = 16
         flat, high = curve([p[:2] for p in places], steps=steps), curve([(p[2], 0) for p in places], steps=steps)
@@ -183,6 +212,7 @@ class Horn(Solid):
         down, along = np.mgrid[0:128, 0:144] + 0.5
         for i, place in enumerate(self.places):
             x, y, near = figure.spot(place)
+            near += width_at(over, i / (len(self.places) - 1)) if over else 0
             size = max(0.6, width_at(widths, i / (len(self.places) - 1)) / 2)
             left = size ** 2 - (along - x) ** 2 - (down - y) ** 2
             self.near = np.where(left >= 0, np.maximum(self.near, near + np.sqrt(np.maximum(left, 0))), self.near)

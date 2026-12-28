@@ -12,7 +12,7 @@ import numpy as np
 from flat_draw import Sketch, curve
 
 from . import BONE, BONE_SHADE, brute_gait
-from .bones import plus, turned
+from .bones import on_toes, plus, turned
 from .figure import NOWHERE, Figure, Horn, Part, Solid, between, frame, lengthways
 
 HIDE, SHADE, FAR, LINE = (152, 142, 160), (116, 106, 126), (82, 74, 94), (38, 32, 46)
@@ -22,11 +22,12 @@ MOUTH, GUM = (96, 34, 44), (150, 66, 70)
 BARREL = [(-20, 6, 12, 12), (-16, 13, 18, 20), (-9, 21, 21, 26), (1, 28, 22, 30), (13, 33.5, 22, 32), (26, 36.5, 19, 33), (38, 35, 13, 31), (47, 29, 5, 25),
           (52, 22, -2, 17)]
 # The spikes along the middle of the back, from the rump to the shoulders. A pair of ribs grows from each of the three in the middle.
-SPIKES = (-13, -3, 8, 19, 31)
+SPIKES = (-15, -6, 4, 14, 27)
 RIBBED = SPIKES[1:4]
 # The rib: how far round the barrel it goes, in degrees from the top, how far it sweeps back on its way down and how far
 # forward its tip comes again.
 ROUND, BACK, TIP = 128, 5, 3
+RIB_OVER = 6.0  # What stands out from the skin by less than this does not hide a rib.
 SKULL = [(-7, 6, 9, 14), (0, 13, 11, 19), (8, 16, 11.5, 20.5), (17, 15, 11.5, 20.5), (27, 10, 11, 19.5), (35, 5, 10.5, 17), (39, 1, 9, 12)]
 JAW = [(-2, 2, 6, 13), (6, 3, 11, 18), (16, 3, 12.5, 18.5), (27, 3, 11.5, 17), (33, 3, 9, 14), (36, 2, 5, 9)]
 HINGE = (0, 0, -8)
@@ -49,14 +50,17 @@ def barrel(body):
 
 
 def ribs(f, trunk):
-    """The ribs lie on the skin, half sunk in it, so they stand out where they go over the edge of the body."""
+    """The ribs lie on the skin, half sunk in it, so they stand out where they go over the edge of the body. Where they face us
+    the hide of a thigh or a shoulder that swells under them does not close over them."""
     for start in RIBBED:
         for side in (1, -1):
-            places = []
+            places, over = [], []
             for i in range(0, 25, 3):
                 x = i / 24
-                places.append(trunk.at(side * ROUND * x, trunk.ring(start - BACK * math.sin(math.pi * x) + TIP * x ** 3), 0.8))
-            Horn(f, places, [5.4, 5.6, 5.4, 4.8, 2.4]).paint(BONE)
+                around, along = side * ROUND * x, start - BACK * math.sin(math.pi * x) + TIP * x ** 3
+                places.append(trunk.at(around, trunk.ring(along), 0.8))
+                over.append(RIB_OVER * min(1.0, max(0.0, 2.5 * trunk.faces(around, along))))
+            Horn(f, places, [5.4, 5.6, 5.4, 4.8, 2.4], over).paint(BONE).layer.whole = True
 
 
 def spikes(f, trunk):
@@ -68,18 +72,18 @@ def spikes(f, trunk):
 def limb(f, leg, kind, far):
     """An arm or a leg with its foot. They grow into the body and into each other without a line."""
     tone, shade = (FAR, None) if far else (HIDE, SHADE)
-    up, heel, _ = leg["sole"]
-    foot = frame(leg["ankle"], (("right", leg["pitch"]),))
+    up, heel, ball = leg["sole"]
     wide, toe = (10.5, 13) if kind == "arm" else (9, 13)
+    foot = on_toes(leg["ankle"], leg["pitch"], up, ball, toe)
     if kind == "arm":
         upper = [(0.4, 9, 9, 7), (0.2, 14, 13, 10), (0, 16, 15, 12.5), (-0.45, 15.5, 14.5, 13), (-0.85, 13, 12.5, 12), (-1.2, 9, 9, 9)]
         lower = [(0.1, 10, 10, 9.5), (-0.3, 11.5, 11, 11), (-0.75, 10.5, 10, 10.5), (-1.08, 10, 9.5, 10.5)]
     else:
-        upper = [(0.5, 8, 10, 6), (0.2, 14, 14, 12), (-0.3, 15.5, 15, 15), (-0.8, 12.5, 12, 12), (-1.15, 8.5, 8.5, 8.5)]
+        upper = [(0.5, 8, 10, 6), (0.2, 13.5, 13.5, 10.5), (-0.3, 15, 14.5, 13), (-0.8, 12.5, 12, 11.5), (-1.15, 8.5, 8.5, 8.5)]
         lower = [(0.1, 9, 9, 9), (-0.5, 9, 9, 9), (-1.1, 8.5, 8.5, 9)]
     Part(f, between(leg["joint"], leg["ankle"]), lower).paint(tone, shade, (1, 1), True)
     block = Solid(f, [[foot((a, r, z)) for r, z in ((-w, -up), (w, -up), (w * 0.9, top), (-w * 0.9, top))]
-                      for a, w, top in ((-heel - 4, wide - 2, 1), (5, wide, 1), (toe - 3, wide * 0.86, 5 - up), (toe, wide * 0.7, 1 - up))])
+                      for a, w, top in ((-heel - 4, wide - 2, 1), (ball, wide, 1), (toe - 3, wide * 0.86, 5 - up), (toe, wide * 0.7, 1 - up))])
     block.paint(tone, shade, (0, 2), True)
     thick = Part(f, between(leg["root"], leg["joint"]), upper).paint(tone, shade, (1, 2), True)
     if not far:

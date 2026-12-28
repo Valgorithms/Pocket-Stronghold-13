@@ -9,7 +9,7 @@ import math
 from flat_draw import Sketch
 
 from . import EYE, gait
-from .bones import plus, turned
+from .bones import on_toes, plus, turned
 from .figure import Figure, Horn, Part, Solid, between, frame
 
 BRONZE, SHADE, FAR, LINE = (206, 148, 76), (162, 106, 54), (112, 74, 46), (58, 36, 26)
@@ -30,10 +30,10 @@ def draw_leg(f, leg, side, far):
     tone, shade = (FAR, None) if far else (BRONZE, SHADE)
     under = Part(f, between(leg["hip"], leg["knee"]), [(-0.4, 7, 7.4, 7.2), (-0.6, 7, 7, 7), (-1.1, 5.4, 5.6, 5.6)])
     under.paint(FAR if far else DEEP)
-    foot = frame(leg["ankle"], (("right", leg["pitch"]),))
     low, heel, toe = -gait.ANKLE_UP, -gait.HEEL_BACK - 1, gait.TOE_AHEAD + 1
+    foot = on_toes(leg["ankle"], leg["pitch"], gait.ANKLE_UP, gait.BALL_AHEAD, toe)
     boot = Solid(f, [[foot((a, r, up)) for r, up in ((-wide, low), (wide, low), (wide * 0.9, top), (-wide * 0.9, top))]
-                     for a, wide, top in ((heel, 5.4, 1), (4, 6, 1.4), (8, 6.6, -1), (toe, 4.6, low + 2.4))])
+                     for a, wide, top in ((heel, 5.4, 1), (4, 6, 1.4), (gait.BALL_AHEAD, 6.6, -1), (toe, 4.6, low + 2.4))])
     boot.paint(tone, shade, (0, 2))
     if not far:
         for a, wide, up in ((5, 5.6, 0.8), (9, 5.6, -1)):
