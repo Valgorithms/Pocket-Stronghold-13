@@ -35,6 +35,10 @@
 /datum/core_hooks/ps13/free_view_chat_plane()
 	return null
 
+// Nothing on that plane shows by itself: it says what glows, and what stands before a glow. Nearly every thing carries such a black copy of itself.
+/datum/core_hooks/ps13/free_view_piece_unseen(mutable_appearance/P)
+	return P.plane == EMISSIVE_PLANE
+
 /datum/core_hooks/ps13/free_view_new_view(client/C)
 	return new /datum/free_view/ps13(C)
 
