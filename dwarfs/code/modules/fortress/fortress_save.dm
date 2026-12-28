@@ -117,6 +117,8 @@
 		record["limbs"] = limbs
 	if(H.stat != DEAD)
 		save_ailments(H, record)
+	else
+		save_resting_place(H, record)
 	return record
 
 /// Adds to record what is wrong with the living H inside: poison, want of breath, lost blood and hurt organs.
@@ -244,6 +246,7 @@
 	H.update_body_parts()
 	if(record["dead"])
 		H.death()
+		load_resting_place(H, record)
 	return H
 
 /// Writes every fortress dwarf to folder. Returns how many.

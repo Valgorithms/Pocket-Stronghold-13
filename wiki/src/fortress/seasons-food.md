@@ -34,6 +34,8 @@ Rain falls on whatever is outside with no floor over it:
 - It puts out fires and burning people, and fire spreads less in it. Snow does this too.
 - Whoever is out in rain or snow has a small unhappy thought about it.
 
+On evil land [foul rain](../defence/evil-lands.md#foul-rain) falls as well.
+
 ## Farming
 
 - **On the surface**, till dirt or grass with a hoe, water it from a bucket, and sow barley, cotton, turnips, carrots, potatoes or onions. A field beside water stays wet. A dry field kills its crop.

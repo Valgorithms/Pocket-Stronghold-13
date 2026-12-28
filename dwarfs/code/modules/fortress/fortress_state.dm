@@ -177,6 +177,7 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_season()
 	fort.check_weather()
 	fort.check_wind()
+	fort.check_evil_land()
 	CHECK_TICK
 	fort.check_cave_adaptation()
 	fort.check_justice()

@@ -210,6 +210,7 @@
 			panel["site"] = "[site["name"]], once [site["former"]], [site["cleared"] ? "emptied" : "razed"] by [site["razed_by"]] in year [site["razed"]]"
 		else
 			panel["site"] = "[site["name"]], [site["type"]][civ ? " of [civ["name"]]" : ""]"
+	panel["evil_land"] = w.evil_lines(i)
 	var/list/told = list()
 	for(var/list/event in w.history_near(i))
 		told += "Year [event["year"]]: [event["text"]]"

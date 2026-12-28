@@ -139,6 +139,9 @@ GLOBAL_LIST_EMPTY(fortress_fires)
 			O.take_damage(FIRE_DAMAGE, BURN, FIRE, 0)
 	for(var/mob/living/L in T)
 		if(storey_of(L) == storey)
+			if(L.stat == DEAD)
+				L.AddComponent(/datum/component/pyre) // risen_dead.dm
+				continue
 			L.adjust_fire_stacks(1)
 			L.IgniteMob()
 	if(storey == 0 && istype(T, /turf/open/floor/dirt/grass) && prob(30))

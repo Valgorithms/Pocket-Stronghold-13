@@ -10,7 +10,8 @@
 // - waters tilled fields;
 // - puts out fires (fire.dm) and burning people, and keeps fire from spreading;
 // - gives whoever is out in it a small unhappy thought.
-// Snow puts out fires and gives the thought too.
+// Snow puts out fires and gives the thought too. Over evil land foul rain comes as well, whatever the season
+// (evil_lands.dm).
 //
 // How it looks and sounds is in weather_view.dm.
 
@@ -39,13 +40,17 @@ GLOBAL_LIST_EMPTY(tilled_fields)
 /datum/fortress_state
 	/// TRUE while it rains or snows.
 	var/wet_weather = FALSE
+	/// TRUE while what falls is the foul rain of evil land.
+	var/foul_weather = FALSE
 	/// caravan_minutes when the weather may change, or null before the first look at the sky.
 	var/weather_until
 
-/// What falls from the sky now: FALLING_RAIN, FALLING_SNOW or null.
+/// What falls from the sky now: FALLING_RAIN, FALLING_SNOW, FALLING_FOUL or null.
 /datum/fortress_state/proc/falling()
 	if(!wet_weather)
 		return null
+	if(foul_weather)
+		return FALLING_FOUL
 	return surface_is_frozen() ? FALLING_SNOW : FALLING_RAIN
 
 /// How likely it rains after a dry spell in this season here, in percent.
@@ -61,24 +66,33 @@ GLOBAL_LIST_EMPTY(tilled_fields)
 		return
 	if(caravan_minutes < weather_until)
 		return
-	set_weather(!wet_weather && prob(wet_chance()))
+	var/foul = !wet_weather && prob(foul_chance())
+	set_weather(foul || (!wet_weather && prob(wet_chance())), foul = foul)
 
-/// Lets it rain (or snow, in a cold winter) from now on, or stops it, for minutes of play.
-/datum/fortress_state/proc/set_weather(wet, minutes)
+/// Lets it rain (or snow, in a cold winter) from now on, or stops it, for minutes of play. foul: it is foul rain.
+/datum/fortress_state/proc/set_weather(wet, minutes, foul = FALSE)
 	var/before = falling()
+	var/before_text = falling_text()
 	wet_weather = !!wet
+	foul_weather = wet_weather && foul && !!embark_site().foul_rain()
 	weather_until = caravan_minutes + (minutes || (wet ? rand(WET_LEAST, WET_MOST) : rand(DRY_LEAST, DRY_MOST)))
 	var/after = falling()
 	if(before == after)
 		return
 	var/text
 	if(after)
-		text = "It starts to [after]."
+		text = "It starts to [falling_text()]."
 	else
-		text = "The [before] stops."
+		text = before == FALLING_FOUL ? "It stops raining [embark_site().foul_rain()?.name]." : "The [before_text] stops."
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(!QDELETED(H) && H.stat == CONSCIOUS && is_on_surface(H))
-			to_chat(H, span_notice(text))
+			to_chat(H, after == FALLING_FOUL ? span_warning(text) : span_notice(text))
+
+/// What falls in a word or two: "rain", "snow", "rain blood" or null.
+/datum/fortress_state/proc/falling_text()
+	. = falling()
+	if(. == FALLING_FOUL)
+		return "rain [embark_site().foul_rain()?.name]"
 
 /// TRUE when A is out where rain falls on it: under the sky, with no floor on a storey over it.
 /// storey is the storey to ask for; without it, that of A.
@@ -107,6 +121,9 @@ GLOBAL_LIST_EMPTY(tilled_fields)
 /datum/fortress_state/proc/rain_down()
 	var/kind = falling()
 	if(!kind)
+		return
+	if(kind == FALLING_FOUL)
+		foul_rain_down()
 		return
 	if(kind == FALLING_RAIN)
 		for(var/obj/effect/decal/cleanable/spill as anything in GLOB.spills)
@@ -143,18 +160,25 @@ GLOBAL_LIST_EMPTY(tilled_fields)
 	timeout = 4 MINUTES
 
 /datum/fortress_state/proc/weather_save_record(list/record)
-	record["weather"] = list("wet" = wet_weather, "until" = weather_until)
+	record["weather"] = list("wet" = wet_weather, "until" = weather_until, "foul" = foul_weather, "fog" = length(fog_banks) ? caravan_minutes + 1 : fog_due)
 	return record
 
 /datum/fortress_state/proc/weather_load_record(list/record)
 	wet_weather = FALSE
+	foul_weather = FALSE
 	weather_until = null
+	fog_due = null
+	QDEL_LIST(fog_banks)
+	fog_banks = list()
 	var/list/saved = record["weather"]
 	if(!islist(saved))
 		return
 	wet_weather = !!saved["wet"]
+	foul_weather = wet_weather && !!saved["foul"] && !!embark_site().foul_rain()
 	if(isnum(saved["until"]))
 		weather_until = saved["until"]
+	if(isnum(saved["fog"]))
+		fog_due = saved["fog"]
 
 #undef DRY_LEAST
 #undef DRY_MOST

@@ -14,6 +14,9 @@
 /// What falls from the sky (weather.dm).
 #define FALLING_RAIN "rain"
 #define FALLING_SNOW "snow"
+#define FALLING_FOUL "foul"
+/// A site is evil land from this much evil (0 to 100, evil_lands.dm). The map calls it sinister.
+#define EVIL_LAND 66
 
 #define FORTRESS_TITLE_OUTPOST 1
 #define FORTRESS_TITLE_HAMLET 2

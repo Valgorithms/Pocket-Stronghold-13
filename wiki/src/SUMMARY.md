@@ -46,6 +46,7 @@
 
 - [Squads](defence/squads.md)
 - [Raids, Sieges and Beasts](defence/threats.md)
+- [Evil Lands](defence/evil-lands.md)
 - [Ballistas and Catapults](defence/siege-engines.md)
 - [Justice](defence/justice.md)
 

@@ -70,6 +70,8 @@
 	if(dead || !growthstage || !length(season_pictures) || !is_on_surface(src))
 		return
 	var/season = tree_season()
+	if(("bare" in season_pictures) && season != "winter" && blighted_tree(src))
+		season = "bare"
 	if(season in season_pictures)
 		icon_state = "[icon_state]-[season]"
 
@@ -170,7 +172,7 @@
 	species = "apple"
 	seed_type = /obj/item/growable/seeds/tree/apple
 	produced = list(/obj/item/growable/apple=4)
-	season_pictures = list("spring", "autumn", "winter")
+	season_pictures = list("spring", "autumn", "winter", "bare")
 	growthdelta = 1.5 MINUTES
 	produce_delta = 5 MINUTES
 	materials = /datum/material/wood/apple

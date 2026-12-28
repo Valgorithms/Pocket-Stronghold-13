@@ -8,6 +8,7 @@ Choose **Found a fortress** in the [Fortress Menu](lobby.md). The map shows civi
 
 - your **home civilization** is the dwarf civilization with the nearest settlement; it sends migrants, a yearly caravan and a liaison;
 - hostile **neighbours** within raid range decide who attacks you (see [Raids, Sieges and Beasts](../defence/threats.md));
+- on **evil land** foul rain and fog come over the surface and the dead get up again (see [Evil Lands](../defence/evil-lands.md)). The panel of the place says so, and **Find a site** never lists such a place;
 - peaceful civilizations within reach send their own caravans (see [Caravans and Trade](../trade/caravans.md)).
 
 Then name the fortress and press **Pack the wagon for this site**.

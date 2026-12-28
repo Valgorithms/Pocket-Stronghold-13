@@ -16,6 +16,7 @@ Dark squares are **ruins**: settlements that were razed and never rebuilt. A sla
 
 - A **volcano** tile has an open crater with lava on the surface, so you can work with magma from the first day.
 - The world's settings decide how many caverns lie under you, how open and wet they are, whether there is a magma sea, and how much ore the rock holds.
+- On **evil** land the rain and the fog do harm and the dead get up again (see [Evil Lands](../defence/evil-lands.md)).
 - On hot land the water doesn't freeze in winter and crops keep growing (see [Seasons and Food](../fortress/seasons-food.md)).
 - The world sets how many embark points a party may spend (see [Embarking](embark.md)).
 

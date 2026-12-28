@@ -125,8 +125,10 @@
 	return GLOB.fortress?.applied_season == CALENDAR_WINTER && winter_freezes()
 
 /// How the grass of the surface looks now: "snow", "autumn", or "grass" itself. Where winter brings
-/// no frost it stays green all year.
+/// no frost it stays green all year. In evil land it is "blight" until snow covers it.
 /proc/surface_look()
+	if(embark_site().evil_strength() && !surface_is_frozen())
+		return "blight"
 	if(!winter_freezes())
 		return "grass"
 	switch(GLOB.fortress?.applied_season)
@@ -172,7 +174,7 @@
 /// TRUE when this floor is grass, in whatever season: the top of a hill.
 /obj/structure/storey/floor/proc/is_grassy()
 	var/turf/open/floor/dirt/grass/grass = /turf/open/floor/dirt/grass
-	return icon == initial(grass.icon) && (icon_state in list("grass-0", "autumn-0", "snow-0"))
+	return icon == initial(grass.icon) && (icon_state in list("grass-0", "autumn-0", "snow-0", "blight-0"))
 
 // The pictures of ice and snow are drawn by tools/sprites/create_winter.py, those of autumn by create_seasons.py.
 /// The ice is a sheet this many tiles wide and high: a tile shows the part it stands on.
@@ -220,6 +222,9 @@
 		if("autumn")
 			name = "dry grass"
 			desc = "It has gone yellow with the autumn."
+		if("blight")
+			name = "withered grass"
+			desc = "It is grey and brittle."
 		else
 			name = initial(name)
 			desc = initial(desc)

@@ -332,6 +332,8 @@
 	if(busy || world.time < controller.blackboard[BB_DWARF_NEXT_THINK])
 		return SUBTREE_RETURN_FINISH_PLANNING
 	controller.blackboard[BB_DWARF_NEXT_THINK] = world.time + 1 SECONDS
+	if(adventure_takes_shelter(H, controller, resident))
+		return SUBTREE_RETURN_FINISH_PLANNING
 	var/datum/town_life/town = GLOB.adventure?.town
 	if(resident && town && H.adventure_role)
 		if(!H.buckled && town.part != TOWN_NIGHT && !length(townsfolk.steps) && dwarf_ai_basic_needs(H, controller))

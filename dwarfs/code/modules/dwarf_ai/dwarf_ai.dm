@@ -202,6 +202,9 @@
 		controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(!duty && dwarf_ai_shelter(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_resting(H))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
@@ -242,6 +245,9 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_extinguish_fire(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(!duty && (dwarf_ai_wash(H, controller) || dwarf_ai_bury(H, controller)))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(!duty && dwarf_ai_siege_engines(H, controller))
