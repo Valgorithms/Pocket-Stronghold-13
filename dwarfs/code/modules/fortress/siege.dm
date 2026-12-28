@@ -192,7 +192,10 @@
 	var/elf = trader["race"] == "elf"
 	var/dwarf = trader["race"] == "dwarf"
 	var/mob/living/carbon/human/soldier = new(T)
-	soldier.set_species(dwarf ? /datum/species/dwarf : /datum/species/human)
+	soldier.set_species(elf ? /datum/species/elf : (dwarf ? /datum/species/dwarf : /datum/species/human))
+	if(elf)
+		soldier.dna.species.suit_looks(soldier)
+		soldier.real_name = soldier.dna.species.random_name(soldier.gender, TRUE)
 	if(captain)
 		soldier.equipOutfit(elf ? /datum/outfit/war_captain/elf : /datum/outfit/war_captain)
 	else

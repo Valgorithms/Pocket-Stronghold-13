@@ -14,7 +14,7 @@ A necromancer tower in range sends sieges of the dead once the fortress is a vil
 
 ## War
 
-A civilization you are at war with marches on the fortress once a year once it is a village: humans in iron, elves in wood, or rival dwarves in iron.
+A civilization you are at war with marches on the fortress once a year once it is a village: humans or rival dwarves with iron weapons, or elves with wooden ones. Elves are taller and slimmer than the rest, with pointed ears.
 
 ## What an army brings
 

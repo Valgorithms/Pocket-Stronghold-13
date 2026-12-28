@@ -11,7 +11,7 @@
 // artifact or a trophy on show brings sightseers (museums.dm).
 //
 // Visitors are not fortress dwarves: they never work, are not saved and leave when
-// their stay is over. Elves come in human shape until they have a body of their own.
+// their stay is over.
 
 /// Minutes of play between visitors.
 #define VISITOR_INTERVAL 20
@@ -113,13 +113,10 @@
 	var/mob/living/carbon/human/H = new(spot)
 	if(tavern.storey)
 		H.set_storey(tavern.storey)
+	adventure_set_race(H, source["race"])
+	// A guest, not one of the fortress's dwarves.
+	GLOB.dwarf_list -= H
 	randomize_human(H)
-	if(source["race"] == "dwarf")
-		H.set_species(/datum/species/dwarf, icon_update = FALSE)
-		// A guest, not one of the fortress's dwarves.
-		GLOB.dwarf_list -= H
-	else if(!ishumanbasic(H))
-		H.set_species(/datum/species/human, icon_update = FALSE)
 	H.real_name = H.dna.species.random_name(H.gender, TRUE)
 	H.name = H.real_name
 	H.dna.real_name = H.real_name

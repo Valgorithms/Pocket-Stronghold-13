@@ -262,6 +262,10 @@
 			return TOWN_STEP(town.spot("stall", resident["stall"]), PROC_REF(act_sell), "stall [resident["stall"]]")
 		if("smith")
 			return smith_steps(H, town)
+		if("bowyer")
+			return bowyer_steps(H, town)
+		if("weaver")
+			return weaver_steps(H, town)
 		if("baker")
 			return baker_steps(H, town)
 		if("innkeeper")
@@ -290,7 +294,7 @@
 		return null
 	if(town.part != (role == "performer" ? TOWN_EVENING : TOWN_WORK) && town.part != TOWN_WORK)
 		if(!sling_tools(H))
-			var/list/where = role == "smith" ? town.spot("smith goods") : (H.adventure_role["table"] || town.spot("guest table"))
+			var/list/where = (role == "smith" || role == "bowyer") ? town.spot("smith goods") : (H.adventure_role["table"] || town.spot("guest table"))
 			if(where && town.turf_at(where) != put_by_at)
 				return TOWN_STEP(where, PROC_REF(act_put_by))
 		return null
@@ -466,9 +470,10 @@
 
 /// A word to whoever is near, now and then.
 /datum/ai_controller/dwarf/townsfolk/proc/small_talk(mob/living/carbon/human/H, datum/town_life/town, chance = 30)
-	if(!prob(chance))
+	if(QDELETED(town) || !prob(chance))
 		return FALSE
-	return town.line(H, pick(town_lines(H.adventure_role["role"], town.part)), 15 SECONDS)
+	var/role = H.adventure_role["role"]
+	return town.line(H, pick((town.state.is_elven() && elf_town_lines(role, town.part)) || town_lines(role, town.part)), 15 SECONDS)
 
 /// What people say over their work, by their job.
 /proc/town_lines(role, part)
@@ -1152,8 +1157,8 @@
 		return TOWN_STEP(town.spot("chopping"), PROC_REF(act_wait), 1)
 	var/obj/item/stack/sheet/planks/pile = locate() in town.front_of(town.spot("planks"))
 	if(pile?.amount >= 25 && round_number % 4 == 0)
-		// The fires get theirs.
-		var/fire = pick("forge fuel", "oven fuel")
+		// The fires get theirs, and the bowyer.
+		var/fire = pick(town.spot("bow wood") ? "bow wood" : "forge fuel", "oven fuel")
 		if(town.spot(fire))
 			return TOWN_STEP(town.spot("planks"), PROC_REF(act_take_planks), 15) + TOWN_STEP(town.spot(fire), PROC_REF(act_stack_planks))
 	var/obj/item/log/log
@@ -1171,6 +1176,8 @@
 		var/list/beside = town.spot_beside(trunk, H)
 		if(beside)
 			return TOWN_STEP(beside, PROC_REF(act_split_trunk), trunk)
+	if(town.state.is_elven()) // they fell no trees
+		return TOWN_STEP(town.spot("chopping"), PROC_REF(act_wait), 15)
 	// None left: out among the trees.
 	var/obj/structure/plant/tree/nearest
 	for(var/obj/structure/plant/tree/tree in range(18, block))

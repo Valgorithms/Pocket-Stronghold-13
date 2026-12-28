@@ -728,7 +728,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 			if(!eye_organ)
 				no_eyeslay = mutable_appearance('icons/mob/human_face.dmi', "eyes_missing", -BODY_LAYER)
 				no_eyeslay.pixel_x += add_pixel_x
-				no_eyeslay.pixel_y += add_pixel_y
+				no_eyeslay.pixel_z += add_pixel_y
 				standing += no_eyeslay
 			if(!no_eyeslay)//we need eyes
 				if(eye_organ.overlay_ignore_lighting && !(obscured & ITEM_SLOT_EYES))
@@ -738,7 +738,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 					eye_overlays += mutable_appearance('icons/mob/human_face.dmi', eye_organ.eye_icon_state, -BODY_LAYER)
 				for(var/mutable_appearance/eye_overlay as anything in eye_overlays)
 					eye_overlay.pixel_x += add_pixel_x
-					eye_overlay.pixel_y += add_pixel_y
+					eye_overlay.pixel_z += add_pixel_y
 					if((EYECOLOR in species_traits) && eye_organ)
 						eye_overlay.color = "#" + species_human.eye_color
 					standing += eye_overlay

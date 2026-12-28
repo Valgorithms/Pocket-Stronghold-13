@@ -71,6 +71,7 @@
 #include "dwarf_ai_benches.dm"
 #include "dwarf_ai_gates.dm"
 #include "dwarf_ai_smart.dm"
+#include "elves.dm"
 #include "events_and_sustenance.dm"
 #include "embark_site.dm"
 #include "embark_plan.dm"

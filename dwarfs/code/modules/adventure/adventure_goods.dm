@@ -17,6 +17,7 @@
 		var/list/copper = list(PART_HANDLE = /datum/material/wood/pine/treated, PART_HEAD = /datum/material/copper)
 		var/list/iron = list(PART_HANDLE = /datum/material/wood/pine/treated, PART_HEAD = /datum/material/iron)
 		var/list/steel = list(PART_HANDLE = /datum/material/wood/pine/treated, PART_HEAD = /datum/material/steel)
+		var/list/wood = list(PART_HANDLE = /datum/material/wood/pine/treated, PART_HEAD = /datum/material/wood/pine/treated)
 		goods = list(
 			"copper_dagger" = list("Copper dagger", "Weapons", /obj/item/dagger, copper, 1),
 			"copper_sword" = list("Copper sword", "Weapons", /obj/item/sword, copper, 1),
@@ -34,6 +35,12 @@
 			"iron_plate" = list("Iron light plate", "Armour", /obj/item/clothing/suit/light_plate, /datum/material/iron, 2),
 			"iron_helmet" = list("Iron light helmet", "Armour", /obj/item/clothing/head/light_plate, /datum/material/iron, 2),
 			"steel_plate" = list("Steel heavy plate", "Armour", /obj/item/clothing/suit/heavy_plate, /datum/material/steel, 3),
+			"bow" = list("Bow", "Weapons", /obj/item/gun/bow, list(PART_PLANKS = /datum/material/wood/pine/treated, PART_STRING = /datum/material/cloth/cotton), 2),
+			"arrows" = list("Quiver of wooden arrows", "Weapons", /obj/item/storage/quiver/arrows/full/wooden, null, 0),
+			"wooden_spear" = list("Wooden spear", "Weapons", /obj/item/spear, wood, 2),
+			"wooden_shield" = list("Wooden shield", "Armour", /obj/item/shield, list(PART_PLANKS = /datum/material/wood/pine/treated, PART_HEAD = /datum/material/wood/pine/treated), 2),
+			"tunic" = list("Tunic", "Supplies", /obj/item/clothing/under/tunic/random, null, 1),
+			"cloth" = list("Cloth (5)", "Materials", /obj/item/stack/sheet/cloth, /datum/material/cloth/cotton, 0),
 			"bandages" = list("Bandages (5)", "Supplies", /obj/item/stack/bandage, null, 0),
 			"torch" = list("Torch", "Supplies", /obj/item/flashlight/fueled/torch, null, 0),
 			"satchel" = list("Satchel", "Supplies", /obj/item/storage/satchel, null, 0))

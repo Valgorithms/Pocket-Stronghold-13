@@ -551,7 +551,7 @@ GLOBAL_LIST_EMPTY(surgery_tables)
 
 /// The picture of a wooden limb on its owner.
 /obj/item/bodypart/proc/wooden_limb_icon(dropped)
-	var/people = species_id == "dwarf" ? "dwarf" : "human"
+	var/people = (species_id in list("dwarf", "elf")) ? species_id : "human"
 	return list(image('dwarfs/icons/mob/wooden_limbs.dmi', "[people]_[body_zone]", -BODYPARTS_LAYER, dropped ? SOUTH : 0))
 
 /// Gives H the wooden limb that goes at zone. Returns it, or null when it has a limb there.

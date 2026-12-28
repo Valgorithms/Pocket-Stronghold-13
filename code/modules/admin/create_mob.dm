@@ -23,6 +23,7 @@
 	H.hair_color = random_natural_hair_color()
 	H.facial_hair_color = H.hair_color
 	H.eye_color = random_eye_color()
+	H.dna.species.suit_looks(H)
 	H.dna.blood_type = random_blood_type()
 
 	// Mutant randomizing, doesn't affect the mob appearance unless it's the specific mutant.

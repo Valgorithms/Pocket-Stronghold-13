@@ -112,6 +112,10 @@
 			return "Going far? Not in those boots, I hope."
 		if("smith")
 			return "Mind the sparks. What's on the table is for sale."
+		if("bowyer")
+			return "Mind the shavings. What's on the table is for sale."
+		if("weaver")
+			return "Feel that. Not a knot in it."
 		if("baker")
 			return "Take a loaf, it's still warm. Leave the coins."
 		if("innkeeper")
@@ -121,6 +125,8 @@
 		if("gardener")
 			return "Watch where you step, those are coming up."
 		if("woodcutter")
+			if(A.is_elven())
+				return "We take what the wind brings down. There is always enough."
 			return "If you see a straight pine out there, tell me where."
 		if("herder")
 			return "Shut the gate behind you, or we'll both be running."
@@ -143,7 +149,7 @@
 	var/list/good_data = list()
 	for(var/id in goods)
 		var/list/good = goods[id]
-		if(!(good[2] in shelves))
+		if(!(good[2] in shelves) || (GLOB.adventure && !GLOB.adventure.sold_here(id)))
 			continue
 		var/list/supply = length(good) < 3 ? embark_supplies()[id] : null
 		good_data += list(list("id" = id, "name" = good[1], "category" = good[2], "price" = adventure_good_price(id),
@@ -208,7 +214,7 @@
 			return TRUE
 		if("buy")
 			var/id = params["id"]
-			if(!(id in adventure_goods()) || !(adventure_goods()[id][2] in sells()))
+			if(!(id in adventure_goods()) || !(adventure_goods()[id][2] in sells()) || !A.sold_here(id))
 				return FALSE
 			var/price = adventure_good_price(id)
 			if(A.coin < price)

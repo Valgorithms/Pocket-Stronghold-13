@@ -599,5 +599,8 @@
 /mob/living/carbon/human/species/human
 	race = /datum/species/human
 
+/mob/living/carbon/human/species/elf
+	race = /datum/species/elf
+
 /mob/living/carbon/human/species/goblin/ai
 	ai_controller = /datum/ai_controller/goblin

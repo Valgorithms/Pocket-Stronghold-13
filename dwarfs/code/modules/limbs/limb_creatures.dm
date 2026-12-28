@@ -192,6 +192,7 @@
 /proc/limbs_send_masks(client/C)
 	var/static/list/masks = list(
 		'dwarfs/icons/effects/limb_masks_dwarf.dmi', 'dwarfs/icons/effects/limb_masks_goblin.dmi', 'dwarfs/icons/effects/limb_masks_human.dmi',
+		'dwarfs/icons/effects/limb_masks_elf.dmi',
 		'dwarfs/icons/effects/limb_masks_troll.dmi', 'dwarfs/icons/effects/limb_masks_kobold.dmi', 'dwarfs/icons/effects/limb_masks_kobold2.dmi',
 		'dwarfs/icons/effects/limb_masks_plumpman.dmi', 'dwarfs/icons/effects/limb_masks_bear.dmi',
 		'dwarfs/icons/effects/limb_blank.dmi', 'dwarfs/icons/effects/limb_blank_64.dmi')
