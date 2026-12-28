@@ -57,6 +57,7 @@
 #include "approved_music.dm"
 #include "asset_streaming.dm"
 #include "bespoke_id.dm"
+#include "blueprint_room.dm"
 #include "binary_insert.dm"
 #include "bloody_footprints.dm"
 #include "combat.dm"

@@ -209,6 +209,10 @@
 		else
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, mat)
 		return TRUE
+	var/atom/obstacle = best.in_the_way()
+	if(obstacle && obstacle != H) // It steps off the place itself, and comes back later for anything else.
+		controller.note_failed(best)
+		return FALSE
 	if(!dwarf_ai_tool(H, TOOL_BUILDER_HAMMER))
 		var/obj/item/hammer = dwarf_ai_loose_tool(H, controller, TOOL_BUILDER_HAMMER)
 		if(!hammer)
@@ -295,10 +299,34 @@
 	return TRUE
 
 /proc/dwarf_ai_build_bp_async(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp, obj/item/hammer)
-	H.face_atom(bp)
-	bp.attackby(hammer, H)
+	if(bp.in_the_way() != H || dwarf_ai_step_off(H, bp))
+		H.face_atom(bp)
+		bp.attackby(hammer, H)
+	else if(!QDELETED(controller))
+		controller.note_failed(bp)
 	if(!QDELETED(controller))
 		controller.blackboard["dwarf_busy_until"] = 0
+
+/// Moves H off the place where bp is to be built, to a free tile beside it. FALSE when there is none.
+/proc/dwarf_ai_step_off(mob/living/carbon/human/H, obj/structure/blueprint/bp)
+	if(H.buckled || !isturf(H.loc))
+		return FALSE
+	var/on_storey = storey_of(H)
+	var/list/covered = bp.covered_turfs()
+	for(var/direction in GLOB.cardinals)
+		var/turf/T = get_step(H, direction)
+		if(!T || (T in covered) || get_dist(T, bp) > 1)
+			continue
+		if(!dwarf_ai_can_step(H, H.loc, T, on_storey, on_storey) || T.is_blocked_turf(storey = on_storey))
+			continue
+		if(!on_storey && (istype(T, /turf/open/water) || istype(T, /turf/open/lava)))
+			continue
+		var/obj/structure/storey/dug/D = on_storey < 0 ? storey_piece_at(T, on_storey, /obj/structure/storey/dug) : null
+		if(D?.fluid)
+			continue
+		if(H.Move(T, direction, DELAY_TO_GLIDE_SIZE(0.5 SECONDS)) && same_storey(H, bp))
+			return TRUE
+	return FALSE
 
 /// H's hauling order: the one it holds, else an open one it now claims.
 /proc/dwarf_haul_order(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
