@@ -31,6 +31,7 @@
 - [Wind and Water Power](fortress/power.md)
 - [Animals](fortress/animals.md)
 - [Fishing](fortress/fishing.md)
+- [Hunting](fortress/hunting.md)
 
 # Your dwarf
 

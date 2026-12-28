@@ -193,10 +193,18 @@
 #define FORTRESS_LABOR_MINE "mine"
 #define FORTRESS_LABOR_FARM "farm"
 #define FORTRESS_LABOR_FISH "fish"
+#define FORTRESS_LABOR_HUNT "hunt"
 #define FORTRESS_LABOR_HAUL "haul"
 #define FORTRESS_LABOR_TIDY "tidy"
 #define FORTRESS_LABOR_SOCIALISE "socialise"
 #define FORTRESS_LABOR_DEFENCE "defence"
+
+// When the fortress's hunters go out (hunting.dm).
+#define HUNT_NEVER "never"
+#define HUNT_SHORT "short"
+#define HUNT_ALWAYS "always"
+/// The most hunters a fortress may have out at once.
+#define HUNTERS_MOST 6
 
 /// A detail's mode, as DF assigns work details.
 #define WORK_DETAIL_ONLY "only"

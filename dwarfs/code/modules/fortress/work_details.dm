@@ -39,7 +39,7 @@
 /// The labors a fortress may hand out, by name.
 /proc/fortress_labors()
 	var/static/list/labors = list(FORTRESS_LABOR_WORKSHOP, FORTRESS_LABOR_MINE, FORTRESS_LABOR_FARM, FORTRESS_LABOR_FISH,
-		FORTRESS_LABOR_HAUL, FORTRESS_LABOR_TIDY, FORTRESS_LABOR_DEFENCE, FORTRESS_LABOR_SOCIALISE)
+		FORTRESS_LABOR_HUNT, FORTRESS_LABOR_HAUL, FORTRESS_LABOR_TIDY, FORTRESS_LABOR_DEFENCE, FORTRESS_LABOR_SOCIALISE)
 	return labors
 
 /// "workshop work", "digging and felling" and so on, for the panels and messages.
@@ -53,6 +53,8 @@
 			return "farming and keeping animals"
 		if(FORTRESS_LABOR_FISH)
 			return "fishing"
+		if(FORTRESS_LABOR_HUNT)
+			return "hunting"
 		if(FORTRESS_LABOR_HAUL)
 			return "hauling"
 		if(FORTRESS_LABOR_TIDY)
@@ -206,6 +208,21 @@
 		if(!isnull(allowed))
 			return allowed
 	return TRUE
+
+/// TRUE when somebody gave H this labor by name: by hand, or by picking H for a detail that keeps the labor to its own.
+/proc/labor_given_by_name(mob/living/carbon/human/H, labor)
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort || !can_work_labor(H, labor))
+		return FALSE
+	var/key = fortress_member_key(H)
+	var/list/overrides = fort.work_overrides[key]
+	if(islist(overrides) && overrides[labor])
+		return TRUE
+	for(var/name in fort.work_details)
+		var/datum/work_detail/detail = fort.work_details[name]
+		if((labor in detail.labors) && detail.labor_mode(labor) == WORK_DETAIL_ONLY && (key in detail.members))
+			return TRUE
+	return FALSE
 
 /// Makes a work detail. Returns it, or null when the name is taken or the fortress is full.
 /datum/fortress_state/proc/add_work_detail(name, list/labors, mode = WORK_DETAIL_ONLY)
@@ -382,6 +399,7 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 			"effective" = effective,
 		))
 	data["dwarves"] = dwarves
+	data["hunting"] = fort.hunting_data()
 	return data
 
 /datum/work_details_panel/ui_act(action, params)
@@ -464,6 +482,12 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 				if(H.stat != DEAD && fortress_member_key(H) == key)
 					return fort.set_work_override(H, labor, allowed)
 			return FALSE
+		if("hunting_mode")
+			return fort.set_hunting_mode(params["mode"])
+		if("hunting_spare")
+			return fort.toggle_hunting_spared(params["kind"])
+		if("hunting_most")
+			return fort.set_hunters_most(params["most"])
 	return FALSE
 
 /// Who may organise the fortress's work: the leader, the manager, or anyone while

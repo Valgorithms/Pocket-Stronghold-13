@@ -13,7 +13,7 @@ A grown dwarf belongs to the craft it knows best. Once a fortress has eight dwar
 | Woodworkers | Carpentry, woodcutting |
 | Smiths | Smithing |
 | Craftsdwarves | Bone carving, gem setting, tailoring, skinning |
-| Farmers and cooks | Farming, cooking, butchering, fishing |
+| Farmers and cooks | Farming, cooking, butchering, fishing, hunting |
 | Healers | Medicine |
 | Engineers | Siege engines |
 

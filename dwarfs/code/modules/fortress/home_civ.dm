@@ -183,6 +183,7 @@
 		"Woodcutter" = "logging",
 		"Mason" = "masonry",
 		"Farmer" = "farming",
+		"Hunter" = "hunting",
 		"Cook" = "cooking",
 		"Blacksmith" = "smithing",
 		"Builder" = "construction")

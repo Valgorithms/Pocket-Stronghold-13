@@ -46,6 +46,10 @@
 		return TRUE
 	if(!child && can_work_labor(H, FORTRESS_LABOR_HAUL) && (dwarf_ai_pump(H, controller) || dwarf_ai_feed_millstone(H, controller)))
 		return TRUE
+	// Hunting comes first for a dwarf who was made a hunter, and after food nearer by for all others.
+	var/hunter = labor_given_by_name(H, FORTRESS_LABOR_HUNT)
+	if(hunter && (dwarf_ai_dress_game(H, controller) || dwarf_ai_go_hunting(H, controller)))
+		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_craft(H, controller))
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_labour(H, controller))
@@ -55,6 +59,8 @@
 	if(can_work_labor(H, FORTRESS_LABOR_FARM) && (dwarf_ai_farm(H, controller, harvest_only = child) || (!child && (dwarf_ai_shear(H, controller) || dwarf_ai_keep_bees(H, controller)))))
 		return TRUE
 	if(dwarf_ai_fish(H, controller))
+		return TRUE
+	if(!hunter && (dwarf_ai_dress_game(H, controller) || dwarf_ai_go_hunting(H, controller)))
 		return TRUE
 
 	if(!length(fort.stockpiles))
@@ -488,6 +494,7 @@
 	controller.blackboard["dwarf_hub_item"] = null
 	controller.blackboard["dwarf_blueprint_item"] = null
 	controller.blackboard["dwarf_craft_item"] = null
+	H?.hunting_trip?.finish(H)
 	var/datum/job_order/order = controller.blackboard[BB_DWARF_HAUL_ORDER]
 	controller.blackboard[BB_DWARF_HAUL_ORDER] = null
 	controller.release_make_order()

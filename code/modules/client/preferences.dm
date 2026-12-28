@@ -5,6 +5,7 @@ GLOBAL_LIST_INIT(crafting_loadout_choices, list(
 	"Miner" = /datum/outfit/dwarf/miner,
 	"Logger" = /datum/outfit/dwarf/logger,
 	"Farmer" = /datum/outfit/dwarf/farmer,
+	"Hunter" = /datum/outfit/dwarf/hunter,
 	"Chef" = /datum/outfit/dwarf/chef,
 	"Blacksmith" = /datum/outfit/dwarf/blacksmith,
 	"Builder" = /datum/outfit/dwarf/builder

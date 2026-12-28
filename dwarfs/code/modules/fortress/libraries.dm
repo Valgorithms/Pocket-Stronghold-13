@@ -57,6 +57,7 @@
 		"glazes" = list("ask" = "why glaze runs", "found" = "ash makes sand melt sooner, so less of it keeps a glaze from running", "book" = "On Ash and Glaze", "skill" = /datum/skill/pottery),
 		"crystals" = list("ask" = "why gems have faces", "found" = "a gem grows in layers and parts cleanly between them", "book" = "On the Faces of Gems", "skill" = /datum/skill/gem_setting),
 		"fish runs" = list("ask" = "where fish go in the cold", "found" = "fish go deep when it is cold and rise to feed when the water warms", "book" = "On the Ways of Fish", "skill" = /datum/skill/fishing),
+		"game paths" = list("ask" = "why game keeps to its paths", "found" = "animals go where they went before, since the ground is easy there and leads to water", "book" = "On Paths and Tracks", "skill" = /datum/skill/hunting),
 	)
 	return topics
 

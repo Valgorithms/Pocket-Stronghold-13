@@ -215,12 +215,12 @@
 			return TRUE
 	return FALSE
 
-/// One blow at target, the way a player's click would land it.
-/proc/dwarf_ai_strike(mob/living/carbon/human/H, mob/living/target)
+/// One blow at target, the way a player's click would land it, with weapon or the best H carries.
+/proc/dwarf_ai_strike(mob/living/carbon/human/H, mob/living/target, obj/item/weapon)
 	if(H.next_move > world.time)
 		return FALSE
 	// The best weapon carried; else whatever is in hand (a pick hits too); else fists.
-	var/obj/item/weapon = dwarf_ai_weapon(H)
+	weapon ||= dwarf_ai_weapon(H)
 	if(weapon && !dwarf_ai_wield(H, weapon))
 		weapon = null
 	weapon ||= H.get_active_held_item()

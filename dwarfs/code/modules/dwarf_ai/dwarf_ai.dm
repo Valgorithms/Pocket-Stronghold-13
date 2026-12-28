@@ -11,7 +11,7 @@
 //    Training (dwarf_training.dm) waits for sleep, company and prayer, but not for work;
 // 6. work: moods, mandates and workshop orders, digging and felling, farming,
 //    hauling and tidying (dwarf_hauling.dm, dwarf_workshops.dm, dwarf_labour.dm,
-//    dwarf_farming.dm), with a high-priority personal need (praying) ahead of it;
+//    dwarf_farming.dm), hunting (dwarf_hunting.dm), with a high-priority personal need (praying) ahead of it;
 //    a low-priority personal need (needs.dm) before going out on a whim;
 // 7. otherwise go out: pray in a temple, sit in a tavern (dwarf_social.dm), or potter
 //    about. A dwarf that has worked too long without going out goes before work.
@@ -195,7 +195,10 @@
 		if(!controller.has_failed(threat))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
+	else if(threat && dwarf_ai_faces_game(H, controller, threat)) // fierce game it was told to hunt (dwarf_hunting.dm)
+		return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat)
+		H.hunting_trip?.give_up(H)
 		if(H.resting) // It was lying on a surgery table.
 			H.set_resting(FALSE, TRUE)
 		controller.blackboard[BB_DWARF_THREAT] = threat
@@ -257,6 +260,10 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if((!duty || training) && dwarf_ai_sleep(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	// Whoever is out hunting sees that through before anything at home (dwarf_hunting.dm).
+	if(H.hunting_trip && dwarf_ai_on_hunt(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	// What a dwarf may be given is settled by the fortress's work details

@@ -52,7 +52,7 @@
 		"woodwork" = list("who" = "woodworkers", "emblem" = "Axes", "skills" = list(/datum/skill/carpentry = "saw", /datum/skill/logging = "chop")),
 		"metalwork" = list("who" = "smiths", "emblem" = "Hammers", "skills" = list(/datum/skill/smithing = "hammer")),
 		"fine crafts" = list("who" = "craftsdwarves", "emblem" = "Needles", "skills" = list(/datum/skill/bone_carving = "chisel", /datum/skill/gem_setting = "tinker", /datum/skill/tailoring = "sew", /datum/skill/skinning = "slice")),
-		"food" = list("who" = "farmers and cooks", "emblem" = "Sheaves", "skills" = list(/datum/skill/farming = "till", /datum/skill/cooking = "stir", /datum/skill/butchering = "butcher", /datum/skill/fishing = "fish")),
+		"food" = list("who" = "farmers and cooks", "emblem" = "Sheaves", "skills" = list(/datum/skill/farming = "till", /datum/skill/cooking = "stir", /datum/skill/butchering = "butcher", /datum/skill/fishing = "fish", /datum/skill/hunting = "butcher")),
 		"healing" = list("who" = "healers", "emblem" = "Bandages", "skills" = list(/datum/skill/medicine = "treat")),
 		"engineering" = list("who" = "engineers", "emblem" = "Winches", "skills" = list(/datum/skill/siege_engines = "crank")),
 	)
