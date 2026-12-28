@@ -174,14 +174,16 @@
 			T = T.ChangeTurf(floor, /turf/open/floor/dirt)
 			T.roofed = TRUE
 			if(is_door)
-				put_door(T)
+				put_door(T, lot.way(b == b1 ? "out" : (b == b1 + d - 1 ? "in" : (a == a1 ? "less" : "more"))))
 			else if(a == a1 || b == b1 || a == a1 + w - 1 || b == b1 + d - 1)
 				T.PlaceOnTop(wall)
 
-/datum/adventure_town/proc/put_door(turf/T)
+/// A door in the wall that lies on this side of its room.
+/datum/adventure_town/proc/put_door(turf/T, way)
 	if(storey_locate_at(/obj/structure/mineral_door, T))
 		return // a door two rooms share
 	var/obj/structure/mineral_door/material/door = new(T)
+	door.setDir(way)
 	door.apply_material(door_materials)
 
 /// A fence round lot from b1 back, open or gated at its door.
