@@ -86,6 +86,10 @@ class Ps13AssetStreamingTests(unittest.TestCase):
         self.assertIn("ASSET_PACK_OUT", deploy)
         self.assertIn("build_packs.py", deploy)
         self.assertIn("manifest.json", deploy)
+        self.assertIn("keeping existing deployed manifest unchanged", deploy)
+        self.assertIn("exit 1", deploy)
+        run_server = (REPO_ROOT / "tools" / "ci" / "run_server.sh").read_text(encoding="utf-8")
+        self.assertIn("mkdir -p ci_test/data", run_server)
 
     def test_adapter_compiled_literals_exist_and_no_fcopy_rsc(self) -> None:
         src = _strip_dm_comments(ADAPTER_PATH.read_text(encoding="utf-8"))
