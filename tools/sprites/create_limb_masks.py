@@ -122,7 +122,8 @@ def part_masks(body, full, limbs, d):
         if limb == 'head':
             masks['head'].add(p)
         elif limb.endswith('_arm'):
-            if y <= body.elbow or capped(limbs, side + '_arm', d, x, y - body.elbow):
+            # The hand starts two rows under the elbow: a scrap of it on the upper arm's end looks like a second hand there.
+            if y <= body.elbow or y == body.elbow + 1 and capped(limbs, side + '_arm', d, x, 1):
                 masks[side + '_upper'].add(p)
             if body.elbow - 1 <= y <= body.hands_end or capped(limbs, side + '_arm', d, x, body.elbow - 1 - y):
                 masks[side + '_fore'].add(p)
