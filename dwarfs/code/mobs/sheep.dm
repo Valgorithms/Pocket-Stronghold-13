@@ -17,7 +17,7 @@
 	health = 40
 	childtype = list(/mob/living/simple_animal/sheep/lamb)
 	animal_species = /mob/living/simple_animal/sheep
-	butcher_results = list(/obj/item/food/meat/slab = list(2, 3), /obj/item/stack/sheet/tallow = list(1, 3))
+	butcher_results = list(/obj/item/food/meat/slab = list(2, 3), /obj/item/stack/sheet/tallow = list(1, 3), /obj/item/stack/sheet/bone = list(2, 4))
 	hide_type = /obj/item/stack/sheet/animalhide/sheep
 	deathsound = 'dwarfs/sounds/mobs/goat/death.wav'
 	/// Has eaten, so it can have a lamb.
@@ -137,7 +137,7 @@
 	maxHealth = 20
 	health = 20
 	wool_age = 0
-	butcher_results = list(/obj/item/food/meat/slab = list(0, 1), /obj/item/stack/sheet/tallow = list(0, 1))
+	butcher_results = list(/obj/item/food/meat/slab = list(0, 1), /obj/item/stack/sheet/tallow = list(0, 1), /obj/item/stack/sheet/bone = list(0, 1))
 
 /mob/living/simple_animal/sheep/lamb/Initialize(mapload, _gender)
 	. = ..()

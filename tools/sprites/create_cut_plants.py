@@ -22,9 +22,9 @@ import dmi  # noqa: E402
 FILE = os.path.join(HERE, "..", "..", "dwarfs", "icons", "farming", "growing.dmi")
 SIZE = 32
 # How many rows of pixels are left standing.
-CUT = {"barley": 5, "cave_wheat": 5, "cotton": 6, "pig_tail": 4, "plump_helmet": 4}
+CUT = {"barley": 5, "cave_wheat": 5, "cotton": 6, "pig_tail": 4, "plump_helmet": 4, "dimple_cup": 4, "sliver_barb": 4}
 SOWN_THICK = ("barley", "cave_wheat")
-PULLED = ("turnip", "carrot", "potato", "onion")
+PULLED = ("turnip", "carrot", "potato", "onion", "hide_root", "blade_weed")
 PICKED = ("sweet_pod",)
 HOLE, EARTH, CLOD = (44, 30, 26), (92, 66, 48), (122, 90, 64)
 

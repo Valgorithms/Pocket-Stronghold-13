@@ -203,7 +203,7 @@ const PlansTab = () => {
 
 const TABS = [
   ['dwarves', 'Dwarves'],
-  ['supplies', 'Supplies'],
+  ['supplies', 'Supplies and animals'],
   ['plans', 'Plans'],
 ];
 

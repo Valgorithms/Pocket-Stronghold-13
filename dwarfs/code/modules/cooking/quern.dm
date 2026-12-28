@@ -90,6 +90,9 @@
 	user.limb_work_as("grind")
 	if(do_after(user, work_time, src) && !QDELETED(src) && !QDELETED(user) && !open)
 		var/flour_before = reagents.get_reagent_amount(/datum/reagent/flour)
+		var/list/dye_before = list()
+		for(var/datum/reagent/dye/D in reagents.reagent_list)
+			dye_before[D.type] = D.volume
 		var/datum/reagent/existing_flour = reagents.has_reagent_subtype(/datum/reagent/flour)
 		if(existing_flour)
 			flour_before = existing_flour.volume
@@ -103,6 +106,9 @@
 		var/datum/reagent/after_flour = reagents.has_reagent_subtype(/datum/reagent/flour)
 		if(after_flour && after_flour.volume > flour_before && GLOB.fortress)
 			GLOB.fortress.count_reagent_orders(after_flour.type, after_flour.volume - flour_before)
+		for(var/datum/reagent/dye/D in reagents.reagent_list)
+			if(D.volume > dye_before[D.type])
+				GLOB.fortress?.count_reagent_orders(D.type, D.volume - dye_before[D.type])
 		to_chat(user, span_notice("You finish working at [src]."))
 	else if(!QDELETED(src))
 		stop_sound_channel_nearby(src, channel)
@@ -146,6 +152,8 @@
 			icon_state = "millstone_open_grain"
 		else if(reagents.has_reagent_subtype(/datum/reagent/flour))
 			icon_state = "millstone_open_flour"
+		else if(main_dye(reagents))
+			icon_state = "millstone_open_dye_[main_dye(reagents).dye]"
 		else
 			icon_state = "millstone_open"
 	else

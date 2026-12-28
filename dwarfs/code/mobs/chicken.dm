@@ -7,7 +7,7 @@
 	icon_state = "chicken_brown"
 	maxHealth = 25
 	health = 25
-	butcher_results = list(/obj/item/food/meat/slab=list(1,4))
+	butcher_results = list(/obj/item/food/meat/slab=list(1,4), /obj/item/stack/sheet/bone = list(1, 1))
 	childtype = list(/mob/living/simple_animal/chicken/baby)
 	animal_species = /mob/living/simple_animal/chicken
 	// Used for icon state: see ./Initialize

@@ -335,3 +335,5 @@
 			. += "[line_break]It's made out of [get_material_name(materials)]."
 	if(grade && (obj_flags & USES_GRADES) && !(obj_flags & IGNORES_GRADES))
 		. += "<br>\The [src] is [get_grade_name(grade)]."
+	for(var/note in craft_notes())
+		. += "<br>[note]"

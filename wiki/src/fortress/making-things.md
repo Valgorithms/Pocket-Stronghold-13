@@ -43,9 +43,11 @@ A piece you have finished is poorly-crafted. **Go on for finer work** starts ano
 
 Click a builder's hammer in your hand to see everything that can be built, from walls to workshops, and pick one with **Build this**. Click the ground with the hammer to mark out the place, click the outline with each material it takes, and hammer it to finish.
 
+See [Crafts](crafts.md) for dyeing, pottery, carving, gem setting, bees and books.
+
 ## Candles
 
-Click a piece of tallow in your hand to make candles of it.
+Click a piece of tallow or beeswax in your hand to make candles of it.
 
 ## Dishes
 
