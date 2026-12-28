@@ -467,7 +467,7 @@ MEGA = "mob/megabeasts.dmi"
 # What is cut off a beast: its picture, which way it looks, and the line cut along.
 TROPHIES = {
     "head_dragon": ("mob/dragon.dmi", "dragon", EAST, [(120, 50), (135, 58), (137, 51), (153, 60), (162, 58), (162, 33), (145, 33), (128, 5), (118, 5), (112, 25), (116, 47)]),
-    "head_hydra": (MEGA, "hydra", EAST, [(70, 3), (79, 4), (84, 10), (99, 14), (100, 25), (84, 26), (82, 36), (72, 36), (72, 25)]),
+    "head_hydra": ("mob/hydra.dmi", "hydra", EAST, [(139, 18), (149, 18), (164, 26), (164, 34), (158, 36), (149, 36), (149, 33), (143, 34), (136, 29)]),
     "head_roc": ("mob/roc.dmi", "roc", EAST, [(122, 65), (127, 64), (146, 81), (157, 87), (157, 99), (140, 97), (139, 102), (123, 94), (127, 86), (128, 78)]),
     "head_colossus": (MEGA, "colossus", SOUTH, [(60, 3), (84, 3), (84, 37), (60, 37)]),
     "horn_brute": (MEGA, "forgotten_brute", EAST, [(91, 51), (92, 42), (99, 33), (110, 27), (133, 28), (131, 34), (117, 37), (108, 44), (104, 54), (93, 55)]),

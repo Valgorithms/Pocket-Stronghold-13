@@ -19,7 +19,7 @@ Under the surface the rock round a hall stands up as walls, and those between yo
 
 Clicks on tiles, doors, furniture and creatures are remapped automatically while the view is tilted or rotated, so you can mine, build, fight and open containers normally from any angle.
 
-People are shown at the angle you look from. So are the dragon, the roc, the bronze colossus and the horned forgotten beast, which have pictures from their diagonals. Other animals and beasts show whichever of their four sides is nearest.
+People are shown at the angle you look from. So are the dragon, the hydra, the roc, the bronze colossus and the horned forgotten beast, which have pictures from their diagonals. Other animals and beasts show whichever of their four sides is nearest.
 
 > **Tip:** If a corridor or staircase feels hard to read from one angle, turn the view 45 degrees left or right to look around walls and pillars, then use **Reset View North** whenever you want standard orientation back.
 

@@ -95,6 +95,13 @@ class Dragon(FourLegs):
             return 6 * on, 5 * up, -10 * up
         return None
 
+    @staticmethod
+    def tail(body, rests, sway, lift=0.0):
+        """Where its tail is. Its root turns with the hips, and the rest swings from there."""
+        hips = dict(body["hip_turns"])["up"]
+        return [plus(body["hips"], turned((a, r + sway[i], u + lift * (i / 6) ** 1.5), (("up", hips * max(0.0, 1 - i / 4)),)))
+                for i, (a, r, u) in enumerate(rests)]
+
     def carriage(self, t, doing, body, chest):
         low, high = RISES
         turn_to, nod, head_to, jaw, lift = 0.0, NOD, 0.0, 3.0, 0.0
@@ -145,10 +152,7 @@ class Dragon(FourLegs):
         neck = chest((self.CHEST_LONG + 4, 0, self.CHEST_HIGH + 5))
         middle = plus(neck, turned((LOW_NECK, 0, 0), (("right", low - lean), ("up", chest_yaw + turn_to * 0.5))))
         head = plus(middle, turned((HIGH_NECK, 0, 0), (("right", high - lean), ("up", faces))))
-        hips = dict(body["hip_turns"])["up"]
-        # Its root turns with the hips, and the rest swings from there.
-        tail = [plus(body["hips"], turned((a, r + sway[i], u + lift * (i / 6) ** 1.5), (("up", hips * max(0.0, 1 - i / 4)),)))
-                for i, (a, r, u) in enumerate(SLEEPS if doing == "asleep" else TAIL)]
+        tail = self.tail(body, SLEEPS if doing == "asleep" else TAIL, sway, lift)
         bent = math.degrees(math.atan2(sway[-1] - sway[2], 30))
         return {"neck": neck, "throat": middle, "head": head, "head_turns": (("ahead", -50 if doing == "dead" else 0), ("right", -nod), ("up", faces + head_to)), "jaw": jaw, "tail": tail,
                 "faces": faces,
