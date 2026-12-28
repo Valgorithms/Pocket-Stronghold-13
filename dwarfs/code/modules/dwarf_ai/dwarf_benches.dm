@@ -342,10 +342,14 @@
 // ---- 2. milling (quern), cooking (stove & oven), butchering ---------------------------
 
 /// Grinds cave wheat or barley at a quern into grain reagent (for brewing) or flour (for baking).
+/// A millstone that turns does it by itself (power/millstone_ai.dm).
 /proc/dwarf_ai_mill_quern(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, want_grain_only = FALSE)
-	var/obj/structure/quern/quern = dwarf_bench_find(H, controller, /obj/structure/quern)
+	var/wanted = want_grain_only ? /datum/reagent/grain : /datum/reagent/flour
+	var/obj/structure/quern/quern = dwarf_ai_find_mill(H, controller, wanted)
 	if(!quern || quern.busy_operating)
 		return FALSE
+	if(istype(quern, /obj/structure/quern/millstone))
+		return dwarf_ai_use_millstone(H, controller, quern, wanted, list(/obj/item/growable/cave_wheat, /obj/item/growable/barley))
 	// If we want grain for brewing and quern already has grain reagent, scoop it into a sack!
 	if(want_grain_only && quern.reagents?.has_reagent_subtype(/datum/reagent/grain, 10))
 		var/obj/item/reagent_containers/glass/sack/sack = dwarf_craft_find_part(H, controller, /obj/item/reagent_containers/glass/sack)

@@ -1,4 +1,7 @@
 /datum/element/grindable
+	// One for each result, or all of them would grind to what the last one made grinds to.
+	element_flags = ELEMENT_BESPOKE
+	id_arg_index = 2
 	///What we get after grinding something in a quern
 	var/datum/reagent/grindable_liquid_type
 	///How much of this liquid do we get?
@@ -36,7 +39,9 @@
 		Q.reagents.add_reagent(grindable_liquid_type, liquid_amount)
 	if(item_type)
 		for(var/i in 1 to item_amount)
-			new item_type(get_turf(Q))
+			var/obj/item/made = new item_type(get_turf(Q))
+			if(Q.storey)
+				made.set_storey(Q.storey)
 	qdel(target)
 
 /datum/element/grindable/proc/grind_reagent(datum/reagent/target, obj/structure/quern/Q)
@@ -49,7 +54,9 @@
 		Q.reagents.add_reagent(grindable_liquid_type, vol*liquid_ratio)
 	if(item_type)
 		for(var/i in 1 to item_amount)
-			new item_type(get_turf(Q))
+			var/obj/item/made = new item_type(get_turf(Q))
+			if(Q.storey)
+				made.set_storey(Q.storey)
 
 /datum/element/grindable/proc/can_grind(datum/target)
 	SIGNAL_HANDLER

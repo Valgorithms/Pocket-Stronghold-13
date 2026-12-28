@@ -97,9 +97,16 @@
 
 /// Grinds dye_type for H at a quern: a plant goes in, is ground, and the dye is scooped into a sack.
 /proc/dwarf_ai_mill_dye(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, dye_type)
-	var/obj/structure/quern/quern = dwarf_bench_find(H, controller, /obj/structure/quern)
+	var/obj/structure/quern/quern = dwarf_ai_find_mill(H, controller, dye_type)
 	if(!quern || quern.busy_operating)
 		return FALSE
+	var/static/list/plants = list(
+		/datum/reagent/dye/blue = /obj/item/growable/dimple_cup,
+		/datum/reagent/dye/red = /obj/item/growable/hide_root,
+		/datum/reagent/dye/green = /obj/item/growable/blade_weed,
+		/datum/reagent/dye/black = /obj/item/growable/sliver_barb)
+	if(istype(quern, /obj/structure/quern/millstone))
+		return dwarf_ai_use_millstone(H, controller, quern, dye_type, list(plants[dye_type]))
 	if(length(quern.contents))
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_quern_mill, quern)
 		return TRUE
@@ -112,11 +119,6 @@
 			else
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, sack)
 			return TRUE
-	var/static/list/plants = list(
-		/datum/reagent/dye/blue = /obj/item/growable/dimple_cup,
-		/datum/reagent/dye/red = /obj/item/growable/hide_root,
-		/datum/reagent/dye/green = /obj/item/growable/blade_weed,
-		/datum/reagent/dye/black = /obj/item/growable/sliver_barb)
 	var/obj/item/plant = plants[dye_type] && dwarf_craft_find_part(H, controller, plants[dye_type])
 	if(!plant)
 		return FALSE

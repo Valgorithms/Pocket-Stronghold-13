@@ -44,7 +44,7 @@
 	var/child = H.is_child()
 	if(!child && dwarf_ai_traps(H, controller))
 		return TRUE
-	if(!child && can_work_labor(H, FORTRESS_LABOR_HAUL) && dwarf_ai_pump(H, controller))
+	if(!child && can_work_labor(H, FORTRESS_LABOR_HAUL) && (dwarf_ai_pump(H, controller) || dwarf_ai_feed_millstone(H, controller)))
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_craft(H, controller))
 		return TRUE

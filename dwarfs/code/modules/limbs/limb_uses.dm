@@ -98,6 +98,8 @@
 /obj/structure/press/touch_act = "reach"
 /obj/structure/press/use_act = "put"
 /obj/structure/quern/use_act = "put"
+/obj/structure/quern/millstone/touch_act = "reach"
+/obj/structure/millwork/gears/touch_act = "pull lever"
 /obj/structure/loom/use_act = "put"
 /obj/structure/tanning_rack/touch_act = "take down"
 /obj/structure/tanning_rack/use_act = "put"

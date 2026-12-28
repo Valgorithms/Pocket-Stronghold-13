@@ -22,7 +22,7 @@ Four plants give dye. Seeds come with the first wagon or from caravans, and grow
 | Blade weed | Green | On the surface |
 | Sliver barb | Black | On the surface |
 
-1. Grind the plant in a quern and take the dye out with a sack.
+1. Grind the plant in a quern or a [millstone](power.md#millstones) and take the dye out with a sack.
 2. Use the sack on the dyer's vat. The vat holds one color at a time. Alt-click it to pour the dye away.
 3. Use undyed cloth or string on the vat. One plant dyes five pieces, and up to ten go in at once.
 

@@ -40,4 +40,6 @@ Click the pump with an empty hand to:
 - turn the pump to the left or the right,
 - order dwarves to keep it going or leave it alone. Dwarves the AI runs who do hauling take turns at the crank while there is something to lift and room for it.
 
+A pump joined to a windmill or a water wheel works [by itself](power.md).
+
 The pump holds back water like a wall. Build walls to its left and right, or what it lifts runs back round it.
