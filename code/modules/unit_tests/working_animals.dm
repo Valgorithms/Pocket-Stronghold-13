@@ -252,6 +252,27 @@
 	TEST_ASSERT(feed.use(hand, controller, sow) && sow.fed && QDELETED(meat), "and the sow eats it")
 	qdel(sow)
 
+	var/mob/living/simple_animal/pet/cat/cat = allocate(/mob/living/simple_animal/pet/cat, spot(1, 0))
+	cat.wander = FALSE
+	TEST_ASSERT(!dwarf_ai_husbandry(hand, controller), "without food there is nothing for a cat")
+	meat = allocate(/obj/item/food/meat/slab, spot(0, 0))
+	TEST_ASSERT(!dwarf_ai_husbandry(hand, controller), "the last fresh meat is no cat's")
+	meat.rotten = TRUE
+	TEST_ASSERT(dwarf_ai_husbandry(hand, controller) && (locate(/datum/ai_behavior/dwarf_need/fetch_tool) in controller.current_behaviors), "a cat in no pasture gets what went bad")
+	controller.CancelActions()
+	hand.put_in_active_hand(meat)
+	TEST_ASSERT(dwarf_ai_husbandry(hand, controller) && (locate(/datum/ai_behavior/dwarf_need/feed_animal) in controller.current_behaviors), "it is brought to the cat")
+	controller.CancelActions()
+	TEST_ASSERT(feed.use(hand, controller, cat) && cat.fed && QDELETED(meat), "and the cat eats it")
+	meat = allocate(/obj/item/food/meat/slab, spot(0, 0))
+	meat.rotten = TRUE
+	TEST_ASSERT(!dwarf_ai_husbandry(hand, controller), "a fed cat gets no more")
+	qdel(meat)
+	qdel(cat)
+	cat = allocate(/mob/living/simple_animal/pet/cat/kitten, spot(1, 0))
+	TEST_ASSERT(!dwarf_ai_wants_feeding(cat), "a kitten needs nothing")
+	qdel(cat)
+
 	var/mob/living/simple_animal/hostile/dog/dog = animal(/mob/living/simple_animal/hostile/dog/male, 1, 0)
 	dog.toggle_ai(AI_OFF)
 	TEST_ASSERT(!dwarf_ai_husbandry(hand, controller), "nobody trains a dog unasked")

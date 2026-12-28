@@ -84,13 +84,13 @@ GLOBAL_LIST_EMPTY(cats)
 	. = ..()
 
 /mob/living/simple_animal/pet/cat/attackby(obj/item/O, mob/user, params)
-	if(istype(O, /obj/item/food/meat) || istype(O, /obj/item/food/slice/meat))
-		qdel(O)
-		to_chat(user, "You feed [src].")
-		playsound(src, playsound(src, 'sound/items/eatfood.ogg', rand(10,50), TRUE))
-		fed = TRUE
+	if(stat != DEAD && livestock_eats(O))
+		livestock_eat(O, user)
 	else
 		. = ..()
+
+/mob/living/simple_animal/pet/cat/livestock_eats(obj/item/I)
+	return istype(I, /obj/item/food/meat) || istype(I, /obj/item/food/slice/meat)
 
 /mob/living/simple_animal/pet/cat/make_babies()
 	if(!fed)
