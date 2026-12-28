@@ -26,6 +26,15 @@
 	var/symbol = grade_symbol(grade)
 	name = "[symbol][get_material_name(materials)] ingot[symbol]"
 
+/obj/item/ingot/world_save_extra()
+	. = ..()
+	if(recipe)
+		. = list("recipe" = recipe.type)
+
+/obj/item/ingot/world_save_extra_loaded(list/extra)
+	. = ..()
+	recipe = SSmaterials.smithing_recipes_type[text2path(extra["recipe"])]
+
 /obj/item/ingot/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
 

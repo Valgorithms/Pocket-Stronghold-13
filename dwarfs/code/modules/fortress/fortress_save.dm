@@ -109,7 +109,38 @@
 	var/list/limbs = save_limbs(H)
 	if(limbs)
 		record["limbs"] = limbs
+	if(H.stat != DEAD)
+		save_ailments(H, record)
 	return record
+
+/// Adds to record what is wrong with the living H inside: poison, want of breath, lost blood and hurt organs.
+/datum/controller/subsystem/world_save/proc/save_ailments(mob/living/carbon/human/H, list/record)
+	if(H.getToxLoss() > 0)
+		record["tox"] = round(H.getToxLoss(), 0.1)
+	if(H.getOxyLoss() > 0)
+		record["oxy"] = round(H.getOxyLoss(), 0.1)
+	if(H.blood_volume < BLOOD_VOLUME_NORMAL)
+		record["blood"] = round(H.blood_volume, 0.1)
+	var/list/organs = list()
+	for(var/obj/item/organ/O as anything in H.internal_organs)
+		if(O.damage > 0 && O.slot)
+			organs[O.slot] = round(O.damage, 0.1)
+	if(length(organs))
+		record["organs"] = organs
+
+/// Puts what save_ailments() wrote back on H.
+/datum/controller/subsystem/world_save/proc/load_ailments(mob/living/carbon/human/H, list/record)
+	var/list/organs = record["organs"]
+	for(var/slot in organs)
+		var/obj/item/organ/O = H.getorganslot(slot)
+		if(O && isnum(organs[slot]))
+			O.setOrganDamage(clamp(organs[slot], 0, O.maxHealth))
+	if(isnum(record["blood"]))
+		H.blood_volume = clamp(record["blood"], 0, BLOOD_VOLUME_NORMAL)
+	if(isnum(record["tox"]))
+		H.setToxLoss(max(record["tox"], 0))
+	if(isnum(record["oxy"]))
+		H.setOxyLoss(max(record["oxy"], 0))
 
 /// Makes the dwarf in record, dressed and in place. Returns it, or null when
 /// its place no longer exists.
@@ -117,10 +148,18 @@
 	var/turf/T = locate(record["x"], record["y"], record["z"])
 	if(!T)
 		return null
-	var/mob/living/carbon/human/H = new(T)
+	var/path = istext(record["type"]) ? text2path(record["type"]) : null
+	if(!ispath(path, /mob/living/carbon/human))
+		path = /mob/living/carbon/human
+	var/mob/living/carbon/human/H = new path(T)
 	if(isnum(record["storey"]) && record["storey"])
 		H.set_storey(record["storey"])
-	adventure_set_race(H, record["species"] || "dwarf")
+	var/people = istext(record["people"]) ? text2path(record["people"]) : null
+	if(ispath(people, /datum/species))
+		if(H.dna.species.type != people)
+			H.set_species(people, icon_update = FALSE)
+	else
+		adventure_set_race(H, record["species"] || "dwarf")
 	var/list/look = record["look"]
 	for(var/name in fortress_dwarf_look_vars())
 		if(!isnull(look?[name]))
@@ -179,6 +218,8 @@
 	var/burn = isnum(record["burn"]) ? max(record["burn"], 0) : 0
 	H.take_overall_damage(brute, burn)
 	load_limbs(H, record["limbs"])
+	if(!record["dead"])
+		load_ailments(H, record)
 	if(isnum(record["vampire"]))
 		H.make_vampire(record["vampire"])
 	var/list/curse = record["werebeast"]

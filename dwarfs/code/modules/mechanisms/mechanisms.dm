@@ -169,6 +169,17 @@
 		if(T)
 			. += T
 
+/obj/structure/mechanism/world_save_extra()
+	. = ..()
+	if(length(links))
+		. = list("links" = links)
+
+/obj/structure/mechanism/world_save_extra_loaded(list/extra)
+	. = ..()
+	for(var/entry in extra["links"])
+		if(istext(entry) && length(links) < MECHANISM_MAX_LINKS)
+			links |= entry
+
 /// Things within reach that a new cord could be tied to.
 /obj/structure/mechanism/proc/reachable_actuators()
 	. = list()

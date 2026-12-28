@@ -18,6 +18,26 @@
 	QDEL_NULL(selected_recipe)
 	return ..()
 
+/obj/structure/crafter/world_save_extra()
+	. = ..()
+	if(selected_recipe)
+		. = list("recipe" = selected_recipe.type)
+
+/obj/structure/crafter/world_save_extra_loaded(list/extra)
+	. = ..()
+	var/recipe_type = text2path(extra["recipe"])
+	if(!ispath(recipe_type, used_recipe_type))
+		return
+	QDEL_NULL(selected_recipe)
+	selected_recipe = new recipe_type(src)
+	check_ready()
+
+/// Saves from before the recipe was kept come back with none: nothing is ready then.
+/obj/structure/crafter/world_save_loaded()
+	. = ..()
+	if(!selected_recipe)
+		ready = FALSE
+
 /// The grade an assembled result comes out at: the recipe's quality roll for
 /// non-minigame recipes, the highest part grade otherwise, less stress.
 /obj/structure/crafter/proc/roll_craft_grade(mob/living/user, datum/crafter_recipe/recipe, obj/item/result, base_grade)

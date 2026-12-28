@@ -46,6 +46,22 @@
 		if(contents.len)
 			start_timer()
 
+/obj/structure/smelter/world_save_extra()
+	. = ..()
+	if(length(smelting_buffer))
+		. = list("buffer" = smelting_buffer)
+
+/obj/structure/smelter/world_save_extra_loaded(list/extra)
+	. = ..()
+	var/list/buffer = SSworld_save.load_value(extra["buffer"])
+	for(var/smelted_type in buffer)
+		var/list/amounts = buffer[smelted_type]
+		if(!ispath(smelted_type, /obj) || !islist(amounts))
+			continue
+		for(var/smelted_material in amounts)
+			if(ispath(smelted_material, /datum/material) && isnum(amounts[smelted_material]))
+				add_smeted_amount(smelted_type, smelted_material, amounts[smelted_material])
+
 /obj/structure/smelter/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
 

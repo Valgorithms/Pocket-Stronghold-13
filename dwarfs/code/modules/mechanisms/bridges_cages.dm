@@ -291,13 +291,7 @@
 /obj/structure/cage_trap/proc/catch_mob(mob/living/L)
 	if(!loaded || captive || QDELETED(L) || L.loc != loc || !storey_shares(L, storey) || !catches(L))
 		return FALSE
-	loaded = FALSE
-	captive = L
-	L.forceMove(src)
-	if(L.limb_rig)
-		qdel(L.limb_rig) // it hides the body, which is what shows between the bars
-	RegisterSignal(L, list(COMSIG_ATOM_DIR_CHANGE, COMSIG_ATOM_UPDATED_ICON, COMSIG_LIVING_DEATH), PROC_REF(on_captive_changed))
-	set_density(TRUE)
+	shut_in(L)
 	snapping = TRUE
 	addtimer(CALLBACK(src, PROC_REF(stop_snapping)), CAGE_SNAP_TIME)
 	update_appearance()
@@ -305,6 +299,48 @@
 	visible_message(span_danger("[src] snaps shut on [L]!"))
 	to_chat(L, span_userdanger("Bars slam shut around you!"))
 	return TRUE
+
+/// Puts L behind the bars.
+/obj/structure/cage_trap/proc/shut_in(mob/living/L)
+	loaded = FALSE
+	captive = L
+	L.forceMove(src)
+	if(L.limb_rig)
+		qdel(L.limb_rig) // it hides the body, which is what shows between the bars
+	RegisterSignal(L, list(COMSIG_ATOM_DIR_CHANGE, COMSIG_ATOM_UPDATED_ICON, COMSIG_LIVING_DEATH), PROC_REF(on_captive_changed))
+	set_density(TRUE)
+
+/// Dwarves and adventurers are saved with their own, wherever they are.
+/obj/structure/cage_trap/world_save_extra()
+	. = ..()
+	if(!captive)
+		return
+	if(ishuman(captive))
+		var/mob/living/carbon/human/H = captive
+		if(isdwarf(H) || H.adventurer)
+			return
+		var/list/record = SSworld_save.save_dwarf(H)
+		record["type"] = "[H.type]"
+		record["people"] = "[H.dna.species.type]"
+		record["faction"] = SSworld_save.plain_faction(H)
+		return list("person" = record)
+	return list("captive" = SSworld_save.save_atom(captive))
+
+/obj/structure/cage_trap/world_save_extra_loaded(list/extra)
+	. = ..()
+	var/mob/living/L
+	if(islist(extra["person"]))
+		var/list/record = extra["person"]
+		var/mob/living/carbon/human/H = SSworld_save.load_dwarf(record)
+		if(H)
+			REMOVE_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
+			if(length(record["faction"]))
+				H.faction = record["faction"]
+		L = H
+	else if(islist(extra["captive"]))
+		L = SSworld_save.load_atom(extra["captive"], src)
+	if(istype(L))
+		shut_in(L)
 
 /// Lets the captive out beside the cage.
 /obj/structure/cage_trap/proc/release()
@@ -344,7 +380,7 @@
 	if(!do_after(user, CAGE_RESET_TIME, src) || QDELETED(src) || QDELETED(user) || !same_storey(user, src) || loaded || captive)
 		return TRUE
 	loaded = TRUE
-	set_density(FALSE) // a cage saved with a captive loads empty but still shut
+	set_density(FALSE) // cages from older saves are shut with nobody in them
 	update_appearance()
 	to_chat(user, span_notice("You set [src]."))
 	return TRUE

@@ -15,6 +15,11 @@
 /obj/structure/well/build_material_icon(_file, state)
 	return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_INGOT], materials[PART_STONE]))
 
+/// Whoever was drawing water when the world was saved has stopped.
+/obj/structure/well/world_save_loaded()
+	. = ..()
+	working = FALSE
+
 /obj/structure/well/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/reagent_containers/glass/bucket))
 		if(contents.len)

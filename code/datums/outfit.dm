@@ -300,14 +300,14 @@
 			I.apply_material(l_hand_materials)
 		if(l_hand_grade)
 			I.update_stats(l_hand_grade)
-		H.put_in_l_hand(I)
+		H.put_in_hand(I, H.get_empty_held_index_for_side(LEFT_HANDS), forced = TRUE) // also when it sleeps
 	if(r_hand)
 		var/obj/item/I = new r_hand(H)
 		if(r_hand_materials)
 			I.apply_material(r_hand_materials)
 		if(r_hand_grade)
 			I.update_stats(r_hand_grade)
-		H.put_in_r_hand(I)
+		H.put_in_hand(I, H.get_empty_held_index_for_side(RIGHT_HANDS), forced = TRUE)
 
 	if(!visualsOnly) // Items in pockets or backpack don't show up on mob's icon.
 		if(l_pocket)
