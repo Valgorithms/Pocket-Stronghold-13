@@ -21,6 +21,30 @@
 		QDEL_NULL(myplant)
 	. = ..()
 
+/// Has P grow in this pot.
+/obj/structure/sapling_pot/proc/hold_plant(obj/structure/plant/P)
+	myplant = P
+	P.plot = src
+	P.update_appearance()
+	RegisterSignal(P, COMSIG_PLANT_DAMAGE_TICK, PROC_REF(on_damage))
+	RegisterSignal(P, COMSIG_PLANT_ON_GROW, PROC_REF(on_grow))
+	RegisterSignal(P, COMSIG_PLANT_DIES, PROC_REF(on_death))
+	update_appearance()
+
+/// The plant is nowhere on the map, so nothing else saves it.
+/obj/structure/sapling_pot/world_save_extra()
+	. = ..()
+	if(myplant && !QDELETED(myplant))
+		. = list("plant" = SSworld_save.save_atom(myplant))
+
+/obj/structure/sapling_pot/world_save_extra_loaded(list/extra)
+	. = ..()
+	if(!islist(extra["plant"]))
+		return
+	var/obj/structure/plant/P = SSworld_save.load_atom(extra["plant"], null)
+	if(istype(P))
+		hold_plant(P)
+
 /obj/structure/sapling_pot/proc/on_damage(obj/structure/plant/source, delta_time)
 	SIGNAL_HANDLER
 	if(!waterlevel)
@@ -100,13 +124,7 @@
 			to_chat(user, span_notice("You plant [S]."))
 			var/obj/structure/plant/P = new S.plant()
 			qdel(S)
-			myplant = P
-			P.plot = src
-			myplant.update_appearance()
-			RegisterSignal(P, COMSIG_PLANT_DAMAGE_TICK, PROC_REF(on_damage))
-			RegisterSignal(P, COMSIG_PLANT_ON_GROW, PROC_REF(on_grow))
-			RegisterSignal(P, COMSIG_PLANT_DIES, PROC_REF(on_death))
-			update_appearance()
+			hold_plant(P)
 			return
 		else
 			to_chat(user, span_warning("[capitalize(src.name)] already has seeds in it!"))

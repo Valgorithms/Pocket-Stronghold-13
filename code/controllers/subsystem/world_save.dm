@@ -91,14 +91,14 @@ SUBSYSTEM_DEF(world_save)
 	var/last_report = "off"
 
 	/// Vars never saved: positions, appearance internals, references and
-	/// flags that would break the restored atom.
+	/// flags that would break the restored atom, such as that somebody is at work on it.
 	var/static/list/skipped_vars = alist(
 		"type" = TRUE, "parent_type" = TRUE, "vars" = TRUE, "verbs" = TRUE,
 		"loc" = TRUE, "locs" = TRUE, "x" = TRUE, "y" = TRUE, "z" = TRUE,
 		"contents" = TRUE, "overlays" = TRUE, "underlays" = TRUE, "vis_contents" = TRUE, "vis_locs" = TRUE,
 		"appearance" = TRUE, "transform" = TRUE, "filters" = TRUE, "tag" = TRUE, "gc_destroyed" = TRUE,
 		"datum_flags" = TRUE, "flags_1" = TRUE, "opacity" = TRUE, "light_on" = TRUE, "smoothing_junction" = TRUE,
-		"materials" = TRUE, "reagents" = TRUE, "key" = TRUE, "ckey" = TRUE, "client" = TRUE, "move_stacks" = TRUE,
+		"materials" = TRUE, "reagents" = TRUE, "busy" = TRUE, "key" = TRUE, "ckey" = TRUE, "client" = TRUE, "move_stacks" = TRUE,
 		"render_target" = TRUE, "render_source" = TRUE, "world_save_tracked" = TRUE, "storey_base_invisibility" = TRUE, "storey_pending" = TRUE)
 
 /datum/controller/subsystem/world_save/Initialize(start_timeofday)
@@ -168,8 +168,84 @@ SUBSYSTEM_DEF(world_save)
 		saved[name] = value
 	return saved
 
-/// A storable record of A: type, changed vars, materials, reagents and
-/// contents.
+/// What a save has to keep of this besides its plain vars: a list of numbers, text, type paths and
+/// lists of those, or null. save_vars() leaves out every list and reference, so whatever is tied
+/// to others, or remembers a list, says here what to keep and takes it back in world_save_extra_loaded().
+/atom/proc/world_save_extra()
+	return null
+
+/// Takes back what world_save_extra() gave, with type paths as text. The saved vars and contents are
+/// in place by then.
+/atom/proc/world_save_extra_loaded(list/extra)
+	return
+
+/// What the grade and material gave a graded thing beyond its plain vars, or null.
+/obj/proc/world_save_stats()
+	if(!(obj_flags & (USES_GRADES|IGNORES_GRADES)))
+		return null
+	. = list()
+	if(istype(armor))
+		.["armor"] = list(armor.sharp, armor.pierce, armor.blunt, armor.fire, armor.acid, armor.magic, armor.wound)
+	if(length(grade_parts))
+		.["parts"] = grade_parts
+
+/obj/item/world_save_stats()
+	. = ..()
+	if(!.)
+		return
+	.["speed"] = melee_cd
+	if(istype(armor_penetration))
+		.["penetration"] = list(armor_penetration.sharp, armor_penetration.pierce, armor_penetration.blunt, armor_penetration.fire, armor_penetration.acid, armor_penetration.magic)
+
+/// Takes back what world_save_stats() gave.
+/obj/proc/world_save_stats_loaded(list/stats)
+	var/list/ratings = stats["armor"]
+	if(length(ratings) == 7)
+		armor = getArmor(arglist(ratings))
+	if(length(stats["parts"]))
+		grade_parts = stats["parts"]
+
+/obj/item/world_save_stats_loaded(list/stats)
+	. = ..()
+	if(isnum(stats["speed"]))
+		melee_cd = stats["speed"]
+	var/list/ratings = stats["penetration"]
+	if(length(ratings) == 6)
+		armor_penetration = getArmorPen(arglist(ratings))
+
+/// A tame animal keeps whose side it is on.
+/mob/living/simple_animal/world_save_extra()
+	. = ..()
+	if(tame)
+		. = list("faction" = SSworld_save.plain_faction(src))
+
+/mob/living/simple_animal/world_save_extra_loaded(list/extra)
+	. = ..()
+	if(length(extra["faction"]))
+		faction = extra["faction"]
+
+/// The factions of L that mean something in another round: one's own faction is named after a reference.
+/datum/controller/subsystem/world_save/proc/plain_faction(mob/living/L)
+	. = list()
+	for(var/name in L.faction)
+		if(istext(name) && copytext(name, 1, 2) != "\[")
+			. += name
+
+/// The entries of a reagent's data that can be stored (the tastes of food, a blood type), or null.
+/datum/controller/subsystem/world_save/proc/plain_data(list/data)
+	if(!islist(data))
+		return null
+	var/list/kept = list()
+	for(var/key in data)
+		if(!istext(key))
+			continue
+		var/value = data[key]
+		if(isnum(value) || istext(value))
+			kept[key] = value
+	return length(kept) ? kept : null
+
+/// A storable record of A: type, changed vars, materials, reagents, what world_save_extra() and
+/// world_save_stats() give, and contents.
 /datum/controller/subsystem/world_save/proc/save_atom(atom/A)
 	var/list/record = list("t" = A.type)
 	var/list/saved_vars = save_vars(A)
@@ -179,9 +255,22 @@ SUBSYSTEM_DEF(world_save)
 		record["m"] = A.materials
 	if(A.reagents && length(A.reagents.reagent_list))
 		var/list/reagents = list()
+		var/list/reagent_data = list()
 		for(var/datum/reagent/R as anything in A.reagents.reagent_list)
 			reagents["[R.type]"] = R.volume
+			var/list/data = plain_data(R.data)
+			if(data)
+				reagent_data["[R.type]"] = data
 		record["r"] = reagents
+		if(length(reagent_data))
+			record["rd"] = reagent_data
+	var/obj/O = A
+	var/list/stats = istype(O) ? O.world_save_stats() : null
+	if(stats)
+		record["s"] = stats
+	var/list/extra = A.world_save_extra()
+	if(length(extra))
+		record["e"] = extra
 	var/list/inside = list()
 	for(var/atom/movable/inner as anything in A.contents)
 		if(saveable(inner))
@@ -190,15 +279,17 @@ SUBSYSTEM_DEF(world_save)
 		record["c"] = inside
 	return record
 
-/// TRUE when animal A is worth keeping: alive, nobody playing it, and tame or
+/// TRUE when animal A is worth keeping: alive, nobody playing it, and tame, a pet or
 /// inside the fortress.
 /datum/controller/subsystem/world_save/proc/keep_animal(mob/living/simple_animal/A)
 	if(A.stat == DEAD || A.ckey || QDELETED(A) || A.adventure_foe)
 		return FALSE
+	if(istype(A.loc, /obj/structure/cage_trap))
+		return FALSE // kept with the cage
 	var/turf/T = get_turf(A)
 	if(!T || !(T.z in saved_levels()))
 		return FALSE
-	return A.tame || istype(T.loc, /area/fortress)
+	return A.tame || istype(A, /mob/living/simple_animal/pet) || istype(T.loc, /area/fortress)
 
 /// Writes the changed cells of every saved level, then swaps the new save in.
 /// Returns the number of cells written, or -1 when it didn't save.
@@ -355,19 +446,26 @@ SUBSYSTEM_DEF(world_save)
 	if(record["m"])
 		A.apply_material(load_value(record["m"]))
 	var/list/saved_vars = record["v"]
+	var/obj/O = A
+	if(istype(O) && !record["s"] && isnum(saved_vars?["obj_flags"]) && (saved_vars["obj_flags"] & USES_GRADES))
+		// From saves before these were kept: work out again what the grade and material give.
+		O.update_stats(isnum(saved_vars["grade"]) ? saved_vars["grade"] : O.grade)
 	for(var/name in saved_vars)
 		if(!(name in A.vars) || skipped_vars[name])
 			continue
 		if(name == "icon" && saved_vars[name] == "icon:") // a nameless one, from saves before this was left out
 			continue
 		A.vars[name] = load_value(saved_vars[name])
+	if(istype(O) && record["s"])
+		O.world_save_stats_loaded(load_value(record["s"]))
 	var/list/reagents = record["r"]
+	var/list/reagent_data = record["rd"]
 	if(A.reagents && length(reagents))
 		A.reagents.clear_reagents()
 		for(var/reagent in reagents)
 			var/reagent_type = text2path(reagent)
 			if(reagent_type)
-				A.reagents.add_reagent(reagent_type, reagents[reagent])
+				A.reagents.add_reagent(reagent_type, reagents[reagent], reagent_data?[reagent])
 
 /// Makes the atom in record inside or on where, with its contents. Returns it.
 /datum/controller/subsystem/world_save/proc/load_atom(list/record, atom/where)
@@ -395,6 +493,8 @@ SUBSYSTEM_DEF(world_save)
 		piece.storey_loaded()
 	for(var/list/inner in record["c"])
 		load_atom(inner, A)
+	if(islist(record["e"]))
+		A.world_save_extra_loaded(record["e"])
 	A.world_save_loaded()
 	A.update_appearance()
 	return A
@@ -489,6 +589,10 @@ SUBSYSTEM_DEF(world_save)
 		catch
 			log_world("ERROR: World save: could not decode [folder]animals.json; skipped.")
 		if(islist(saved_animals))
+			// The map and its generation put their own animals out again, and the save has them all.
+			for(var/mob/living/simple_animal/A in GLOB.mob_living_list)
+				if(keep_animal(A))
+					qdel(A)
 			for(var/list/record in saved_animals)
 				var/turf/T = locate(record["x"], record["y"], record["z"])
 				if(T && load_atom(record, T))

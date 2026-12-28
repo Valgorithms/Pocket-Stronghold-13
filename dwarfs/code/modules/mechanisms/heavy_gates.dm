@@ -233,6 +233,20 @@
 		INVOKE_ASYNC(src, PROC_REF(drain), worked)
 	return TRUE
 
+/obj/structure/floodgate/world_save_extra()
+	. = ..()
+	if(length(channel))
+		. = list("channel" = channel)
+
+/obj/structure/floodgate/world_save_extra_loaded(list/extra)
+	. = ..()
+	for(var/entry in extra["channel"])
+		if(istext(entry))
+			channel |= entry
+	// Saved while the water ran off: go on, once the rest of the world is back.
+	if(!open && length(channel))
+		addtimer(CALLBACK(src, PROC_REF(drain), worked), 5 SECONDS)
+
 /// The dug up tiles beside those given.
 /obj/structure/floodgate/proc/next_ring(list/tiles)
 	. = list()
