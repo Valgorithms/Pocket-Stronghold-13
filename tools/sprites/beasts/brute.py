@@ -1,4 +1,13 @@
-"""A forgotten beast: a huge eyeless brute with great horns, its ribs on the outside."""
+"""A forgotten beast: a huge eyeless brute with great horns, its ribs on the outside.
+
+Its spikes, ribs, horns and tusks are measured once, for one side of the beast, and drawn from
+those measurements in every picture. So its left matches its right, and each bone stays in its
+place while the beast turns.
+"""
+
+import math
+
+import numpy as np
 
 from flat_draw import Sketch, curve, place, swing
 
@@ -6,6 +15,87 @@ from . import BONE, BONE_SHADE, GROUND, blow, step, swell, wave
 
 HIDE, SHADE, FAR, LINE = (152, 142, 160), (116, 106, 126), (82, 74, 94), (38, 32, 46)
 MOUTH, GUM = (96, 34, 44), (150, 66, 70)
+
+# How much of what is ahead and of what is to the beast's right lies to the right of the picture.
+TURNS = {"south": (0, -1), "southeast": (0.7, -0.7), "east": (1, 0), "northeast": (0.7, 0.7), "north": (0, 1)}
+TILT = 0.2  # How much lower something is drawn for being nearer.
+TILTS = {"northeast": 0.4, "north": 0.4}  # The same for the body from behind, where more of its back shows.
+
+# The body from its side: (ahead of the picture's middle, height in the picture), and half its width.
+BACK = ((-46, 80), (-44, 64), (-32, 46), (-14, 34), (6, 30), (22, 36), (30, 50))
+BELLY = ((-46, 80), (-40, 90), (-28, 92), (-10, 88), (12, 82), (26, 68), (30, 50))
+WIDE = 36
+# The spikes along the middle of the back: where each stands, how high it is and how far it leans back.
+SPIKES = ((-40, 10, 3), (-30, 10, 3), (-18, 11, 2), (-5, 11, 1), (8, 11, 0))
+RIBBED = SPIKES[1:4]  # A pair of ribs grows from each of these.
+# A horn and a tusk, from the middle of the head: (ahead, out to the side, down).
+HORN = ((-5, 12, 1), (3, 30, -1), (9, 39, -14), (10, 32, -29))
+TUSK = ((-3, 12, 15), (4, 25, 16), (10, 30, 5))
+# The ribs that end on the breast: (ahead, out to the side, height in the picture).
+BREAST = (((23, 6, 73), (19, 18, 72), (13, 27, 65)), ((20, 5, 82), (17, 16, 81), (11, 25, 75)), ((15, 4, 90), (12, 13, 91), (7, 20, 85)))
+
+
+def seen(facing, ahead, right, y):
+    """Where a point is in the picture: so far ahead of its middle, so far to the beast's right, and so high."""
+    across, side = TURNS[facing]
+    return 72 + ahead * across + right * side, y + TILTS.get(facing, TILT) * (right * across - ahead * side)
+
+
+def skin(ahead, around):
+    """The point of the body so far ahead, and so far around it from the back (0) over the flank to the belly (pi)."""
+    top, low = (np.interp(ahead, *zip(*line)) for line in (BACK, BELLY))
+    wide = WIDE * math.sqrt(max(0.0, 1 - ((ahead + 8) / 38) ** 2))
+    return np.array((ahead, wide * math.sin(around), (top + low) / 2 - (low - top) / 2 * math.cos(around)))
+
+
+def faces(facing, ahead, around, right):
+    """Whether that point of the body is on the side that is seen."""
+    out = np.cross(skin(ahead + 2, around) - skin(ahead - 2, around), skin(ahead, around + 0.05) - skin(ahead, around - 0.05))
+    if out[1] < 0:
+        out = -out
+    across, side = TURNS[facing]
+    return -side * out[0] + right * across * out[1] - TILTS.get(facing, TILT) * out[2] > 0.12 * np.linalg.norm(out)
+
+
+def spikes(s, facing, up=0):
+    """The row along the back, the farthest first."""
+    row = SPIKES if TURNS[facing][1] < 0 else SPIKES[::-1]
+    across = abs(TURNS[facing][0])
+    for ahead, high, lean in row:
+        if facing in TILTS:
+            high *= 0.75
+        y = np.interp(ahead, *zip(*BACK)) - up
+        x, foot = seen(facing, ahead, 0, y)
+        s.part(s.shape([(x - 4, foot + 5 + across), seen(facing, ahead - lean, 0, y - high), (x + 4, foot + 5 - across)], True), BONE, LINE)
+
+
+def back_ribs(s, facing, body, up=0, sides=(1, -1)):
+    """The ribs of the back, as far as they are seen, on its right (1) and its left (-1)."""
+    for right in sides:
+        for ahead, *_ in RIBBED:
+            line = []
+            for around in (0.12 + 0.1 * i for i in range(19)):
+                along = ahead - 6 * math.sin(1.5 * around)
+                if not faces(facing, along, around, right):
+                    if line:
+                        break
+                    continue
+                a, r, y = skin(along, around)
+                line.append(seen(facing, a, right * r, y - up))
+            if len(line) > 3:
+                s.part(s.tube(line, [5, 4, 2]) & body, BONE, LINE)
+
+
+def breast_ribs(s, facing, up=0, sides=(1, -1)):
+    for right in sides:
+        ribs(s, [[seen(facing, ahead, right * aside, y - up) for ahead, aside, y in rib] for rib in BREAST])
+
+
+def beside(facing, x, y, bone, right):
+    """A horn or a tusk of the head whose middle is at x, y, on its right (1) or its left (-1)."""
+    across, side = TURNS[facing]
+    return [(x + ahead * across + right * aside * side, y + down + TILT * (right * aside * across - ahead * side))
+            for ahead, aside, down in bone]
 
 
 def pose(t, doing):
@@ -84,28 +174,28 @@ def brute_south(t, doing):
         return [(x, y - bob) for x, y in points]
 
     s.both_sides(lambda half, side: leg_front(half, side, lifts[1 - side], True))
-    for x, y, high in ((54, 30, 9), (63, 25, 10), (72, 23, 12), (81, 25, 10), (90, 30, 9)):
-        s.part(s.shape(up([(x - 4, y + 4), (x, y - high), (x + 4, y + 4)]), True), BONE, LINE)
+    s.even(lambda whole: spikes(whole, "south", bob + 9))
     body = s.shape(up([(36, 46), (48, 30), (72, 24), (96, 30), (108, 46), (104, 68), (94, 88), (72, 94), (50, 88), (40, 68)]))
-    s.part(body, HIDE, LINE, SHADE, (0, 4))
+    s.even(lambda whole: whole.part(body, HIDE, LINE, SHADE, (0, 4)))
 
-    def cage(half, side):
-        ribs(half, [up(points) for points in ([(66, 78), (54, 76), (45, 68)], [(67, 86), (56, 85), (47, 78)], [(68, 93), (59, 93), (52, 87)])])
-
-    s.both_sides(cage)
+    s.both_sides(lambda half, side: breast_ribs(half, "south", bob, (1,)))
     s.both_sides(lambda half, side: arm_front(half, side, arms[side], True))
 
     def horns(half, side):
-        horn(half, [(60, 46 - nod), (42, 44 - nod), (33, 32 - nod), (40, 18 - nod)], [11, 10, 7, 2])
-        horn(half, [(60, 60 - nod), (48, 64 - nod), (44, 58 - nod)], [6, 5, 2])
+        horn(half, beside("south", 72, 46 - nod, HORN, 1), [11, 10, 7, 2])
+        horn(half, beside("south", 72, 46 - nod, TUSK, 1), [6, 5, 2])
 
     s.both_sides(horns)
-    jaw = s.shape([(52, 66 - nod), (92, 66 - nod), (91, 78 - nod + gape), (82, 84 - nod + gape), (62, 84 - nod + gape), (53, 78 - nod + gape)])
-    s.part(jaw, SHADE, LINE)
-    s.fill(s.shape([(56, 64 - nod), (88, 64 - nod), (87, 75 - nod + gape), (80, 79 - nod + gape), (64, 79 - nod + gape), (57, 75 - nod + gape)]), MOUTH)
-    s.fill(s.shape([(64, 73 - nod + gape), (80, 73 - nod + gape), (78, 79 - nod + gape), (66, 79 - nod + gape)]), GUM)
-    skull = s.shape([(52, 64 - nod), (52, 52 - nod), (58, 42 - nod), (72, 38 - nod), (86, 42 - nod), (92, 52 - nod), (92, 64 - nod), (84, 67 - nod), (72, 65 - nod), (60, 67 - nod)])
-    s.part(skull, HIDE, LINE, SHADE, (0, 3))
+
+    def head(whole):
+        jaw = whole.shape([(52, 66 - nod), (92, 66 - nod), (91, 78 - nod + gape), (82, 84 - nod + gape), (62, 84 - nod + gape), (53, 78 - nod + gape)])
+        whole.part(jaw, SHADE, LINE)
+        whole.fill(whole.shape([(56, 64 - nod), (88, 64 - nod), (87, 75 - nod + gape), (80, 79 - nod + gape), (64, 79 - nod + gape), (57, 75 - nod + gape)]), MOUTH)
+        whole.fill(whole.shape([(64, 73 - nod + gape), (80, 73 - nod + gape), (78, 79 - nod + gape), (66, 79 - nod + gape)]), GUM)
+        skull = whole.shape([(52, 64 - nod), (52, 52 - nod), (58, 42 - nod), (72, 38 - nod), (86, 42 - nod), (92, 52 - nod), (92, 64 - nod), (84, 67 - nod), (72, 65 - nod), (60, 67 - nod)])
+        whole.part(skull, HIDE, LINE, SHADE, (0, 3))
+
+    s.even(head)
     y = round(65 - nod)
 
     def face(half, side):
@@ -135,23 +225,18 @@ def brute_north(t, doing):
     def up(points):
         return [(x, y - bob) for x, y in points]
 
-    s.both_sides(lambda half, side: horn(half, up([(58, 34), (42, 34), (33, 22), (40, 8)]), [11, 10, 7, 2]))
-    s.part(s.shape(up([(56, 36), (62, 24), (72, 21), (82, 24), (88, 36), (80, 44), (64, 44)])), SHADE, LINE)
+    s.both_sides(lambda half, side: horn(half, beside("north", 72, 38 - nod, HORN, -1), [11, 10, 7, 2]))
+    s.even(lambda whole: whole.part(whole.shape(up([(56, 36), (62, 24), (72, 21), (82, 24), (88, 36), (80, 44), (64, 44)])), SHADE, LINE))
     s.both_sides(lambda half, side: arm_front(half, side, arms[side], False))
     body = s.shape(up([(38, 48), (50, 34), (72, 29), (94, 34), (106, 48), (102, 70), (94, 88), (84, 97), (60, 97), (50, 88), (42, 70)]))
-    s.part(body, HIDE, LINE, SHADE, (0, 4))
+    s.even(lambda whole: whole.part(body, HIDE, LINE, SHADE, (0, 4)))
 
-    def back(half, side):
-        half.stroke(up(curve([(50, 42), (56, 50), (64, 52)])), SHADE)
-        ribs(half, [up(points) for points in ([(69, 56), (56, 58), (46, 68)], [(69, 65), (57, 67), (48, 76)], [(69, 74), (59, 76), (52, 84)])])
-
-    s.both_sides(back)
+    s.both_sides(lambda half, side: back_ribs(half, "north", body, bob, (-1,)))
     s.both_sides(lambda half, side: leg_front(half, side, lifts[1 - side], False))
-    s.part(s.shape(up([(52, 82), (62, 78), (82, 78), (92, 82), (88, 95), (72, 99), (56, 95)])), HIDE, LINE, SHADE, (0, 3),
-           join=s.shape(up([(50, 70), (94, 70), (92, 89), (52, 89)])))
-    s.stroke(up([(71.5, 88), (71.5, 97)]), SHADE)
-    for y, high in ((38, 6), (48, 7), (58, 7), (68, 6), (78, 5)):
-        s.part(s.shape(up([(68, y + 5), (72, y - high), (76, y + 5)]), True), BONE, LINE)
+    rump = s.shape(up([(52, 82), (62, 78), (82, 78), (92, 82), (88, 95), (72, 99), (56, 95)]))
+    s.even(lambda whole: whole.part(rump, HIDE, LINE, SHADE, (0, 3), join=s.shape(up([(50, 70), (94, 70), (92, 89), (52, 89)]))))
+    s.even(lambda whole: whole.stroke(up([(71.5, 88), (71.5, 97)]), SHADE))
+    s.even(lambda whole: spikes(whole, "north", bob))
     return s
 
 
@@ -173,12 +258,11 @@ def brute_east(t, doing):
     far_arm = swing([(82, 48), (98, 50), (106, 70), (104, 88), (110, 108), (92, 108), (90, 88), (84, 70)], 56, 108, *feet[1])
     s.part(s.shape(far_arm), FAR, LINE)
     claws(s, [(x + feet[1][0], 109 - feet[1][1]) for x in (98, 105)], True)
-    for x, y, lean in ((32, 60, -5), (42, 46, -4), (54, 36, -3), (67, 30, -2), (80, 29, 0)):
-        s.part(s.shape(up([(x - 4, y + 6), (x + lean, y - 11), (x + 5, y + 4)]), True), BONE, LINE)
+    spikes(s, "east", bob)
     body = s.shape(up([(26, 80), (28, 64), (40, 46), (58, 34), (78, 30), (94, 36), (102, 50), (98, 68), (84, 82), (62, 88), (44, 92), (32, 90)]))
     s.part(body, HIDE, LINE, SHADE, (0, 4))
-    ribs(s, [up(points) for points in ([(46, 47), (40, 64), (47, 82)], [(57, 41), (51, 60), (58, 80)], [(68, 38), (63, 56), (68, 76)])])
-    horn(s, [(104, 46 - nod), (116, 38 - nod), (122, 26 - nod), (118, 12 - nod)], [10, 9, 6, 2], True)
+    back_ribs(s, "east", body, bob)
+    horn(s, beside("east", 105, 46 - nod, HORN, -1), [11, 10, 7, 2], True)
     jaw = s.shape([(90, 68 - nod), (104, 72 - nod), (122, 72 - nod + gape), (130, 70 - nod + gape), (129, 78 - nod + gape), (118, 84 - nod + gape), (100, 82 - nod + gape / 2)])
     s.part(jaw, SHADE, LINE)
     s.fill(s.shape([(100, 66 - nod), (128, 66 - nod), (127, 73 - nod + gape), (104, 75 - nod + gape / 2)]), MOUTH)
@@ -193,8 +277,8 @@ def brute_east(t, doing):
         for up_by in range(long):
             s.dot(x, round(74 - nod + gape) - up_by, BONE)
             s.dot(x + 1, round(74 - nod + gape) - up_by, BONE)
-    horn(s, [(98, 50 - nod), (106, 38 - nod), (118, 32 - nod), (131, 34 - nod)], [12, 10, 7, 2])
-    horn(s, [(94, 66 - nod), (100, 78 - nod), (110, 80 - nod)], [6, 5, 2])
+    horn(s, beside("east", 105, 46 - nod, HORN, 1), [11, 10, 7, 2])
+    horn(s, beside("east", 105, 46 - nod, TUSK, 1), [6, 5, 2])
     near_leg = swing([(26, 78), (38, 70), (52, 76), (54, 90), (46, 99), (48, 103), (56, 109), (32, 109), (32, 98), (27, 90)], 76, GROUND, *feet[2])
     s.part(s.shape(near_leg), HIDE, LINE, SHADE, (-2, 0), join=s.shape(up([(28, 66), (56, 66), (54, 84), (30, 84)])))
     claws(s, [(x + feet[2][0], 111 - feet[2][1]) for x in (40, 47, 54)])
@@ -241,12 +325,11 @@ def brute_southeast(t, doing):
     arm = swing([(92, 50), (106, 40), (122, 48), (126, 64), (121, 78), (120, 92), (123, 107), (99, 107), (100, 90), (94, 74)], 54, 107, *far_arm)
     s.part(s.shape(arm), HIDE, LINE, SHADE, (2, 0))
     claws(s, [(x + far_arm[0], 109 - far_arm[1]) for x in (105, 112, 119)])
-    for x, y, lean in ((34, 55, -5), (43, 43, -4), (54, 34, -3), (80, 27, 0)):  # The fourth is behind the horn.
-        s.part(s.shape(up([(x - 4, y + 6), (x + lean, y - 11), (x + 5, y + 4)]), True), BONE, LINE)
+    spikes(s, "southeast", bob + 3)
     body = s.shape(up([(28, 80), (30, 64), (38, 48), (51, 35), (68, 28), (84, 29), (98, 38), (105, 52), (104, 70), (98, 86), (84, 94), (64, 95), (46, 93), (33, 90)]))
     s.part(body, HIDE, LINE, SHADE, (0, 4))
-    ribs(s, [up(points) for points in ([(38, 55), (33, 66), (34, 79)], [(50, 43), (44, 50), (41, 61)], [(64, 35), (56, 41), (52, 50)])])
-    ribs(s, [up(points) for points in ([(92, 84), (80, 86), (69, 80)], [(92, 91), (81, 93), (71, 88)], [(97, 90), (103, 87), (105, 82)])])
+    back_ribs(s, "southeast", body, bob)
+    breast_ribs(s, "southeast", bob)
     leg = swing([(27, 78), (37, 70), (50, 76), (52, 90), (46, 99), (49, 103), (54, 109), (30, 109), (31, 99), (27, 90)], 76, 109, *near_leg)
     s.part(s.shape(leg), HIDE, LINE, SHADE, (-2, 0), join=s.shape(up([(29, 66), (54, 66), (52, 84), (31, 84)])))
     claws(s, [(x + near_leg[0], 111 - near_leg[1]) for x in (38, 45, 52)])
@@ -262,8 +345,8 @@ def brute_southeast(t, doing):
     for x in (52, 60):
         s.stroke(reach([(x, 101), (x, 105)]), SHADE)
 
-    horn(s, head([(108, 46), (122, 44), (131, 32), (128, 17)]), [10, 9, 6, 2])
-    horn(s, head([(112, 61), (124, 65), (129, 58)]), [6, 5, 2])
+    horn(s, beside("southeast", 97, 46 - nod, HORN, -1), [11, 10, 7, 2])
+    horn(s, beside("southeast", 97, 46 - nod, TUSK, -1), [6, 5, 2])
     jaw = s.shape(head([(80, 66), (120, 66)]) + low([(123, 72), (119, 82), (106, 87), (92, 85), (82, 78)]))
     s.part(jaw, SHADE, LINE)
     s.fill(s.shape(head([(86, 65), (120, 65)]) + low([(120, 73), (115, 79), (104, 82), (93, 80), (87, 74)])), MOUTH)
@@ -282,8 +365,8 @@ def brute_southeast(t, doing):
         for up_by in range(long):
             s.dot(x, round(high - nod + gape) - up_by, BONE)
             s.dot(x + 1, round(high - nod + gape) - up_by, BONE)
-    horn(s, head([(84, 50), (72, 47), (66, 34), (73, 18)]), [8, 11, 7, 2])
-    horn(s, head([(82, 63), (78, 72), (86, 79)]), [6, 5, 2])
+    horn(s, beside("southeast", 97, 46 - nod, HORN, 1), [11, 10, 7, 2])
+    horn(s, beside("southeast", 97, 46 - nod, TUSK, 1), [6, 5, 2])
     return s
 
 
@@ -302,13 +385,12 @@ def brute_northeast(t, doing):
 
     arm = swing([(40, 60), (58, 60), (60, 90), (60, 105), (40, 105), (41, 90)], 60, 105, *far_arm)
     s.part(s.shape(arm), FAR, LINE)
-    horn(s, head([(89, 41), (77, 36), (70, 23), (78, 8)]), [11, 10, 7, 2])
-    horn(s, head([(106, 38), (120, 37), (130, 25), (128, 10)]), [11, 10, 7, 2])
+    for right in (-1, 1):
+        horn(s, beside("northeast", 97, 43 - nod, HORN, right), [11, 10, 7, 2])
     s.part(s.shape(head([(82, 46), (85, 31), (96, 24), (108, 26), (117, 34), (124, 45), (123, 54), (104, 60)])), SHADE, LINE)
     body = s.shape(up([(28, 80), (31, 62), (41, 45), (55, 33), (72, 28), (88, 31), (100, 42), (106, 56), (104, 72), (98, 86), (86, 94), (66, 98), (46, 96), (33, 90)]))
     s.part(body, HIDE, LINE, SHADE, (0, 4))
-    ribs(s, [up(points) for points in ([(79, 36), (92, 44), (96, 62)], [(68, 43), (82, 52), (87, 70)], [(60, 53), (73, 61), (79, 77)])])
-    ribs(s, [up(points) for points in ([(61, 41), (50, 43), (42, 51)], [(51, 53), (42, 56), (36, 65)], [(44, 66), (38, 69), (34, 77)])])
+    back_ribs(s, "northeast", body, bob)
 
     def reach(points):
         return swing(points, 50, GROUND, *near_arm)
@@ -328,8 +410,7 @@ def brute_northeast(t, doing):
     s.part(s.shape(up([(31, 82), (42, 78), (60, 78), (74, 84), (72, 96), (56, 100), (40, 97), (32, 92)])), HIDE, LINE, SHADE, (0, 3),
            join=s.shape(up([(26, 68), (80, 68), (78, 92), (28, 90)])))
     s.stroke(up(curve([(43, 86), (45, 92), (45, 98)])), SHADE)
-    for x, y, high in ((76, 31, 9), (65, 38, 9), (55, 49, 8), (47, 62, 7), (42, 75, 6)):
-        s.part(s.shape(up([(x - 4, y + 5), (x - 2, y - high), (x + 4, y + 4)]), True), BONE, LINE)
+    spikes(s, "northeast", bob)
     return s
 
 
@@ -341,16 +422,21 @@ def brute(facing, t, doing):
 def brute_dead():
     """Fallen on its face, its arms flung forward and its tongue out."""
     s = Sketch()
-    for x, y, high in ((50, 62, 9), (61, 56, 10), (72, 54, 11), (83, 56, 10), (94, 62, 9)):
-        s.part(s.shape([(x - 4, y + 5), (x, y - high), (x + 4, y + 5)], True), BONE, LINE)
+
+    def row(whole, feet):
+        for y in feet:
+            whole.part(whole.shape([(68, y + 5), (72, y - 10), (76, y + 5)], True), BONE, LINE)
+
+    s.even(lambda whole: row(whole, (56,)))
     s.both_sides(lambda half, side: half.part(half.shape([(28, 100), (26, 88), (38, 80), (50, 88), (48, 104), (34, 107)]), FAR, LINE))
     body = s.shape([(32, 96), (36, 76), (50, 62), (72, 56), (94, 62), (108, 76), (112, 96), (96, 106), (48, 106)])
-    s.part(body, HIDE, LINE, SHADE, (0, 4))
+    s.even(lambda whole: whole.part(body, HIDE, LINE, SHADE, (0, 4)))
 
     def cage(half, side):
-        ribs(half, ([(66, 64), (52, 68), (42, 80)], [(67, 72), (55, 77), (46, 90)], [(67, 81), (58, 86), (51, 97)]))
+        ribs(half, ([(69, 64), (52, 68), (42, 80)], [(69, 73), (55, 77), (46, 90)], [(69, 82), (58, 86), (51, 97)]))
 
     s.both_sides(cage)
+    s.even(lambda whole: row(whole, (62, 71, 80)))
 
     def arms(half, side):
         arm = half.shape([(40, 88), (48, 82), (54, 92), (44, 104), (28, 110), (12, 113), (6, 107), (14, 101), (28, 98)])
@@ -362,7 +448,8 @@ def brute_dead():
     s.both_sides(arms)
     s.fill(s.shape([(56, 106), (88, 106), (86, 117), (58, 117)]), MOUTH)
     s.part(s.tube([(76, 112), (82, 118), (92, 119), (98, 116)], [9, 8, 7, 4]), GUM, LINE)
-    s.part(s.shape([(52, 110), (52, 98), (60, 89), (72, 86), (84, 89), (92, 98), (92, 110), (84, 113), (72, 111), (60, 113)]), HIDE, LINE, SHADE, (0, 3))
+    skull = s.shape([(52, 110), (52, 98), (60, 89), (72, 86), (84, 89), (92, 98), (92, 110), (84, 113), (72, 111), (60, 113)])
+    s.even(lambda whole: whole.part(skull, HIDE, LINE, SHADE, (0, 3)))
 
     def face(half, side):
         half.stroke(curve([(56, 97), (62, 99), (67, 102)]), SHADE)
