@@ -42,7 +42,7 @@ People walk, work and fight on limbs cut from the picture they already have, wit
   The 2.5D view turned to a diagonal shows its nearest side, unless its icon has `<state>_slant`, `_slant_walk`, `_slant_attack` and `_slant_idle`
   (`dwarfs/code/modules/free_view/creature_slants.dm`; `ALL_ROUND` in `create_megabeasts.py` draws them).
   The bronze colossus and the horned forgotten beast move by a skeleton: change their gait, joint limits and timing in `gait.py` and
-  `brute_gait.py` in `tools/sprites/beasts/`, and run `python3 tools/sprites/test_gait.py`. What they share is in `bones.py` and `figure.py`.
+  `brute_gait.py` in `tools/sprites/beasts/`, and run `python3 tools/sprites/test_gait.py`. What they share is in `bones.py` and in `figure.py`, where every part is a solid and depth decides what hides what.
 
 Things that move of themselves live in `dwarfs/code/modules/motion/`, their art in `tools/sprites/`:
 

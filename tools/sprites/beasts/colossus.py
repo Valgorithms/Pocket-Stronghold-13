@@ -6,13 +6,11 @@ shows the same body. The parts are filled flat, like the other beasts'.
 
 import math
 
-import numpy as np
-
 from flat_draw import Sketch
 
 from . import EYE, gait
 from .bones import plus, turned
-from .figure import Figure, Part, between, frame
+from .figure import Figure, Horn, Part, Solid, between, frame
 
 BRONZE, SHADE, FAR, LINE = (206, 148, 76), (162, 106, 54), (112, 74, 46), (58, 36, 26)
 GLINT = (236, 190, 116)
@@ -30,21 +28,25 @@ def draw_leg(f, leg, side, far):
     """A leg in plate: one plate round the thigh, a cap on the knee, a greave with bands and a boot of narrow plates. What is
     under them is darker."""
     tone, shade = (FAR, None) if far else (BRONZE, SHADE)
-    under = Part(f, between(leg["hip"], leg["knee"]), [(0.12, 7, 7.4, 7.2), (-0.5, 7, 7, 7), (-1.1, 5.4, 5.6, 5.6)])
+    under = Part(f, between(leg["hip"], leg["knee"]), [(-0.4, 7, 7.4, 7.2), (-0.6, 7, 7, 7), (-1.1, 5.4, 5.6, 5.6)])
     under.paint(FAR if far else DEEP)
     foot = frame(leg["ankle"], (("right", leg["pitch"]),))
-    low, top = -gait.ANKLE_UP, -gait.ANKLE_UP + 3
-    heel, toe = -gait.HEEL_BACK - 1, gait.TOE_AHEAD + 1
-    points = [foot(p) for p in ((heel, -5.4, low), (heel, 5.4, low), (heel, -5, 1), (heel, 5, 1), (4, -5.4, 1), (4, 5.4, 1),
-                                (8, -7, low), (8, 7, low), (toe, -4.6, low), (toe, 4.6, low), (toe - 1, -4.2, top), (toe - 1, 4.2, top))]
-    mask = f.cover(points)
-    f.sketch.part(mask, tone, LINE, shade, (0, 2))
+    low, heel, toe = -gait.ANKLE_UP, -gait.HEEL_BACK - 1, gait.TOE_AHEAD + 1
+    boot = Solid(f, [[foot((a, r, up)) for r, up in ((-wide, low), (wide, low), (wide * 0.9, top), (-wide * 0.9, top))]
+                     for a, wide, top in ((heel, 5.4, 1), (4, 6, 1.4), (8, 6.6, -1), (toe, 4.6, low + 2.4))])
+    boot.paint(tone, shade, (0, 2))
     if not far:
         for a, wide, up in ((5, 5.6, 0.8), (9, 5.6, -1)):
-            f.sketch.stroke([f.seen(foot(p)) for p in ((a - 1, -wide - 1, low), (a, -wide, up), (a, wide, up), (a - 1, wide + 1, low))], SHADE, f.sketch.inside(mask))
+            boot.stroke([foot(p) for p in ((a - 1, -wide - 1, low), (a, -wide, up), (a, wide, up), (a - 1, wide + 1, low))], SHADE)
     shin = Part(f, between(leg["knee"], leg["ankle"]), [(-0.02, 7, 6.2, 7), (-0.2, 7.8, 7.4, 7.8), (-0.42, 7.4, 8, 7.8), (-0.74, 6, 6, 6.2), (-0.96, 6.8, 6.6, 7)])
     shin.paint(tone, shade, (2, 1))
-    thigh = Part(f, between(leg["hip"], leg["knee"]), [(-0.08, 8.4, 8.6, 8.4), (-0.3, 9.2, 9, 8.8), (-0.6, 8.4, 8.2, 8), (-0.9, 7.2, 7, 7.2)])
+    along = between(leg["hip"], leg["knee"])
+
+    def thigh_at(point):
+        """The plate of the thigh leans out to the hip bone, so that it leaves room for the groin."""
+        return along((point[0], point[1] + side * 8 * max(0.0, point[2] + 0.6), point[2]))
+
+    thigh = Part(f, thigh_at, [(0.16, 4, 4.6, 1.4), (0.07, 7.2, 7.4, 4), (-0.08, 8.6, 8.8, 5.8), (-0.2, 9, 9, 7.6), (-0.38, 9.2, 9, 8.8), (-0.6, 8.4, 8.2, 8), (-0.9, 7.2, 7, 7.2)])
     thigh.paint(tone, shade, (2, 1))
     knee = Part(f, between(leg["knee"], leg["ankle"]), [(0.26, 5, 0, 4.4), (0.12, 8.4, 0, 7), (-0.08, 9.6, 0, 7.8), (-0.24, 6.4, 0, 5)])
     knee.paint(tone, shade, (0, 2))
@@ -69,13 +71,9 @@ def draw_shoulder(f, arm, side, far):
     """A plate over the shoulder with a tall spike at its outer end and a short one at the inner end."""
     lifted = tuple((about, 0.45 * by) if i < 2 else (about, by) for i, (about, by) in enumerate(arm["upper_turns"]))
     place = frame(arm["shoulder"], lifted)
-    for aside, high in sorted(((7, 12), (-5, 7.5)), key=lambda spike: f.near(place((0, side * spike[0], 0)))):
-        root, tip = [f.seen(place((a, side * aside, 1))) for a in (-3, 3)], f.seen(place((0, side * (aside + math.copysign(2.4, aside)), 4 + high)))
-        middle = tuple((x + y) / 2 for x, y in zip(*root))
-        x, y = tip[0] - middle[0], tip[1] - middle[1]
-        x, y = 4.4 * x / math.hypot(x, y), 4.4 * y / math.hypot(x, y)
-        mask = f.sketch.polygon([(middle[0] + y, middle[1] - x), tip, (middle[0] - y, middle[1] + x)])
-        f.sketch.part(mask, FAR if far else GLINT, LINE, None if far else BRONZE, (1, 0))
+    for aside, high in ((7, 12), (-5, 7.5)):
+        tip = place((0, side * (aside + math.copysign(2.4, aside)), 4 + high))
+        Horn(f, [place((0, side * aside, 1)), tip], [9, 6.4, 4.2, 1.8]).paint(FAR if far else GLINT, None if far else BRONZE, (1, 0))
     cap = Part(f, place, [(-7, 9, 9, 9), (-4, 10, 9.8, 10), (0, 10, 9.8, 10.2), (3, 8.8, 8.6, 9.4), (5, 6, 6, 7)], 0.72)
     cap.paint(FAR if far else BRONZE, None if far else SHADE, (0, 3))
     if far:
@@ -101,11 +99,11 @@ def draw_forearm(f, arm, side, far):
 
 def draw_torso(f, body):
     chest = Part(f, frame(body["waist"], body["chest_turns"]),
-                 [(11, 13.8, 12.6, 18.8), (13, 15, 12.6, 20), (18, 15, 13.6, 21), (22.5, 10.4, 11, 18), (26, 7, 7, 10), (28, 5, 5, 6)])
+                 [(12.4, 13.6, 12.6, 18.6), (14, 15, 12.6, 20), (18, 15, 13.6, 21), (22.5, 10.4, 11, 18), (26, 7, 7, 10), (28, 5, 5, 6)])
     chest.paint(BRONZE, SHADE, (1, 2))
     chest.line([(0, 23), (0, 11.5)], SHADE, False)
     for side in (1, -1):
-        chest.line(side_of(side, [(2, 13.4), (30, 12.6), (56, 14), (72, 18)]), SHADE)
+        chest.line(side_of(side, [(2, 14.6), (30, 13.8), (56, 15), (72, 18)]), SHADE)
         chest.line(side_of(side, [(176, 9), (150, 11), (128, 17)]), SHADE)
         chest.line(side_of(side, [(26, 20), (30, 16)]), GLINT, False)
     chest.line([(180, 23), (180, 11.5)], SHADE, False)
@@ -125,23 +123,19 @@ def draw_belly(f, body):
     belly = Part(f, place, [(-2, 9.6, 9.6, 14), (5, 9.6, 9.4, 13.6), (17, 11, 10.4, 16.4)])
     belly.paint(DEEP)
     for side in (1, -1):
-        for up in (2.2, 6.2, 10.2):  # The muscles of its belly, in pairs.
-            belly.patch(side_of(side, [(6, up), (34, up), (34, up + 3), (6, up + 3)]), SHADE, True)
-
-
-def draw_loins(f, body):
-    """What the thighs and the plate of the hips leave open between the legs."""
-    place = frame(body["hips"], body["hip_turns"])
-    mask = f.cover([place(p) for a in (8, -8) for p in ((a, -8, 0), (a, 8, 0), (a, -7, -5), (a, 7, -5), (a * 0.5, -3, -11), (a * 0.5, 3, -11))])
-    f.sketch.part(mask, SHADE, LINE)
+        for up in (2.4, 6.6, 10.8):  # The muscles of its belly, in pairs.
+            belly.patch(side_of(side, [(4, up), (36, up), (36, up + 2.6), (4, up + 2.6)]), BRONZE, True)
+        belly.line(side_of(side, [(50, 4), (54, 13)]), SHADE, False)
 
 
 def draw_hips(f, body):
-    """A plate round its hips."""
+    """The plate over its groin: as wide as the waist at the top and narrowing down between the thighs, which lie over its sides."""
     place = frame(body["hips"], body["hip_turns"])
-    plate = Part(f, place, [(-4.4, 10.2, 10.2, 15.4), (-2, 10.8, 10.6, 15.8), (1.6, 10.4, 10, 14.8)])
+    plate = Part(f, place, [(-13, 3, 3.4, 1), (-10, 6, 6.4, 3.4), (-4, 9.4, 9.6, 10), (-0.6, 10.2, 10, 14), (1, 10, 9.6, 14.2)])
     plate.paint(BRONZE, SHADE, (0, 2))
-    plate.line([(d, -1.2) for d in range(-180, 181, 30)], SHADE)
+    plate.line([(-70, -1), (-30, -1.8), (0, -2.4), (30, -1.8), (70, -1)], SHADE)
+    plate.line([(180, -1), (180, -9)], SHADE, False)
+    plate.line([(-16, -0.6), (16, -0.6)], GLINT, False)
 
 
 def draw_helm(f, start, turns, lit=True):
@@ -150,19 +144,11 @@ def draw_helm(f, start, turns, lit=True):
     # The crest stands along the middle of it, from the brow to the nape.
     inner = [(10, 14), (6, 18), (0, 19.5), (-6.2, 18), (-10.6, 13), (-11.4, 7), (-10.8, 1)]
     outer = [(13.6, 17), (8.4, 22.6), (-0.4, 24.4), (-9.4, 22.2), (-15.6, 15.6), (-17, 7), (-15, -3)]
-    crest = np.zeros_like(helm.mask)
-    for i in range(len(inner) - 1):
-        crest |= f.cover([place((a, r, u)) for a, u in (inner[i], inner[i + 1], outer[i], outer[i + 1]) for r in (-2.6, 2.6)])
-
-    def draw_crest():
-        f.sketch.part(crest, SHADE, LINE)
-        for (a, u), (b, v) in zip(inner, outer):
-            r = 2.6 if f.near(place((0, 1, 0))) > f.near(place((0, 0, 0))) else -2.6
-            f.sketch.stroke([f.seen(place((a, r, u))), f.seen(place((b, r, v)))], DEEP, f.sketch.inside(crest))
-
-    behind = f.near(place((-1, 0, 8))) > f.near(place((1, 0, 8))) + 0.5
-    if not behind:
-        draw_crest()
+    crest = Solid(f, [[place((a, r, u)) for (a, u), r in ((low, -2.6), (low, 2.6), (high, 2.6), (high, -2.6))] for low, high in zip(inner, outer)])
+    crest.paint(SHADE)
+    for (a, u), (b, v) in zip(inner, outer):
+        r = 2.6 if f.near(place((0, 1, 0))) > f.near(place((0, 0, 0))) else -2.6
+        crest.stroke([place((a, r, u)), place((b, r, v))], DEEP)
     helm.paint(BRONZE, SHADE, (1, 2))
     # The slot of a warrior's helmet: eyes, and an opening down the middle.
     helm.patch([(-8, 5), (8, 5), (10, -3.4), (-10, -3.4)], DARK, True)
@@ -174,55 +160,35 @@ def draw_helm(f, start, turns, lit=True):
     helm.patch([(-5, 11), (5, 11), (4.4, 3.4), (-4.4, 3.4)], BRONZE, True)
     helm.line([(72, 6), (64, 1), (60, -3)], SHADE)
     helm.line([(-72, 6), (-64, 1), (-60, -3)], SHADE)
-    if behind:
-        draw_crest()
 
 
 def figure(body, facing, lit=True, laid=(), without=()):
     """The colossus in a pose, from one side. without are the parts that lie elsewhere."""
     f = Figure(facing, LINE, laid)
-    aside = abs(f.cos) > 0.3
     middle = f.near(body["waist"])
-    legs = sorted(body["legs"].items(), key=lambda item: f.near(item[1]["hip"]) if aside else f.near(item[1]["knee"]))
-    arms = sorted(((side, arm) for side, arm in body["arms"].items()), key=lambda item: f.near(item[1]["shoulder"]))
 
-    def behind(a, b):
-        return f.near(tuple((x + y) / 2 for x, y in zip(a, b))) < middle - 4
+    def is_far(joint):
+        """Whether a limb is on the side away from us, where it is all in one dark tone."""
+        return abs(f.cos) > 0.3 and f.near(joint) < middle - 4
 
-    def is_far(arm):
-        return aside and f.near(arm["shoulder"]) < middle - 4
-
-    for side, arm in arms:
-        far = is_far(arm)
-        if behind(arm["elbow"], arm["wrist"]):
-            draw_forearm(f, arm, side, far)
-        if behind(arm["shoulder"], arm["elbow"]):
-            draw_upper_arm(f, arm, side, far)
-            draw_shoulder(f, arm, side, far and abs(f.cos) > 0.9)
-    for i, (side, leg) in enumerate(legs):
-        if i == aside:  # Between the far leg and the near one, and behind both from the front.
-            draw_loins(f, body)
-        draw_leg(f, leg, side, aside and i == 0)
     draw_belly(f, body)
     draw_hips(f, body)
     draw_torso(f, body)
-    over = [arm for side, arm in arms if not behind(arm["elbow"], arm["wrist"]) and f.near(arm["wrist"]) > middle + 7]
-    if over and "helm" not in without:
-        draw_helm(f, body["neck"], body["head_turns"], lit)
-    for side, arm in arms:
-        if not behind(arm["shoulder"], arm["elbow"]):
-            draw_upper_arm(f, arm, side, is_far(arm))
-        if not behind(arm["elbow"], arm["wrist"]) and ("forearm" not in without or is_far(arm)):
-            draw_forearm(f, arm, side, is_far(arm))
-        if not behind(arm["shoulder"], arm["elbow"]):
-            draw_shoulder(f, arm, side, False)
-    if not over and "helm" not in without:
+    for side, leg in body["legs"].items():
+        draw_leg(f, leg, side, is_far(leg["hip"]))
+    for side, arm in body["arms"].items():
+        far = is_far(arm["shoulder"])
+        draw_upper_arm(f, arm, side, far)
+        if "forearm" not in without or far:
+            draw_forearm(f, arm, side, far)
+        draw_shoulder(f, arm, side, far and abs(f.cos) > 0.9)
+    if "helm" not in without:
         draw_helm(f, body["neck"], body["head_turns"], lit)
     return f
 
 
 def colossus(facing, t, doing):
-    sketch = figure(gait.pose(t, doing), facing).sketch
+    sketch = figure(gait.pose(t, doing), facing).finish()
     return even(sketch) if facing in ("south", "north") and doing in ("stand", "attack") else sketch
 
 
@@ -235,7 +201,7 @@ def even(sketch):
 
 def colossus_asleep(t):
     """Standing as still as any statue, with no light in its eyes."""
-    return even(figure(gait.pose(0, "stand"), "south", lit=False).sketch)
+    return even(figure(gait.pose(0, "stand"), "south", lit=False).finish())
 
 
 def colossus_dead():
@@ -248,17 +214,18 @@ def colossus_dead():
     arm["upper_turns"] = (("ahead", 6), ("right", 8))
     laid = (("right", 90), ("move", (60, 0, 20)))
     f = figure(body, "east", laid=laid, without=("helm", "forearm"))
+    lying = f.finish()
     # The cracks it broke along.
     for crack in ([(-2, 5), (4, 3), (-1, 0), (3, -4), (0, -8)], [(-39, 6), (-37, 2), (-40, -1), (-38, -4)]):
-        f.sketch.stroke([(f.seen((0, 20, 64 + x))[0], 92 - y) for x, y in crack], LINE, f.sketch.inside(f.sketch.pixels[:, :, 3] > 0))
-    s.over(f.sketch)
+        lying.stroke([(f.seen((0, 20, 64 + x))[0], 97 - y) for x, y in crack], LINE, lying.inside(lying.pixels[:, :, 3] > 0))
+    s.over(lying)
     # What came off lies before it.
     f = Figure("south", LINE, (("ahead", -68), ("move", (8, 47, 10))))
     draw_helm(f, (0, 0, 0), (("up", 4),), lit=False)
-    s.over(f.sketch)
+    s.over(f.finish())
     f = Figure("south", LINE, (("ahead", -72), ("move", (18, -12, 9))))
     draw_forearm(f, {"elbow": (0, 0, 0), "wrist": (0, 0, -gait.FOREARM), "lower_turns": (("up", 20),), "hand_turns": (("up", 20),)}, 1, False)
-    s.over(f.sketch)
+    s.over(f.finish())
     for x, y, tone in ((50, 112, BRONZE), (66, 117, DEEP), (44, 119, SHADE), (122, 111, BRONZE)):
         s.part(s.polygon([(x - 3, y), (x, y - 3), (x + 3, y - 1), (x + 2, y + 2), (x - 2, y + 2)]), tone, LINE)
     return s

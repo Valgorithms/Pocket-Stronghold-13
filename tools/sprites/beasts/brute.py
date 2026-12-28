@@ -9,11 +9,11 @@ import math
 
 import numpy as np
 
-from flat_draw import Sketch, curve, shifted
+from flat_draw import Sketch, curve
 
 from . import BONE, BONE_SHADE, brute_gait
 from .bones import plus, turned
-from .figure import Figure, Part, between, frame, hull
+from .figure import NOWHERE, Figure, Horn, Part, Solid, between, frame, lengthways
 
 HIDE, SHADE, FAR, LINE = (152, 142, 160), (116, 106, 126), (82, 74, 94), (38, 32, 46)
 MOUTH, GUM = (96, 34, 44), (150, 66, 70)
@@ -34,11 +34,6 @@ HORN = ((2, 13, 7), (9, 30, 8), (21, 39, 19), (23, 33, 34))
 TUSK = ((6, 17, -9), (13, 24, -15), (22, 28, -14), (27, 27, -5))
 
 
-def lengthways(place):
-    """A part's frame laid down, so that its rings stand across the beast: 0 degrees is its top and 90 its right."""
-    return lambda point: place((point[2], point[1], point[0]))
-
-
 def barrel(body):
     """Where a spot of the body is. The spine twists, so that its rump goes with the hips and its shoulders with the chest."""
     hip, chest = body["hip_turns"], body["chest_turns"]
@@ -53,100 +48,51 @@ def barrel(body):
     return lengthways(place)
 
 
-def bone(f, mask):
-    f.sketch.part(mask, BONE, LINE)
-
-
 def ribs(f, trunk):
-    """The ribs lie on the skin, so where they go over the edge of the body they stand out of it."""
-    s = f.sketch
-    skin = trunk.mask.copy()
-    for dx, dy in ((0, -1), (0, -2), (1, 0), (-1, 0)):
-        skin |= shifted(trunk.mask, dx, dy)
-    for start in sorted(RIBBED, key=lambda x: f.near((x, 0, 0))):
-        for side in sorted((1, -1), key=lambda side: f.near((0, side, 0))):
-            spots = []
-            for i in range(25):
+    """The ribs lie on the skin, half sunk in it, so they stand out where they go over the edge of the body."""
+    for start in RIBBED:
+        for side in (1, -1):
+            places = []
+            for i in range(0, 25, 3):
                 x = i / 24
-                spots.append((side * ROUND * x, start - BACK * math.sin(math.pi * x) + TIP * x ** 3))
-            # From where it comes into sight to where it goes out of it.
-            seen = [i for i, spot in enumerate(spots) if trunk.faces(*spot) > -0.08]
-            if len(seen) < 5:
-                continue
-            shown = spots[seen[0]:seen[-1] + 1]
-            line = [f.seen(trunk.at(d, trunk.ring(up), 0.8)) for d, up in shown[::3] + shown[-1:]]
-            ends = seen[-1] == 24
-            whole = [5.4, 5.6, 5.4, 4.8, 2.4]
-            widths = [whole[min(4, round(4 * i / 24))] for i in np.linspace(seen[0], seen[-1], 6)] if not ends else [5.4, 5.5, 5.2, 4.6, 2.4]
-            bone(f, s.tube(line, widths) & skin)
+                places.append(trunk.at(side * ROUND * x, trunk.ring(start - BACK * math.sin(math.pi * x) + TIP * x ** 3), 0.8))
+            Horn(f, places, [5.4, 5.6, 5.4, 4.8, 2.4]).paint(BONE)
 
 
 def spikes(f, trunk):
-    for start in sorted(SPIKES, key=lambda x: f.near((x, 0, 0))):
+    for start in SPIKES:
         ring = trunk.ring(start)
-        foot, tip = f.seen(trunk.at(0, ring, -4)), f.seen(plus(trunk.at(0, ring, 11), (-3, 0, 0)))
-        s = f.sketch
-        bone(f, s.shape([(foot[0] - 4, foot[1]), tip, (foot[0] + 4, foot[1])], True))
+        Horn(f, [trunk.at(0, ring, -2), plus(trunk.at(0, ring, 11), (-3, 0, 0))], [7, 5.6, 3.4, 1.4]).paint(BONE)
 
 
-def claws(f, seen, places, lit, long=3.5):
-    """Three claws on the toes, which point where the toes do."""
-    for a, r, up in sorted(places, key=lambda spot: seen(spot)[1]):
-        root, tip = seen((a - 2, r, up + 6)), seen((a + long, r, up))
-        x, y = tip[0] - root[0], tip[1] - root[1]
-        size = max(math.hypot(x, y), 0.1)
-        across = (-y / size * 3, x / size * 3)
-        tip = (tip[0] + x / size, tip[1] + y / size)
-        mask = f.sketch.shape([(root[0] + across[0], root[1] + across[1]), tip, (root[0] - across[0], root[1] - across[1])], True)
-        f.sketch.part(mask, BONE if lit else BONE_SHADE, LINE)
-
-
-def limb(f, leg, kind, tone, shade, join=None):
-    """An arm or a leg with its foot. join is the part of the body that it grows out of."""
-    f.rest = leg["rest"]
-    away = f.near((1, 0, 0)) < -0.3
+def limb(f, leg, kind, far):
+    """An arm or a leg with its foot. They grow into the body and into each other without a line."""
+    tone, shade = (FAR, None) if far else (HIDE, SHADE)
     up, heel, _ = leg["sole"]
     foot = frame(leg["ankle"], (("right", leg["pitch"]),))
-    under = f.near(foot((4, 0, -up)))
-
-    def seen(point):
-        """The foot is short and thick, so its sole is seen nearly flat."""
-        point = foot(point)
-        x, y = f.seen(point)
-        return x, y - (f.near(point) - under) * (f.ground - f.still)
-
     wide, toe = (10.5, 13) if kind == "arm" else (9, 13)
-    spread = brute_gait.smooth((leg["pitch"] - 30) / 60)  # It spreads its claws as it lifts them to strike.
-    bow = 11 - 8 * spread
-    toes = [(toe - bow + bow * math.cos(math.radians(d)), wide * 0.8 * math.sin(math.radians(d)), -up) for d in (-75, 0, 75)]
     if kind == "arm":
         upper = [(0.4, 9, 9, 7), (0.2, 14, 13, 10), (0, 16, 15, 12.5), (-0.45, 15.5, 14.5, 13), (-0.85, 13, 12.5, 12), (-1.2, 9, 9, 9)]
         lower = [(0.1, 10, 10, 9.5), (-0.3, 11.5, 11, 11), (-0.75, 10.5, 10, 10.5), (-1.08, 10, 9.5, 10.5)]
     else:
-        upper = [(0.5, 8, 10, 6), (0.2, 13, 13, 9), (-0.3, 14.5, 14, 11.5), (-0.8, 12, 11.5, 11), (-1.15, 8.5, 8.5, 8.5)]
+        upper = [(0.5, 8, 10, 6), (0.2, 14, 14, 12), (-0.3, 15.5, 15, 15), (-0.8, 12.5, 12, 12), (-1.15, 8.5, 8.5, 8.5)]
         lower = [(0.1, 9, 9, 9), (-0.5, 9, 9, 9), (-1.1, 8.5, 8.5, 9)]
-    if tone == FAR and kind == "arm":
-        upper = [(up_, ahead * 0.85, behind * 0.85, aside * 0.85) for up_, ahead, behind, aside in [(0.15, 9, 9, 8)] + upper[2:]]
-    if away:
-        claws(f, seen, toes, spread > 0, 3.5 + 4 * spread)
-    fore = Part(f, between(leg["joint"], leg["ankle"]), lower)
-    thick = Part(f, between(leg["root"], leg["joint"]), upper)
-    block = f.sketch.polygon(hull([seen(p) for p in ((-heel - 3, -wide + 2, -up), (-heel - 3, wide - 2, -up), (-heel - 4, -wide + 2, 1), (-heel - 4, wide - 2, 1),
-                                       (4, -wide, -up), (4, wide, -up), (toe, -wide * 0.7, -up), (toe, wide * 0.7, -up),
-                                       (toe - 3, -wide * 0.8, -up + 6), (toe - 3, wide * 0.8, -up + 6), (6, -wide + 1, 1), (6, wide - 1, 1))]))
-    whole = fore.mask | thick.mask | block
-    f.sketch.part(whole, tone, LINE, shade, (2 if f.cos * f.sin <= 0 else -2, 1), join)
-    if tone != FAR:
-        # The heavy upper part hangs over the lower one.
-        f.sketch.fill(thick.mask & ~shifted(thick.mask, 0, -2) & f.sketch.inside(whole), SHADE)
+    Part(f, between(leg["joint"], leg["ankle"]), lower).paint(tone, shade, (1, 1), True)
+    block = Solid(f, [[foot((a, r, z)) for r, z in ((-w, -up), (w, -up), (w * 0.9, top), (-w * 0.9, top))]
+                      for a, w, top in ((-heel - 4, wide - 2, 1), (5, wide, 1), (toe - 3, wide * 0.86, 5 - up), (toe, wide * 0.7, 1 - up))])
+    block.paint(tone, shade, (0, 2), True)
+    thick = Part(f, between(leg["root"], leg["joint"]), upper).paint(tone, shade, (1, 2), True)
+    if not far:
         side = math.copysign(1, leg["root"][1])
-        thick.line([(side * d, up) for d, up in ((62, -0.1), (74, -0.4), (66, -0.75))], SHADE)
-    if not away:
-        claws(f, seen, toes, tone != FAR, 3.5 + 4 * spread)
-        if tone != FAR:
-            for r in (-wide * 0.34, wide * 0.34):
-                f.sketch.stroke([seen(p) for p in ((toe - 3, r, -up + 6), (toe - 5, r, 1))], SHADE, f.sketch.inside(whole))
-    f.rest = None
+        thick.line([(side * d, z) for d, z in ((62, -0.1), (74, -0.4), (66, -0.75))], SHADE)
+        for x in (-wide * 0.34, wide * 0.34):
+            block.stroke([foot(p) for p in ((toe - 3, x, -up + 5), (toe - 6, x, 0))], SHADE)
+    # Three claws on the toes, which spread and stand out as it lifts them to strike.
+    spread = brute_gait.smooth((leg["pitch"] - 30) / 60)
+    bow, long = 11 - 8 * spread, 4.5 + 4 * spread
+    for d in (-48, 0, 48):
+        a, x = toe - bow + bow * math.cos(math.radians(d)), wide * 0.95 * math.sin(math.radians(d))
+        Horn(f, [foot((a - 2, x, 4 - up)), foot((a + long, x, 0.5 - up))], [6, 5, 3.6, 1.6]).paint(BONE_SHADE if far else BONE)
 
 
 def horn(s, line, widths, far=False):
@@ -174,55 +120,51 @@ def tooth(s, x, y, long, down=1):
             s.dot(x + dx, y + i * down, BONE)
 
 
+def teeth(f, body, place, edge, sizes, down):
+    """The teeth of a jaw: each stands before the mouth at its spot of the edge."""
+    for i, long in sizes:
+        if not facing_out(f, body, i):
+            continue
+        x, y, near = f.spot(place(edge[i]))
+        alone = Sketch()
+        tooth(alone, x - 0.5, y, long, down)
+        mask = alone.pixels[:, :, 3] > 0
+        f.layer(mask, np.where(mask, near + 8, NOWHERE), BONE, True).sketch.over(alone)
+
+
+def bony(f, places, widths, far):
+    """A horn or a tusk. A long one has rings."""
+    it = Horn(f, places, widths).paint(BONE_SHADE if far else BONE, None if far else BONE_SHADE, (0, 1))
+    if len(widths) > 3:
+        for place in it.places[6:-10:12]:
+            x, y = f.seen(place)
+            it.sketch.stroke([(x - 1, y - 2), (x + 1, y + 2)], BONE_SHADE, it.sketch.inside(it.mask))
+
+
 def draw_head(f, body):
-    s, body_depth = f.sketch, f.body
-    f.body = 0.2  # It hangs before the body rather than below it.
     head = frame(body["neck"], body["head_turns"])
     hinge = plus(body["neck"], turned(HINGE, body["head_turns"]))
     jaw = frame(hinge, (("right", -body["jaw"]),) + body["head_turns"])
-    middle = f.near(head((15, 0, 0)))
-    towards = f.near(plus(body["neck"], (1, 0, 0))) - f.near(body["neck"])  # 1 when it looks at us, -1 when away.
-    aside = abs(f.cos) > 0.9
-
-    def bones(points, widths, after, much):
-        for side in (1, -1):
-            a, r, u = points[0] if len(widths) > 3 else points[1]
-            if (f.near(head((a, side * r, u))) > middle - much) == after:
-                horn(s, [f.seen(head((a, side * r, u))) for a, r, u in points], widths, aside and not after)
-
-    bones(HORN, [11, 10, 7, 2], False, 3)
-    bones(TUSK, [6, 5, 2], False, 9)
-    Part(f, lengthways(jaw), JAW, 0.7).paint(SHADE)
+    for side in (1, -1):
+        far = abs(f.cos) > 0.9 and f.near(head((0, side, 0))) < f.near(head((0, 0, 0)))
+        bony(f, [head((a, side * r, u)) for a, r, u in HORN], [11, 10, 7, 2.4], far)
+        bony(f, [head((a, side * r, u)) for a, r, u in TUSK], [6, 5, 2.4], far)
+    Part(f, lengthways(jaw), JAW, 0.7).paint(SHADE, soft=True)
     inner, outer = rim(JAW, 2.5, 3), rim(SKULL, 1, -10)
-    if towards > -0.3:
-        inside = f.cover([jaw(p) for p in inner] + [head(p) for p in outer])
-        s.fill(inside, MOUTH)
-        if towards > 0.3:
-            s.fill(f.cover([jaw((a, r * 0.55, 3)) for a, r, _ in rim(JAW, 6, 3)]) & inside, GUM)
-        for i, long in ((3, 3), (6, 4), (9, 3), (15, 3), (18, 4), (21, 3)):
-            if facing_out(f, body, i):
-                x, y = f.seen(jaw(inner[i]))
-                tooth(s, x - 0.5, y, long, -1)
-    skull = Part(f, lengthways(head), SKULL, 0.72)
-    skull.paint(HIDE if towards > -0.3 else SHADE, SHADE if towards > -0.3 else None, (0, 3))
-    if towards > -0.3:
-        for i, long in ((1, 3), (3, 4), (5, 5), (7, 4), (9, 6), (11, 4), (13, 4), (15, 6), (17, 4), (19, 5), (21, 4), (23, 3)):
-            if facing_out(f, body, i):
-                x, y = f.seen(head(outer[i]))
-                tooth(s, x - 0.5, y, long)
-        for side in (1, -1):
-            # Smooth skin where the eyes would be, and slits to smell with.
-            for places in ([(52, 13), (46, 21), (30, 28)], [(28, 9), (25, 16), (14, 23)]):
-                places = [(side * d, up) for d, up in places]
-                if towards > 0.9:
-                    s.stroke(curve(skull.spots(places)), SHADE, s.inside(skull.mask))
-                else:
-                    skull.line(places, SHADE)
-            if 0.5 * side * f.cos - 0.87 * f.sin > 0.1:
-                s.stroke([f.seen(head(p)) for p in ((37, side * 5, -0.5), (39, side * 4, -5))], LINE, s.inside(skull.mask))
-    bones(TUSK, [6, 5, 2], True, 9)
-    bones(HORN, [11, 10, 7, 2], True, 3)
-    f.body = body_depth
+    # What is seen between the jaws.
+    low, high = [jaw(p) for p in rim(JAW, 5, 1)], [head(p) for p in rim(SKULL, 5, -8)]
+    mouth = Solid(f, [low, high], False).paint(MOUTH, soft=True, ink=MOUTH)
+    tongue = [tuple(a + (b - a) * 0.5 for a, b in zip(low[i], high[i])) for i in range(17, 6, -1)]
+    mouth.sketch.fill(mouth.sketch.polygon([f.seen(p) for p in low[7:18] + tongue]) & mouth.mask, GUM)
+    teeth(f, body, jaw, inner, ((3, 3), (6, 4), (9, 3), (15, 3), (18, 4), (21, 3)), -1)
+    teeth(f, body, head, outer, ((1, 3), (3, 4), (5, 5), (7, 4), (9, 6), (11, 4), (13, 4), (15, 6), (17, 4), (19, 5), (21, 4), (23, 3)), 1)
+    skull = Part(f, lengthways(head), SKULL, 0.72).paint(HIDE, SHADE, (0, 3))
+    for side in (1, -1):
+        # Smooth skin where the eyes would be, and slits to smell with.
+        for places in ([(52, 13), (46, 21), (30, 28)], [(28, 9), (25, 16), (14, 23)]):
+            skull.line([(side * d, up) for d, up in places], SHADE)
+        if 0.5 * side * f.cos - 0.87 * f.sin > 0.1:
+            skull.stroke([head(p) for p in ((37, side * 5, -0.5), (39, side * 4, -5))], LINE)
 
 
 def facing_out(f, body, i, count=25):
@@ -233,44 +175,13 @@ def facing_out(f, body, i, count=25):
 
 
 def figure(body, facing):
-    f = Figure(facing, LINE, ground=0.5, body=0.34, feet=107, still=0.12, back=13)
-    side_on, behind = abs(f.cos) > 0.9, f.sin > 0.3
-    limbs = {True: [], False: []}
-    for (kind, side), leg in body["legs"].items():
-        limbs[f.near(leg["rest"]) > -10].append((f.near(leg["rest"]), kind, side, leg))
-    for part in limbs.values():
-        part.sort(key=lambda item: (item[1] == "arm", item[0]) if not behind else (item[1] == "leg", item[0]))
-    if behind:
-        draw_head(f, body)
-    for _, kind, side, leg in limbs[False]:
-        dark = side_on or kind == "leg" or facing in ("northeast", "northwest")
-        limb(f, leg, kind, FAR if dark else HIDE, None if dark else SHADE)
-    if not behind:
-        spikes(f, Part(f, barrel(body), BARREL, 0.92))
-    trunk = Part(f, barrel(body), BARREL, 0.92)
-    trunk.paint(HIDE, SHADE, (0, 4))
+    f = Figure(facing, LINE, depth=0.22, feet=110, back=13)
+    trunk = Part(f, barrel(body), BARREL, 0.92).paint(HIDE, SHADE, (0, 4), True)
     ribs(f, trunk)
-    if side_on:
-        draw_head(f, body)
-    head = f.near(plus(body["neck"], (15, 0, 0)))
-    over = [part for part in limbs[True] if part[1] == "arm" and part[3]["ankle"][2] > 34 and f.near(part[3]["ankle"]) > head]
-
-    def near_limb(kind, side, leg):
-        # It grows out of the body without a line between them.
-        inward = -side * (12 if kind == "arm" else 8)
-        a, r, u = leg["root"]
-        join = f.cover([(a + x, r + inward * y, u + z) for x in (-9, 9) for y in (0, 1.6) for z in (-4, 13)])
-        limb(f, leg, kind, HIDE, SHADE, join & trunk.mask)
-
-    for part in limbs[True]:
-        if part not in over:
-            near_limb(*part[1:])
-    if behind:
-        spikes(f, trunk)
-    elif not side_on:
-        draw_head(f, body)
-    for part in over:
-        near_limb(*part[1:])
+    spikes(f, trunk)
+    for (kind, _), leg in body["legs"].items():
+        limb(f, leg, kind, f.near(leg["rest"]) < (0 if abs(f.cos) > 0.9 else -18))
+    draw_head(f, body)
     return f
 
 
@@ -282,7 +193,7 @@ def even(sketch):
 
 
 def brute(facing, t, doing):
-    sketch = figure(brute_gait.pose(t, doing), facing).sketch
+    sketch = figure(brute_gait.pose(t, doing), facing).finish()
     return even(sketch) if facing in ("south", "north") and doing == "stand" else sketch
 
 

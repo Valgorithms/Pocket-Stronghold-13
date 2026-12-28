@@ -129,7 +129,7 @@ def pose(t, doing):
     middle, yaw, roll, chest_yaw, chest_roll, lean = trunk(t, doing)
     _, _, hip_turns, chest_turns = roots(t, doing, 1)
     # The head keeps looking where it goes: the neck takes back what the chest turns and leans.
-    turn_to, nod, tilt, jaw = 0.12 * chest_yaw, 0.15 * lean, 0, 25.0
+    turn_to, nod, tilt, jaw = 0.12 * chest_yaw, 0.15 * lean, 0, 31.0
     if doing == "walk":
         jaw += 1.5 * math.cos(2 * math.tau * (t - 0.1))
     elif doing == "attack":

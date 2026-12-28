@@ -7,10 +7,12 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from beasts import brute_gait, gait  # noqa: E402
+from beasts import brute, brute_gait, colossus, gait  # noqa: E402
 
 
 class GaitTest(unittest.TestCase):
+    SPOTS = [(y, x) for y in range(4, 124, 4) for x in range(4, 140, 4)]
+
     def test_no_movement_has_a_fault(self):
         for moves in (gait, brute_gait):
             for doing in moves.GAITS:
@@ -27,6 +29,20 @@ class GaitTest(unittest.TestCase):
             one, other = (brute_gait.pose(i / 24 + half, "walk")["angles"] for half in (0, 0.5))
             for joint in ("hip", "knee", "ankle", "shoulder", "elbow", "wrist"):
                 self.assertAlmostEqual(one[joint, 1], other[joint, -1], 5)
+
+    def test_what_is_nearer_hides_what_is_behind_it(self):
+        """However its solids are listed, the picture shows the same one at each pixel."""
+        for beast, moves in ((brute, brute_gait), (colossus, gait)):
+            for facing in ("northeast", "southeast", "west"):
+                figure = beast.figure(moves.pose(0.4, "walk"), facing)
+                nearest = [max(figure.layers, key=lambda layer: layer.near[y, x]) for y, x in self.SPOTS]
+                shown = figure.finish().pixels
+                figure.layers.reverse()
+                again = figure.finish().pixels
+                for (y, x), layer in zip(self.SPOTS, nearest):
+                    if layer.mask[y, x] and tuple(shown[y, x][:3]) != figure.ink:
+                        self.assertIn(tuple(shown[y, x][:3]), (tuple(layer.sketch.pixels[y, x][:3]), layer.tone), (facing, x, y))
+                self.assertGreater((shown == again).all(axis=2).mean(), 0.985)
 
     def test_a_sliding_hand_of_the_brute_is_found(self):
         real = brute_gait.pose

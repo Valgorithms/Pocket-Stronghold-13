@@ -23,10 +23,12 @@ and give it a line in BEASTS.
 
 The bronze colossus is moved by a skeleton with a gait worked out from how people walk (beasts/gait.py), and the horned
 brute by one with four legs, after elephants and apes (beasts/brute_gait.py). Nothing is written while those find a foot
-that slides, a joint past its limits or one that jumps.
+that slides, a joint past its limits or one that jumps. Both are solids modelled round their bones, and what is nearer hides
+what is behind it (beasts/figure.py).
 """
 
 import argparse
+import concurrent.futures
 import os
 import sys
 
@@ -91,7 +93,13 @@ def slants(beast, t, doing):
     return [southeast, ImageOps.mirror(northeast), northeast, ImageOps.mirror(southeast)]
 
 
-def build(names):
+def moments(pool, draw, beast, parts, doing):
+    """The pictures of all moments of a movement, one after another. Several are drawn at once."""
+    count = len(parts)
+    return [image for images in pool.map(draw, [beast] * count, parts, [doing] * count) for image in images]
+
+
+def build(names, pool):
     sheet = dmi.Dmi(*SIZE)
     for name in names:
         alive, dead, stand_delay, walk_delay = BEASTS[name]
@@ -99,23 +107,23 @@ def build(names):
         for doing in ("stand", "walk"):
             count, delay = paces[doing]
             state = sheet.state(name, dirs=4, movement=doing == "walk")
-            state.frames = [image for i in range(count) for image in sides(alive, i / count, doing)]
+            state.frames = moments(pool, sides, alive, [i / count for i in range(count)], doing)
             state.delays = [delay] * count
         for doing in ONCE:
             count, delay = paces[doing]
             state = sheet.state(f"{name}_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
-            state.frames = [image for i in range(count) for image in sides(alive, i / (count - 1), doing)]
+            state.frames = moments(pool, sides, alive, [i / (count - 1) for i in range(count)], doing)
             state.delays = [delay] * count
         if name in ALL_ROUND:
             for doing in ("stand", "walk"):
                 count, delay = paces[doing]
                 state = sheet.state(f"{name}_slant" + ("_walk" if doing == "walk" else ""), dirs=4)
-                state.frames = [image for i in range(count) for image in slants(alive, i / count, doing)]
+                state.frames = moments(pool, slants, alive, [i / count for i in range(count)], doing)
                 state.delays = [delay] * count
             for doing in ONCE:
                 count, delay = paces[doing]
                 state = sheet.state(f"{name}_slant_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
-                state.frames = [image for i in range(count) for image in slants(alive, i / (count - 1), doing)]
+                state.frames = moments(pool, slants, alive, [i / (count - 1) for i in range(count)], doing)
                 state.delays = [delay] * count
         sheet.state(name + "_dead").frames = [dead().image()]
         if name in SLEEPERS:
@@ -171,7 +179,8 @@ def main():
     parser.add_argument("--strips", help="also save the frames of their blows and idle movements in this folder")
     parser.add_argument("--no-write", action="store_true", help="leave the .dmi alone")
     args = parser.parse_args()
-    sheet = build(args.only or list(BEASTS))
+    with concurrent.futures.ProcessPoolExecutor() as pool:
+        sheet = build(args.only or list(BEASTS), pool)
     if args.preview:
         preview(sheet, args.preview)
     if args.strips:
