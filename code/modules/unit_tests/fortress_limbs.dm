@@ -35,6 +35,25 @@
 	TEST_ASSERT_EQUAL(worker.limb_work_kind(thing, null), "tinker", "And only once")
 	for(var/kind in list("mine", "dig", "chop", "hammer", "chisel", "till", "weave", "tinker", "gather", "treat", "haul", "grind"))
 		TEST_ASSERT(length(limb_kept_strokes(kind, SOUTH)), "The core knows how to [kind]")
+	// The view turns, so every side of a worker is at the same stroke, and a pickaxe is swung with both hands on it.
+	for(var/kind in list("mine", "dig", "chop"))
+		for(var/way in list(NORTH, SOUTH, WEST))
+			TEST_ASSERT_EQUAL(length(limb_kept_strokes(kind, way)), length(limb_kept_strokes(kind, EAST)), "To [kind] takes as many strokes from every side")
+	for(var/way in list(NORTH, SOUTH))
+		worker.setDir(way)
+		TEST_ASSERT(worker.limb_work_for("mine", 1 SECONDS), "Somebody swings a pickaxe")
+		var/obj/effect/limb_rig/person/rig = worker.limb_rig
+		TEST_ASSERT_EQUAL(rig.facing, way, "The way they face")
+		for(var/list/stroke in limb_kept_strokes("mine", way))
+			var/list/places = rig.work_out_pose(stroke[3])
+			var/list/hands = list()
+			for(var/s in list("r", "l"))
+				var/matrix/fore = places["[s]_fore"]
+				var/x = rig.joints.hand_x(s, way)
+				var/y = rig.joints.fist_y
+				hands += list(list(fore.a * x + fore.b * y + fore.c, fore.d * x + fore.e * y + fore.f))
+			TEST_ASSERT(abs(hands[1][1] - hands[2][1]) < 5 && abs(hands[1][2] - hands[2][2]) < 5, "Both hands stay on the handle")
+		qdel(rig)
 
 	var/list/blows = list(
 		/obj/item/sword = "slash",
