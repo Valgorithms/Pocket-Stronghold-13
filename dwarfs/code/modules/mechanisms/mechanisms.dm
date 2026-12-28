@@ -2,7 +2,7 @@
 //
 // A trigger (a lever or a pressure plate) is tied with string to up to four
 // targets on the same level within seven tiles: a door, a fence gate, a
-// stone-fall trap, a drawbridge (bridges_cages.dm, where a lever thrown
+// stone-fall trap, a drawbridge (drawbridge.dm, where a lever thrown
 // lowers the bridge and thrown back raises it), a portcullis or floodgate
 // (heavy_gates.dm) or upright spikes (weapon_traps.dm). Working the trigger pulls every cord tied to it.
 //
@@ -36,7 +36,7 @@
 	var/obj/structure/S = A
 	if(istype(S) && S.works_by_cord)
 		return TRUE
-	return istype(A, /obj/structure/mineral_door) || istype(A, /obj/structure/gate) || istype(A, /obj/structure/stone_fall_trap) || istype(A, /obj/structure/drawbridge)
+	return istype(A, /obj/structure/mineral_door) || istype(A, /obj/structure/gate) || istype(A, /obj/structure/stone_fall_trap) || (istype(A, /obj/structure/drawbridge) && !istype(A, /obj/structure/drawbridge/landing))
 
 /// The first thing on T on storey that a cord can work, or null.
 /proc/mechanism_actuator_on(turf/T, storey = 0)

@@ -5,6 +5,9 @@
 // /datum/view_data viewport wrapper, storey_index multi-storey fortresses,
 // dynamic lighting corners, and core moving limbs (CORE_HAS_LIMBS).
 
+/// This game's own shape: a drawbridge on end or on its way (drawbridge.dm).
+#define TILT_SHAPE_BRIDGE 101
+
 /// Plane master for 2.5D raised walls, furniture, and upright pictures.
 /// Relays independently onto RENDER_PLANE_MASTER above RENDER_PLANE_GAME / RENDER_PLANE_ABOVE_GAME
 /// and below RENDER_PLANE_NON_GAME / HUD_PLANE so straight-plane mode never double-rotates.
@@ -341,7 +344,19 @@
 		return TILT_SHAPE_DOOR
 	if(istype(A, /obj/structure/stairs) || istype(A, /obj/structure/ladder) || istype(A, /obj/structure/storey/stairs) || istype(A, /obj/structure/storey/ladder))
 		return TILT_SHAPE_CLIMB
+	if(istype(A, /obj/structure/drawbridge))
+		var/obj/structure/drawbridge/bridge = A
+		return bridge.density || !isnull(bridge.swing_angle) ? TILT_SHAPE_BRIDGE : 0 // lying, it is part of the ground
 	return 0
+
+/datum/free_view/ps13/fv_solid_extra_key(atom/A, shape)
+	if(shape != TILT_SHAPE_BRIDGE)
+		return ..()
+	var/obj/structure/drawbridge/bridge = A
+	return ",[bridge.swing_angle],[!!bridge.beside(turn(bridge.dir, 90))],[!!bridge.beside(turn(bridge.dir, -90))]"
+
+/datum/free_view/ps13/fv_solid_extra_pieces(atom/A, shape, seen, lift, storey)
+	return shape == TILT_SHAPE_BRIDGE ? bridge_pieces(A, seen, lift, storey) : ..() // drawbridge.dm
 
 /datum/free_view/ps13/fv_solid_is_table(atom/A)
 	return istype(A, /obj/structure/table)
@@ -429,3 +444,5 @@ SUBSYSTEM_DEF(free_view)
 	set name = "Reset View North"
 	set category = "View"
 	free_view_square()
+
+#undef TILT_SHAPE_BRIDGE

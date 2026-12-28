@@ -1,21 +1,12 @@
-// Drawbridges and cage traps, after Dwarf Fortress.
-//
-// Drawbridge: a timber span, built lowered, that a lever or pressure plate raises
-// into a wall and lowers again (mechanisms.dm). Segments side by side move as one
-// bridge, up to DRAWBRIDGE_MAX_SPAN of them, so one cord works the whole span.
-// A lowered bridge can be walked on, even over open air: build a lattice there
-// first and the bridge takes its place. Raised, it blocks the way and the sight,
-// and throws whatever stood on it aside.
+// Cage traps, after Dwarf Fortress. Drawbridges are in drawbridge.dm.
 //
 // Cage trap: a set cage that snaps shut on the first creature to step in that is
 // neither a dwarf of the fortress nor its guest or tame animal. Megabeasts and forgotten beasts are too big for it.
 // The captive stays inside until a dwarf releases it, or tames it if it is an
 // animal. An empty sprung cage is set again with an empty hand.
 //
-// Art: the cage is drawn by tools/sprites/create_cage.py, the bridge by create_workings.py.
+// Art: tools/sprites/create_cage.py.
 
-#define DRAWBRIDGE_MAX_SPAN 12
-#define DRAWBRIDGE_FLING_RANGE 3
 #define CAGE_RESET_TIME (3 SECONDS)
 #define CAGE_TAME_TIME (10 SECONDS)
 /// How long the gate takes to fall: the frames of "front_closing" in cage.dmi.
@@ -24,140 +15,6 @@
 #define CAGE_FLOOR_HEIGHT 3
 /// Captives with a picture wider than a tile are drawn this wide, crouched to fit behind the bars.
 #define CAGE_CAPTIVE_WIDTH 40
-
-/obj/structure/drawbridge
-	name = "drawbridge"
-	desc = "A span of heavy timber on chains. A lever or pressure plate tied to it with string raises it into a wall and lowers it again; segments side by side move together."
-	icon = 'dwarfs/icons/structures/drawbridge.dmi'
-	icon_state = "lowered"
-	anchored = TRUE
-	density = FALSE
-	opacity = FALSE
-	layer = LOW_OBJ_LAYER
-	obj_flags = CAN_BE_HIT | BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN
-	flags_cavein = CAVEIN_IGNORE
-	materials = /datum/material/wood/pine/treated
-	// A lowered bridge is a floor of its storey on a storey map (dwarfs/code/modules/storeys/storey_build.dm).
-	storey_floor = TRUE
-	var/raised = FALSE
-
-/obj/structure/drawbridge/build_material_icon(_file, state)
-	return apply_palettes(..(), materials)
-
-/obj/structure/drawbridge/Initialize(mapload)
-	. = ..()
-	storey_floor_sync()
-	// The bridge takes the place of the lattice it was built on.
-	for(var/obj/structure/lattice/L in loc)
-		if(same_storey(src, L))
-			qdel(L)
-
-/obj/structure/drawbridge/Destroy()
-	storey_floor = FALSE
-	storey_floor_sync()
-	return ..()
-
-/obj/structure/drawbridge/update_icon_state()
-	. = ..()
-	icon_state = raised ? "raised" : "lowered"
-
-/obj/structure/drawbridge/examine(mob/user)
-	. = ..()
-	. += span_notice("It is [raised ? "raised" : "lowered"].")
-
-/// Every segment of this bridge: this one and the lowered or raised segments joined to it side by side.
-/obj/structure/drawbridge/proc/span()
-	. = list(src)
-	var/list/queue = list(src)
-	while(length(queue) && length(.) < DRAWBRIDGE_MAX_SPAN)
-		var/obj/structure/drawbridge/here = queue[1]
-		queue.Cut(1, 2)
-		for(var/dir in GLOB.cardinals)
-			var/turf/T = get_step(here, dir)
-			for(var/obj/structure/drawbridge/next in T)
-				if(next.raised == raised && same_storey(src, next) && !(next in .) && length(.) < DRAWBRIDGE_MAX_SPAN)
-					. += next
-					queue += next
-
-/// Raises or lowers the whole span. state TRUE lowers, FALSE raises, null turns it. Returns TRUE if it moved.
-/obj/structure/drawbridge/proc/work(state)
-	var/want_raised = isnull(state) ? !raised : !state
-	if(want_raised == raised)
-		return FALSE
-	for(var/obj/structure/drawbridge/segment as anything in span())
-		segment.set_raised(want_raised)
-	playsound(src, 'sound/effects/break_stone.ogg', 50, TRUE)
-	visible_message(span_warning("[src] [want_raised ? "swings up with a rattle of chains" : "crashes down"]!"))
-	return TRUE
-
-/obj/structure/drawbridge/proc/set_raised(new_raised)
-	raised = new_raised
-	set_density(raised)
-	set_opacity(raised)
-	layer = raised ? ABOVE_MOB_LAYER : LOW_OBJ_LAYER
-	update_appearance()
-	show_flick(raised ? "raising" : "lowering", src)
-	storey_floor = !raised
-	storey_floor_sync()
-	if(raised)
-		obj_flags &= ~(BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN)
-		fling_off()
-	else
-		obj_flags |= BLOCK_Z_IN_UP | BLOCK_Z_OUT_DOWN
-
-/// A save keeps whether the bridge was raised, not that a raised bridge blocks the sight.
-/obj/structure/drawbridge/world_save_loaded()
-	. = ..()
-	set_opacity(raised)
-	storey_floor_sync()
-
-/// Throws whatever stood on the bridge to an open side.
-/obj/structure/drawbridge/proc/fling_off()
-	if(!loc)
-		return
-	var/own_storey = storey_of(src)
-	var/list/sides = list()
-	var/list/fallback_sides = list()
-	for(var/dir in GLOB.cardinals)
-		var/turf/T = get_step(src, dir)
-		if(T && storey_walkable(T, own_storey) && !T.is_blocked_turf(TRUE, storey = own_storey))
-			if(!storey_locate_at(/obj/structure/drawbridge, T, own_storey))
-				sides += dir
-			else
-				fallback_sides += dir
-	var/list/escape_dirs = length(sides) ? sides : fallback_sides
-	for(var/atom/movable/AM as anything in loc.contents.Copy())
-		if(QDELETED(AM) || AM == src || AM.anchored || (!isliving(AM) && !isitem(AM)) || !same_storey(AM, src))
-			continue
-		if(!length(escape_dirs))
-			if(isliving(AM))
-				var/mob/living/L = AM
-				L.Knockdown(2 SECONDS)
-				to_chat(L, span_userdanger("The bridge rears up beneath you!"))
-			continue
-		var/dir = pick(escape_dirs)
-		var/turf/target = get_ranged_target_turf(src, dir, DRAWBRIDGE_FLING_RANGE)
-		var/turf/first = get_step(src, dir)
-		if(first)
-			AM.forceMove(first)
-		if(isliving(AM))
-			var/mob/living/L = AM
-			L.Knockdown(2 SECONDS)
-			to_chat(L, span_userdanger("The bridge rears up and throws you off!"))
-		AM.throw_at(target, DRAWBRIDGE_FLING_RANGE - 1, 2)
-
-/obj/structure/drawbridge/CanAllowThrough(atom/movable/mover, border_dir)
-	. = ..()
-	if(!raised)
-		return TRUE
-
-/obj/structure/blueprint/drawbridge
-	name = "drawbridge"
-	desc = "A timber span that a lever raises into a wall. Build a lattice first to span open air."
-	target_structure = /obj/structure/drawbridge
-	reqs = list(/obj/item/stack/sheet/planks=4, /obj/item/ingot=1, /obj/item/stack/sheet/string=1)
-	cat = BLUEPRINT_CAT_UTILS
-	build_exp = 70
 
 // ---- cage traps -----------------------------------------------------------------
 
@@ -412,8 +269,6 @@
 	cat = BLUEPRINT_CAT_UTILS
 	build_exp = 80
 
-#undef DRAWBRIDGE_MAX_SPAN
-#undef DRAWBRIDGE_FLING_RANGE
 #undef CAGE_RESET_TIME
 #undef CAGE_TAME_TIME
 #undef CAGE_SNAP_TIME

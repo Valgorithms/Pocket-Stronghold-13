@@ -344,26 +344,84 @@
 	TEST_ASSERT(mood.mood_events["finished_order"], "Finishing an order should give a good thought")
 	qdel(fort)
 
-/// A lever works a whole drawbridge span: thrown back it raises into a wall and
-/// throws off whoever stood on it, thrown it lowers again.
+/// A lever works a whole drawbridge span over a gap: thrown back it stands up on the lever's side and leaves the rest
+/// of its tiles free, thrown it comes down, reaches onto the far bank and crushes whoever is there.
+/datum/unit_test/mechanism_drawbridge
+
+/// Waits until bridge has stopped moving.
+/datum/unit_test/mechanism_drawbridge/proc/wait_for(obj/structure/drawbridge/bridge)
+	var/give_up = world.time + 5 SECONDS
+	while(!isnull(bridge.swing_angle) && world.time < give_up)
+		sleep(world.tick_lag)
+	TEST_ASSERT(isnull(bridge.swing_angle), "A bridge should come to rest")
+
 /datum/unit_test/mechanism_drawbridge/Run()
 	var/turf/base = run_loc_floor_bottom_left
-	var/obj/structure/mechanism/lever/lever = allocate(/obj/structure/mechanism/lever, base)
-	var/obj/structure/drawbridge/near = allocate(/obj/structure/drawbridge, locate(base.x + 2, base.y + 1, base.z))
-	var/obj/structure/drawbridge/far = allocate(/obj/structure/drawbridge, locate(base.x + 3, base.y + 1, base.z))
+	var/turf/A = locate(base.x + 1, base.y + 1, base.z)
+	var/turf/B = get_step(A, EAST)
+	var/turf/bank = get_step(B, EAST)
+	var/old_type = A.type
+	A = A.ChangeTurf(/turf/open/water)
+	B = B.ChangeTurf(/turf/open/water)
+	var/obj/structure/mechanism/lever/lever = allocate(/obj/structure/mechanism/lever, locate(base.x, base.y + 1, base.z))
+	lever.links = list("1,0")
+	var/obj/structure/drawbridge/near = allocate(/obj/structure/drawbridge, A)
+	var/obj/structure/drawbridge/far = allocate(/obj/structure/drawbridge, B)
+	near.settle()
 	TEST_ASSERT_EQUAL(length(near.span()), 2, "Segments side by side are one bridge")
-	lever.links = list("2,1")
-	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, get_turf(far))
+	TEST_ASSERT(near.dir == EAST && far.dir == EAST, "A bridge falls away from its lever")
+	var/obj/structure/drawbridge/landing/end = locate() in bank
+	TEST_ASSERT(end && end.of == far, "A bridge over a gap reaches onto the far bank")
+	TEST_ASSERT(!(locate(/obj/structure/drawbridge/landing) in lever.loc), "It has one end only")
+
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, B)
 	TEST_ASSERT(!near.density && near.CanPass(walker, EAST), "A lowered bridge can be walked on")
 	TEST_ASSERT_EQUAL(lever.pull(TRUE), 0, "A lowered bridge stays lowered when the lever is thrown")
 	TEST_ASSERT_EQUAL(lever.pull(FALSE), 1, "Throwing the lever back raises the bridge")
-	TEST_ASSERT(near.raised && far.raised, "The whole span rises")
-	TEST_ASSERT(near.density && near.opacity, "A raised bridge blocks the way and the sight")
-	TEST_ASSERT(get_turf(walker) != get_turf(far), "A rising bridge throws off whoever stood on it")
+	TEST_ASSERT(near.raised && far.raised && end.raised, "The whole span rises")
+	TEST_ASSERT(near.density && !near.opacity, "A rising bridge blocks the way, and one sees past it")
+	TEST_ASSERT(!far.density && !far.opacity && !end.density, "A raised bridge leaves its other tiles free")
+	TEST_ASSERT(get_turf(walker) != B, "A rising bridge throws off whoever stood on it")
 	TEST_ASSERT(!(near.obj_flags & BLOCK_Z_OUT_DOWN), "A raised bridge no longer holds anyone up")
+	wait_for(near)
+	TEST_ASSERT(near.density && near.opacity && !far.opacity, "A raised bridge blocks the way and the sight where it stands")
+	TEST_ASSERT_EQUAL(near.icon_state, "raised", "It is seen standing at its hinge")
+	TEST_ASSERT_EQUAL(far.icon_state, "folded", "It is not seen further out")
+
+	var/mob/living/carbon/human/under = allocate(/mob/living/carbon/human, bank)
+	var/mob/living/carbon/human/beside = allocate(/mob/living/carbon/human, get_step(bank, NORTH))
+	var/hurt = beside.getBruteLoss()
+	walker.forceMove(base)
 	TEST_ASSERT_EQUAL(lever.pull(TRUE), 1, "Throwing the lever lowers the bridge")
-	TEST_ASSERT(!near.raised && !far.raised && !far.density, "The whole span comes down")
+	TEST_ASSERT(under.stat != DEAD && !far.is_floor(), "Nobody is hit before the bridge is down")
+	wait_for(near)
+	TEST_ASSERT(!near.raised && !far.raised && !far.density && !near.density, "The whole span comes down")
 	TEST_ASSERT(near.obj_flags & BLOCK_Z_OUT_DOWN, "A lowered bridge holds walkers up over open air")
+	TEST_ASSERT_EQUAL(under.stat, DEAD, "A bridge crushes whoever it comes down on")
+	TEST_ASSERT(beside.stat != DEAD && beside.getBruteLoss() == hurt, "It leaves whoever stands beside it alone")
+
+	// Something built under it keeps it up.
+	TEST_ASSERT(near.work(FALSE), "The bridge rises again")
+	wait_for(near)
+	var/obj/structure/post = new /obj/structure(B)
+	post.anchored = TRUE
+	post.set_density(TRUE)
+	TEST_ASSERT(!near.work(TRUE) && near.raised, "A bridge does not come down through what is built under it")
+	qdel(post)
+	TEST_ASSERT(near.work(TRUE), "It comes down once that is gone")
+	wait_for(near)
+
+	// Hung on its other side it falls the other way.
+	TEST_ASSERT(near.hangs_from(EAST), "A bridge can hang from the far bank")
+	near.settle(EAST)
+	TEST_ASSERT(far.dir == WEST && QDELETED(end) && (locate(/obj/structure/drawbridge/landing) in lever.loc), "Hung the other way, its end lies on the other bank")
+
+	// The end goes with the bridge.
+	qdel(near)
+	TEST_ASSERT(!(locate(/obj/structure/drawbridge/landing) in lever.loc), "The end of a bridge goes with its last segment")
+	qdel(far)
+	A.ChangeTurf(old_type)
+	B.ChangeTurf(old_type)
 
 /// Waits until cage has shut on somebody, and looks at once: the gate falls for no more than a moment.
 /datum/unit_test/cage_trap/proc/wait_for_captive(obj/structure/cage_trap/cage)

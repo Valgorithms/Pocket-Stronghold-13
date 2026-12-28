@@ -1513,6 +1513,7 @@
 #include "dwarfs\code\modules\making\pictures.dm"
 #include "dwarfs\code\modules\making\workshop_window.dm"
 #include "dwarfs\code\modules\mechanisms\bridges_cages.dm"
+#include "dwarfs\code\modules\mechanisms\drawbridge.dm"
 #include "dwarfs\code\modules\mechanisms\heavy_gates.dm"
 #include "dwarfs\code\modules\mechanisms\mechanisms.dm"
 #include "dwarfs\code\modules\mechanisms\siege_engines.dm"
