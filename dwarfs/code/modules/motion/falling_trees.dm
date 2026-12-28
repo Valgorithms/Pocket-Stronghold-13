@@ -84,6 +84,8 @@ GLOBAL_LIST_INIT(tree_fall, list(list(3, 3.5), list(10, 3), list(24, 2.5), list(
 		return
 	var/look = species
 	if(species == "apple" && is_on_surface(src))
+		if(blighted_tree(src))
+			return
 		switch(tree_season())
 			if("autumn")
 				look = "apple_autumn"

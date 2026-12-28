@@ -13,7 +13,10 @@
 // flies straight and goes through everybody on its line, friend or foe, until something solid
 // stops it. Catapult: takes one rock. It is thrown in an arc over whatever stands between and
 // bursts where it lands, which is a tile or more off in unskilled hands. It can't throw at
-// what is close, nor under a roof. Bolts and stones are lost.
+// what is close, nor under a roof. What stands highest where it comes down takes the blow: a roof, a wall, or
+// the ground and whoever is on it. Bolts and stones are lost.
+//
+// Attackers bring engines of their own (field_engines.dm). An engine of the fortress shoots at their crews first.
 //
 // Art: tools/sprites/create_defences.py.
 
@@ -27,8 +30,11 @@
 #define CATAPULT_SHARDS 14
 /// How far off a dwarf still sees where the stone has to go.
 #define CATAPULT_SPOTTER 12
-/// Damage to what stands where the stone lands.
+/// Damage to what stands where the stone lands, and to a wall.
 #define CATAPULT_BREAKS 90
+#define CATAPULT_BREAKS_WALL 180
+/// How many tiles nearer than they are the crew of an engine counts as a target.
+#define SIEGE_CREW_WORTH 8
 
 // ---- what can be shot at -----------------------------------------------------------------
 
@@ -190,22 +196,34 @@
 	var/off = abs(a - b)
 	return off > 180 ? 360 - off : off
 
-/// TRUE when A lies where the engine can shoot.
-/obj/structure/siege_engine/proc/covers(atom/A)
+/// TRUE when A lies where the engine can shoot, or could if it faced that way.
+/obj/structure/siege_engine/proc/covers(atom/A, facing = dir)
 	var/turf/T = get_turf(A)
-	if(!T || T.z != z || storey_of(A) != storey_of(src))
+	if(!T || T.z != z || !gets_to(T, storey_of(A)))
 		return FALSE
 	var/distance = get_dist(src, T)
-	return distance >= min_reach && distance <= reach && siege_angle_off(dir2angle(dir), get_angle(src, T)) <= SIEGE_ARC
+	return distance >= min_reach && distance <= reach && siege_angle_off(dir2angle(facing), get_angle(src, T)) <= SIEGE_ARC
 
-/// The nearest enemy the engine can shoot at, or null. With careful, none that would cost one of ours.
+/// TRUE when what it shoots can get to storey of T.
+/obj/structure/siege_engine/proc/gets_to(turf/T, storey)
+	return storey == storey_of(src)
+
+/// The way it has to face to cover A, or 0.
+/obj/structure/siege_engine/proc/facing_for(atom/A)
+	for(var/facing in GLOB.cardinals)
+		if(covers(A, facing))
+			return facing
+	return 0
+
+/// The nearest enemy the engine can shoot at, or null. The crew of an engine at work counts as nearer than it is. With
+/// careful, none that would cost one of ours.
 /obj/structure/siege_engine/proc/find_target(careful = FALSE)
 	RETURN_TYPE(/mob/living)
 	var/best = INFINITY
 	for(var/mob/living/M as anything in GLOB.mob_living_list)
 		if(M.z != z || !isturf(M.loc) || !fortress_enemy(M) || !covers(M))
 			continue
-		var/distance = get_dist(src, M)
+		var/distance = get_dist(src, M) - (M.siege_crew && !M.siege_crew.free ? SIEGE_CREW_WORTH : 0)
 		if(distance >= best || !in_sight(M) || (careful && !safe_to_loose(M.loc)))
 			continue
 		best = distance
@@ -356,17 +374,25 @@
 /obj/structure/siege_engine/catapult/takes(obj/item/I)
 	return istype(I, /obj/item/stack/ore/stone)
 
-/// TRUE when the stone has no roof over it at T.
-/obj/structure/siege_engine/catapult/proc/open_above(turf/T)
-	var/own_storey = storey_of(src)
-	return !STOREY_IS_ROCK(own_storey) && !storey_floor_at(T, own_storey + 1)
+/// TRUE when there is nothing but sky over storey of T.
+/obj/structure/siege_engine/catapult/proc/open_above(turf/T, storey)
+	return !STOREY_IS_ROCK(storey) && storey_top_at(T) == storey
 
-/obj/structure/siege_engine/catapult/covers(atom/A)
-	return ..() && open_above(loc) && open_above(get_turf(A))
+/// The highest storey of T that something of it stands or lies on, 0 for the ground.
+/proc/storey_top_at(turf/T)
+	if(GLOB.storey_pieces_count)
+		for(var/storey in STOREY_TOP to 1 step -1)
+			if(storey_floor_at(T, storey) || storey_wall_at(T, storey))
+				return storey
+	return 0
+
+/// The stone goes up and comes down, so it gets to any storey under the open sky.
+/obj/structure/siege_engine/catapult/gets_to(turf/T, storey)
+	return open_above(T, storey) && open_above(loc, storey_of(src))
 
 /// It throws over walls, so it is enough that one of our dwarves sees M and calls out.
 /obj/structure/siege_engine/catapult/in_sight(mob/living/M)
-	if(..())
+	if(same_storey(src, M) && ..())
 		return TRUE
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H?.stat == CONSCIOUS && isturf(H.loc) && H.z == M.z && get_dist(H, M) <= CATAPULT_SPOTTER && same_storey(H, M) && storey_line_clear(H.loc, M.loc, storey_of(M), list()))
@@ -374,13 +400,13 @@
 	return FALSE
 
 /obj/structure/siege_engine/catapult/safe_to_loose(turf/T)
-	for(var/mob/living/M in range(2, T))
-		if(same_storey(src, M) && fortress_friend(M))
+	for(var/mob/living/M in range(2, T)) // any storey: checked here
+		if(fortress_friend(M) && storey_of(M) == storey_top_at(get_turf(M)))
 			return FALSE
 	return TRUE
 
 /obj/structure/siege_engine/catapult/loose_by_hand(mob/living/user)
-	if(!open_above(loc))
+	if(!open_above(loc, storey_of(src)))
 		to_chat(user, span_warning("[src] needs open sky over it."))
 		return FALSE
 	var/turf/T = get_turf(find_target())
@@ -400,7 +426,7 @@
 	var/obj/effect/temp_visual/catapult_stone/picture = storey_new(/obj/effect/temp_visual/catapult_stone, loc, storey_of(src))
 	picture?.fly(ammo, landing, time)
 	qdel(ammo)
-	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(catapult_stone_lands), landing, storey_of(src), user), time)
+	addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(catapult_stone_lands), landing, user), time)
 
 /obj/effect/temp_visual/catapult_stone
 	name = "stone"
@@ -419,10 +445,16 @@
 	animate(pixel_x = dx, pixel_y = dy, time = time / 2)
 	QDEL_IN(src, time)
 
-/// The stone comes down on storey of T, or on the first thing under it that holds.
-/proc/catapult_stone_lands(turf/T, storey, mob/living/user)
-	while(storey > 0 && !storey_floor_at(T, storey))
-		storey--
+/// The stone comes down on T: on the highest thing that stands there, or down a hole as far as that goes.
+/proc/catapult_stone_lands(turf/T, mob/living/user)
+	var/storey = storey_top_at(T)
+	while(!storey_floor_at(T, storey))
+		if(storey_map() ? !storey_open_below(T, storey) : !SSmapping.get_turf_below(T))
+			break
+		if(storey_map())
+			storey--
+		else
+			T = SSmapping.get_turf_below(T)
 	playsound(T, 'sound/effects/break_stone.ogg', 90, TRUE)
 	raise_dust(T, storey, "dig_dust")
 	for(var/mob/living/L in range(1, T))
@@ -438,8 +470,12 @@
 			L.apply_damage(CATAPULT_SHARDS, BRUTE, zone, L.run_armor_check(zone, SHARP, silent = TRUE), attack_type = SHARP)
 		if(user && !QDELETED(L))
 			log_combat(user, L, "hit with a catapult stone")
+	var/turf/closed/wall/wall = T
+	if(!storey && istype(wall))
+		wall.batter(CATAPULT_BREAKS_WALL)
+		return
 	for(var/obj/structure/S in T) // any storey: checked below
-		if(S.storey == storey && !istype(S, /obj/structure/storey))
+		if(S.storey == storey && (!istype(S, /obj/structure/storey) || S == siege_breakable(T, storey)))
 			S.take_damage(CATAPULT_BREAKS, BRUTE, BLUNT)
 
 /obj/structure/blueprint/catapult
@@ -458,4 +494,6 @@
 #undef CATAPULT_DAMAGE
 #undef CATAPULT_SHARDS
 #undef CATAPULT_BREAKS
+#undef CATAPULT_BREAKS_WALL
+#undef SIEGE_CREW_WORTH
 #undef CATAPULT_SPOTTER

@@ -38,6 +38,13 @@
 	position = generator("box", list(-520, -260, 0), list(560, 440, 0))
 	velocity = list(-2, -23, 0)
 
+/// The rain of evil land: fewer drops, heavier and slower. It takes the colour of its kind.
+/particles/weather/rain/foul
+	icon_state = "foul_drop"
+	count = 700
+	lifespan = generator("num", 10, 15, NORMAL_RAND)
+	velocity = list(-1, -15, 0)
+
 /particles/weather/snow
 	icon_state = "flake"
 	count = 500
@@ -57,7 +64,7 @@
 	plane = WEATHER_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
-	/// FALLING_RAIN or FALLING_SNOW while it falls.
+	/// FALLING_RAIN, FALLING_SNOW or FALLING_FOUL while it falls.
 	var/kind
 
 /// Lets new_kind fall from now on. With null no new drops come, and the last ones fall and fade.
@@ -69,6 +76,10 @@
 		if(FALLING_RAIN)
 			particles = new /particles/weather/rain
 			particles.spawning = 75
+		if(FALLING_FOUL)
+			particles = new /particles/weather/rain/foul
+			particles.color = "[embark_site().foul_rain()?.colour]c0"
+			particles.spawning = 45
 		if(FALLING_SNOW)
 			particles = new /particles/weather/snow
 			particles.spawning = 7
@@ -128,7 +139,7 @@
 	screen |= weather_view
 	cover_roofs(here, storey, turned)
 	var/loud = 0
-	if(kind == FALLING_RAIN && (prefs?.toggles & SOUND_AMBIENCE))
+	if(kind != FALLING_SNOW && (prefs?.toggles & SOUND_AMBIENCE))
 		loud = falls_on(here, storey) ? WEATHER_LOUD : WEATHER_MUFFLED
 	hear_weather(loud)
 
@@ -190,6 +201,8 @@
 	if(cached)
 		return cached
 	var/image/drops = image(WEATHER_ICON, null, state)
+	if(kind == FALLING_FOUL)
+		drops.color = embark_site().foul_rain()?.colour
 	drops.plane = ABOVE_GAME_PLANE
 	drops.layer = PS13_DISCORD_WEATHER_LAYER
 	drops.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
@@ -218,7 +231,7 @@
 	var/datum/discord_activity/DA = discord_activity()
 	if(!length(DA?.watches))
 		return
-	var/raining = GLOB.fortress.falling() == FALLING_RAIN
+	var/raining = GLOB.fortress.falling() in list(FALLING_RAIN, FALLING_FOUL)
 	for(var/did in DA.watches)
 		var/datum/discord_watch/W = DA.watches[did]
 		var/mob/M = W?.playing ? W.target_mob() : null

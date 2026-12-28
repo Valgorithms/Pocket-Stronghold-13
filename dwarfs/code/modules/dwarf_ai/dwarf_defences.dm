@@ -4,7 +4,8 @@
 //   enemies has one dwarf beside it while the fortress is under attack, who looses it when an enemy
 //   comes into its arc and loads it again. An enemy that gets near drives the dwarf off, like
 //   any other civilian.
-// - Traps that went off are set again, and jammed ones cleared, once no attack is on.
+// - Traps that went off are set again, and jammed ones cleared, once no attack is on. Planks that attackers
+//   laid over the water are taken up.
 //
 // Who may do this is the labor FORTRESS_LABOR_DEFENCE of the work details.
 
@@ -92,6 +93,9 @@
 	var/obj/structure/cage_trap/cage = S
 	if(istype(cage))
 		return !cage.loaded && !cage.captive
+	var/obj/structure/plank_bridge/planks = S
+	if(istype(planks))
+		return planks.enemy_laid && !storey_locate_at(/mob/living, planks.loc, planks.storey)
 	var/obj/structure/weapon_trap/weapons = S
 	return istype(weapons) && weapons.jammed
 

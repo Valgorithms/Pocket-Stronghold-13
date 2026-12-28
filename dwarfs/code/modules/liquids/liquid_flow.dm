@@ -142,6 +142,7 @@ SUBSYSTEM_DEF(liquids)
 
 /// The surface froze or thawed (dress_surface()).
 /datum/controller/subsystem/liquids/proc/season_changed()
+	SSmillworks.water_stirred = TRUE
 	for(var/obj/effect/liquid/L as anything in all_liquids())
 		if(QDELETED(L) || L.storey < 0)
 			continue
@@ -368,6 +369,7 @@ SUBSYSTEM_DEF(liquids)
 /proc/liquid_stir(turf/T, storey)
 	if(!length(GLOB.loose_liquids) && !length(SSliquids.feeds))
 		return
+	SSmillworks.water_stirred = TRUE // the water wheels look again
 	liquid_stir_one(T, storey)
 	for(var/dir in GLOB.cardinals)
 		liquid_stir_one(get_step(T, dir), storey)

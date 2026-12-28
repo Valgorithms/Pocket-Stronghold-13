@@ -37,6 +37,8 @@ GLOBAL_LIST_EMPTY(job_boards)
 	var/list/datum/work_condition/conditions = list()
 	/// Optional free-text condition note submitted via Discord Play.
 	var/condition_note
+	/// TRUE for an order that the fortress keeps itself (clothes_needs.dm): its amount follows the need.
+	var/standing = FALSE
 
 /// A stable key for a fortress member: their ckey, the ckey of the player
 /// who owns the dwarf while they are away, or for a dwarf nobody has claimed an id
@@ -161,6 +163,9 @@ GLOBAL_LIST_EMPTY(job_boards)
 	if(order.state == JOB_ORDER_DONE || !can_manage_order(user, order))
 		return FALSE
 	orders -= order.id
+	if(order.standing)
+		keep_clothed = FALSE
+		check_clothes_orders()
 	return TRUE
 
 /obj/structure/job_board
@@ -228,6 +233,7 @@ GLOBAL_LIST_EMPTY(job_boards)
 	data["maxConditions"] = WORK_ORDER_MAX_CONDITIONS
 	data["repeatingOrders"] = repeating_order_count()
 	data["maxRepeatingOrders"] = WORK_ORDER_MAX_REPEATING
+	data["clothes"] = clothes_ui_data(user)
 	return data
 
 /// Does what user clicked in a list of orders. Returns TRUE when something changed.
@@ -239,6 +245,8 @@ GLOBAL_LIST_EMPTY(job_boards)
 		var/item_name = params["item"]
 		var/path = istext(item_name) && can_post_orders(user) ? workshop_order_choices()[item_name] : null
 		. = path && isnum(params["amount"]) && !!post_workshop_order(user, item_name, path, params["amount"])
+	else if(action == "keep_clothed")
+		. = set_keep_clothed(user, !keep_clothed)
 	else
 		var/datum/job_order/order = orders["[params["id"]]"]
 		if(!order)

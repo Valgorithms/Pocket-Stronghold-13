@@ -80,6 +80,7 @@
 	page_look()
 
 /obj/effect/limb_rig/person/dweller/note_holds(sync = TRUE, notify = TRUE)
+	read_lifted()
 	..()
 	page_look()
 
@@ -1338,7 +1339,7 @@
 		"adventure_talk_to" = "Talk and people", "open_language_menu_verb" = "Talk and people", "fortress_pray" = "Talk and people",
 		"whisper_verb" = "Talk and people", "fortress_emotes" = "Talk and people",
 		"toggle_resting" = "Body and rest", "stop_pulling1" = "Body and rest", "fortress_ground" = "Body and rest",
-		"fortress_climb" = "Body and rest",
+		"fortress_climb" = "Body and rest", "toggle_sneaking" = "Body and rest",
 		"fortress_spar" = "Learning and trade", "recipes" = "Learning and trade", "notes" = "Learning and trade",
 		"adventure_log_verb" = "Learning and trade",
 	)

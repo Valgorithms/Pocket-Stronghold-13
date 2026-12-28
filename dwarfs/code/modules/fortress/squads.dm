@@ -261,7 +261,7 @@
 /// Shows or clears a member's arrow to the squad's order.
 /datum/fortress_state/proc/update_order_alert(mob/living/M, datum/squad/S)
 	var/turf/T = S.order_turf()
-	if(!T || S.order == SQUAD_ORDER_NONE || (S.order == SQUAD_ORDER_MISSION && mission_stays_home(M)))
+	if(!T || S.order == SQUAD_ORDER_NONE || (S.order == SQUAD_ORDER_MISSION && mission_stays_home(M) && !march_is_coming(M)))
 		M.clear_alert("squad_order")
 		return
 	var/atom/movable/screen/alert/kingsense/squad/A = M.throw_alert("squad_order", /atom/movable/screen/alert/kingsense/squad)
@@ -552,6 +552,19 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(action == "create")
 		return !!fort.create_squad(user, params["name"])
+	if(action == "march")
+		return fort.march_decide(fort.missions["[params["mission"]]"], user, !!params["going"])
+	if(action == "march_window" && user.marching)
+		GLOB.march_panel.ui_interact(user)
+		return TRUE
+	var/place = "[params["site"]]"
+	switch(action)
+		if("call_home")
+			return fort.call_home(user, place, "[params["key"]]")
+		if("give_up")
+			return fort.give_up_holding(user, place)
+		if("levy")
+			return fort.set_levy(user, place, "[params["what"]]")
 	var/datum/squad/S = fort.squads["[params["id"]]"]
 	if(!S)
 		return FALSE
@@ -579,7 +592,12 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 		if("patrol_clear")
 			return fort.clear_patrol(user, S)
 		if("mission")
-			return !!fort.send_mission(user, S, "[params["site"]]", "[params["kind"]]")
+			var/list/others = list()
+			for(var/id in params["others"])
+				var/datum/squad/other = fort.squads["[id]"]
+				if(other)
+					others |= other
+			return !!fort.send_mission(user, S, place, "[params["kind"]]", others, params["stay"])
 
 #undef SQUAD_MAX_MEMBERS
 #undef SQUAD_MAX_NAME

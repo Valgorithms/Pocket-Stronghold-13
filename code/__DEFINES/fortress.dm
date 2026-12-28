@@ -14,6 +14,9 @@
 /// What falls from the sky (weather.dm).
 #define FALLING_RAIN "rain"
 #define FALLING_SNOW "snow"
+#define FALLING_FOUL "foul"
+/// A site is evil land from this much evil (0 to 100, evil_lands.dm). The map calls it sinister.
+#define EVIL_LAND 66
 
 #define FORTRESS_TITLE_OUTPOST 1
 #define FORTRESS_TITLE_HAMLET 2
@@ -90,6 +93,8 @@
 /// Where dwarves show each other their crafts (guilds.dm), and where they read and study (libraries.dm).
 #define FORTRESS_GUILDHALL "guildhall"
 #define FORTRESS_LIBRARY "library"
+/// Where statues, artifacts and trophies are shown (museums.dm).
+#define FORTRESS_MUSEUM "museum"
 
 // Stockpiles and other zones (stockpiles.dm).
 /// The kind of a stockpile that takes everything.
@@ -169,16 +174,39 @@
 #define SIEGE_ORDER_LOADED 1
 #define SIEGE_ORDER_FIRE 2
 
+// What attackers can do about a way that is shut (siege_breach.dm), for siege_find_way().
+/// They have a battering ram for walls, gates and raised bridges.
+#define SIEGE_MEANS_RAM (1<<0)
+/// They have planks for water, channels and holes.
+#define SIEGE_MEANS_PLANKS (1<<1)
+/// They have earth for channels.
+#define SIEGE_MEANS_EARTH (1<<2)
+/// The way is for an engine on wheels: open, without a step up or down, and right to the goal.
+#define SIEGE_MEANS_WHEELS (1<<3)
+// What /datum/fortress_siege/var/obstacles holds of each: where it is, and the tile before it.
+#define OBSTACLE_TURF 1
+#define OBSTACLE_STOREY 2
+#define OBSTACLE_FROM 3
+#define OBSTACLE_FROM_STOREY 4
+
 // Work details (work_details.dm), after Dwarf Fortress's labors: who may do what.
 // A skill is how well a dwarf does a job; a labor is whether it may do it at all.
 #define FORTRESS_LABOR_WORKSHOP "workshop"
 #define FORTRESS_LABOR_MINE "mine"
 #define FORTRESS_LABOR_FARM "farm"
 #define FORTRESS_LABOR_FISH "fish"
+#define FORTRESS_LABOR_HUNT "hunt"
 #define FORTRESS_LABOR_HAUL "haul"
 #define FORTRESS_LABOR_TIDY "tidy"
 #define FORTRESS_LABOR_SOCIALISE "socialise"
 #define FORTRESS_LABOR_DEFENCE "defence"
+
+// When the fortress's hunters go out (hunting.dm).
+#define HUNT_NEVER "never"
+#define HUNT_SHORT "short"
+#define HUNT_ALWAYS "always"
+/// The most hunters a fortress may have out at once.
+#define HUNTERS_MOST 6
 
 /// A detail's mode, as DF assigns work details.
 #define WORK_DETAIL_ONLY "only"
@@ -198,6 +226,20 @@
 #define SQUAD_ORDER_PATROL "patrol"
 #define SQUAD_ORDER_KILL "kill"
 #define SQUAD_ORDER_MISSION "mission"
+
+/// Where a mission is (missions.dm, mission_steps.dm, marching.dm).
+#define MISSION_GATHERING "gathering"
+#define MISSION_OUTBOUND "outbound"
+#define MISSION_THERE "there"
+#define MISSION_INBOUND "inbound"
+/// Minutes a mission takes beside the way.
+#define MISSION_STAY 2
+/// Wounds at which somebody away from home falls.
+#define MISSION_FALLS_AT 85
+/// Chance that whoever falls is dead.
+#define MISSION_DEATH_CHANCE 35
+/// Chance that comrades who flee carry a fallen soldier with them.
+#define MISSION_CARRY_CHANCE 40
 
 /// How many "flame1".. states icons/effects/fire.dmi has: the same flame, each at its own pace.
 #define FIRE_FLAME_STATES 5
@@ -239,6 +281,18 @@
 
 /// Magma moves once in this many turns.
 #define LIQUID_MAGMA_PACE 4
+
+// Power from wind and water (dwarfs/code/modules/power), in the measures of Dwarf Fortress.
+#define WIND_STILL 0
+#define WIND_LIGHT 1
+#define WIND_FRESH 2
+/// What a windmill gives for each step of the wind.
+#define POWER_WINDMILL 20
+#define POWER_WATER_WHEEL 90
+/// What each of them takes, at work or not.
+#define POWER_AXLE 1
+#define POWER_GEARS 5
+#define POWER_MACHINE 10
 
 // What a screw pump is ordered to do by dwarves nobody plays.
 #define PUMP_ORDER_IDLE "idle"

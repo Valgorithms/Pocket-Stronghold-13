@@ -14,7 +14,25 @@ A necromancer tower in range sends sieges of the dead once the fortress is a vil
 
 ## War
 
-A civilization you are at war with marches on the fortress once a year once it is a village: humans in iron, elves in wood, or rival dwarves in iron.
+A civilization you are at war with marches on the fortress once a year once it is a village: humans or rival dwarves with iron weapons, or elves with wooden ones. Elves are taller and slimmer than the rest, with pointed ears.
+
+## What an army brings
+
+Sieges of goblins, humans and dwarves bring what it takes to open a fortress that is shut, and you are told when they arrive. Raids, elves and the dead bring none of it.
+
+| | Comes | Crew | Does |
+|---|---|---|---|
+| Carriers | With every such siege, two bands of them against a city or greater | 3 | Lay planks over water, channels and holes, or fill channels with earth |
+| Battering ram | Against a town or greater | 4 | Breaks gates, raised drawbridges and walls on the surface |
+| Catapult | In summer and autumn, against a city or greater. Dwarves bring one against a town, and a metropolis faces two | 2 | Throws stones at your siege engines, at the wall in the way and at defenders the army can see |
+
+The army looks for the way that costs it least, so a gate is rammed before a stone wall. While the crews open it, the others wait near by. Nobody wades into a moat. Water more than six tiles wide is too much for their planks.
+
+- **Crews** stick to their work until an enemy is within two tiles. Soldiers near by take the place of the fallen. Archers, ballistas and catapults that dwarves nobody plays work shoot at crews first.
+- **Fire**: hold a burning torch to an engine or to planks with harm intent. Planks that rest on burned ones go down too.
+- **Walls** crack before they fall. Use a brick on a stone wall or planks on a wooden one to mend it.
+- An engine whose crew is dead, or has fled, stays where it is. You can [use it yourself](siege-engines.md#captured-engines).
+- Dwarves nobody plays take up the enemy's planks once the attack is over, if [Work Details](../fortress/work-details.md) let them see to traps.
 
 ## How sieges end
 
@@ -22,13 +40,13 @@ No caravan arrives while the fortress is under attack. Once half the attackers h
 
 ## Hidden enemies
 
-Thieves, snatchers and ambushes come in from the map edge unseen. Nobody is told that they are there. A dwarf who is awake may notice one within seven tiles on the same storey, with nothing in the way, and always does within two. Tame animals within five tiles notice them too. Once somebody has noticed one, everybody can see it.
+Thieves, snatchers and ambushes come in from the map edge unseen. Nobody is told that they are there. A dwarf who is awake may notice one within seven tiles on the same storey, with nothing in the way, and always does within two. Tame animals within five tiles notice them too, and [dogs](../fortress/animals.md#dogs) within nine. Once somebody has noticed one, everybody can see it.
 
 Doors do not stop thieves and snatchers. A lock takes them a few seconds to pick.
 
 ### Kobold thieves
 
-Where kobolds live in raid range, up to three at a time come for something valuable that lies about the fortress. A thief that is spotted runs for the map edge with what it has. Kill it and it drops it. Kobolds that have stolen a lot come in a band now and then and attack. A [squad](squads.md#missions) can fetch back what they took.
+Where kobolds live in raid range, up to three at a time come for something valuable that lies about the fortress or is [on show](../fortress/statues-museums.md#pedestals-and-display-cases). A thief that is spotted runs for the map edge with what it has. Kill it and it drops it. Kobolds that have stolen a lot come in a band now and then and attack. A [squad](squads.md#missions) can fetch back what they took.
 
 ### Goblin snatchers
 
@@ -65,7 +83,7 @@ Named megabeasts have lairs on the world map. Once the fortress is a village, th
 - **Roc**: fast, and its blows throw dwarves to the ground.
 - **Bronze colossus**: slow and very hard to bring down.
 
-A slain beast stays dead: the chronicle names who killed it, every dwarf takes heart, and its lair is marked slain on the world map for every fortress.
+A slain beast stays dead: the chronicle names who killed it, every dwarf takes heart, and its lair is marked slain on the world map for every fortress. Cut a [trophy](../fortress/statues-museums.md#trophies) off its body.
 
 ## Forgotten beasts and cave-ins
 
@@ -77,4 +95,4 @@ Fire burns wood, cloth, leather, plants and anything flammable on its tile, sets
 
 ## Ghosts
 
-A dead dwarf left unburied for ten minutes rises as a ghost that frightens the dwarves who see it. Left alone another twenty minutes it turns angry: worse fright, and it shoves dwarves. Lay it to rest by putting the body in a closed **sarcophagus**, or engraving its name on a **memorial slab** when the body is lost. Dwarves who walk past a memorial may stop at it for a moment, and friends of the dead always do.
+A dead dwarf left unburied for ten minutes rises as a ghost that frightens the dwarves who see it. Left alone another twenty minutes it turns angry: worse fright, and it shoves dwarves. Lay it to rest by putting the body in a closed **sarcophagus**, by [burying or burning it](evil-lands.md#burying-and-burning), or engraving its name on a **memorial slab** when the body is lost. Dwarves who walk past a memorial may stop at it for a moment, and friends of the dead always do.

@@ -127,7 +127,7 @@
 			continue
 		keys -= H.ckey
 		keys -= H.fortress_owner
-	return keys
+	return keys - GLOB.fortress.march_owners()
 
 /// Sends up to count migrants from the home civilization. Returns the dwarves that
 /// arrived.
@@ -183,6 +183,7 @@
 		"Woodcutter" = "logging",
 		"Mason" = "masonry",
 		"Farmer" = "farming",
+		"Hunter" = "hunting",
 		"Cook" = "cooking",
 		"Blacksmith" = "smithing",
 		"Builder" = "construction")

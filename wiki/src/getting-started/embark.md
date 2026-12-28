@@ -8,6 +8,7 @@ Choose **Found a fortress** in the [Fortress Menu](lobby.md). The map shows civi
 
 - your **home civilization** is the dwarf civilization with the nearest settlement; it sends migrants, a yearly caravan and a liaison;
 - hostile **neighbours** within raid range decide who attacks you (see [Raids, Sieges and Beasts](../defence/threats.md));
+- on **evil land** foul rain and fog come over the surface and the dead get up again (see [Evil Lands](../defence/evil-lands.md)). The panel of the place says so, and **Find a site** never lists such a place;
 - peaceful civilizations within reach send their own caravans (see [Caravans and Trade](../trade/caravans.md)).
 
 Then name the fortress and press **Pack the wagon for this site**.
@@ -17,7 +18,7 @@ Then name the fortress and press **Pack the wagon for this site**.
 The party leader packs the first wagon on the **Embark** page:
 
 - **Dwarves**: pick one of the seven, then set their name, profession and skills. Skills can be bought up to proficient.
-- **Supplies and animals**: how much of everything the wagon carries, and goats, sheep, hens, a rooster or cats that walk beside it. Animals arrive tame. Bring a male and a female to breed them. The balanced plan has none.
+- **Supplies and animals**: how much of everything the wagon carries, and the [animals](../fortress/animals.md) that walk beside it: goats, sheep, chickens, cats, dogs, cattle, pigs and horses. Animals arrive tame. Bring a male and a female to breed them. The balanced plan has none.
 - **Plans**: keep the plan under a name (up to ten), or use one you kept.
 
 Skills and supplies are paid from one budget of embark points: 1,000, unless the host gave the world another number. The page starts with a ready, balanced plan. **Embark** leaves with what the page shows, and **Play now** leaves at once with the balanced plan.

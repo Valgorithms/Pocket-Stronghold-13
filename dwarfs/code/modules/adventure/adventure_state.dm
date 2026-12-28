@@ -7,8 +7,8 @@
 // - At round start the place is built (adventure_places.dm) and the party stands at its
 //   edge: a saved body where it was last seen if the world only slept, or all of them
 //   together at the edge of a new place.
-// - The party, its companions, quests and purse are saved in adventure.json beside the
-//   world save, never with the place's own dwarves.
+// - The party, its companions and animals (adventure_animals.dm), quests and purse are saved in
+//   adventure.json beside the world save, never with the place's own dwarves.
 // - Party members nobody plays, and hired companions, follow and fight under the
 //   scripted companion AI (adventure_people.dm).
 // - The leader ends the visit from the Adventure Log: the world saves, everyone goes
@@ -114,6 +114,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		if(islist(data[name]))
 			vars[name] = data[name]
 	companions = list()
+	animal_records = islist(data["animals"]) ? data["animals"] : list()
 	coin = isnum(data["coin"]) ? data["coin"] : 0
 	renown = isnum(data["renown"]) ? data["renown"] : 0
 	return data["companions"]
@@ -128,11 +129,17 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	for(var/mob/living/carbon/human/H as anything in companions)
 		if(!QDELETED(H) && H.stat != DEAD)
 			companion_data += list(SSworld_save.save_dwarf(H))
+	for(var/mob/living/carbon/human/H as anything in charges)
+		if(!QDELETED(H) && H.stat != DEAD)
+			var/list/record = SSworld_save.save_dwarf(H)
+			record["charge"] = H.adventure_charge
+			companion_data += list(record)
 	return list(
 		"visit" = visit,
 		"stamp" = md5("[world.realtime]-[world.time]-[rand(1, 1000000)]"),
 		"party" = party_data,
 		"companions" = companion_data,
+		"animals" = save_animals(),
 		"quests" = quests,
 		"coin" = coin,
 		"renown" = renown,
@@ -162,6 +169,10 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		A.place_member(key, !!saved)
 	for(var/list/record in companion_records)
 		A.place_companion(record, !!saved)
+	A.settle_charges()
+	A.place_animals(!!saved)
+	if(!saved)
+		A.stock_pen()
 	A.size_beast()
 	if(!saved)
 		A.story("The party comes to [A.place["text"]].")
@@ -227,7 +238,9 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 
 /datum/adventure_state/proc/place_companion(list/record, keep_place = FALSE)
 	var/mob/living/carbon/human/H = load_body(record, keep_place)
-	if(H)
+	if(H && record["charge"])
+		add_charge(H, record["charge"])
+	else if(H)
 		add_companion(H)
 	return H
 
@@ -306,6 +319,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	fort.check_needs()
 	fort.check_season()
 	fort.check_weather()
+	fort.check_evil_land()
 	fort.check_cave_adaptation()
 	fort.check_food_decay()
 	if(place["kind"] == "fortress")
@@ -374,6 +388,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		leaving = FALSE
 		to_chat(H, span_warning("The world is saving. Try again in a moment."))
 		return FALSE
+	paid_for_quiet()
 	return TRUE
 
 /// Saves the world, sends everyone to the lobby and stops. Returns lobby_stop()'s answer.

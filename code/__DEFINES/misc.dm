@@ -40,7 +40,8 @@
 #define LEGCUFF_LAYER			6
 #define HANDS_LAYER				5
 #define BODY_FRONT_LAYER		4
-#define HALO_LAYER				3		//blood cult ascended halo, because there's currently no better solution for adding/removing
+/// What foul rain leaves on somebody (evil_lands.dm).
+#define FILTH_LAYER				3
 #define TYPING_LAYER			2
 #define FIRE_LAYER				1		//If you're on fire
 #define TOTAL_LAYERS			30		//KEEP THIS UP-TO-DATE OR SHIT WILL BREAK ;_;

@@ -2,9 +2,9 @@
 // with an "adventure" block: it queues for a slot, runs, parks and is joined like a
 // fortress, but its party travels. Each visit runs the world of one tile.
 //
-// Block: {"visit", "place", "party", "companions", "quests", "offers", "rumours",
+// Block: {"visit", "place", "party", "companions", "animals", "quests", "offers", "rumours",
 //  "coin", "renown", "minutes", "leaving", "places", "stamp", "lost_seen", "deeds_seen"}
-// The first ten go to the slot (adventure_state.dm), which writes them back in
+// The first eleven go to the slot (adventure_state.dm), which writes them back in
 // save/adventure.json. When the slot parks, the lobby takes that in once per save
 // ("stamp"): who died or settled down, what was slain and cleared, and whether the
 // party set out ("leaving"). Then the leader picks the next place on the world map.
@@ -47,7 +47,7 @@
 /// What the slot reads as its site's "adventure".
 /datum/fortress_record/proc/adventure_config()
 	. = list()
-	for(var/key in list("visit", "place", "party", "companions", "quests", "offers", "rumours", "coin", "renown", "minutes"))
+	for(var/key in list("visit", "place", "party", "companions", "animals", "quests", "offers", "rumours", "coin", "renown", "minutes"))
 		.[key] = adventure[key]
 
 /// The one who picks where to go: the leader, or anyone in the party while the
@@ -96,14 +96,15 @@
 	record.open_to_all = FALSE
 	record.world_seed = current.seed
 	record.world_stamp = current.stamp
-	record.adventure = list("visit" = 0, "party" = list(), "companions" = list(), "quests" = list(), "offers" = list(), "rumours" = list(),
+	record.adventure = list("visit" = 0, "party" = list(), "companions" = list(), "animals" = list(), "quests" = list(), "offers" = list(), "rumours" = list(),
 		"coin" = 40, "renown" = 0, "minutes" = 0, "leaving" = FALSE, "places" = list(), "dead_names" = list())
 	record.adventure_fill_party()
 	adventure_set_place(record, current, x, y)
 	return add_record(record, "[owner] set out on an adventure: [name].")
 
 /// Puts the party on tile (x, y): the next visit's site, people and rumours.
-/datum/fortress_store/proc/adventure_set_place(datum/fortress_record/record, datum/fortress_world/current, x, y)
+/// held_up: where they were going when robbers stopped them here, or null.
+/datum/fortress_store/proc/adventure_set_place(datum/fortress_record/record, datum/fortress_world/current, x, y, held_up)
 	var/list/adventure = record.adventure
 	var/i = current.tile(x, y)
 	var/datum/fortress_record/fortress = occupied(current)["[i]"]
@@ -112,6 +113,10 @@
 	record.tile = list(x, y)
 	adventure["visit"]++
 	adventure["place"] = current.adventure_place(x, y, fortress)
+	if(held_up)
+		adventure["place"]["ambush"] = current.evil[i] >= 50 ? "undead" : "goblin"
+		adventure["place"]["name"] = "the road to [held_up]"
+		adventure["place"]["text"] = "a wooded stretch of the road to [held_up]"
 	adventure["offers"] = current.quest_offers(i, distance, adventure["quests"])
 	adventure["rumours"] = current.rumours_at(i, distance)
 	adventure["leaving"] = FALSE
@@ -127,7 +132,7 @@
 	if(!islist(saved) || saved["visit"] != adventure["visit"] || saved["stamp"] == adventure["stamp"])
 		return FALSE
 	adventure["stamp"] = saved["stamp"]
-	for(var/key in list("party", "companions", "quests"))
+	for(var/key in list("party", "companions", "animals", "quests"))
 		if(islist(saved[key]))
 			adventure[key] = saved[key]
 	for(var/key in list("coin", "renown", "minutes"))
@@ -209,6 +214,14 @@
 			return "[fortress.name] is not ready for visitors yet."
 	return null
 
+/// The quest to see somebody to (x, y) who is with the party and has not been ambushed enough, or null.
+/datum/fortress_record/proc/adventure_escort_to(x, y)
+	RETURN_TYPE(/list)
+	for(var/list/quest in adventure["quests"])
+		if(quest["kind"] == "escort" && quest["state"] == "open" && quest["under_way"] && quest["stops"] > 0 && quest["x"] == x && quest["y"] == y)
+			return quest
+	return null
+
 /// Takes the party to (x, y) and queues that place for a slot. Returns null, or why not.
 /datum/fortress_store/proc/adventure_travel(datum/fortress_record/record, x, y)
 	if(!record.on_the_road())
@@ -220,15 +233,28 @@
 	var/refusal = travel_refusal(record, current, x, y, distance)
 	if(refusal)
 		return refusal
-	var/days = adventure_days(distance[current.tile(x, y)])
+	// Somebody waits for the traveller the party sees there.
+	var/held_up
+	var/list/escort = record.adventure_escort_to(x, y)
+	if(escort)
+		var/stop = current.road_stop(distance, current.tile(x, y), occupied(current))
+		if(stop)
+			escort["stops"]--
+			held_up = escort["home"]
+			x = current.tile_x(stop)
+			y = current.tile_y(stop)
+			record.adventure["places"] -= "[x]-[y]" // not the camp it may have been before
+	var/days = adventure_days(distance[current.tile(x, y)], record.adventure_mounted())
 	record.adventure["minutes"] += days * CARAVAN_YEAR_MINUTES / ADVENTURE_DAYS_A_YEAR
 	for(var/key in record.adventure["party"])
 		adventure_road(record.adventure["party"][key], days)
 	for(var/list/companion in record.adventure["companions"])
 		adventure_road(companion, days)
+	for(var/list/animal in record.adventure["animals"])
+		adventure_animal_road(animal, days)
 	adventure_move_saves(record, x, y, occupied(current)["[current.tile(x, y)]"])
 	record.adventure_fill_party()
-	adventure_set_place(record, current, x, y)
+	adventure_set_place(record, current, x, y, held_up)
 	var/list/players = lobby_players()
 	for(var/key in record.members)
 		if(GLOB.directory[key] || players[key])

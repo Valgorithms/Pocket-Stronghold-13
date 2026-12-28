@@ -11,7 +11,7 @@
 //    Training (dwarf_training.dm) waits for sleep, company and prayer, but not for work;
 // 6. work: moods, mandates and workshop orders, digging and felling, farming,
 //    hauling and tidying (dwarf_hauling.dm, dwarf_workshops.dm, dwarf_labour.dm,
-//    dwarf_farming.dm), with a high-priority personal need (praying) ahead of it;
+//    dwarf_farming.dm), hunting (dwarf_hunting.dm), with a high-priority personal need (praying) ahead of it;
 //    a low-priority personal need (needs.dm) before going out on a whim;
 // 7. otherwise go out: pray in a temple, sit in a tavern (dwarf_social.dm), or potter
 //    about. A dwarf that has worked too long without going out goes before work.
@@ -63,7 +63,7 @@
 /// the AI may not run them.
 /datum/fortress_state/proc/check_dwarf_ai()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.client || H.adventurer || H.beast_form || H.snatched || ps13_discord_mob_played(H))
+		if(H.stat == DEAD || H.client || H.adventurer || H.beast_form || H.snatched || H.marching || ps13_discord_mob_played(H))
 			continue
 		if(dwarf_ai_allowed(H))
 			dwarf_ai_take(H)
@@ -72,7 +72,7 @@
 
 /// Hands an unplayed dwarf to the AI, waking it if it was asleep.
 /proc/dwarf_ai_take(mob/living/carbon/human/H)
-	if(H.client || H.stat == DEAD || ps13_discord_mob_played(H))
+	if(H.client || H.stat == DEAD || H.marching || ps13_discord_mob_played(H))
 		return FALSE
 	if(HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 		REMOVE_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
@@ -195,11 +195,17 @@
 		if(!controller.has_failed(threat))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
+	else if(threat && dwarf_ai_faces_game(H, controller, threat)) // fierce game it was told to hunt (dwarf_hunting.dm)
+		return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat)
+		H.hunting_trip?.give_up(H)
 		if(H.resting) // It was lying on a surgery table.
 			H.set_resting(FALSE, TRUE)
 		controller.blackboard[BB_DWARF_THREAT] = threat
 		controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(!duty && dwarf_ai_shelter(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_resting(H))
@@ -244,6 +250,9 @@
 	if(dwarf_ai_extinguish_fire(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(!duty && (dwarf_ai_wash(H, controller) || dwarf_ai_bury(H, controller)))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(!duty && dwarf_ai_siege_engines(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
@@ -251,6 +260,13 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if((!duty || training) && dwarf_ai_sleep(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	// Whoever is out hunting sees that through before anything at home (dwarf_hunting.dm).
+	if(H.hunting_trip && dwarf_ai_on_hunt(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(!duty && dwarf_ai_clothes(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	// What a dwarf may be given is settled by the fortress's work details
@@ -273,6 +289,9 @@
 	if(dwarf_ai_scholar(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(can_work_labor(H, FORTRESS_LABOR_TIDY) && dwarf_ai_showpieces(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_work(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
@@ -280,6 +299,9 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_go_to_hall(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_visit_museum(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller))
@@ -516,8 +538,12 @@
 /// A hostile creature H can see on its storey within range, closest first, or null.
 /proc/dwarf_ai_threat(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	var/best_dist = INFINITY
+	var/shoots = GLOB.fortress?.siege && dwarf_ai_ranged_weapon(H)
 	for(var/mob/living/M as anything in dwarf_ai_threats(H, range))
 		var/dist = get_dist(H, M)
+		// Archers go for the crews of siege engines, unless somebody is right before them.
+		if(shoots && dist > 2 && M.siege_crew && !M.siege_crew.free)
+			dist = 2.5
 		if(dist < best_dist)
 			best_dist = dist
 			. = M
@@ -526,7 +552,7 @@
 /proc/dwarf_ai_threats(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	. = list()
 	for(var/mob/living/M in oview(range, H))
-		if(M.stat != CONSCIOUS || M.lurking || M.skulking == SKULK_HIDDEN || !same_storey(H, M))
+		if(M.stat != CONSCIOUS || M.lurking || M.skulking == SKULK_HIDDEN || !same_storey(H, M) || sneak_holds_back(H, M))
 			continue
 		if(M.skulking) // A thief or a snatcher that was seen.
 			. += M

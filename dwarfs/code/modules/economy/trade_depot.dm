@@ -165,12 +165,13 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	data["counter"] = length(counter_names) ? english_list(counter_names) : null
 	var/list/theirs = list()
 	var/list/supplies = embark_supplies()
+	var/list/sold = embark_catalogue()
 	for(var/id in C.stock)
-		var/head = supplies[id][5]
-		if(islist(head))
-			head = head[PART_HEAD]
-		theirs += list(list("id" = id, "name" = supplies[id][1], "metal" = supplies[id][2] == "Tools" ? get_material_name(head) : null, "have" = C.stock[id], "wanted" = C.wanted[id] || 0, "value" = appraised_value_text(fort.caravan_price(id), level), "weight" = caravan_good_weight(id), "requested" = C.requests[id] || 0,
-			"picture" = picture_key(supplies[id][4], supplies[id][5])))
+		var/list/good = sold[id]
+		var/material = length(good) >= 5 ? good[5] : null // animals have none
+		var/head = islist(material) ? material[PART_HEAD] : material
+		theirs += list(list("id" = id, "name" = good[1], "metal" = good[2] == "Tools" ? get_material_name(head) : null, "have" = C.stock[id], "wanted" = C.wanted[id] || 0, "value" = appraised_value_text(fort.caravan_price(id), level), "weight" = caravan_good_weight(id), "requested" = C.requests[id] || 0,
+			"picture" = picture_key(good[4], material)))
 	data["theirs"] = theirs
 	var/list/values = fort.deal_values()
 	data["given"] = appraised_value_text(values[1], level)

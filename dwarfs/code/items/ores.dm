@@ -4,16 +4,20 @@
 	icon_state = "rock"
 	singular_name = "Rock piece"
 	max_amount = 1
+	/// What it grinds to, as the grindable element was last told.
+	var/tmp/grinds_to
 
 /obj/item/stack/ore/stone/apply_material(list/_materials)
 	. = ..()
-	RemoveElement(/datum/element/grindable)
+	if(grinds_to)
+		RemoveElement(/datum/element/grindable, item_type=grinds_to)
 	if(ispath(materials, /datum/material/stone))
 		desc = "A rock. Can be chiseled into a brick or ground into flux."
-		AddElement(/datum/element/grindable, item_type=/obj/item/stack/sheet/flux)
+		grinds_to = /obj/item/stack/sheet/flux
 	else
 		desc = "A rock. Can be chiseled into a brick or ground into sand."
-		AddElement(/datum/element/grindable, item_type=/obj/item/stack/ore/smeltable/sand)
+		grinds_to = /obj/item/stack/ore/smeltable/sand
+	AddElement(/datum/element/grindable, item_type=grinds_to)
 
 /obj/item/stack/ore/stone/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)

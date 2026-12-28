@@ -481,6 +481,8 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 	return best ? list(best, best_d) : null
 
 /datum/fortress_world/proc/is_enemy_site(list/site)
+	if(site["held_by"])
+		return FALSE // a fortress conquered it (site_changes.dm)
 	var/list/civ = site["civ"] ? civ_by_id(site["civ"]) : null
 	if(civ)
 		return civ["at_war"]
@@ -546,6 +548,7 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 		"rainfall" = rainfall[i],
 		"evil" = evil[i],
 		"savagery" = savagery[i])
+	. += evil_site(i)
 	if(params_used)
 		. += underground_site(x, y)
 
@@ -602,7 +605,7 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 		parts += "savage"
 	else if(savagery[i] <= 20)
 		parts += "calm"
-	if(evil[i] >= 66)
+	if(evil[i] >= EVIL_LAND)
 		parts += "sinister"
 	if(i in volcanoes)
 		parts += "a volcano"
@@ -625,7 +628,7 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 	for(var/i in 1 to count)
 		var/x = (i - 1) % width + 1
 		var/y = round((i - 1) / width) + 1
-		if(embark_refusal(x, y, occupied))
+		if(embark_refusal(x, y, occupied) || evil[i] >= EVIL_LAND) // nobody is sent to evil land unasked
 			continue
 		var/score = rand(0, 5)
 		if("river" in wants)

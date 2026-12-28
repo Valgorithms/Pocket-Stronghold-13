@@ -55,11 +55,12 @@
 		"pottery" = list(/obj/item/unglazed, /obj/item/reagent_containers/glass/jug, /obj/item/reagent_containers/glass/cup/clay, /obj/item/reagent_containers/glass/plate/bowl/clay, /obj/item/stack/sheet/clay),
 		"trinkets" = list(/obj/item/trinket, /obj/item/stack/sheet/bone),
 		"books" = list(/obj/item/writing),
+		"statues and trophies" = list(/obj/item/statue, /obj/item/trophy),
 		"food" = list(/obj/item/food, /obj/item/growable, /obj/item/cheese),
 		"drink" = list(/obj/item/reagent_containers),
 		"tools" = list(/obj/item/pickaxe, /obj/item/axe, /obj/item/shovel, /obj/item/chisel, /obj/item/hoe, /obj/item/smithing_hammer, /obj/item/builder_hammer, /obj/item/tongs, /obj/item/trowel),
 		"gems" = list(/obj/item/stack/ore/gem, /obj/item/stack/sheet/mineral/gem),
-		"cloth and leather" = list(/obj/item/stack/sheet/cloth, /obj/item/stack/sheet/string, /obj/item/stack/sheet/wool, /obj/item/stack/sheet/leather, /obj/item/stack/sheet/dryhide, /obj/item/stack/sheet/wethide),
+		"cloth and leather" = list(/obj/item/stack/sheet/cloth, /obj/item/stack/sheet/string, /obj/item/stack/sheet/wool, /obj/item/stack/sheet/leather, /obj/item/stack/sheet/dryhide, /obj/item/stack/sheet/wethide, /obj/item/stack/sheet/scraps),
 		"stone and wood" = list(/obj/item/stack/sheet, /obj/item/stack/ore, /obj/item/log))
 	return categories
 

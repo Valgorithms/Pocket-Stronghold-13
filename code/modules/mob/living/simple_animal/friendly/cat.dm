@@ -56,7 +56,6 @@ GLOBAL_LIST_EMPTY(cats)
 							'sound/creatures/meow6.ogg',
 							'sound/creatures/meow7.ogg',
 							'sound/creatures/meow8.ogg')
-	var/fed = FALSE
 
 /mob/living/simple_animal/pet/cat/male
 /mob/living/simple_animal/pet/cat/male/Initialize(_gender=null)

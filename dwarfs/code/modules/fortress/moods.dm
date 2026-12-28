@@ -60,7 +60,7 @@
 /datum/fortress_state/proc/mood_candidates()
 	. = list()
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.is_child() || !(H.client || dwarf_ai_running(H)) || artifact_makers[fortress_member_key(H)])
+		if(H.stat == DEAD || H.is_child() || H.marching || !(H.client || dwarf_ai_running(H)) || artifact_makers[fortress_member_key(H)])
 			continue
 		. += H
 
@@ -176,6 +176,9 @@
 		artifact.apply_material(mood.materials)
 	artifact.grade = 6
 	artifact.update_stats(6)
+	var/obj/item/clothing/garment = artifact
+	if(istype(garment))
+		garment.never_wears = TRUE
 	var/artifact_name = artifact_name()
 	var/kind_name = initial(artifact.name)
 	artifact.name = "[artifact_name], [kind_name]"

@@ -192,6 +192,7 @@
 /proc/limbs_send_masks(client/C)
 	var/static/list/masks = list(
 		'dwarfs/icons/effects/limb_masks_dwarf.dmi', 'dwarfs/icons/effects/limb_masks_goblin.dmi', 'dwarfs/icons/effects/limb_masks_human.dmi',
+		'dwarfs/icons/effects/limb_masks_elf.dmi',
 		'dwarfs/icons/effects/limb_masks_troll.dmi', 'dwarfs/icons/effects/limb_masks_kobold.dmi', 'dwarfs/icons/effects/limb_masks_kobold2.dmi',
 		'dwarfs/icons/effects/limb_masks_plumpman.dmi', 'dwarfs/icons/effects/limb_masks_bear.dmi',
 		'dwarfs/icons/effects/limb_blank.dmi', 'dwarfs/icons/effects/limb_blank_64.dmi')
@@ -276,6 +277,8 @@
 	var/inner = moving_diagonally
 	if(!inner && !glide_size_override && !pulledby && !throwing && !client && isturf(from))
 		set_glide_size(DELAY_TO_GLIDE_SIZE(creature_step_time()))
+	if(!inner && livestock && isturf(from)) // before it glides: a picture that changes on the way stops the movement
+		show_pace(glide_size_override ? 32 / glide_size_override * world.tick_lag : creature_step_time())
 	. = ..()
 	if(inner || loc == from || !isturf(from) || !isturf(loc))
 		return
@@ -346,7 +349,11 @@
 
 /// Plays one of its own moving pictures once, if it has it. Returns TRUE when it does.
 /mob/living/simple_animal/proc/creature_plays(what)
-	if(stat != CONSCIOUS || !limb_has_state(icon, "[icon_state]_[what]"))
+	if(stat != CONSCIOUS)
+		return FALSE
+	if(livestock)
+		show_pace(INFINITY) // these pictures are called after how it stands
+	if(!limb_has_state(icon, "[icon_state]_[what]"))
 		return FALSE
 	creature_flick("_[what]")
 	return TRUE
@@ -367,7 +374,7 @@
 
 /// Now and then one that stands about scratches itself, looks round, grazes or pecks.
 /mob/living/simple_animal/proc/creature_idle()
-	if(stat != CONSCIOUS || client || pulledby || world.time < stepped_at + CREATURE_WALK_GAP || !prob(CREATURE_IDLE_CHANCE) || !isturf(loc) || !limbs_seen())
+	if(stat != CONSCIOUS || client || pulledby || has_buckled_mobs() || world.time < stepped_at + CREATURE_WALK_GAP || !prob(CREATURE_IDLE_CHANCE) || !isturf(loc) || !limbs_seen())
 		return FALSE
 	if(!length(limb_fidgets))
 		if(world.time < passing_until)

@@ -4,7 +4,7 @@ How caravans, the trade depot, the broker, trade agreements and tribute work.
 
 ## The trade depot
 
-Build one **trade depot**. A caravan's wagon rolls up behind its goats and parks beside it; leave three free tiles to the east or west of the depot. You can trade while it is still on its way. Goods to sell are hauled onto the depot's tile or the eight tiles around it, loose or in crates. With no depot, the caravan turns back and the fortress misses that year's trade.
+Build one **trade depot**. A caravan's wagon rolls up behind its goats, or behind horses when the merchants are human, and parks beside it; leave three free tiles to the east or west of the depot. You can trade while it is still on its way. Goods to sell are hauled onto the depot's tile or the eight tiles around it, loose or in crates. With no depot, the caravan turns back and the fortress misses that year's trade.
 
 The **broker** trades at the depot; while someone holds the position, nobody else may. Click the depot with an empty hand to open the trade window. It lists your goods beside the caravan's, equal goods in one line. Set how many you give and how many you take; the bar below adds up both sides and shows how full the wagons are.
 
@@ -25,6 +25,7 @@ The line above the wagons' bar says what the merchants think of the deal: they w
 
 - The **home caravan** comes once a year of play. Its **liaison** reports your wealth home (which draws migrants and noble ranks), names goods the civilization wants this year (valued higher), and meets the leader to sign a trade agreement for next year's goods, on the window's **Next year** page.
 - **Other civilizations** within reach come once a year in their race's season (elves in spring, humans in summer, other dwarves in winter), once the fortress is worth the trip. The leader can call one out of season with **Ask for a caravan** on the window's **Other peoples** page.
+- Most caravans bring a few **animals**: dogs, cattle, pigs and horses from home and from other dwarves, horses, cattle and dogs from humans, none from elves. One you buy is led to the depot and takes no room in the wagon. Merchants buy no animals.
 - Races have **taboos**: elves will not touch wood or animal goods, and offering them sends the caravan away offended. Every race refuses goods seized from it.
 - Each civilization trades at its own prices, which move with what fortresses sell to and buy from it.
 

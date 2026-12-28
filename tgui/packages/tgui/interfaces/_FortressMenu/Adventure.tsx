@@ -42,8 +42,11 @@ type Panel = Tile & {
   description: string;
   about: string | null;
   days: number | null;
+  /** Everybody in the party has a horse. */
+  mounted: boolean;
   refusal: string | null;
   told: string[];
+  evil_land?: string[];
 };
 
 type Journey = {
@@ -134,6 +137,9 @@ const PlacePanel = (props: { journey: Journey }) => {
   return (
     <Section title={sentence(panel.description)}>
       {!!panel.about && <NoticeBox info>{panel.about}</NoticeBox>}
+      {!!panel.evil_land?.length && (
+        <NoticeBox danger>{panel.evil_land.join(' ')}</NoticeBox>
+      )}
       {refusal ? (
         <Box color="average">{refusal}</Box>
       ) : travelling ? (
@@ -144,7 +150,8 @@ const PlacePanel = (props: { journey: Journey }) => {
           textAlign="center"
           onClick={() => act('travel')}
         >
-          Travel here{panel.days ? `, ${plural(panel.days, 'day')}` : ''}
+          {panel.mounted ? 'Ride' : 'Travel'} here
+          {panel.days ? `, ${plural(panel.days, 'day')}` : ''}
         </Button>
       ) : (
         <Box className="Form">

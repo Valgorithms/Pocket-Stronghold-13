@@ -257,7 +257,7 @@
 	..()
 
 /mob/living/carbon/human/head_update(obj/item/I, forced)
-	if((I.flags_inv & (HIDEHAIR|HIDEFACIALHAIR)) || forced)
+	if((I.flags_inv & (HIDEHAIR|HIDEFACIALHAIR)) || forced || iself(src)) // a hat hides an elf's ears
 		update_hair()
 	else
 		var/obj/item/clothing/C = I

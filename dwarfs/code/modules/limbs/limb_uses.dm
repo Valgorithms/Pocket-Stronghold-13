@@ -98,6 +98,8 @@
 /obj/structure/press/touch_act = "reach"
 /obj/structure/press/use_act = "put"
 /obj/structure/quern/use_act = "put"
+/obj/structure/quern/millstone/touch_act = "reach"
+/obj/structure/millwork/gears/touch_act = "pull lever"
 /obj/structure/loom/use_act = "put"
 /obj/structure/tanning_rack/touch_act = "take down"
 /obj/structure/tanning_rack/use_act = "put"
@@ -212,6 +214,13 @@
 /obj/structure/chair/limb_seat()
 	return TRUE
 
+/// The proc that says how people sit upright on it (limb_sit_pose() and the like), or null when nobody does.
+/atom/movable/proc/limb_seat_pose()
+	return null
+
+/obj/structure/limb_seat_pose()
+	return limb_seat() ? GLOBAL_PROC_REF(limb_sit_pose) : null
+
 /// Sits this person down in the seat they are buckled to, on limbs of their own.
 /mob/living/proc/limbs_sit()
 	return FALSE
@@ -225,11 +234,11 @@
 			lying?.settle_down(ground_rest, 0)
 			return !!lying
 		rise_from_ground(TRUE)
-	var/obj/structure/seat = buckled
-	if(!istype(seat) || !seat.limb_seat() || !limbs_can() || !limbs_seen())
+	var/sits = buckled?.limb_seat_pose()
+	if(!sits || !limbs_can() || !limbs_seen())
 		return FALSE
 	var/obj/effect/limb_rig/person/R = limbs()
-	return istype(R) && R.sit(GLOBAL_PROC_REF(limb_sit_pose))
+	return istype(R) && R.sit(sits)
 
 /// Gets up from a seat.
 /mob/living/proc/limbs_stand()
@@ -247,9 +256,8 @@
 
 // Who works in a chair stays seated.
 /obj/effect/limb_rig/person/dweller/seated()
-	var/obj/structure/seat = owner?.buckled
 	var/mob/living/carbon/human/H = owner
-	return ..() || (istype(seat) && seat.limb_seat()) || (istype(H) && H.ground_rest)
+	return ..() || owner?.buckled?.limb_seat_pose() || (istype(H) && H.ground_rest)
 
 // A chair that is turned takes the sitter with it.
 /mob/living/carbon/human/setDir(newdir)
@@ -312,8 +320,7 @@
 /// TRUE while a performance that ends at until can go on: nobody dances asleep or with nobody to see it, or in a chair, where music can be played.
 /mob/living/carbon/human/proc/limbs_showing(until, seated = FALSE)
 	if(buckled)
-		var/obj/structure/seat = buckled
-		if(!seated || !istype(seat) || !seat.limb_seat())
+		if(!seated || !buckled.limb_seat_pose())
 			return FALSE
 	if(ground_rest && !seated)
 		return FALSE
@@ -371,9 +378,10 @@
 // Whoever plays in a chair keeps a sitter's legs.
 /datum/limb_routine/tune/show/round_for(obj/effect/limb_rig/R)
 	. = ..()
-	if(!R?.owner?.buckled)
+	var/sits = R?.owner?.buckled?.limb_seat_pose()
+	if(!sits)
 		return
-	var/list/seat = limb_sit_pose(R.facing)
+	var/list/seat = call(sits)(R.facing)
 	for(var/list/move in .)
 		var/list/pose = move[4]
 		pose = pose.Copy()

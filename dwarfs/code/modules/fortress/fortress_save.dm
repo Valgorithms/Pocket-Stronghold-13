@@ -42,8 +42,8 @@
 
 /// TRUE when H is stored as a fortress dwarf.
 /datum/controller/subsystem/world_save/proc/keep_dwarf(mob/living/carbon/human/H)
-	if(QDELETED(H))
-		return FALSE
+	if(QDELETED(H) || H.marching)
+		return FALSE // whoever marches with a squad is saved with it (marching.dm)
 	// A living adventurer is saved with the party (adventure_state.dm); a dead one
 	// stays where they fell.
 	if(H.adventurer ? H.stat != DEAD : !isdwarf(H) && !H.fortress_citizen)
@@ -117,6 +117,8 @@
 		record["limbs"] = limbs
 	if(H.stat != DEAD)
 		save_ailments(H, record)
+	else
+		save_resting_place(H, record)
 	return record
 
 /// Adds to record what is wrong with the living H inside: poison, want of breath, lost blood and hurt organs.
@@ -244,6 +246,7 @@
 	H.update_body_parts()
 	if(record["dead"])
 		H.death()
+		load_resting_place(H, record)
 	return H
 
 /// Writes every fortress dwarf to folder. Returns how many.
@@ -275,10 +278,14 @@
 			.++
 		CHECK_TICK
 
-/// The sleeping or AI-run dwarf that belongs to ckey, if there is one.
+/// The sleeping or AI-run dwarf that belongs to ckey, if there is one, or the one that is away
+/// with a squad (marching.dm).
 /proc/fortress_waiting_dwarf(ckey)
 	if(!ckey)
 		return null
+	. = march_waiting(ckey)
+	if(.)
+		return
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(GLOB.adventure && !H.adventurer)
 			continue // a visited fortress's own dwarves are nobody's to take
@@ -340,10 +347,12 @@
 	squads_save_record(record)
 	ghosts_save_record(record)
 	engravings_save_record(record)
+	statues_save_record(record)
 	megabeast_save_record(record)
 	stockpiles_save_record(record)
 	burrows_save_record(record)
 	work_details_save_record(record)
+	hunting_save_record(record)
 	relationships_save_record(record)
 	families_save_record(record)
 	petitions_save_record(record)
@@ -358,10 +367,12 @@
 	missions_save_record(record)
 	fishing_save_record(record)
 	weather_save_record(record)
+	wind_save_record(record)
+	clothes_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
-		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made, "frequency" = order.frequency, "last_period" = order.last_period, "conditions" = work_condition_records(order), "condition_note" = order.condition_note))
+		order_records += list(list("id" = order.id, "text" = order.text, "state" = order.state, "poster_key" = order.poster_key, "poster_name" = order.poster_name, "claimant_key" = order.claimant_key, "claimant_name" = order.claimant_name, "kind" = order.kind, "stockpile" = order.stockpile_name, "make_path" = order.make_path ? "[order.make_path]" : null, "amount" = order.amount, "made" = order.made, "frequency" = order.frequency, "last_period" = order.last_period, "conditions" = work_condition_records(order), "condition_note" = order.condition_note, "standing" = order.standing))
 	record["orders"] = order_records
 	var/list/position_records = list()
 	for(var/id in positions)
@@ -399,10 +410,12 @@
 	squads_load_record(record)
 	ghosts_load_record(record)
 	engravings_load_record(record)
+	statues_load_record(record)
 	megabeast_load_record(record)
 	stockpiles_load_record(record)
 	burrows_load_record(record)
 	work_details_load_record(record)
+	hunting_load_record(record)
 	relationships_load_record(record)
 	families_load_record(record)
 	petitions_load_record(record)
@@ -417,6 +430,8 @@
 	missions_load_record(record)
 	fishing_load_record(record)
 	weather_load_record(record)
+	wind_load_record(record)
+	clothes_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])
@@ -445,6 +460,7 @@
 			order.make_path = make_path
 			order.amount = entry["amount"]
 			order.made = entry["made"]
+			order.standing = !!entry["standing"]
 		if(entry["frequency"] in list(WORK_FREQUENCY_DAILY, WORK_FREQUENCY_MONTHLY, WORK_FREQUENCY_SEASONALLY, WORK_FREQUENCY_YEARLY))
 			order.frequency = entry["frequency"]
 		order.last_period = istext(entry["last_period"]) ? entry["last_period"] : work_period_id(order.frequency)

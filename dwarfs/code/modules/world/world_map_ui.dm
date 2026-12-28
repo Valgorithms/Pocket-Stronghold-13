@@ -80,7 +80,7 @@
 	for(var/list/site in w.sites)
 		var/i = site["tile"]
 		site_data += list(list("x" = (i - 1) % w.width + 1, "y" = round((i - 1) / w.width) + 1,
-			"type" = site["type"], "name" = site["name"], "civ" = site["civ"], "slain" = site["slain"] ? TRUE : FALSE))
+			"type" = site["type"], "name" = site["name"], "civ" = site["civ"], "slain" = site["slain"] ? TRUE : FALSE, "held" = site["held_by"] ? TRUE : FALSE))
 	var/list/volcano_data = list()
 	for(var/i in w.volcanoes)
 		volcano_data += list(list("x" = (i - 1) % w.width + 1, "y" = round((i - 1) / w.width) + 1))
@@ -206,10 +206,13 @@
 		var/list/civ = site["civ"] ? w.civ_by_id(site["civ"]) : null
 		if(site["type"] == "lair")
 			panel["site"] = "[site["name"]], lair of [lair_beast_text(site)][site["slain"] ? " (slain[site["slain_by"] ? " by [site["slain_by"]]" : ""])" : ""]"
+		else if(site["held_by"])
+			panel["site"] = "[site["name"]], once [w.site_was(site)], held by [site["holder"]]"
 		else if(site["type"] == "ruin")
 			panel["site"] = "[site["name"]], once [site["former"]], [site["cleared"] ? "emptied" : "razed"] by [site["razed_by"]] in year [site["razed"]]"
 		else
 			panel["site"] = "[site["name"]], [site["type"]][civ ? " of [civ["name"]]" : ""]"
+	panel["evil_land"] = w.evil_lines(i)
 	var/list/told = list()
 	for(var/list/event in w.history_near(i))
 		told += "Year [event["year"]]: [event["text"]]"
@@ -226,7 +229,7 @@
 			continue
 		var/list/civ = site["civ"] ? w.civ_by_id(site["civ"]) : null
 		near += list(list("name" = site["name"], "type" = site["type"] == "lair" ? "lair of [lair_beast_text(site)]" : site["type"], "distance" = d,
-			"civ" = civ ? civ["name"] : null, "hostile" = w.is_enemy_site(site) ? TRUE : FALSE))
+			"civ" = civ ? civ["name"] : site["holder"], "hostile" = w.is_enemy_site(site) ? TRUE : FALSE))
 	sortTim(near, GLOBAL_PROC_REF(cmp_world_map_distance))
 	if(length(near) > 8)
 		near.Cut(9)

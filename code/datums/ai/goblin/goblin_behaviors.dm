@@ -44,6 +44,8 @@
 		if(W && !owner.is_holding(W))
 			if(!LAZYLEN(owner.get_empty_held_indexes()))
 				owner.drop_all_held_items()
+			else if(owner.get_active_held_item()) // or it drops what it takes up
+				owner.swap_hand(owner.get_inactive_hand_index())
 
 			W.attack_hand(owner)
 

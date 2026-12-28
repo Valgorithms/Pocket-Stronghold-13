@@ -99,7 +99,7 @@
 	for(var/list/quest in record?.adventure["quests"])
 		if(quest["state"] == "paid")
 			continue
-		var/done = quest["state"] == "done"
+		var/done = quest["state"] == "done" || (quest["kind"] == "rescue" && quest["under_way"])
 		quests += list(list("text" = quest["text"], "done" = done, "place" = done ? quest["home"] : quest["place"],
 			"x" = done ? quest["home_x"] : quest["x"], "y" = done ? quest["home_y"] : quest["y"]))
 	return list(
@@ -130,7 +130,9 @@
 		"y" = selected_y,
 		"description" = world_shown.describe(selected_x, selected_y),
 		"about" = about,
-		"days" = record && distance[i] ? adventure_days(distance[i]) : null,
+		"evil_land" = world_shown.evil_lines(i),
+		"days" = record && distance[i] ? adventure_days(distance[i], record.adventure_mounted()) : null,
+		"mounted" = record ? !!record.adventure_mounted() : FALSE,
 		"refusal" = refusal(),
 		"told" = told,
 	)

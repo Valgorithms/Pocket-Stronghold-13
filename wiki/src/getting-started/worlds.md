@@ -10,12 +10,13 @@ All fortresses of a lobby share one world. It has mountains, seas, rivers and vo
 
 A world is lived in before you arrive. Peoples found settlements and sack each other's, beasts raid towns and heroes slay them, and scholars raise towers. The **Legends** tab beside the map lists these events by year, and a tile's panel tells what happened near it.
 
-Dark squares are **ruins**: settlements that were razed and never rebuilt. A slain beast's lair is grey.
+Dark squares are **ruins**: settlements that were razed and never rebuilt. A slain beast's lair is grey. Light blue squares are sites a fortress [conquered and holds](../defence/squads.md#holding-a-site). Sites that squads burn down become ruins too.
 
 ## What the land changes for a fortress
 
 - A **volcano** tile has an open crater with lava on the surface, so you can work with magma from the first day.
 - The world's settings decide how many caverns lie under you, how open and wet they are, whether there is a magma sea, and how much ore the rock holds.
+- On **evil** land the rain and the fog do harm and the dead get up again (see [Evil Lands](../defence/evil-lands.md)).
 - On hot land the water doesn't freeze in winter and crops keep growing (see [Seasons and Food](../fortress/seasons-food.md)).
 - The world sets how many embark points a party may spend (see [Embarking](embark.md)).
 

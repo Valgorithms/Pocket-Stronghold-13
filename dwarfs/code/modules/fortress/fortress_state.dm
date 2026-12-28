@@ -50,11 +50,11 @@ GLOBAL_DATUM_INIT(fortress, /datum/fortress_state, new)
 	var/list/names = title_names()
 	return names[clamp(rank, 1, names.len)]
 
-/// Dwarves alive right now.
+/// Dwarves alive right now, without captives.
 /datum/fortress_state/proc/population()
 	. = 0
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat != DEAD)
+		if(H.stat != DEAD && !H.marching?.captive)
 			.++
 	. += dwarves_away()
 
@@ -176,15 +176,19 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_sleep()
 	fort.check_season()
 	fort.check_weather()
+	fort.check_wind()
+	fort.check_evil_land()
 	CHECK_TICK
 	fort.check_cave_adaptation()
 	fort.check_justice()
 	fort.check_squads()
 	fort.check_ghosts()
 	fort.check_engravings()
+	fort.check_showpieces()
 	CHECK_TICK
 	fort.check_food_decay()
 	fort.check_animals()
+	fort.check_hunting()
 	fort.check_locations()
 	fort.check_rooms()
 	fort.check_relationships()
@@ -202,6 +206,7 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_missions()
 	fort.check_werebeasts()
 	fort.check_stockpiles()
+	fort.check_clothes()
 	fort.tick_work_orders()
 	fort.check_first_steps()
 	fort.check_fallen()

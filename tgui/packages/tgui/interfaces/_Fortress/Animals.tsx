@@ -14,6 +14,9 @@ type Animal = {
   follows: string | null;
   mine: boolean;
   where: string;
+  guards: boolean;
+  /** Only for a grown dog: trained for war, or asked to be. */
+  dog: { war: boolean; asked: boolean } | null;
 };
 
 type Pasture = {
@@ -36,9 +39,12 @@ const AnimalLine = (props: { animal: Animal }) => {
   const { animal } = props;
   const about = animal.follows
     ? `Follows ${animal.mine ? 'you' : animal.follows}`
-    : animal.pasture
-      ? `Kept in the ${animal.pasture} pasture`
-      : 'Roams';
+    : animal.guards
+      ? 'Guards a spot'
+      : animal.pasture
+        ? `Kept in the ${animal.pasture} pasture`
+        : 'Roams';
+  const { dog } = animal;
   return (
     <Line
       icon="paw"
@@ -46,6 +52,8 @@ const AnimalLine = (props: { animal: Animal }) => {
         <>
           {sentence(animal.name)}
           {!!animal.tame && <Chip tone="good">tame</Chip>}
+          {!!dog?.war && <Chip tone="good">war dog</Chip>}
+          {!!dog?.asked && <Chip>to be trained</Chip>}
         </>
       }
       text={`${about}, ${animal.where === 'here' ? 'beside you' : animal.where}.`}
@@ -66,6 +74,37 @@ const AnimalLine = (props: { animal: Animal }) => {
             >
               Follow me
             </Button>
+          )}
+          {!!animal.near && !!animal.tame && !!dog && (
+            <>
+              <Button
+                icon="shield-alt"
+                tooltip="It stays where you stand now and barks at hidden thieves. A war dog also attacks every enemy it sees."
+                onClick={() => act('animal_guard', { ref: animal.ref })}
+              >
+                Guard here
+              </Button>
+              {!dog.war && (
+                <>
+                  <Button
+                    icon="dumbbell"
+                    tooltip="Train it yourself. It bites harder and stands more."
+                    onClick={() => act('animal_train', { ref: animal.ref })}
+                  >
+                    Train for war
+                  </Button>
+                  <Button
+                    icon={dog.asked ? 'times' : 'user-check'}
+                    tooltip="Leave it to whoever works on the farm"
+                    onClick={() =>
+                      act('animal_have_trained', { ref: animal.ref })
+                    }
+                  >
+                    {dog.asked ? 'Call off training' : 'Have it trained'}
+                  </Button>
+                </>
+              )}
+            </>
           )}
           {!!animal.near && (pastures.length > 0 || !!animal.pasture) && (
             <Dropdown
@@ -117,7 +156,7 @@ export const AnimalsPage = () => {
         {near.length === 0 && (
           <Nothing>
             Walk up to an animal to put it in a pasture or, if it is tame, have
-            it follow you.
+            it follow you. A tame dog also guards a spot or is trained for war.
           </Nothing>
         )}
         {near.map((animal) => (

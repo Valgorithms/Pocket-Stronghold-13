@@ -22,14 +22,18 @@
 - [Work Details and the Dwarf AI](fortress/work-details.md)
 - [Making Things](fortress/making-things.md)
 - [Crafts](fortress/crafts.md)
+- [Clothes](fortress/clothes.md)
 - [Stockpiles, Taverns and Temples](fortress/stockpiles.md)
 - [Guilds and Libraries](fortress/guilds-libraries.md)
+- [Statues, Trophies and Museums](fortress/statues-museums.md)
 - [Seasons and Food](fortress/seasons-food.md)
 - [Storeys: Caves and Hills](fortress/storeys.md)
 - [Mechanisms and Minecarts](fortress/mechanisms.md)
 - [Water, Magma and Pumps](fortress/water.md)
+- [Wind and Water Power](fortress/power.md)
 - [Animals](fortress/animals.md)
 - [Fishing](fortress/fishing.md)
+- [Hunting](fortress/hunting.md)
 
 # Your dwarf
 
@@ -45,6 +49,7 @@
 
 - [Squads](defence/squads.md)
 - [Raids, Sieges and Beasts](defence/threats.md)
+- [Evil Lands](defence/evil-lands.md)
 - [Ballistas and Catapults](defence/siege-engines.md)
 - [Justice](defence/justice.md)
 

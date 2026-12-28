@@ -728,7 +728,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 			if(!eye_organ)
 				no_eyeslay = mutable_appearance('icons/mob/human_face.dmi', "eyes_missing", -BODY_LAYER)
 				no_eyeslay.pixel_x += add_pixel_x
-				no_eyeslay.pixel_y += add_pixel_y
+				no_eyeslay.pixel_z += add_pixel_y
 				standing += no_eyeslay
 			if(!no_eyeslay)//we need eyes
 				if(eye_organ.overlay_ignore_lighting && !(obscured & ITEM_SLOT_EYES))
@@ -738,7 +738,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 					eye_overlays += mutable_appearance('icons/mob/human_face.dmi', eye_organ.eye_icon_state, -BODY_LAYER)
 				for(var/mutable_appearance/eye_overlay as anything in eye_overlays)
 					eye_overlay.pixel_x += add_pixel_x
-					eye_overlay.pixel_y += add_pixel_y
+					eye_overlay.pixel_z += add_pixel_y
 					if((EYECOLOR in species_traits) && eye_organ)
 						eye_overlay.color = "#" + species_human.eye_color
 					standing += eye_overlay
@@ -1318,7 +1318,8 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 		return FALSE
 
 	if(user!= target)
-		if(prob(user.get_skill_modifier(/datum/skill/melee/martial, SKILL_MISS_MODIFIER)))
+		var/hidden = user.begin_hidden_blow(target) // dwarfs/code/modules/adventure/sneaking.dm
+		if(!hidden && prob(user.get_skill_modifier(/datum/skill/melee/martial, SKILL_MISS_MODIFIER)))
 			user.do_attack_animation(target, no_effect=TRUE)
 			user.visible_message(span_warning("[user]'s attack misses [target]!") , \
 								span_userdanger("Your attack misses [target]!") , span_hear("You hear a swoosh!") , COMBAT_MESSAGE_RANGE, user)
@@ -1327,7 +1328,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 			return FALSE
 
 		// Hand to hand combat have 2 times bigger chance to bee paired and can be paired with lower level
-		if(target.check_shields(user, user, used_case = PARRY_CASE_HAND))
+		if(!hidden && target.check_shields(user, user, used_case = PARRY_CASE_HAND))
 			user.do_attack_animation(target, user.dna.species.attack_effect)
 			target.do_damaged_animation(user)
 			target.visible_message(span_warning("[target] blocks [user]'s attack!") , \
@@ -1349,6 +1350,8 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 	target.do_damaged_animation(user)
 
 	var/damage = rand(user.dna.species.punchdamagelow, user.dna.species.punchdamagehigh) + user.get_skill_modifier(/datum/skill/melee/martial, SKILL_DAMAGE_MODIFIER)
+	if(user != target)
+		damage *= user.hidden_blow
 
 	var/obj/item/bodypart/affecting = target.get_bodypart(ran_zone(user.zone_selected))
 
@@ -1385,6 +1388,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 		target.apply_damage(damage, user.dna.species.attack_type, affecting, armor_block, attack_direction = attack_direction)
 		target.apply_damage(damage*1.5, STAMINA, affecting, armor_block)
 		log_combat(user, target, "punched")
+	user.end_hidden_blow(target)
 
 	if(target.stat != DEAD && target != user)
 		user.adjust_experience(/datum/skill/melee/martial, 4)
@@ -1477,6 +1481,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 	var/tempforce = I.force
 	if(I.melee_skill)
 		tempforce += user.get_skill_modifier(I.melee_skill, SKILL_DAMAGE_MODIFIER)
+	tempforce *= user.hidden_blow
 	apply_damage(tempforce, I.damtype, def_zone, armor_block, H, wound_bonus = Iwound_bonus, bare_wound_bonus = I.bare_wound_bonus, attack_type = I.atck_type, attack_direction = attack_direction)
 
 	if(!tempforce)
@@ -1549,6 +1554,8 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 			BP = H.get_bodypart(check_zone(def_zone))
 			if(!BP)
 				BP = H.bodyparts[1]
+	if(BP && (damagetype == BRUTE || damagetype == BURN))
+		H.wear_clothes_by_blow(BP.body_zone, damage)
 
 	switch(damagetype)
 		if(BRUTE)

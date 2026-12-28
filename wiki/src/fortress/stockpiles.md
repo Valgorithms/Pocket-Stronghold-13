@@ -25,6 +25,7 @@ The Plan's **Place or room** tool marks out these special zones:
 - **Barracks**: where squads train and spar (see [Squads](../defence/squads.md#training)).
 - **Guildhall**: where dwarves teach each other their crafts (see [Guilds and Libraries](guilds-libraries.md)).
 - **Library**: where dwarves read and scholars study (see [Guilds and Libraries](guilds-libraries.md#libraries)).
+- **Museum**: where dwarves and sightseers look at statues, artifacts and trophies (see [Statues, Trophies and Museums](statues-museums.md#museums)).
 - **Bedroom**, **office** and **tomb**: rooms that belong to one dwarf (see [Sleep and Rooms](../dwarf/sleep-rooms.md)).
 
 ## Music boxes

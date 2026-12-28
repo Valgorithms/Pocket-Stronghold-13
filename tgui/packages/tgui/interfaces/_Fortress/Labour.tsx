@@ -32,7 +32,24 @@ type DwarfRow = {
   effective: Record<string, boolean>;
 };
 
+type Game = {
+  id: string;
+  name: string;
+  fierce: boolean;
+  hunted: boolean;
+};
+
+type Hunting = {
+  mode: string;
+  kinds: Game[];
+  most: number;
+  limit: number;
+  out: string[];
+  lacks: string | null;
+};
+
 type Data = {
+  hunting?: Hunting;
   can_manage: boolean;
   max_details: number;
   default_name: string;
@@ -48,6 +65,8 @@ const SHORT: Record<string, string> = {
   workshop: 'Crafts',
   mine: 'Digging',
   farm: 'Farming',
+  fish: 'Fishing',
+  hunt: 'Hunting',
   haul: 'Hauling',
   tidy: 'Tidying',
   socialise: 'Leisure',
@@ -274,10 +293,85 @@ const Groups = () => {
   );
 };
 
+const HUNTING_MODES: Named[] = [
+  { id: 'never', label: 'Never' },
+  { id: 'short', label: 'When meat or hides run short' },
+  { id: 'always', label: 'Whenever they can' },
+];
+
+const HuntingOrders = () => {
+  const { act, data } = useBackend<Data>();
+  const { can_manage, hunting } = data;
+  if (!hunting) {
+    return null;
+  }
+  const { mode, kinds, most, limit, out, lacks } = hunting;
+  return (
+    <Section title="Hunting">
+      <Box className="Form" mb={0.5}>
+        <Box className="Form__grow">Hunters go out</Box>
+        <Dropdown
+          width="18rem"
+          disabled={!can_manage}
+          selected={HUNTING_MODES.find((way) => way.id === mode)?.label || mode}
+          options={HUNTING_MODES.map((way) => ({
+            displayText: way.label,
+            value: way.id,
+          }))}
+          onSelected={(way) => act('hunting_mode', { mode: way })}
+        />
+      </Box>
+      <Box className="Form" mb={0.5}>
+        <Box className="Form__grow">Most hunters out at once</Box>
+        <Box className="Choices">
+          {Array.from({ length: limit }, (_, index) => index + 1).map(
+            (count) => (
+              <Button
+                key={count}
+                selected={count === most}
+                disabled={!can_manage}
+                onClick={() => act('hunting_most', { most: count })}
+              >
+                {count}
+              </Button>
+            ),
+          )}
+        </Box>
+      </Box>
+      <Box color="label" mt={1} mb={0.5}>
+        What they hunt
+      </Box>
+      <Box className="Choices">
+        {kinds.map((kind) => (
+          <Button
+            key={kind.id}
+            selected={!!kind.hunted}
+            disabled={!can_manage}
+            icon={kind.fierce ? 'triangle-exclamation' : undefined}
+            tooltip={kind.fierce ? 'Fights back. Hunters may die.' : undefined}
+            onClick={() => act('hunting_spare', { kind: kind.id })}
+          >
+            {kind.name}
+          </Button>
+        ))}
+      </Box>
+      <Box color="label" mt={1}>
+        {out.length > 0 && `Out now: ${out.join(', ')}. `}
+        {mode === 'short' &&
+          (lacks
+            ? `The fortress is short of ${lacks}. `
+            : 'The fortress has meat and hides enough. ')}
+        Tame animals and those in a pasture are never hunted.
+      </Box>
+    </Section>
+  );
+};
+
 export const LabourPage = () => (
   <>
     <WhoDoesWhat />
     <Groups />
+    <HuntingOrders />
     <Everybody />
   </>
 );

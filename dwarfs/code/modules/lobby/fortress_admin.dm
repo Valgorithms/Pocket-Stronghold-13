@@ -297,6 +297,7 @@
 	record.deleted = TRUE
 	records -= record.id
 	deleted |= record.id
+	release_sites(record)
 	record.requests = list()
 	tell_waiting(record, "An admin deleted [html_encode(record.name)].")
 	return null

@@ -8,6 +8,11 @@
 /// Quality multipliers for grades 1 to 6, as Dwarf Fortress values quality levels.
 #define FORTRESS_GRADE_MULTIPLIERS list(1, 2, 3, 4, 5, 12)
 
+/// How many times its plain worth a thing of grade is worth.
+/proc/grade_worth(grade)
+	var/static/list/multipliers = FORTRESS_GRADE_MULTIPLIERS
+	return multipliers[clamp(grade || 1, 1, length(multipliers))]
+
 /// Worth of one object made of its materials at its grade.
 /proc/fortress_item_value(obj/O)
 	var/base = 0
@@ -22,12 +27,14 @@
 	var/obj/item/item = O
 	if(istype(item))
 		base += item.craft_value
-	var/list/multipliers = FORTRESS_GRADE_MULTIPLIERS
-	var/value = base * multipliers[clamp(O.grade || 1, 1, multipliers.len)]
+	var/value = base * grade_worth(O.grade)
 	if(isstack(O))
 		var/obj/item/stack/S = O
 		value *= S.amount
 	else if(istype(item))
+		var/obj/item/clothing/garment = O
+		if(istype(garment))
+			value *= garment.wear_share()
 		value += item.gem_value()
 	return value
 

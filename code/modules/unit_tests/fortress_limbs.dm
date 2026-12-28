@@ -2,7 +2,7 @@
 /// tool or the weapon in hand.
 /datum/unit_test/fortress_limbs/Run()
 	var/turf/base = locate(run_loc_floor_bottom_left.x + 1, run_loc_floor_bottom_left.y + 1, run_loc_floor_bottom_left.z)
-	for(var/species in list(/datum/species/dwarf, /datum/species/goblin, /datum/species/human))
+	for(var/species in list(/datum/species/dwarf, /datum/species/goblin, /datum/species/human, /datum/species/elf))
 		var/mob/living/carbon/human/walker = seen_person(base, species)
 		TEST_ASSERT(walker.dna.species.limb_masks, "[species] has masks to cut its limbs with")
 		TEST_ASSERT(walker.Move(get_step(walker, EAST), EAST), "[species] can take a step")
@@ -229,7 +229,7 @@
 /// Resting on the ground: getting down, shifting, eating and playing there, and what makes people get up.
 /datum/unit_test/fortress_limbs/ground/Run()
 	var/turf/base = locate(run_loc_floor_bottom_left.x + 1, run_loc_floor_bottom_left.y + 1, run_loc_floor_bottom_left.z)
-	for(var/species in list(/datum/species/dwarf, /datum/species/goblin, /datum/species/human))
+	for(var/species in list(/datum/species/dwarf, /datum/species/goblin, /datum/species/human, /datum/species/elf))
 		var/mob/living/carbon/human/one = seen_person(base, species)
 		TEST_ASSERT(one.rest_on_ground("legs out"), "[species] can sit on the ground")
 		TEST_ASSERT_EQUAL(one.limb_rig?.low, "legs out", "[species] shows it")

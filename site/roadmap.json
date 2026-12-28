@@ -42,7 +42,7 @@
     {
       "id": "storeys",
       "title": "Storeys instead of z-levels",
-      "summary": "The fortress is one level with storeys stacked on it: rock storeys under the surface and hill storeys above it. You dig down and build up, see your own storey, and hear and shoot only where it makes sense. Water and magma run down channels and stairwells, and floodgates and screw pumps steer them.",
+      "summary": "The fortress is one level with storeys stacked on it: rock storeys under the surface and hill storeys above it. You dig down and build up, see your own storey, and hear and shoot only where it makes sense. Water and magma run down channels and stairwells, and floodgates and screw pumps steer them. Windmills and water wheels turn the pumps, and millstones too.",
       "status": "completed",
       "evidence": [
         {
@@ -387,7 +387,7 @@
     {
       "id": "defence-and-justice",
       "title": "Defence, danger and justice",
-      "summary": "Squads with uniforms train, patrol, hunt on order and march out to raid, attack and rescue on the world map. Arrow slits, drawbridges, portcullises, traps, ballistas and catapults hold the gates. Cave-ins, fire, forgotten beasts and restless ghosts keep it dangerous, and the sheriff judges crimes, questions suspects and uncovers plots.",
+      "summary": "Squads with uniforms train, patrol, hunt on order and march out to raid, rescue and conquer on the world map, and players may march along. The fortress can hold the sites it takes. Arrow slits, drawbridges, portcullises, traps, ballistas and catapults hold the gates. Cave-ins, fire, forgotten beasts and restless ghosts keep it dangerous, and the sheriff judges crimes, questions suspects and uncovers plots.",
       "status": "completed",
       "evidence": [
         {
@@ -622,7 +622,7 @@
     {
       "id": "adventure-mode",
       "title": "Adventure Mode",
-      "summary": "A second way to play the same generated world, after Dwarf Fortress's Adventurer mode: create an adventurer or a party, travel the world map, visit towns, lairs and other parties' fortresses, take on quests from the people you meet, and retire into the world when you are done.",
+      "summary": "A second way to play the same generated world, after Dwarf Fortress's Adventurer mode: create an adventurer or a party, travel the world map, visit towns, lairs and other parties' fortresses, take on quests from the people you meet, fight or sneak past what guards a place, and retire into the world when you are done.",
       "status": "completed",
       "wiki": "getting-started/adventure.html",
       "evidence": [

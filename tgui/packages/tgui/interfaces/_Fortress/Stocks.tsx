@@ -154,7 +154,7 @@ export const StocksPage = () => {
     {
       title: 'Places',
       zones: zones.filter((zone) => !zone.goods && !zone.room),
-      none: 'No pasture, tavern, temple, barracks, guildhall or library yet.',
+      none: 'No pasture, tavern, temple, barracks, guildhall, library or museum yet.',
       buttons: !!hub.can_manage && markOut('zone'),
     },
     {

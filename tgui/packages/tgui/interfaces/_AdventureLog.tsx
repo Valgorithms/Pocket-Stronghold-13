@@ -29,12 +29,14 @@ type Data = {
     health: number;
     played: BooleanLike;
   }[];
+  animals: { name: string; owner: string | null; health: number }[];
   quests: {
     id: string;
     text: string;
     state: string;
     home: string;
     coin: number;
+    note: string | null;
   }[];
   may_lead: BooleanLike;
   set_out_refusal: string | null;
@@ -44,7 +46,7 @@ type Data = {
 /** Where the party is, who is in it and what it has promised. */
 export const _AdventureLog = () => {
   const { act, data } = useBackend<Data>();
-  const { members = [], quests = [] } = data;
+  const { members = [], animals = [], quests = [] } = data;
   return (
     <Window theme="dwarf" width={560} height={600}>
       <Window.Content scrollable>
@@ -109,6 +111,20 @@ export const _AdventureLog = () => {
             </Line>
           ))}
         </Section>
+        {animals.length > 0 && (
+          <Section title="Animals">
+            {animals.map((animal, i) => (
+              <Line
+                key={i}
+                icon="paw"
+                name={sentence(animal.name)}
+                text={animal.owner ? `Follows ${animal.owner}` : undefined}
+              >
+                <Meter label="Health" value={animal.health} goal={100} />
+              </Line>
+            ))}
+          </Section>
+        )}
         <Section title="Quests">
           {!quests.length && (
             <Nothing>
@@ -123,7 +139,7 @@ export const _AdventureLog = () => {
               text={
                 quest.state === 'done'
                   ? `${quest.home} owes you ${plural(quest.coin, 'coin')}.`
-                  : `Pays ${plural(quest.coin, 'coin')}.`
+                  : `Pays ${plural(quest.coin, 'coin')}.${quest.note ? ` ${quest.note}` : ''}`
               }
               buttons={quest.state === 'done' && <Chip tone="good">done</Chip>}
             />

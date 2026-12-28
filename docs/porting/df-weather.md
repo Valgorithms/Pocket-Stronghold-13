@@ -28,6 +28,6 @@ A calendar of play time with four seasons, ice on the water and snow on the gras
 ## What it leaves out
 
 - Rain that fills pools.
-- Fog, and the harmful clouds and rains of evil land.
+- Fog on land that is not evil. The fogs and rains of evil land are in [df-evil-lands.md](df-evil-lands.md).
 - Freezing to death, and heat.
 - Working hours by the time of day. Dwarves sleep when they are tired, as before.

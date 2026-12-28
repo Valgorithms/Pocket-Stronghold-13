@@ -43,7 +43,7 @@ A piece you have finished is poorly-crafted. **Go on for finer work** starts ano
 
 Click a builder's hammer in your hand to see everything that can be built, from walls to workshops, and pick one with **Build this**. Click the ground with the hammer to mark out the place, click the outline with each material it takes, and hammer it to finish. A person or a crate standing there has to move first: the hammer tells you what is in the way, and the outline keeps its materials.
 
-See [Crafts](crafts.md) for dyeing, pottery, carving, gem setting, bees and books.
+See [Crafts](crafts.md) for dyeing, pottery, carving, gem setting, bees and books, and [Clothes](clothes.md) for mending.
 
 ## Candles
 

@@ -71,6 +71,9 @@
 		camp_day = new(src)
 	else
 		hours = new(src)
+	if(is_elven())
+		make_elves_of(state["residents"])
+	place_errands()
 	for(var/list/resident in state["residents"])
 		if(!resident["dead"])
 			spawn_resident(resident)

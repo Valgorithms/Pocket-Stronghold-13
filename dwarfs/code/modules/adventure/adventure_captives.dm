@@ -17,7 +17,7 @@
 	. = list()
 	var/datum/adventure_dice/dice = place_dice("captives")
 	for(var/n in 1 to dice.between(1, 2))
-		. += list(list("name" = "", "race" = dice.choose(list("human", "dwarf")), "gender" = dice.choose(list(MALE, FEMALE)), "role" = "captive", "chain" = n))
+		. += list(list("name" = "", "race" = dice.choose(list("human", "dwarf", "elf")), "gender" = dice.choose(list(MALE, FEMALE)), "role" = "captive", "chain" = n))
 
 /// The tile somebody is chained on.
 /datum/adventure_state/proc/captive_spot(list/resident)
@@ -51,9 +51,17 @@
 	chain.unbuckle_mob(H, TRUE)
 	playsound(chain, 'sound/effects/break_stone.ogg', 40, TRUE)
 	H.faction -= "goblin"
+	renown++
+	var/list/quest = quest_by_id(H.adventure_role["quest"])
+	if(quest)
+		take_charge(H, quest)
+		story("[user.real_name] freed [H.real_name] from the chains of [place["name"]]. They come with the party.", TRUE)
+		if(H.stat == CONSCIOUS)
+			H.face_atom(user)
+			H.say(pick("[quest["home"]] sent you? Then take me home.", "I can walk. Get me out of here."))
+		return TRUE
 	H.adventure_role["role"] = "wanderer"
 	H.adventure_role["freed"] = TRUE
-	renown++
 	story("[user.real_name] freed [H.real_name] from the chains of [place["name"]].", TRUE)
 	if(H.stat == CONSCIOUS)
 		H.face_atom(user)
@@ -64,7 +72,7 @@
 /datum/adventure_state/proc/send_captives_home()
 	var/list/residents = GLOB.fortress.adventure_place?["residents"]
 	for(var/list/resident in residents?.Copy())
-		if(resident["freed"])
+		if(resident["freed"] && !resident["dead"])
 			residents -= list(resident)
 
 /// Waits on its chain, and does what it can to be heard.

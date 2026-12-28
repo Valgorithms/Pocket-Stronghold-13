@@ -127,7 +127,7 @@
 	var/res_grade = selected_recipe.start_crafting(user)
 
 	// minigame was aborted or state changed while yielding
-	if(QDELETED(src) || QDELETED(user) || !selected_recipe || !ready || (!res_grade && selected_recipe.minigame))
+	if(QDELETED(src) || QDELETED(user) || get_dist(user, src) > 2 || !same_storey(user, src) || !selected_recipe || !ready || (!res_grade && selected_recipe.minigame))
 		busy = FALSE
 		return
 

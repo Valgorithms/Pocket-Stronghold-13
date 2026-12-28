@@ -93,7 +93,8 @@
 		TEST_ASSERT(mood.mood_events["tavern_performance"], "the performance cheers the dwarves")
 	var/mob/living/carbon/human/elf = fort.visitor_arrive(list("civ" = "The Silver Groves", "race" = "elf"), tavern, "poet")
 	made += elf
-	TEST_ASSERT(istype(elf) && !isdwarf(elf), "an elf visitor is not a dwarf")
+	TEST_ASSERT(istype(elf) && iself(elf), "an elf visitor is an elf")
+	TEST_ASSERT(!(elf in GLOB.dwarf_list), "and no dwarf of the fortress")
 	visitor.visitor_info["leaves_at"] = world.time
 	var/old_rest = fort.petition_rests["residency"]
 	fort.petition_rests["residency"] = INFINITY // it doesn't ask to live here (fortress_petitions)

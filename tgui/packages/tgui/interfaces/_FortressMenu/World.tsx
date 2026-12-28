@@ -44,6 +44,8 @@ type Panel = Tile & {
   neighbours: Neighbour[];
   home: string | null;
   told: string[];
+  /** What evil land does to whoever settles there. */
+  evil_land?: string[];
 };
 
 type Data = {
@@ -240,6 +242,13 @@ const SitePanel = () => {
           )}
         </LabeledList>
       </Section>
+      {!!panel.evil_land?.length && (
+        <Section title="Evil land">
+          {panel.evil_land.map((line) => (
+            <Line key={line} name={line} />
+          ))}
+        </Section>
+      )}
       <Section title="Neighbours who may come to your gates">
         {panel.neighbours.length === 0 && (
           <Nothing>Nobody lives nearby.</Nothing>

@@ -27,6 +27,7 @@
 		"Woodcutter" = /datum/outfit/dwarf/logger,
 		"Mason" = /datum/outfit/dwarf/mason,
 		"Farmer" = /datum/outfit/dwarf/farmer,
+		"Hunter" = /datum/outfit/dwarf/hunter,
 		"Cook" = /datum/outfit/dwarf/chef,
 		"Blacksmith" = /datum/outfit/dwarf/blacksmith,
 		"Builder" = /datum/outfit/dwarf/builder,
@@ -56,6 +57,7 @@
 		"construction" = list("Building", /datum/skill/construction),
 		"farming" = list("Farming", /datum/skill/farming),
 		"fishing" = list("Fishing", /datum/skill/fishing),
+		"hunting" = list("Hunting", /datum/skill/hunting),
 		"cooking" = list("Cooking", /datum/skill/cooking),
 		"butchering" = list("Butchering", /datum/skill/butchering),
 		"skinning" = list("Skinning", /datum/skill/skinning),
@@ -66,12 +68,17 @@
 		"gem_setting" = list("Gem setting", /datum/skill/gem_setting),
 		"writing" = list("Writing", /datum/skill/writing),
 		"climbing" = list("Climbing", /datum/skill/climbing),
+		"swimming" = list("Swimming", /datum/skill/swimming),
+		"ambush" = list("Ambushing", /datum/skill/ambush),
+		"riding" = list("Riding", /datum/skill/riding),
 		"axe" = list("Axe", /datum/skill/melee/axe),
 		"sword" = list("Sword", /datum/skill/melee/sword),
 		"spear" = list("Spear", /datum/skill/melee/spear),
 		"hammer" = list("Hammer", /datum/skill/melee/hammer),
 		"shield" = list("Shield", /datum/skill/melee/shield),
+		"bow" = list("Bow", /datum/skill/ranged/bow),
 		"crossbow" = list("Crossbow", /datum/skill/ranged/crossbow),
+		"bow" = list("Bow", /datum/skill/ranged/bow),
 		"siege_engines" = list("Siege engines", /datum/skill/siege_engines),
 		"appraisal" = list("Appraisal", /datum/skill/appraisal),
 		"medicine" = list("Medicine", /datum/skill/medicine))
@@ -98,6 +105,8 @@
 			"hoe" = list("Hoe", "Tools", 15, /obj/item/hoe, copper_tool, 0, 1),
 			"knife" = list("Kitchen knife", "Tools", 10, /obj/item/kitchen/knife, copper_tool, 0, 1),
 			"fishing_rod" = list("Fishing rod", "Tools", 8, /obj/item/fishing_rod, /datum/material/wood/pine/treated, 0, 0),
+			"bow" = list("Bow", "Tools", 20, /obj/item/gun/bow, list(PART_PLANKS = /datum/material/wood/treated, PART_STRING = /datum/material/cloth/pig_tail_cotton), 0, 1),
+			"arrows" = list("Quiver of arrows", "Tools", 20, /obj/item/storage/quiver/arrows/full/copper, null, 0, 0),
 			"shears" = list("Shears", "Tools", 10, /obj/item/shears, /datum/material/copper, 0, 1),
 			"log" = list("Pine log", "Materials", 3, /obj/item/log, /datum/material/wood/pine, 0, 0),
 			"planks" = list("Planks (10)", "Materials", 10, /obj/item/stack/sheet/planks, null, 10, 0),
@@ -131,8 +140,8 @@
 			"seeds_sliver_barb" = list("Sliver barb seeds (black dye)", "Seeds", 1, /obj/item/growable/seeds/sliver_barb, null, 0, 0))
 	return supplies
 
-/// Animals that can walk beside the first wagon, listed like embark_supplies(). They are no goods: caravans and
-/// shops, which sell from that list, don't have them.
+/// Animals that can walk beside the first wagon, listed like embark_supplies(). They are no goods: caravans bring a few
+/// of their own accord (economy/animal_trade.dm), and a herder in a town sells others.
 /proc/embark_animals()
 	var/static/list/animals = list(
 		"nanny_goat" = list("Nanny goat", "Animals", 35, /mob/living/simple_animal/goat/f),
@@ -141,7 +150,16 @@
 		"ram" = list("Ram", "Animals", 30, /mob/living/simple_animal/sheep/m),
 		"hen" = list("Hen", "Animals", 10, /mob/living/simple_animal/chicken/hen),
 		"rooster" = list("Rooster", "Animals", 8, /mob/living/simple_animal/chicken/rooster),
-		"cat" = list("Cat", "Animals", 10, /mob/living/simple_animal/pet/cat))
+		"cat" = list("Cat", "Animals", 10, /mob/living/simple_animal/pet/cat),
+		"dog_female" = list("Dog, female", "Animals", 16, /mob/living/simple_animal/hostile/dog/female),
+		"dog_male" = list("Dog, male", "Animals", 14, /mob/living/simple_animal/hostile/dog/male),
+		"war_dog" = list("War dog", "Animals", 45, /mob/living/simple_animal/hostile/dog/war),
+		"cow" = list("Cow", "Animals", 60, /mob/living/simple_animal/livestock/cattle/cow),
+		"bull" = list("Bull", "Animals", 45, /mob/living/simple_animal/livestock/cattle/bull),
+		"sow" = list("Sow", "Animals", 30, /mob/living/simple_animal/livestock/pig/sow),
+		"boar" = list("Boar", "Animals", 25, /mob/living/simple_animal/livestock/pig/boar),
+		"mare" = list("Mare", "Animals", 90, /mob/living/simple_animal/livestock/horse/mare),
+		"stallion" = list("Stallion", "Animals", 80, /mob/living/simple_animal/livestock/horse/stallion))
 	return animals
 
 /// All that an embark plan can take along.

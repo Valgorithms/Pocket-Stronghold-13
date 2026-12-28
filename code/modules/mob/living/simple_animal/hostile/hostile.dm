@@ -215,6 +215,8 @@
 	if(search_objects < 2)
 		if(isliving(the_target))
 			var/mob/living/L = the_target
+			if(L.unnoticed_by(src)) // it sneaks (dwarfs/code/modules/adventure/sneaking.dm)
+				return FALSE
 			var/faction_check = faction_check_mob(L)
 			if(robust_searching)
 				if(faction_check && !attack_same)

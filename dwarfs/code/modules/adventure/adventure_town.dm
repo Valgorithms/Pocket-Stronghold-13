@@ -1,7 +1,7 @@
 // Builds a settlement from its plan (adventure_town_plan.dm), inside and out (Adventure Mode).
 //
 // Dwarves build in stone, humans and elves in wood. Floors are packed dirt or rough stone,
-// indoors and out. What stands in a building is what its people work, eat and sleep with, so
+// indoors and out, and boards in the houses of elves. What stands in a building is what its people work, eat and sleep with, so
 // every seat looks at its table and every bench has its back to a wall, and each spot
 // somebody uses is noted in the plan for adventure_town_work.dm.
 //
@@ -51,6 +51,9 @@
 	chair = look[5]
 	var/stone = wall == /turf/closed/wall/stone
 	floor = stone ? /turf/open/floor/rock : /turf/open/floor/dirt
+	if(state.is_elven())
+		floor = /turf/open/floor/wooden
+		door_materials = list(PART_PLANKS = /datum/material/wood/pine/treated, PART_INGOT = /datum/material/bone)
 	fence = stone ? /obj/structure/fence/stone : /obj/structure/fence/wooden
 	gate = stone ? /obj/structure/gate/stone : /obj/structure/gate/wooden
 	if(stone || dice.chance(40))
@@ -65,7 +68,10 @@
 			if("tavern")
 				build_tavern(lot)
 			if("smithy")
-				build_smithy(lot)
+				if(state.is_elven())
+					build_bowyer(lot)
+				else
+					build_smithy(lot)
 			if("bakery")
 				build_bakery(lot)
 			if("guardhouse")
@@ -174,14 +180,16 @@
 			T = T.ChangeTurf(floor, /turf/open/floor/dirt)
 			T.roofed = TRUE
 			if(is_door)
-				put_door(T)
+				put_door(T, lot.way(b == b1 ? "out" : (b == b1 + d - 1 ? "in" : (a == a1 ? "less" : "more"))))
 			else if(a == a1 || b == b1 || a == a1 + w - 1 || b == b1 + d - 1)
 				T.PlaceOnTop(wall)
 
-/datum/adventure_town/proc/put_door(turf/T)
+/// A door in the wall that lies on this side of its room.
+/datum/adventure_town/proc/put_door(turf/T, way)
 	if(storey_locate_at(/obj/structure/mineral_door, T))
 		return // a door two rooms share
 	var/obj/structure/mineral_door/material/door = new(T)
+	door.setDir(way)
 	door.apply_material(door_materials)
 
 /// A fence round lot from b1 back, open or gated at its door.
@@ -456,6 +464,8 @@
 	put_seat(lot, "home seat", far == 1 ? 2 : far - 1, yard + 1, far == 1 ? "less" : "more")
 	put_seat(lot, "home seat", far, yard + 2, "out")
 	put_torch(lot, round(lot.w / 2), back, "in")
+	if(state.is_elven() && !mayor && number % 2)
+		put_house_loom(lot)
 	town.note_in(lot, "home", lot.door, yard + 1, "in")
 	put(lot, /obj/item/reagent_containers/glass/cup/wooden, far, yard + 1)
 	if(!yard)
@@ -522,7 +532,8 @@
 	for(var/i in 1 to 3)
 		put(lot, /obj/item/growable/barley, lot.w - 2, lot.d - 2)
 	town.note_in(lot, "feed", lot.w - 2, lot.d - 3, "in")
-	var/list/animals = list(/mob/living/simple_animal/goat, /mob/living/simple_animal/goat/f, /mob/living/simple_animal/goat/f, /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken)
+	// Horses and a dog come on top (adventure_animals.dm).
+	var/list/animals = list(/mob/living/simple_animal/goat, /mob/living/simple_animal/goat/f, dice.choose(list(/mob/living/simple_animal/goat/f, /mob/living/simple_animal/livestock/cattle/cow, /mob/living/simple_animal/livestock/pig/sow)), /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken)
 	for(var/path in animals)
 		var/mob/living/simple_animal/animal = put(lot, path, dice.between(2, lot.w - 3), dice.between(2, lot.d - 3))
 		animal.tame = TRUE // somebody's own, so it is saved with the place

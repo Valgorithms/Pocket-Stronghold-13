@@ -44,6 +44,7 @@
 /mob/living/carbon/human/Destroy()
 	QDEL_LIST(bioware)
 	QDEL_NULL(fortress_window)
+	QDEL_NULL(hunting_trip)
 	GLOB.human_list -= src
 	GLOB.dwarf_list -= src // adventurers of other races are in it too
 	return ..()
@@ -597,6 +598,9 @@
 
 /mob/living/carbon/human/species/human
 	race = /datum/species/human
+
+/mob/living/carbon/human/species/elf
+	race = /datum/species/elf
 
 /mob/living/carbon/human/species/goblin/ai
 	ai_controller = /datum/ai_controller/goblin

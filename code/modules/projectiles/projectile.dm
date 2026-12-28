@@ -64,6 +64,8 @@
 	var/projectile_phasing = NONE
 	/// Bitflag for things the projectile should hit, but pierce through without deleting itself. Defers to projectile_phasing. Uses pass_flags flags.
 	var/projectile_piercing = NONE
+	/// It was shot at somebody by somebody they hadn't noticed (dwarfs/code/modules/adventure/sneaking.dm).
+	var/from_hiding = FALSE
 	/// number of times we've pierced something. Incremented BEFORE bullet_act and on_hit proc!
 	var/pierces = 0
 
@@ -422,7 +424,15 @@
 	if(mode == PROJECTILE_PIERCE_HIT)
 		++pierces
 	hit_something = TRUE
+	var/mob/living/shooter = isliving(firer) && isliving(target) ? firer : null
+	var/plain_damage = damage
+	from_hiding = !!shooter?.begin_hidden_blow(target)
+	if(from_hiding)
+		damage *= shooter.hidden_blow
 	var/result = target.bullet_act(src, def_zone, mode == PROJECTILE_PIERCE_HIT)
+	if(from_hiding)
+		damage = plain_damage
+		shooter.end_hidden_blow(target)
 	if((result == BULLET_ACT_FORCE_PIERCE) || (mode == PROJECTILE_PIERCE_HIT))
 		if(!(movement_type & PHASING))
 			temporary_unstoppable_movement = TRUE

@@ -59,6 +59,7 @@ GLOBAL_LIST_INIT(turfs_without_ground, typecacheof(list(
 #define isgoblin(A) (is_species(A, /datum/species/goblin))
 #define ishumanbasic(A) (is_species(A, /datum/species/human))
 #define isdwarf(A) (is_species(A, /datum/species/dwarf))
+#define iself(A) (is_species(A, /datum/species/elf))
 
 //Simple animals
 #define isanimal(A) (istype(A, /mob/living/simple_animal))

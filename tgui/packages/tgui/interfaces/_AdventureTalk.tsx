@@ -12,6 +12,7 @@ type Quest = {
   text: string;
   state: string;
   coin: number;
+  note: string | null;
   missing: BooleanLike;
 };
 
@@ -46,7 +47,7 @@ const QuestLine = (props: { quest: Quest }) => {
     <Line
       icon="scroll"
       name={quest.text}
-      text={`Pays ${plural(quest.coin, 'coin')}.${quest.missing ? ' Bring it here to be paid.' : ''}`}
+      text={`Pays ${plural(quest.coin, 'coin')}.${quest.missing ? ' Bring it here to be paid.' : ''}${quest.note ? ` ${quest.note}` : ''}`}
       buttons={
         quest.state === 'offered' ? (
           <Button

@@ -358,7 +358,7 @@
 		for(var/list/soldier as anything in M.party)
 			if(soldier["name"] == name)
 				return TRUE
-	return FALSE
+	return is_in_garrison(name)
 
 /// What the People page says of H's family, beside what H is to whoever is looking.
 /datum/fortress_state/proc/family_notes(mob/living/carbon/human/H)

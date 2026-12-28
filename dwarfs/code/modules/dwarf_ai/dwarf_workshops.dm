@@ -216,6 +216,8 @@
 		if(!controller.has_failed(mandate) && dwarf_ai_make(H, controller, mandate.item_path, mandate))
 			return TRUE
 	var/datum/job_order/order = dwarf_make_order(H, controller)
+	if((!order || order.standing) && dwarf_ai_mend_clothes(H, controller)) // mending comes before new clothes
+		return TRUE
 	if(order && dwarf_ai_make(H, controller, order.make_path, order))
 		return TRUE
 	if(dwarf_ai_auto_kitchen_brew(H, controller))
@@ -288,14 +290,23 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/key = fortress_member_key(H)
 	var/datum/job_order/held = controller.blackboard[BB_DWARF_MAKE_ORDER]
-	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held))
+	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held) && (!held.standing || dwarf_ai_can_tailor(H, controller, held)))
 		return held
 	controller.blackboard[BB_DWARF_MAKE_ORDER] = null
 	// An order held while its conditions stopped holding goes back on the board,
 	// rather than staying claimed by a dwarf who will not work it.
 	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key)
 		fort.unclaim_order(H, held)
+	var/list/ids = list()
 	for(var/id in fort.orders)
+		var/datum/job_order/order = fort.orders[id]
+		if(!order.standing)
+			ids += id
+	// The fortress's own orders for clothes come last, and only to who can make them where it is.
+	for(var/id in fort.orders - ids)
+		if(dwarf_ai_can_tailor(H, controller, fort.orders[id]))
+			ids += id
+	for(var/id in ids)
 		var/datum/job_order/order = fort.orders[id]
 		if(order.kind != JOB_ORDER_KIND_MAKE || controller.has_failed(order) || !order_conditions_met(order))
 			continue
@@ -368,6 +379,7 @@
 			return FALSE
 		controller.note_failed(job)
 		return FALSE
+	recipe = dwarf_ai_scraps_recipe(H, controller, recipe)
 	var/obj/structure/crafter/workshop = dwarf_craft_workshop(H, controller, recipe)
 	if(!workshop)
 		// It may be taken up by a part of this that is still to be made there.

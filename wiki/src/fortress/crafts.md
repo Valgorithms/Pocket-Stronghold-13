@@ -22,7 +22,7 @@ Four plants give dye. Seeds come with the first wagon or from caravans, and grow
 | Blade weed | Green | On the surface |
 | Sliver barb | Black | On the surface |
 
-1. Grind the plant in a quern and take the dye out with a sack.
+1. Grind the plant in a quern or a [millstone](power.md#millstones) and take the dye out with a sack.
 2. Use the sack on the dyer's vat. The vat holds one color at a time. Alt-click it to pour the dye away.
 3. Use undyed cloth or string on the vat. One plant dyes five pieces, and up to ten go in at once.
 
@@ -37,7 +37,7 @@ What is sewn from dyed cloth keeps the color. Dyed cloth is worth more, and can'
 
 ## Carving
 
-Butchered animals leave bones. At the craftsdwarf's table bones become rings, amulets, figurines, totems and crossbow bolts. The table also makes rings, amulets and figurines of stone, and figurines of wood. A figurine shows something from the history of the fortress. Merchants pay well for all of these.
+Butchered animals leave bones. At the craftsdwarf's table bones become rings, amulets, figurines, totems and crossbow bolts. The table also makes rings, amulets and figurines of stone, and figurines of wood. A figurine shows something from the history of the fortress. Merchants pay well for all of these. Masons carve [statues](statues-museums.md) there too.
 
 ## Setting gems
 
@@ -59,7 +59,7 @@ Bees sting until you are a competent farmer. Alt-click a hive to tell the dwarve
 
 ## Books
 
-1. At the scribe's desk make a quire out of three strings or one dry hide.
+1. At the scribe's desk make a quire out of three strings, three [cloth scraps](clothes.md#scraps) or one dry hide.
 2. Use the quire in your hand and choose what to write: an event of the fortress, or a manual of a skill you are competent in.
 3. Bind the written quire at the desk with leather and a string. This makes a codex.
 4. Read it by using it in your hand. Up to ten codices and written quires fit in a bookcase.
