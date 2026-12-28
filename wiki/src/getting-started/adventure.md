@@ -4,13 +4,20 @@ Walk the same world as an adventurer, alone or with a party: take on quests, fig
 
 ## Your adventurer
 
-Open the **Adventure** page of the [Fortress Menu](lobby.md) in the lobby and pick the **Your adventurer** tab. You choose a name, a people (dwarf or human), a background, a trade and skills. Your trade sets the clothes and gear you start with.
+Open the **Adventure** page of the [Fortress Menu](lobby.md) in the lobby and pick the **Your adventurer** tab. You choose a name, a people (dwarf, human or goblin), a background, a trade and skills. Your trade sets the clothes and gear you start with.
 
 | Background | Skill points |
 | --- | --- |
 | Peasant | 60 |
 | Hero | 140 |
 | Demigod | 240 |
+
+A goblin adventurer grew up among dwarves or humans. They speak as people in the towns do, and are welcome there.
+
+- Other goblins and their trolls attack them like the rest of the party.
+- They need no food or drink.
+- They can't wear a heavy plate helmet.
+- A world made without goblins has no goblin adventurers.
 
 **Keep** saves them. The adventurer you kept is the one you bring to every adventure you join. From the first visit on, the adventure keeps their wounds, skills and pack.
 
