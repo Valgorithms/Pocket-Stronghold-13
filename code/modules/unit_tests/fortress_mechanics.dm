@@ -378,8 +378,17 @@
 	dwarf.forceMove(base)
 	var/mob/living/carbon/human/stranger = allocate(/mob/living/carbon/human, base)
 	stranger.set_species(/datum/species/goblin)
-	stranger.forceMove(cage_turf)
+	stranger.limbs_watched = TRUE
+	stranger.limbs_watched_at = world.time + 1 HOURS
+	stranger.forceMove(get_step(cage_turf, WEST))
+	stranger.Move(cage_turf, EAST, DELAY_TO_GLIDE_SIZE(0.4 SECONDS))
+	TEST_ASSERT(!cage.captive && stranger.loc == cage_turf && stranger.limb_rig, "A goblin who walks in is seen to walk in")
+	TEST_ASSERT(!stranger.Move(get_step(cage_turf, EAST), EAST) && stranger.loc == cage_turf, "It can't walk on")
+	stoplag(0.5 SECONDS)
 	TEST_ASSERT_EQUAL(cage.captive, stranger, "A goblin is caught")
+	var/mutable_appearance/behind_bars = cage.captive_picture()
+	TEST_ASSERT(cage.snapping && behind_bars.alpha == 255, "It is seen inside while the gate falls")
+	TEST_ASSERT_EQUAL(cage.dir, EAST, "It looks the way it walked in")
 	TEST_ASSERT(stranger.loc == cage && cage.density && !cage.loaded, "The captive is shut inside")
 	TEST_ASSERT_EQUAL(length(cage.update_overlays()), bare_overlays + 1, "The captive shows behind the bars")
 	var/mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon, base)
@@ -390,6 +399,7 @@
 	cage.loaded = TRUE
 	var/mob/living/simple_animal/hostile/troll/troll = new(base)
 	troll.forceMove(cage_turf)
+	stoplag(1 SECONDS)
 	TEST_ASSERT_EQUAL(cage.captive, troll, "A troll is caught")
 	qdel(troll)
 	TEST_ASSERT(!cage.captive && !cage.density, "A cage whose captive is gone is empty")

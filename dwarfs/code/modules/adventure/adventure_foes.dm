@@ -37,13 +37,17 @@
 		var/waited = 0
 		while(length(way) && !QDELETED(src) && stat != DEAD && !target && !client)
 			var/turf/next = way[1][1]
-			Move(next, get_dir(src, next))
+			var/wait = move_to_delay + 1
+			if(get_dist(src, next) > 1)
+				step_nearer(next, 0, wait) // somebody swapped places with it
+			else
+				Move(next, get_dir(src, next), DELAY_TO_GLIDE_SIZE(wait))
 			if(loc == next)
 				way.Cut(1, 2)
 				waited = 0
 			else if(++waited > 3)
 				break
-			sleep(move_to_delay + (waited ? 5 : 1))
+			sleep(waited ? wait + 4 : wait)
 	on_the_way = FALSE
 
 // ---- the dead -----------------------------------------------------------------------

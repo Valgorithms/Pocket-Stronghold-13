@@ -376,7 +376,7 @@
 	if(coming)
 		return
 	coming = TRUE
-	walk(src, 0)
+	stop_walking()
 	while(!QDELETED(src) && stat != DEAD && !client && AIStatus != AI_OFF && isturf(loc) && isliving(target) && fights_in_band())
 		var/mob/living/prey = target
 		if(prey.stat > stat_attack || prey.z != z || get_dist(src, prey) > aggro_vision_range + 4)
@@ -392,19 +392,20 @@
 				GiveTarget(better)
 				continue
 		var/datum/adventure_duel/duel = A.take_side(src, prey)
+		var/wait = max(move_to_delay, 1)
 		if(!duel.side)
-			step_to(src, prey, 1)
+			step_nearer(prey, 1, wait)
 		else if(loc == duel.side)
 			face_atom(prey)
 		else
 			var/turf/next = length(duel.way) ? duel.way[1] : null
 			if(next && get_dist(src, next) == 1)
-				Move(next, get_dir(src, next))
+				Move(next, get_dir(src, next), DELAY_TO_GLIDE_SIZE(wait))
 				if(loc == next)
 					duel.way.Cut(1, 2)
 			else
-				step_to(src, duel.side, 0)
-		sleep(max(move_to_delay, 1))
+				step_nearer(duel.side, 0, wait)
+		sleep(wait)
 	coming = FALSE
 
 #undef FIGHT_CROWD

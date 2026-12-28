@@ -245,7 +245,7 @@
 	lie_down()
 
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/lie_down()
-	walk(src, 0)
+	stop_walking()
 	rest = BEAST_ASLEEP
 	show_rest()
 
@@ -327,7 +327,7 @@
 	if(AIStatus != AI_ON)
 		toggle_ai(AI_ON) // or it would never get there
 	if(loc != hoard)
-		walk_to(src, hoard, 0, move_to_delay)
+		set_off_to(hoard, 0, move_to_delay)
 	else if(!notice())
 		lie_down()
 

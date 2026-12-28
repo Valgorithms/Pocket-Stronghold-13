@@ -170,7 +170,7 @@ GLOBAL_LIST_EMPTY(cats)
 	if(!stat && !resting && !buckled)
 		turns_since_scan++
 		if(turns_since_scan > 5)
-			walk_to(src, 0)
+			stop_walking()
 			turns_since_scan = 0
 
 #undef MAX_CATS

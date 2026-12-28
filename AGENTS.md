@@ -52,6 +52,10 @@ Things that move of themselves live in `dwarfs/code/modules/motion/`, their art 
 - Things that work for hours (hides, demijohns, lit lanterns) loop in their own icon states, drawn by
   `tools/sprites/create_slow_things.py`. Such work stops with its timers when a world is saved: start it again in `world_save_loaded()`.
 - Keep it slow and soft: nothing flashes, and light changes by a shade or two.
+- Whoever walks glides until their next step, or they dart, stop or jump. A loop that takes steps gives `Move()` its own wait
+  as `DELAY_TO_GLIDE_SIZE(wait)`. A creature goes with `set_off_to(goal, near, lag)` and `stop_walking()`, not `walk_to()` and
+  `walk()`, or takes one step with `step_nearer()`. Lags are tenths of a second. Push things aside with `shoved_to(T)`.
+  `Entered()` comes when a step begins: whatever takes a walker off the map waits for the step to end, as the cage trap does.
 
 ## Storey maps
 

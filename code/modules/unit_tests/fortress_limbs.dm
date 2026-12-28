@@ -497,6 +497,107 @@
 		TEST_ASSERT_EQUAL(!!rig.acting, !fidget, fidget ? "A movement that means nothing ends there" : "Waving on")
 		qdel(H)
 
+/// A step is drawn for as long as it takes until the next one, so nobody darts, stops or jumps on their way.
+/datum/unit_test/fortress_limbs/even_steps
+	/// When the one watched took each step, and how long BYOND draws it.
+	var/list/steps = list()
+
+/datum/unit_test/fortress_limbs/even_steps/proc/watch(mob/living/walker)
+	steps.Cut()
+	RegisterSignal(walker, COMSIG_MOVABLE_MOVED, PROC_REF(stepped), override = TRUE)
+
+/datum/unit_test/fortress_limbs/even_steps/proc/stepped(mob/living/walker)
+	SIGNAL_HANDLER
+	steps += list(list(world.time, world.icon_size / walker.glide_size * world.tick_lag))
+
+/// How many of the steps watched were drawn for as long as they took, give or take a tick. Returns list(those, all).
+/datum/unit_test/fortress_limbs/even_steps/proc/even()
+	. = list(0, max(0, length(steps) - 1))
+	for(var/i in 1 to length(steps) - 1)
+		if(abs(steps[i + 1][1] - steps[i][1] - steps[i][2]) <= world.tick_lag)
+			.[1]++
+
+/datum/unit_test/fortress_limbs/even_steps/Run()
+	var/turf/base = run_loc_floor_bottom_left
+	var/turf/goal = locate(run_loc_floor_top_right.x, base.y, base.z)
+
+	// An animal sent somewhere, from its first step on.
+	var/mob/living/simple_animal/goat/goat = allocate(/mob/living/simple_animal/goat, base)
+	goat.toggle_ai(AI_OFF)
+	watch(goat)
+	goat.set_off_to(goal, 0, 3)
+	var/until = world.time + 6 SECONDS
+	UNTIL(goat.loc == goal || world.time > until)
+	goat.stop_walking()
+	var/list/found = even()
+	TEST_ASSERT(goat.loc == goal && found[2] >= 3, "A goat goes where it is sent")
+	TEST_ASSERT(found[1] >= found[2] - 1, "And walks evenly: [found[1]] of [found[2]] steps, [json_encode(steps)]")
+	qdel(goat)
+
+	// A creature that takes its steps one by one.
+	var/mob/living/simple_animal/hostile/retaliate/kobold/kobold = allocate(/mob/living/simple_animal/hostile/retaliate/kobold, base)
+	kobold.toggle_ai(AI_OFF)
+	TEST_ASSERT(kobold.step_nearer(goal, 0, 4), "A kobold takes a step")
+	TEST_ASSERT_EQUAL(kobold.glide_size, DELAY_TO_GLIDE_SIZE(4), "And is drawn on its way until the next")
+	qdel(kobold)
+
+	// Somebody the game plays.
+	var/mob/living/carbon/human/walker = seen_person(base, /datum/species/dwarf)
+	QDEL_NULL(walker.ai_controller)
+	var/datum/ai_controller/dwarf/mind = new(walker)
+	var/datum/ai_movement/legs = SSai_movement.movement_types[/datum/ai_movement/dwarf]
+	mind.set_ai_status(AI_STATUS_OFF) // only its legs
+	mind.current_movement_target = goal
+	mind.max_target_distance = 0
+	watch(walker)
+	legs.start_moving_towards(mind, goal)
+	until = world.time + 10 SECONDS
+	UNTIL(walker.loc == goal || world.time > until)
+	legs.stop_moving_towards(mind)
+	found = even()
+	TEST_ASSERT(walker.loc == goal && found[2] >= 3, "Somebody the game plays goes there")
+	TEST_ASSERT(found[1] >= found[2] - 1, "And doesn't stop between steps: [found[1]] of [found[2]] steps, [json_encode(steps)]")
+
+	// Somebody swaps places with them: that was their step.
+	var/mob/living/carbon/human/other = seen_person(get_step(goal, WEST), /datum/species/dwarf)
+	other.a_intent = INTENT_HELP
+	walker.a_intent = INTENT_HELP
+	mind.movement_cooldown = 0
+	other.Move(goal, EAST)
+	TEST_ASSERT(other.loc == goal && walker.loc == get_step(goal, WEST), "Two people swap places")
+	TEST_ASSERT(!COOLDOWN_FINISHED(mind, movement_cooldown), "Whoever was moved rests before their own next step")
+	var/turf/middle = walker.loc
+	mind.movement_path = list(goal, middle)
+	dwarf_ai_rejoin_way(mind)
+	TEST_ASSERT_EQUAL(length(mind.movement_path), 2, "They go on by a way that begins beside them")
+	mind.movement_path = list(middle, goal)
+	dwarf_ai_rejoin_way(mind)
+	TEST_ASSERT_EQUAL(mind.movement_path[1], goal, "And don't wait for the tile they are on")
+	mind.movement_path = list(base)
+	dwarf_ai_rejoin_way(mind)
+	TEST_ASSERT(!mind.movement_path, "Nor jump to one further off")
+	qdel(mind)
+	qdel(other)
+
+	// Moved again halfway through a step.
+	walker.forceMove(base)
+	walker.set_glide_size(DELAY_TO_GLIDE_SIZE(0.8 SECONDS))
+	walker.glide_x = walker.glide_y = 0
+	walker.Move(get_step(base, EAST), EAST)
+	TEST_ASSERT_EQUAL(walker.glide_x, -world.icon_size, "A step is drawn from the tile before")
+	stoplag(0.4 SECONDS)
+	walker.Move(base, WEST)
+	TEST_ASSERT(walker.glide_x > 0 && walker.glide_x < world.icon_size, "And back from where they were seen, not from [walker.glide_x]")
+	stoplag(1 SECONDS)
+	walker.Move(get_step(base, EAST), EAST)
+	walker.Move(get_step(walker, EAST), EAST)
+	TEST_ASSERT_EQUAL(walker.glide_x, 0, "Two tiles at once are too far for BYOND")
+	TEST_ASSERT(!walker.pixel_w && !walker.pixel_z, "And they end up on their tile")
+	stoplag(1 SECONDS)
+	var/turf/aside = get_step(walker, WEST)
+	walker.shoved_to(aside, 2)
+	TEST_ASSERT(walker.loc == aside && walker.glide_size == DELAY_TO_GLIDE_SIZE(2) && walker.glide_x == world.icon_size, "Whoever is shoved aside slides there")
+
 /// A tool carried head down works head first.
 /datum/unit_test/fortress_limbs/tools/Run()
 	for(var/tool in list(/obj/item/shovel, /obj/item/axe, /obj/item/pickaxe))

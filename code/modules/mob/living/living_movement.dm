@@ -1,5 +1,6 @@
-/mob/living/Moved()
+/mob/living/Moved(atom/old_loc, movement_dir, forced = FALSE, list/old_locs)
 	. = ..()
+	glide_on(old_loc)
 	update_turf_movespeed(loc)
 	brush_past()
 

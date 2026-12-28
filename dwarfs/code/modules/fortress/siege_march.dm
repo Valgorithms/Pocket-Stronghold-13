@@ -287,7 +287,7 @@
 		if(length(way) >= 2)
 			var/list/after = way[2]
 			if(after[2] == walker.storey && next[2] == walker.storey && ISDIAGONALDIR(get_dir(walker, after[1])))
-				walker.Move(after[1], get_dir(walker, after[1]))
+				walker.Move(after[1], get_dir(walker, after[1]), DELAY_TO_GLIDE_SIZE(pace(beast)))
 				if(walker.loc == after[1])
 					way.Cut(1, 3)
 					sleep(pace(beast))
@@ -298,7 +298,7 @@
 			if(get_dist(walker, next[1]) > 1)
 				return // pushed off the way
 			var/heading = get_dir(walker, next[1])
-			walker.Move(next[1], heading)
+			walker.Move(next[1], heading, DELAY_TO_GLIDE_SIZE(pace(beast)))
 			if(walker.loc != next[1])
 				if(++blocked > 8)
 					return
@@ -316,6 +316,7 @@
 		way.Cut(1, 2)
 		sleep(pace(beast))
 
+/// How long the walker takes for a step, and rests before the next.
 /datum/component/siege_march/proc/pace(mob/living/simple_animal/hostile/beast)
 	if(beast)
 		return max(beast.move_to_delay, 1)

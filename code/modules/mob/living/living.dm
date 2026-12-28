@@ -161,6 +161,7 @@
 			now_pushing = FALSE
 
 			if(!move_failed)
+				M.ai_controller?.took_step()
 				return TRUE
 
 	//okay, so we didn't switch. but should we push?

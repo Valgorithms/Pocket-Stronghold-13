@@ -73,7 +73,7 @@
 		// Its own wandering would end the walk after a step or two.
 		A.stop_automated_movement = TRUE
 		if(H.z == A.z && same_storey(A, H) && get_dist(A, H) > 2)
-			walk_to(A, H, 2, 3)
+			A.set_off_to(H, 2, 3)
 		return
 	// The dwarf is gone: it stays about where it is.
 	A.stop_automated_movement = initial(A.stop_automated_movement)
@@ -84,7 +84,7 @@
 		return
 	A.follow_key = null
 	A.stop_automated_movement = initial(A.stop_automated_movement)
-	walk(A, 0)
+	A.stop_walking()
 
 /datum/fortress_state/proc/animal_pasture(mob/living/simple_animal/A)
 	var/datum/stockpile/S = pasture_named(A.pasture_name)
@@ -96,10 +96,10 @@
 	if(!S.contains(T, storey_of(A)))
 		if(T?.z == S.z && storey_of(A) == S.storey)
 			A.stop_automated_movement = TRUE
-			walk_to(A, locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z), 0, 4)
+			A.set_off_to(locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z), 0, 4)
 		return
 	A.stop_automated_movement = initial(A.stop_automated_movement)
-	walk(A, 0)
+	A.stop_walking()
 	var/animal_storey = storey_of(A)
 	var/on_grass = FALSE
 	if(!animal_storey)
