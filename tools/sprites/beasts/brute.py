@@ -1,11 +1,13 @@
 """A forgotten beast: a huge eyeless brute with great horns, its ribs on the outside.
 
 Its left matches its right, and each bone keeps its place and its curve while the beast turns:
-a rib grows from the same spike in every picture and goes round the side of the body, out of sight
-behind its edge or down the flank, and both horns and both tusks bend the same way.
+every rib is the same one, worked out on a barrel and turned, and grows from the same spike in every
+picture, and both horns and both tusks bend the same way.
 """
 
-from flat_draw import Sketch, curve, swing
+import math
+
+from flat_draw import Sketch, curve, shifted, swing
 
 from . import BONE, BONE_SHADE, GROUND, blow, step, swell, wave
 
@@ -16,20 +18,40 @@ MOUTH, GUM = (96, 34, 44), (150, 66, 70)
 # right and how high it is. It is one row, so from the front the first one hides the others.
 SPIKES = {
     "south": ((72, 23, 0, 12),),
-    "southeast": ((79, 28, 0, 11), (66, 29, -2, 11), (53, 35, -3, 11), (42, 45, -4, 11), (33, 58, -5, 11)),
+    "southeast": ((79, 28, 0, 11), (67, 28, -2, 11), (55, 32, -3, 11), (45, 38, -4, 11), (36, 47, -5, 11)),
     "east": ((80, 29, 0, 11), (67, 30, -2, 11), (54, 36, -3, 11), (42, 46, -4, 11), (32, 60, -5, 11)),
     "northeast": ((76, 31, -2, 9), (65, 38, -2, 9), (55, 49, -2, 8), (47, 62, -2, 7), (42, 75, -2, 6)),
     "north": ((72, 38, 0, 6), (72, 48, 0, 7), (72, 58, 0, 7), (72, 68, 0, 6), (72, 78, 0, 5)),
 }
-# A pair of ribs grows from the second, the third and the fourth of them, whatever side the beast is seen from: the curve of
-# each from its spike, first the one that goes over the edge of the body, then the one that is seen down to its end. From one
-# side they are all alike, so that they run side by side to the same distance. From the north the left ones are drawn twice.
-RIBS = {
-    "southeast": (((-1, 5), (-7, 12), (-10.5, 23), (-10.5, 35), (-7, 45)),),
-    "east": (((3, 5), (-3, 22), (4, 42)),),
-    "northeast": (((-2, 2), (-10, 2), (-18, 5.5), (-24, 11)), ((2, 3), (10.5, 8), (17, 19), (19.5, 28), (19.5, 36), (17, 43))),
-    "north": (((-3, -1), (-15, 0.5), (-25, 7), (-31, 17)),),
+# A pair of ribs grows from the second, the third and the fourth of them. There is only one rib: it goes round a body like a
+# barrel, so wide to a side and so high to where it is widest, sweeps back on its way down and comes forward again at its
+# tip. ROUND is how far round it goes, in degrees from the top.
+WIDE, HIGH, BACK, TIP, ROUND = 31, 25, 6, 2, 130
+# What a step forward and a step to a side are in each picture, right and down, so that one rib is seen from every side.
+# From between the front and a side the back slopes away, so that less of its width is seen there.
+VIEWS = {
+    "southeast": ((0.7, 0.17), (-0.25, 0.3)),
+    "east": ((1, 0), (0, 0.25)),
+    "northeast": ((0.7, -0.17), (0.7, 0.17)),
+    "north": ((0, -0.25), (1, 0)),
 }
+
+
+def rib(facing, side):
+    """Its curve from the foot of its spike, on the side seen (1) or the other (-1), and whether its tip is in sight."""
+    (ahead_x, ahead_y), (aside_x, aside_y) = VIEWS[facing]
+    line = []
+    for i in range(13):
+        turn = math.radians(ROUND * i / 12)
+        aside = side * WIDE * math.sin(turn) ** 0.9
+        down = HIGH * (1 - math.copysign(abs(math.cos(turn)) ** 0.9, math.cos(turn)))
+        ahead = TIP * (i / 12) ** 3 - BACK * math.sin(math.pi * i / 12)
+        line.append((ahead * ahead_x + aside * aside_x, down + ahead * ahead_y + aside * aside_y))
+    if side < 0:  # It goes out of sight a little before it is widest.
+        return line[:line.index(min(line)) - 1], False
+    if facing != "northeast":  # It comes over the top from the other side.
+        line[0] = (1.5, -4)
+    return line, True
 
 
 def spikes(s, facing, up=0):
@@ -42,11 +64,13 @@ def spikes(s, facing, up=0):
 
 
 def back_ribs(s, facing, body, up=0):
-    for rib in RIBS[facing]:
-        whole = facing != "north" and rib is RIBS[facing][-1]
+    """The ribs lie on the skin, so where they go over the top of the back they stand out of it."""
+    skin = body | shifted(body, 0, -1) | shifted(body, 0, -2)
+    for side in {"north": (-1,), "northeast": (-1, 1)}.get(facing, (1,)):
+        line, whole = rib(facing, side)
         for x, y, *_ in SPIKES[facing][1:4]:
-            mask = s.tube([(x + dx, y + dy - up) for dx, dy in rib], [5, 4.5, 3.5, 2] if whole else [5, 5, 4.5])
-            s.part(mask & body, BONE, LINE)
+            mask = s.tube([(x + dx, y + dy - up) for dx, dy in line], [5.5, 5.5, 5.2, 4.5, 2.2] if whole else [5.5, 5.5, 5])
+            s.part(mask & skin, BONE, LINE)
 
 
 def pose(t, doing):
@@ -284,7 +308,7 @@ def brute_southeast(t, doing):
     s.part(s.shape(arm), HIDE, LINE, SHADE, (2, 0))
     claws(s, [(x + far_arm[0], 109 - far_arm[1]) for x in (105, 112, 119)])
     spikes(s, "southeast", bob)
-    body = s.shape(up([(28, 80), (30, 64), (38, 48), (51, 35), (68, 28), (84, 29), (98, 38), (105, 52), (104, 70), (98, 86), (84, 94), (64, 95), (46, 93), (33, 90)]))
+    body = s.shape(up([(26, 80), (26, 64), (33, 48), (47, 35), (67, 28), (84, 29), (98, 38), (105, 52), (104, 70), (98, 86), (84, 94), (64, 95), (46, 93), (33, 90)]))
     s.part(body, HIDE, LINE, SHADE, (0, 4))
     back_ribs(s, "southeast", body, bob)
     ribs(s, [up(points) for points in ([(92, 84), (80, 86), (69, 80)], [(92, 91), (81, 93), (71, 88)], [(97, 90), (103, 87), (105, 82)])])
