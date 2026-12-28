@@ -35,6 +35,8 @@
 	var/tmp/limbs_after = 0
 	/// When it last took a step.
 	var/tmp/stepped_at = 0
+	/// Tenths of a second from one step to the next while set_off_to() walks it somewhere, or 0.
+	var/tmp/walk_lag = 0
 	/// Set while it may be grazing, pecking or the like, which a step breaks off.
 	var/tmp/passing_time = FALSE
 	/// Until when it may be.
@@ -283,15 +285,28 @@
 	if(limb_masks)
 		creature_step(loc.x - from.x, loc.y - from.y)
 
-/// How long the step it takes now lasts: as long as the one before when it is on its way somewhere.
+/// How long the step it takes now lasts: what set_off_to() was told, or else as long as the one before when it is on
+/// its way somewhere.
 /mob/living/simple_animal/proc/creature_step_time()
+	if(walk_lag)
+		return walk_lag
 	var/since = world.time - stepped_at
 	return since > 0 && since <= CREATURE_WALK_GAP ? since : CREATURE_CALM_STEP
 
-/mob/living/simple_animal/hostile/creature_step_time()
-	. = ..()
-	if(target && . == CREATURE_CALM_STEP)
-		return min(., max(1, move_to_delay) * world.tick_lag)
+/// Sends it after goal, up to near tiles from it, a step every lag tenths of a second. Use it instead of walk_to(), whose
+/// steps don't tell how long they last, and stop_walking() to end it.
+/mob/living/simple_animal/proc/set_off_to(atom/goal, near = 0, lag = 3)
+	walk_lag = max(1, lag)
+	walk_to(src, goal, near, lag)
+
+/mob/living/simple_animal/proc/stop_walking()
+	walk_lag = 0
+	walk(src, 0)
+
+/// One step nearer to goal, up to near tiles from it. It glides for as long as wait, after which the next one comes.
+/mob/living/simple_animal/proc/step_nearer(atom/goal, near = 0, wait = 0.3 SECONDS)
+	var/turf/next = get_step_to(src, goal, near)
+	return next ? Move(next, get_dir(src, next), DELAY_TO_GLIDE_SIZE(wait)) : FALSE
 
 /// Swings the legs for a step of so many tiles, as fast as the step is drawn.
 /mob/living/simple_animal/proc/creature_step(tiles_x, tiles_y)

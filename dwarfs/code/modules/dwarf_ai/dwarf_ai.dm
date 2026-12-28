@@ -763,7 +763,7 @@
 	var/obj/structure/storey/dug/D = my_storey < 0 ? storey_piece_at(T, my_storey, /obj/structure/storey/dug) : null
 	if(D?.fluid == "water" || D?.fluid == "lava")
 		return
-	H.Move(T, direction)
+	H.Move(T, direction, DELAY_TO_GLIDE_SIZE(0.5 SECONDS))
 
 // ---- behaviors ------------------------------------------------------------------------
 
@@ -782,6 +782,7 @@
 	// Caught: strike back with whatever is in hand between steps.
 	if(get_dist(H, threat) <= 1 && same_storey(H, threat))
 		dwarf_ai_strike(H, threat)
+	H.set_glide_size(DELAY_TO_GLIDE_SIZE(action_cooldown))
 	if(!step_away(H, threat, DWARF_AI_FLEE_RANGE + 2))
 		// Cornered: try any open side.
 		for(var/direction in shuffle(GLOB.alldirs))

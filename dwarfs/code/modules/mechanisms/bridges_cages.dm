@@ -175,6 +175,8 @@
 	/// TRUE while the gate falls
 	var/tmp/snapping = FALSE
 	var/mob/living/captive
+	/// Whoever set it off and is still on their way in
+	var/tmp/mob/living/walking_in
 
 /obj/structure/cage_trap/build_material_icon(_file, state)
 	// Cages from older saves know only their wood.
@@ -204,6 +206,7 @@
 /obj/structure/cage_trap/update_overlays()
 	. = ..()
 	if(captive)
+		dir = captive.dir // the picture of whoever is inside turns with the cage, which looks the same from all sides
 		. += captive_picture()
 	var/front = loaded ? "front_open" : (snapping ? "front_closing" : "front_shut")
 	. += mutable_appearance(get_material_icon(initial(icon)), front, ABOVE_MOB_LAYER)
@@ -266,17 +269,33 @@
 		return
 	if(arrived.loc != loc)
 		return
-	if(!loaded || captive || !storey_shares(arrived, storey) || !catches(arrived))
+	if(!loaded || captive || walking_in || !storey_shares(arrived, storey) || !catches(arrived))
 		return
-	INVOKE_ASYNC(src, PROC_REF(catch_mob), arrived)
+	// It falls once they are seen inside, and they can't turn back until then.
+	walking_in = arrived
+	RegisterSignal(arrived, COMSIG_MOVABLE_PRE_MOVE, PROC_REF(hold))
+	var/on_the_way = isturf(old_loc) ? world.icon_size / max(arrived.glide_size, 1) * world.tick_lag : 0
+	addtimer(CALLBACK(src, PROC_REF(shut_on), arrived), clamp(on_the_way, world.tick_lag, 2 SECONDS))
+
+/obj/structure/cage_trap/proc/hold(datum/source)
+	SIGNAL_HANDLER
+	return COMPONENT_MOVABLE_BLOCK_PRE_MOVE
+
+/// L has arrived in the middle of the cage.
+/obj/structure/cage_trap/proc/shut_on(mob/living/L)
+	UnregisterSignal(L, COMSIG_MOVABLE_PRE_MOVE)
+	walking_in = null
+	catch_mob(L)
 
 /// Shuts the cage on L.
 /obj/structure/cage_trap/proc/catch_mob(mob/living/L)
-	if(!loaded || captive || QDELETED(L) || L.loc != loc || !storey_shares(L, storey))
+	if(!loaded || captive || QDELETED(L) || L.loc != loc || !storey_shares(L, storey) || !catches(L))
 		return FALSE
 	loaded = FALSE
 	captive = L
 	L.forceMove(src)
+	if(L.limb_rig)
+		qdel(L.limb_rig) // it hides the body, which is what shows between the bars
 	RegisterSignal(L, list(COMSIG_ATOM_DIR_CHANGE, COMSIG_ATOM_UPDATED_ICON, COMSIG_LIVING_DEATH), PROC_REF(on_captive_changed))
 	set_density(TRUE)
 	snapping = TRUE
