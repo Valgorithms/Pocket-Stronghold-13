@@ -137,24 +137,25 @@
 /proc/limb_engine_gaits()
 	return list("roll engine" = list(26, 18, 6))
 
+/// The numbers of those steps (limb_step_size() in the core): pushing off far behind, on bent knees.
+/proc/limb_engine_steps()
+	return list("roll engine" = limb_step_like("haul", list("ahead" = 0.26, "lean" = 18, "twist" = 0)))
+
 /obj/effect/limb_rig/person/dweller/gait_pose(which, angle)
 	if(which != "roll engine")
 		return ..()
 	var/side = facing & (EAST|WEST)
 	var/ahead = facing == EAST ? 1 : -1
 	var/s = sin(angle)
-	var/list/P = limb_gait_pose("walk", angle, facing)
+	var/list/steps = step_pose(which, angle)
+	var/onto = limb_step_onto(steps, s)
+	var/list/P = steps || limb_gait_pose("walk", angle, facing)
 	// Both hands on it and the weight behind them.
-	P["r_arm"] = side ? 80 + 3 * s : 12
-	P["l_arm"] = side ? 74 - 3 * s : 12
-	P["r_elbow"] = side ? 8 : -8
-	P["l_elbow"] = side ? 12 : -8
-	P["r_ashort"] = side ? 0 : 3
-	P["l_ashort"] = side ? 0 : 3
-	P["lean"] = side ? ahead * (18 + 2 * sin(angle * 2)) : 1.5 * s
-	P["head"] = side ? ahead * -8 : 0
+	limb_arm_held(P, "r", side, 80 + 3 * s, 8)
+	limb_arm_held(P, "l", side, 74 - 3 * s, 12)
+	P["lean"] = side ? ahead * (18 + 2 * sin(angle * 2)) : 1.5 * onto
+	P["head"] = side ? ahead * -8 : -1.5 * onto
 	P["nod"] = side ? 0 : 1.5
-	P["steady"] = 0
 	return P
 
 // ---- the battering ram ----------------------------------------------------------------------------------
