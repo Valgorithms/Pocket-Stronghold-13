@@ -512,6 +512,7 @@
 	var/datum/map_generator/caves/upper/G = new(A.z)
 	G.storey = -1
 	SSmapping.storey_generators[STOREY_KEY(-1)] = G
+	SSwildlife.kinds_by_z = list() // an earlier test may have asked for this storey before it had a generator
 
 	var/found_troll = FALSE
 	for(var/datum/wildlife_kind/K as anything in SSwildlife.kinds_for(A.z, -1))
