@@ -75,6 +75,7 @@
 #define FORTRESS_POSITION_SHERIFF "sheriff"
 #define FORTRESS_POSITION_COMMANDER "militia commander"
 #define FORTRESS_POSITION_DOCTOR "chief medical dwarf"
+#define FORTRESS_POSITION_SCHOLAR "scholar"
 
 /// The stockpile kind of a pasture (husbandry.dm).
 #define FORTRESS_PASTURE "pasture"
@@ -86,6 +87,9 @@
 #define FORTRESS_TOMB "tomb"
 /// The kind of zone squads train in (training.dm).
 #define FORTRESS_BARRACKS "barracks"
+/// Where dwarves show each other their crafts (guilds.dm), and where they read and study (libraries.dm).
+#define FORTRESS_GUILDHALL "guildhall"
+#define FORTRESS_LIBRARY "library"
 
 // Stockpiles and other zones (stockpiles.dm).
 /// The kind of a stockpile that takes everything.
@@ -156,6 +160,8 @@
 #define CHILD_TRAIT "child"
 /// What a temple is worth at least; less makes a shrine.
 #define TEMPLE_VALUE 500
+/// What a place is worth from which it is a guildhall and not a meeting place.
+#define GUILDHALL_VALUE 400
 
 // Standing orders of a siege engine (siege_engines.dm).
 #define SIEGE_ORDER_IDLE 0

@@ -34,7 +34,7 @@ carried goods but no animals.
 - Stoneware, porcelain, bricks and glazes other than ash.
 - Shell, horn, tooth and ivory. Bone armor.
 - Encrusting furniture and weapons, and several gems in one thing.
-- Scrolls, libraries as places, visiting scholars and research topics.
+- Scrolls. Libraries and scholars came later, see [df-guilds-libraries.md](df-guilds-libraries.md).
 - Royal jelly.
 - Buying dogs and beasts of burden, which the game doesn't have.
 

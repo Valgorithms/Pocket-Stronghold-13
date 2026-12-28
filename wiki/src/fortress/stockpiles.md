@@ -1,6 +1,6 @@
 # Stockpiles, Taverns and Temples
 
-How to mark out stockpiles, count the fortress's goods and set up pastures, taverns, temples and rooms.
+How to mark out stockpiles, count the fortress's goods and set up pastures, taverns, temples and other places and rooms.
 
 ## Stockpiles
 
@@ -23,6 +23,8 @@ The Plan's **Place or room** tool marks out these special zones:
 - **Tavern**: dwarves in a furnished tavern (with a table) together with at least one other dwarf get a good thought every half minute. Talking there grows friendships twice as fast. Once you have a tavern, performers and travellers visit now and then and cheer whoever watches: a bard with a lute, a dancer, a poet or a storyteller. Some of them ask to [stay for good](positions.md#petitions).
 - **Temple**: **Pray** (Character tab) inside a temple gives a good thought, once every ten minutes. A richer temple gives a better one: a poor one is a shrine, a rich one a temple complex. Its value is what lies and stands in it plus its engravings.
 - **Barracks**: where squads train and spar (see [Squads](../defence/squads.md#training)).
+- **Guildhall**: where dwarves teach each other their crafts (see [Guilds and Libraries](guilds-libraries.md)).
+- **Library**: where dwarves read and scholars study (see [Guilds and Libraries](guilds-libraries.md#libraries)).
 - **Bedroom**, **office** and **tomb**: rooms that belong to one dwarf (see [Sleep and Rooms](../dwarf/sleep-rooms.md)).
 
 ## Music boxes

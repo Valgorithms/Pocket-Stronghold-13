@@ -4,7 +4,7 @@ One window shows everything about your fortress and lets you run it. Open it wit
 
 ![The Overview page: the menu on the left, first steps and the way to the next title on the right](../images/fortress-window.png)
 
-The menu on the left has thirteen pages. A number beside a page means something there waits for you, such as an order to check or a squad with orders. The other verbs in the **Fortress** tab open the same window on their own page.
+The menu on the left has fifteen pages. A number beside a page means something there waits for you, such as an order to check or a squad with orders. The other verbs in the **Fortress** tab open the same window on their own page.
 
 | Page | What it is for |
 | --- | --- |
@@ -12,6 +12,7 @@ The menu on the left has thirteen pages. A number beside a page means something 
 | People | Every dwarf: their trade, what they are doing, how they are and what they are to you. [Talk or propose](../dwarf/relationships.md) from here |
 | Nobles | Who holds which [position](positions.md), and the mandates |
 | Petitions | What people [ask of the fortress](positions.md#petitions), and what it has promised |
+| Guilds and library | The fortress's [guilds](guilds-libraries.md), its libraries, and what its scholars study |
 | Chronicle | What happened to the fortress |
 | Home | The civilization the fortress belongs to, and when migrants and caravans set out |
 | Orders | The [job board's orders](job-board.md), and having something made |
@@ -38,7 +39,7 @@ The Plan is a map of the ground around you, on the storey you stand on. The lead
 | Fell trees | Marks trees to fell | 20 |
 | Clear marks | Takes marks off again | 20 |
 | Stockpile | Marks out a [stockpile](stockpiles.md) for the goods you pick | 10 |
-| Place or room | Marks out a pasture, tavern, temple, barracks, bedroom, office or tomb | 10 |
+| Place or room | Marks out a pasture, tavern, temple, barracks, guildhall, library, bedroom, office or tomb | 10 |
 | Burrow | Marks out a [burrow](burrows-alerts.md) in the colour you pick | 30 |
 
 You can name a stockpile, place, room or burrow before you draw it. Without a name it is called after what it is.

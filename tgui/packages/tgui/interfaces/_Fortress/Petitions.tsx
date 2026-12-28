@@ -21,6 +21,7 @@ const KIND_ICON: Record<string, string> = {
   shelter: 'home',
   tavern: 'beer',
   temple: 'place-of-worship',
+  guildhall: 'graduation-cap',
 };
 
 export const PetitionsPage = () => {
@@ -62,7 +63,7 @@ export const PetitionsPage = () => {
         <Section title="Promised">
           {promises.map((promise) => (
             <Line
-              key={promise.kind}
+              key={promise.text}
               icon={KIND_ICON[promise.kind]}
               name={promise.text}
               text={`To be ready within ${promise.left}.`}

@@ -180,7 +180,7 @@
 	if(record["citizen"])
 		H.fortress_citizen = TRUE
 		GLOB.dwarf_list |= H
-	if(record["performs"] in visitor_kinds())
+	if(record["performs"] == "scholar" || (record["performs"] in visitor_kinds()))
 		H.performs = record["performs"]
 	if(istext(record["profession"]))
 		H.fortress_profession = record["profession"]
@@ -347,6 +347,8 @@
 	relationships_save_record(record)
 	families_save_record(record)
 	petitions_save_record(record)
+	guilds_save_record(record)
+	libraries_save_record(record)
 	designations_save_record(record)
 	visitors_save_record(record)
 	adventure_save_record(record)
@@ -404,6 +406,8 @@
 	relationships_load_record(record)
 	families_load_record(record)
 	petitions_load_record(record)
+	guilds_load_record(record)
+	libraries_load_record(record)
 	designations_load_record(record)
 	visitors_load_record(record)
 	adventure_load_record(record)

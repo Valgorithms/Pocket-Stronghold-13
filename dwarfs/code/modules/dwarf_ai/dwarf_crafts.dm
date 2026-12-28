@@ -254,7 +254,13 @@
 	finish_action(controller, TRUE)
 
 /proc/dwarf_ai_run_write(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/quire/quire)
-	var/obj/item/done = quire.write(H, pick(writing_subjects(H)))
+	var/list/subjects = writing_subjects(H)
+	var/list/work = pick(subjects)
+	for(var/list/subject as anything in subjects) // what was found out comes first
+		if(subject["topic"] in GLOB.fortress.unwritten)
+			work = subject
+			break
+	var/obj/item/done = quire.write(H, work)
 	if(done && (done in H.held_items))
 		H.dropItemToGround(done)
 	if(!QDELETED(controller))

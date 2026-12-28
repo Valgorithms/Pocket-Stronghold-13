@@ -192,6 +192,7 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_visitors()
 	fort.check_performers()
 	fort.check_petitions()
+	fort.check_guilds()
 	CHECK_TICK
 	fort.check_designations()
 	fort.check_plan_sight()

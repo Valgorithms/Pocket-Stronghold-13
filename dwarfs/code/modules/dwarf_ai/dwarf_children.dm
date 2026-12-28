@@ -2,7 +2,7 @@
 //
 // Danger, hurt, thirst, hunger and the burrow come first, as for everybody (dwarf_ai.dm). Then a
 // child sleeps when it is tired, plays, runs back to its mother or father when they have
-// gone far, and in between carries things about, tidies up and picks ripe crops.
+// gone far, goes along to a lesson in a guildhall, and in between carries things about, tidies up and picks ripe crops.
 
 #define BB_CHILD_PLAY_UNTIL "dwarf_child_play_until"
 #define BB_CHILD_PLAY_NEXT "dwarf_child_play_next"
@@ -33,6 +33,8 @@
 	if(world.time >= H.next_care && dwarf_ai_seek_care(H, controller))
 		return
 	if(dwarf_ai_sleep(H, controller))
+		return
+	if(dwarf_ai_in_hall(H, controller) || dwarf_ai_go_to_hall(H, controller))
 		return
 	if(world.time >= controller.blackboard[BB_CHILD_PLAY_NEXT])
 		controller.blackboard[BB_CHILD_PLAY_NEXT] = world.time + CHILD_PLAY_REST

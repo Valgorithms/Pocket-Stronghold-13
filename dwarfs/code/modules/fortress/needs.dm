@@ -333,7 +333,13 @@
 				return fort.location_at(get_turf(H), storey_of(H), FORTRESS_TAVERN) ? TRUE : FALSE
 			return dwarf_ai_go_to_place(H, controller, FORTRESS_TAVERN)
 		if(NEED_LEARN)
-			return dwarf_ai_read(H, controller)
+			if(dwarf_ai_read(H, controller))
+				return TRUE
+			// Nothing to read in sight: the library has books. The next look finds them there.
+			if(!fort.fortress_library() || fort.library_here(H) || !dwarf_ai_go_to_place(H, controller, FORTRESS_LIBRARY))
+				return FALSE
+			controller.blackboard[BB_NEED_WORK_AT] = 0
+			return TRUE
 		if(NEED_DRINK)
 			var/atom/drink = dwarf_ai_find_drink(H, controller)
 			if(drink)
@@ -359,6 +365,7 @@
 		var/turf/spot = dwarf_ai_spot_in(H, controller, S)
 		if(spot)
 			controller.blackboard["dwarf_social_kind"] = kind
+			controller.blackboard["dwarf_target_storey"] = S.storey
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/visit, spot)
 			return TRUE
 	return FALSE
