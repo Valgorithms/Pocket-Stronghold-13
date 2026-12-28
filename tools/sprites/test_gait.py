@@ -7,7 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from beasts import brute, brute_gait, colossus, dragon, gait  # noqa: E402
+from beasts import brute, brute_gait, colossus, dragon, gait, roc, roc_gait  # noqa: E402
 from beasts.blinks import MOST, blinks  # noqa: E402
 from beasts.bones import on_toes  # noqa: E402
 from beasts.dragon_gait import moves as dragon_moves  # noqa: E402
@@ -23,7 +23,7 @@ class GaitTest(unittest.TestCase):
     SPOTS = [(y, x) for y in range(4, 124, 4) for x in range(4, 140, 4)]
 
     def test_no_movement_has_a_fault(self):
-        for moves in (gait, brute_gait, dragon_moves):
+        for moves in (gait, brute_gait, dragon_moves, roc_gait):
             for doing in moves.GAITS:
                 with self.subTest(beast=name_of(moves), doing=doing):
                     self.assertEqual(moves.faults(doing), [])
@@ -69,6 +69,19 @@ class GaitTest(unittest.TestCase):
         for doing in dragon_moves.GAITS:
             self.assertLess(dragon_moves.crossing(doing)[0], 0.75, doing)
         self.assertTrue([fault for fault in Short().faults("walk") if "into each other" in fault])
+
+    def test_the_roc_beats_both_wings_alike_and_keeps_off_the_ground(self):
+        for doing in roc_gait.GAITS:
+            for i in range(24):
+                body = roc_gait.pose(i / 24, doing)
+                self.assertGreater(roc_gait.lowest(body), 0, doing)
+                for joint in ("elbow", "wrist", "tip"):
+                    (a, r, u), (b, s, v) = (body["wings"][side][joint] for side in (1, -1))
+                    self.assertLess(abs(a - b) + abs(r + s) + abs(u - v), 1e-6, doing)
+
+    def test_the_white_of_the_rocs_eye_does_not_blink_as_it_flies(self):
+        for facing in ("east", "northeast", "southwest"):
+            self.assertLessEqual(blinks([roc.roc(facing, i / 16, "walk").image() for i in range(16)]), MOST, facing)
 
     def test_nothing_bright_blinks_as_the_dragon_walks(self):
         for facing in ("southeast", "west"):

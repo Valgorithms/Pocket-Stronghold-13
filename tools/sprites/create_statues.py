@@ -468,7 +468,7 @@ MEGA = "mob/megabeasts.dmi"
 TROPHIES = {
     "head_dragon": ("mob/dragon.dmi", "dragon", EAST, [(120, 50), (135, 58), (137, 51), (153, 60), (162, 58), (162, 33), (145, 33), (128, 5), (118, 5), (112, 25), (116, 47)]),
     "head_hydra": (MEGA, "hydra", EAST, [(70, 3), (79, 4), (84, 10), (99, 14), (100, 25), (84, 26), (82, 36), (72, 36), (72, 25)]),
-    "head_roc": (MEGA, "roc", EAST, [(84, 27), (88, 24), (101, 24), (115, 30), (115, 46), (100, 46), (99, 55), (84, 55), (85, 42)]),
+    "head_roc": ("mob/roc.dmi", "roc", EAST, [(122, 65), (127, 64), (146, 81), (157, 87), (157, 99), (140, 97), (139, 102), (123, 94), (127, 86), (128, 78)]),
     "head_colossus": (MEGA, "colossus", SOUTH, [(60, 3), (84, 3), (84, 37), (60, 37)]),
     "horn_brute": (MEGA, "forgotten_brute", EAST, [(91, 51), (92, 42), (99, 33), (110, 27), (133, 28), (131, 34), (117, 37), (108, 44), (104, 54), (93, 55)]),
     "fang_spider": (MEGA, "forgotten_spider", EAST, [(109, 80), (117, 79), (127, 83), (132, 92), (126, 100), (116, 105), (113, 100), (119, 95)]),
@@ -654,7 +654,7 @@ STATUES = {
     "fortress": tower,
     "beast_dragon": lambda: beast("mob/dragon.dmi", "dragon", EAST),
     "beast_hydra": hydra,
-    "beast_roc": lambda: beast("mob/megabeasts.dmi", "roc", EAST),
+    "beast_roc": lambda: beast("mob/roc.dmi", "roc", EAST),
     "beast_colossus": lambda: beast("mob/megabeasts.dmi", "colossus", SOUTH),
     "beast_brute": lambda: beast("mob/megabeasts.dmi", "forgotten_brute", EAST),
     "beast_spider": lambda: beast("mob/megabeasts.dmi", "forgotten_spider", EAST, thin=True),

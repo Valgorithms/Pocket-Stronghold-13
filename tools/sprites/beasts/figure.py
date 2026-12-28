@@ -13,7 +13,7 @@ from .bones import plus, turn, turned
 
 # How far each side is turned from the one in which it faces right.
 VIEWS = {"east": 0, "northeast": 45, "north": 90, "northwest": 135, "west": 180, "southwest": -135, "south": -90, "southeast": -45}
-WIDE, FEET = 144, 111
+WIDE, TALL, FEET = 144, 128, 111
 # How much lower on the picture what is a pixel nearer stands: the figure is seen from that much above.
 DEPTH = 0.3
 # Two soft parts grow together where one stands out from the other by less than this.
@@ -44,7 +44,7 @@ class Layer:
     whole = False
 
     def __init__(self, mask, near, tone, soft):
-        self.sketch = Sketch(mask.shape[1])
+        self.sketch = Sketch(*mask.shape[::-1])
         self.mask, self.near, self.tone, self.soft = mask, np.where(mask, near, NOWHERE), tone, soft
 
 
@@ -52,10 +52,12 @@ class Figure:
     """The solids of a figure that is seen from one side. laid turns and moves the whole of it, for one that has fallen, and ink
     is the colour of its lines. depth is how much lower what is nearer stands, and feet where the ground is. back is how far it
     stands back, for one with a long head, so that it has room when it is seen from a side. wide is
-    how wide the picture is."""
+    how wide the picture is, and tall how high. zoom makes all of it so
+    many times as big."""
 
-    def __init__(self, facing, ink, laid=(), depth=DEPTH, feet=FEET, back=0, wide=WIDE):
-        self.layers, self.ink, self.wide = [], ink, wide
+    def __init__(self, facing, ink, laid=(), depth=DEPTH, feet=FEET, back=0, wide=WIDE, tall=TALL, zoom=1.0):
+        self.zoom = zoom
+        self.layers, self.ink, self.wide, self.tall = [], ink, wide, tall
         self.depth, self.feet, self.back = depth, feet, back
         self.sideways, self.laid = VIEWS[facing], laid
         self.cos, self.sin = math.cos(math.radians(self.sideways)), math.sin(math.radians(self.sideways))
@@ -71,7 +73,7 @@ class Figure:
 
     def spot(self, point):
         """Where a place is on the picture, and how near it is."""
-        a, r, u = self.lay(point)
+        a, r, u = (x * self.zoom for x in self.lay(point))
         near = r * self.cos - a * self.sin
         return self.wide / 2 + (a - self.back) * self.cos + r * self.sin, self.feet - u + near * self.depth, near
 
@@ -96,7 +98,7 @@ class Figure:
 
     def finish(self):
         """The picture: at each pixel the nearest solid."""
-        out = Sketch(self.wide)
+        out = Sketch(self.wide, self.tall)
         if not self.layers:
             return out
         near, order = self.by_depth()
@@ -170,20 +172,20 @@ class Solid:
             loops = [[tuple(np.mean(loops[0], axis=0))] * len(loops[0])] + loops + [[tuple(np.mean(loops[-1], axis=0))] * len(loops[0])]
             loops = [loop + loop[:1] for loop in loops]
         spots = np.array([[figure.spot(p) for p in loop] for loop in loops])
-        self.mask = np.zeros((128, figure.wide), bool)
+        self.mask = np.zeros((figure.tall, figure.wide), bool)
         for a, b in zip(spots, spots[1:]):
             if closed:
-                self.mask |= Sketch(figure.wide).polygon(hull(np.concatenate((a, b))[:, :2]))
+                self.mask |= Sketch(figure.wide, figure.tall).polygon(hull(np.concatenate((a, b))[:, :2]))
             else:
                 for i in range(len(a) - 1):
-                    self.mask |= Sketch(figure.wide).polygon(hull(np.concatenate((a[i:i + 2], b[i:i + 2]))[:, :2]))
+                    self.mask |= Sketch(figure.wide, figure.tall).polygon(hull(np.concatenate((a[i:i + 2], b[i:i + 2]))[:, :2]))
         for _ in range(2):
             wide = np.abs(np.diff(spots[:, :, :2], axis=0)).max()
             spots = finer(spots, max(1, math.ceil(wide / 0.7))).transpose(1, 0, 2)
         x, y, near = spots.reshape(-1, 3).T
         x, y = np.floor(x).astype(int), np.floor(y).astype(int)
-        good = (x >= 0) & (x < figure.wide) & (y >= 0) & (y < 128)
-        self.near = np.full((128, figure.wide), NOWHERE)
+        good = (x >= 0) & (x < figure.wide) & (y >= 0) & (y < figure.tall)
+        self.near = np.full((figure.tall, figure.wide), NOWHERE)
         np.maximum.at(self.near, (y[good], x[good]), near[good])
         self.near = filled(self.near, self.mask)
 
@@ -210,11 +212,11 @@ class Horn(Solid):
         steps = 16
         flat, high = curve([p[:2] for p in places], steps=steps), curve([(p[2], 0) for p in places], steps=steps)
         self.places = [(a, r, u) for (a, r), (u, _) in zip(flat, high)]
-        self.near = np.full((128, figure.wide), NOWHERE)
+        self.near = np.full((figure.tall, figure.wide), NOWHERE)
         for i, place in enumerate(self.places):
             x, y, near = figure.spot(place)
             near += width_at(over, i / (len(self.places) - 1)) if over else 0
-            size = max(0.6, width_at(widths, i / (len(self.places) - 1)) / 2)
+            size = max(0.6, figure.zoom * width_at(widths, i / (len(self.places) - 1)) / 2)
             left, top = (max(0, int(v - size) - 1) for v in (x, y))
             here = self.near[top:max(top, int(y + size) + 2), left:max(left, int(x + size) + 2)]
             down, along = np.ogrid[top:top + here.shape[0], left:left + here.shape[1]]
