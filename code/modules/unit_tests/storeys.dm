@@ -414,7 +414,18 @@
 	TEST_ASSERT_EQUAL(murder_hole_drop_turf(A, 0), A, "murder holes drop to the storey under them")
 	TEST_ASSERT(!murder_hole_drop_turf(C, 0), "nothing open under undug rock")
 
-	for(var/obj/structure/storey/P as anything in made)
+	// Water poured through a hole upstairs comes down on the surface under it, not on the storey of the hole or of whoever pours.
+	var/obj/structure/murder_hole/hole = storey_new(/obj/structure/murder_hole, C, 1)
+	made += hole
+	roofer.set_storey(1)
+	var/obj/item/reagent_containers/glass/bucket/bucket = allocate(/obj/item/reagent_containers/glass/bucket, C)
+	bucket.reagents.add_reagent(/datum/reagent/water, 50)
+	hole.pour(bucket, roofer, C)
+	var/obj/effect/temp_visual/pouring/stream = locate() in C
+	TEST_ASSERT_EQUAL(stream?.storey, 0, "poured water falls on the storey under the hole")
+	made += stream
+
+	for(var/atom/movable/P as anything in made)
 		if(!QDELETED(P))
 			qdel(P)
 
