@@ -62,10 +62,10 @@
 	if(user.a_intent == INTENT_HARM)
 		return ..()
 	if(I.tool_behaviour == TOOL_BUILDER_HAMMER)
-		if(!can_build(user))
+		if(!can_build(user) || !room_to_build(user))
 			return
 		if(I.use_tool(src, user, build_time, volume=50, used_skill=/datum/skill/construction))
-			if(QDELETED(src) || QDELETED(user) || !can_build(user))
+			if(QDELETED(src) || QDELETED(user) || !can_build(user) || !room_to_build(user))
 				return
 			var/turf/spawn_turf = get_turf(src)
 			if(!spawn_turf)
@@ -89,7 +89,7 @@
 					to_chat(user, span_warning("Cannot build [initial(target_structure.name)] here."))
 					return
 			to_chat(user, span_notice("You build [initial(target_structure.name)]."))
-			for(var/turf/T as anything in block(spawn_turf, locate(spawn_turf.x + x_size - 1, spawn_turf.y + y_size - 1, spawn_turf.z)))
+			for(var/turf/T as anything in covered_turfs())
 				raise_dust(T, storey, "build_dust")
 			user.adjust_experience(/datum/skill/construction, rand((build_exp*0.9), (build_exp*1.1)))
 			for(var/obj/item/M in contents.Copy())
@@ -251,6 +251,41 @@
 		if((get_req_amount(i)-get_amount(i)) > 0)
 			to_chat(user, span_warning("[src] is missing materials to be built!"))
 			return FALSE
+
+/// The tiles the finished thing takes up.
+/obj/structure/blueprint/proc/covered_turfs()
+	var/turf/T = get_turf(src)
+	return block(T, locate(T.x + x_size - 1, T.y + y_size - 1, T.z))
+
+/// What has come to stand where this is to be built since it was marked out, or the tile itself when it is walled up or gone. Null when there is room.
+/// People only matter to something solid, but then also when they lie down.
+/obj/structure/blueprint/proc/in_the_way()
+	var/atom/built = get_target_structure()
+	if(ispath(built, /turf/open))
+		return null
+	var/solid = initial(built.density)
+	for(var/turf/T as anything in covered_turfs())
+		if(!storey_walkable(T, storey))
+			return T
+		for(var/atom/movable/AM as anything in T) // any storey: storey_shares() asks below
+			if(AM == src || !storey_shares(AM, storey))
+				continue
+			if(isliving(AM) ? solid : AM.density)
+				return AM
+	return null
+
+/// TRUE when nothing is in the way of the finished thing. Tells user what is.
+/obj/structure/blueprint/proc/room_to_build(mob/user)
+	var/atom/obstacle = in_the_way()
+	if(!obstacle)
+		return TRUE
+	if(obstacle == user)
+		to_chat(user, span_warning("You are standing where [src] goes. Step off it first."))
+	else if(isturf(obstacle))
+		to_chat(user, span_warning("There is no free ground here to build [src] on."))
+	else
+		to_chat(user, span_warning("[obstacle] is in the way of [src]."))
+	return FALSE
 
 /// What it takes to build, as the building hammer's window shows it.
 /obj/structure/blueprint/proc/needs_data()

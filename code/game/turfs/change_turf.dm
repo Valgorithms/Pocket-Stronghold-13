@@ -84,7 +84,10 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	//We do this here so anything that doesn't want to persist can clear itself
 	var/list/old_comp_lookup = comp_lookup?.Copy()
 	var/list/old_signal_procs = signal_procs?.Copy()
+	var/list/old_storey_pieces = storey_pieces
 	var/turf/W = new path(src)
+	if(old_storey_pieces && !W.storey_pieces) // The caves under it and the floors over it stay (dwarfs/code/modules/storeys).
+		W.storey_pieces = old_storey_pieces
 
 	// WARNING WARNING
 	// Turfs DO NOT lose their signals when they get replaced, REMEMBER THIS

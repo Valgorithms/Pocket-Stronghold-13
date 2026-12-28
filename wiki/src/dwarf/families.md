@@ -16,7 +16,7 @@ A fortress has room for one child for every three grown dwarves, at least two an
 
 ## Children
 
-A child lives its own life, and nobody can play it. It plays with other children, stays near its parents, and helps by carrying things, tidying up and picking ripe crops. It drinks no ale.
+A child lives its own life, and nobody can play it. It plays with other children, stays near its parents, and helps by carrying things, tidying up and picking ripe crops. It also learns from the lessons in a [guildhall](../fortress/guilds-libraries.md#guildhalls). It drinks no ale.
 
 Children hold no [position](../fortress/positions.md), join no [squad](../defence/squads.md), have no strange moods and stand no trial. Raiders and beasts leave them alone, but fire, cave-ins, deep water and hunger don't. **Goblin snatchers** look for children first and take them awake or asleep; see [Raids, Sieges and Beasts](../defence/threats.md#goblin-snatchers). A [burrow](../fortress/burrows-alerts.md) keeps children inside when you sound the alert.
 

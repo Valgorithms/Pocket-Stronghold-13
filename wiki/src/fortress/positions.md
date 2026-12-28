@@ -1,6 +1,6 @@
 # Positions and the Mayor
 
-Positions are roles for players, never run by the game. A position nobody holds stays empty. The fortress's **leader** is the expedition leader until there is a mayor.
+The leader can give a position to a player or to a dwarf nobody plays, and a player can take over from a dwarf nobody plays. A position nobody holds stays empty. The fortress's **leader** is the expedition leader until there is a mayor.
 
 | Position | From | Chosen by | Does |
 | --- | --- | --- | --- |
@@ -9,6 +9,7 @@ Positions are roles for players, never run by the game. A position nobody holds 
 | Manager | hamlet | the leader | Posts and checks off job board orders, marks stockpiles and designations. |
 | Sheriff | hamlet | the leader | Judges crimes ([Justice](../defence/justice.md)). |
 | Chief medical dwarf | hamlet | the leader | Tends patients as if two skill levels better ([Health and Healing](../dwarf/health.md)). |
+| Scholar | hamlet | the leader | Studies questions in the library and writes down the answers ([Guilds and Libraries](guilds-libraries.md#scholars)). |
 | Mayor | village | election | Leads the fortress in place of the expedition leader. |
 
 The mayor, the sheriff and the manager expect an office, and the mayor and the sheriff a fitting bedroom (see [Sleep and Rooms](../dwarf/sleep-rooms.md)).
@@ -23,14 +24,15 @@ People ask things of the fortress now and then. The leader grants or refuses the
 
 | Who asks | For what | If you grant it |
 | --- | --- | --- |
-| A visiting performer | To live here for good | They become one of the fortress's people, work like the others and still perform in the tavern |
+| A visiting performer or scholar | To live here for good | They become one of the fortress's people, work like the others and still perform in the tavern or study in the library |
 | A couple driven out by goblins | Shelter | They arrive at the map edge with their [child](../dwarf/families.md) |
 | The dwarves, from six of them | A tavern with a table | You have a year, two hours of play, to furnish one |
 | The dwarves, from ten of them | A temple worth 500 or more | You have a year to make one |
+| A [guild](guilds-libraries.md) | A guildhall worth 400 or more | You have a year to make one |
 
-Everybody is glad when a promised tavern or temple is ready in time, and resents it when it isn't. Refusing a family or a building makes everybody a little unhappy.
+Everybody is glad when a promised tavern or temple is ready in time, and resents it when it isn't. Refusing a family or a building makes everybody a little unhappy. Only its members mind about a guild's hall.
 
-A petition waits 40 minutes for an answer. While no player leads the fortress, a mayor nobody plays lets performers and families in by itself. The same thing is asked again after a year at the earliest.
+A petition waits 40 minutes for an answer. While no player leads the fortress, a mayor nobody plays lets visitors and families in by itself. The same thing is asked again after a year at the earliest.
 
 ## When there is no leader
 

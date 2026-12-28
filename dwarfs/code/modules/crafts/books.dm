@@ -2,7 +2,7 @@
 // desk again it is bound in leather into a codex. A codex can be read, copied and kept in a bookcase.
 //
 // A writer tells an event of the fortress, or what they know of a skill. Such a manual teaches whoever knows less than
-// its writer did, once.
+// its writer did, once. Scholars write treatises, which teach more (fortress/libraries.dm).
 
 #define WRITE_TIME (20 SECONDS)
 #define READ_TIME (15 SECONDS)
@@ -72,6 +72,8 @@
 	/// The skill it teaches, if any, and how well its writer knew it.
 	var/manual_skill
 	var/manual_level = 0
+	/// How many times as much as a manual it teaches.
+	var/depth = 1
 	/// The keys of those who learned from it already, each between bars.
 	var/learned_by = "|"
 
@@ -85,6 +87,7 @@
 	told = other.told
 	manual_skill = other.manual_skill
 	manual_level = other.manual_level
+	depth = other.depth
 
 /obj/item/writing/craft_notes()
 	. = ..()
@@ -102,6 +105,9 @@
 	if(told)
 		to_chat(user, span_notice("It tells of this: [html_encode(told)]"))
 	GLOB.fortress.satisfy_need(user, NEED_LEARN)
+	var/datum/stockpile/library = GLOB.fortress.location_at(get_turf(user), storey_of(user), FORTRESS_LIBRARY)
+	if(library)
+		SEND_SIGNAL(user, COMSIG_ADD_MOOD_EVENT, "read_in_library", /datum/mood_event/read_in_library, null, null, library.name)
 	teach(user)
 	return TRUE
 
@@ -118,7 +124,7 @@
 		to_chat(user, span_notice("You know more of [lowertext(initial(skill.name))] than its writer did."))
 		return FALSE
 	learned_by += copytext(key, 2)
-	user.adjust_experience(manual_skill, MANUAL_EXPERIENCE + MANUAL_EXPERIENCE_GRADE * (max(grade, 1) - 1))
+	user.adjust_experience(manual_skill, depth * (MANUAL_EXPERIENCE + MANUAL_EXPERIENCE_GRADE * (max(grade, 1) - 1)))
 	to_chat(user, span_notice("You learn something about [lowertext(initial(skill.name))]."))
 	return TRUE
 
@@ -158,9 +164,9 @@
 	if(other.title)
 		write(user, null, other)
 
-/// What user could write about: list(title, told, skill, level) each.
+/// What user could write about: list(title, told, skill, level) each, and for a treatise its depth and topic.
 /proc/writing_subjects(mob/living/user)
-	. = list()
+	. = GLOB.fortress.treatise_subjects(user)
 	var/place = embark_site().fortress_name || "the fortress"
 	for(var/event in GLOB.fortress.engraving_subjects())
 		var/about_place = event == "the fortress itself"
@@ -191,6 +197,8 @@
 		done.told = work["told"]
 		done.manual_skill = work["skill"]
 		done.manual_level = work["level"] || 0
+		done.depth = work["depth"] || 1
+		GLOB.fortress.unwritten -= work["topic"]
 	done.grade = roll_item_quality(user, /datum/skill/writing, done)
 	done.update_stats(done.grade)
 	user.adjust_experience(/datum/skill/writing, 10 * done.grade)
@@ -225,7 +233,7 @@
 
 /obj/structure/bookcase
 	name = "bookcase"
-	desc = "Shelves for books."
+	desc = "Shelves for books and written quires."
 	icon = 'dwarfs/icons/structures/crafts.dmi'
 	icon_state = "bookcase_0"
 	density = TRUE
@@ -248,14 +256,17 @@
 	return ..()
 
 /obj/structure/bookcase/attackby(obj/item/I, mob/user, params)
-	if(!istype(I, /obj/item/codex))
+	if(!istype(I, /obj/item/codex) && !istype(I, /obj/item/written_quire))
 		return ..()
 	shelve(I, user)
 	return TRUE
 
+/obj/structure/bookcase/proc/is_full()
+	return length(contents) >= BOOKCASE_BOOKS
+
 /// Puts book on the shelf. Returns TRUE when it stands there.
-/obj/structure/bookcase/proc/shelve(obj/item/codex/book, mob/user)
-	if(length(contents) >= BOOKCASE_BOOKS)
+/obj/structure/bookcase/proc/shelve(obj/item/writing/book, mob/user)
+	if(is_full())
 		to_chat(user, span_warning("[src] is full."))
 		return FALSE
 	if(book.loc == user && !user.temporarilyRemoveItemFromInventory(book))

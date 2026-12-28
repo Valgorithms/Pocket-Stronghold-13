@@ -306,7 +306,7 @@
     {
       "id": "fortress-society",
       "title": "Titles, positions and the job board",
-      "summary": "A fortress rises from outpost to metropolis on its population and wealth. Players hold the positions (broker, manager, sheriff, militia commander, chief medical dwarf, an elected mayor), answer petitions, post orders on the job board and record deeds in the chronicle.",
+      "summary": "A fortress rises from outpost to metropolis on its population and wealth. Players hold the positions (broker, manager, sheriff, militia commander, chief medical dwarf, an elected mayor), answer petitions from visitors, families and guilds, post orders on the job board and record deeds in the chronicle.",
       "status": "completed",
       "evidence": [
         {
@@ -367,6 +367,12 @@
           "repository": "Valgorithms/Pocket-Stronghold-13",
           "number": 245,
           "label": "Petitions",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 247,
+          "label": "Guilds and guildhalls",
           "state": "merged"
         }
       ],
@@ -450,7 +456,7 @@
     {
       "id": "dwarf-life",
       "title": "Dwarves with personality, needs and friends",
-      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They have children, who play, help a little and grow up. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt with splints, soap, surgery and wooden limbs. They fish in ponds and caves and shear sheep for wool. They dye cloth, fire pots, carve bone, set gems, keep bees and write books. Food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun. Days turn to nights, rain and snow fall, and the trees and grass change with the seasons.",
+      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They have children, who play, help a little and grow up. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt with splints, soap, surgery and wooden limbs. They fish in ponds and caves and shear sheep for wool. They dye cloth, fire pots, carve bone, set gems, keep bees and write books. They teach each other in guildhalls, and scholars study in libraries. Food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun. Days turn to nights, rain and snow fall, and the trees and grass change with the seasons.",
       "status": "completed",
       "evidence": [
         {
@@ -535,6 +541,12 @@
           "repository": "Valgorithms/Pocket-Stronghold-13",
           "number": 245,
           "label": "Families and children",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 247,
+          "label": "Libraries, scholars and lessons",
           "state": "merged"
         }
       ],

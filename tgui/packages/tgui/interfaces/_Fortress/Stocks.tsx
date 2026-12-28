@@ -27,11 +27,13 @@ type Zone = {
   words: string | null;
   owner: string | null;
   occupied: boolean;
+  craft: string | null;
 };
 
 type Data = HubData & {
   zones: Zone[];
   dwarves: DwarfRef[];
+  crafts: { key: string; name: string }[];
   max_zones: number;
   zone_count: number;
 };
@@ -41,7 +43,7 @@ const holdsText = (holds: Counted[]) =>
 
 const ZoneLine = (props: { zone: Zone }) => {
   const { act, data } = useBackend<Data>();
-  const { hub, dwarves = [] } = data;
+  const { hub, dwarves = [], crafts = [] } = data;
   const { zone } = props;
   const inside = zone.words || holdsText(zone.holds) || 'empty';
   return (
@@ -73,6 +75,26 @@ const ZoneLine = (props: { zone: Zone }) => {
                   })),
                 ]}
                 onSelected={(key) => act('assign_room', { id: zone.id, key })}
+              />
+            )}
+            {zone.kind === 'guildhall' && (
+              <Dropdown
+                width="12rem"
+                selected={zone.craft || ''}
+                displayText={
+                  crafts.find((craft) => craft.key === zone.craft)?.name ||
+                  'Every craft'
+                }
+                options={[
+                  { displayText: 'Every craft', value: '' },
+                  ...crafts.map((craft) => ({
+                    displayText: craft.name,
+                    value: craft.key,
+                  })),
+                ]}
+                onSelected={(craft) =>
+                  act('hall_craft', { id: zone.id, craft })
+                }
               />
             )}
             <Button.Confirm
@@ -132,7 +154,7 @@ export const StocksPage = () => {
     {
       title: 'Places',
       zones: zones.filter((zone) => !zone.goods && !zone.room),
-      none: 'No pasture, tavern, temple or barracks yet.',
+      none: 'No pasture, tavern, temple, barracks, guildhall or library yet.',
       buttons: !!hub.can_manage && markOut('zone'),
     },
     {

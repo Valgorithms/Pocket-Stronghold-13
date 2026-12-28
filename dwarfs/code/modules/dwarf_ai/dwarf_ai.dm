@@ -253,6 +253,9 @@
 	// What a dwarf may be given is settled by the fortress's work details
 	// (work_details.dm). A dwarf that may not go out still works, and the other
 	// way round: a rung it may not have is skipped, not waited on.
+	if(dwarf_ai_in_hall(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller, overdue_only = TRUE))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
@@ -264,10 +267,16 @@
 	if(training && dwarf_ai_duty(H, controller, duty))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(dwarf_ai_scholar(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_work(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_personal_need(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_go_to_hall(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller))
