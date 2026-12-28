@@ -56,7 +56,7 @@
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_build_blueprint(H, controller))
 		return TRUE
-	if(can_work_labor(H, FORTRESS_LABOR_FARM) && (dwarf_ai_farm(H, controller, harvest_only = child) || (!child && (dwarf_ai_shear(H, controller) || dwarf_ai_keep_bees(H, controller)))))
+	if(can_work_labor(H, FORTRESS_LABOR_FARM) && (dwarf_ai_farm(H, controller, harvest_only = child) || (!child && (dwarf_ai_shear(H, controller) || dwarf_ai_husbandry(H, controller) || dwarf_ai_keep_bees(H, controller)))))
 		return TRUE
 	if(dwarf_ai_fish(H, controller))
 		return TRUE

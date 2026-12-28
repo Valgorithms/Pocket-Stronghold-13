@@ -589,6 +589,16 @@
 	reqs = list(/obj/item/stack/sheet/leather=3)
 	result = /obj/item/storage/satchel
 
+/datum/crafter_recipe/tailor_recipe/horse_saddle
+	name = "saddle"
+	reqs = list(/obj/item/stack/sheet/leather=5, /obj/item/stack/sheet/string=2)
+	result = /obj/item/horse_saddle
+
+/datum/crafter_recipe/tailor_recipe/pack_bags
+	name = "pack bags"
+	reqs = list(/obj/item/stack/sheet/leather=4, /obj/item/stack/sheet/string=2)
+	result = /obj/item/storage/pack_bags
+
 /datum/crafter_recipe/tailor_recipe/soil_bag
 	name = "soil bag"
 	reqs = list(/obj/item/stack/sheet/leather=4)

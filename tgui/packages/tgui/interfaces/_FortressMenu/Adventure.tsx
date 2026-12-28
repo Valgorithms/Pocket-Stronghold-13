@@ -42,6 +42,8 @@ type Panel = Tile & {
   description: string;
   about: string | null;
   days: number | null;
+  /** Everybody in the party has a horse. */
+  mounted: boolean;
   refusal: string | null;
   told: string[];
   evil_land?: string[];
@@ -148,7 +150,8 @@ const PlacePanel = (props: { journey: Journey }) => {
           textAlign="center"
           onClick={() => act('travel')}
         >
-          Travel here{panel.days ? `, ${plural(panel.days, 'day')}` : ''}
+          {panel.mounted ? 'Ride' : 'Travel'} here
+          {panel.days ? `, ${plural(panel.days, 'day')}` : ''}
         </Button>
       ) : (
         <Box className="Form">

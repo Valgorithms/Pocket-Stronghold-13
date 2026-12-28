@@ -532,7 +532,8 @@
 	for(var/i in 1 to 3)
 		put(lot, /obj/item/growable/barley, lot.w - 2, lot.d - 2)
 	town.note_in(lot, "feed", lot.w - 2, lot.d - 3, "in")
-	var/list/animals = list(/mob/living/simple_animal/goat, /mob/living/simple_animal/goat/f, /mob/living/simple_animal/goat/f, /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken)
+	// Horses and a dog come on top (adventure_animals.dm).
+	var/list/animals = list(/mob/living/simple_animal/goat, /mob/living/simple_animal/goat/f, dice.choose(list(/mob/living/simple_animal/goat/f, /mob/living/simple_animal/livestock/cattle/cow, /mob/living/simple_animal/livestock/pig/sow)), /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken, /mob/living/simple_animal/chicken)
 	for(var/path in animals)
 		var/mob/living/simple_animal/animal = put(lot, path, dice.between(2, lot.w - 3), dice.between(2, lot.d - 3))
 		animal.tame = TRUE // somebody's own, so it is saved with the place

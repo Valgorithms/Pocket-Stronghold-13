@@ -43,7 +43,9 @@
 			"cloth" = list("Cloth (5)", "Materials", /obj/item/stack/sheet/cloth, /datum/material/cloth/cotton, 0),
 			"bandages" = list("Bandages (5)", "Supplies", /obj/item/stack/bandage, null, 0),
 			"torch" = list("Torch", "Supplies", /obj/item/flashlight/fueled/torch, null, 0),
-			"satchel" = list("Satchel", "Supplies", /obj/item/storage/satchel, null, 0))
+			"satchel" = list("Satchel", "Supplies", /obj/item/storage/satchel, null, 0),
+			"saddle" = list("Saddle", "Supplies", /obj/item/horse_saddle, null, 0),
+			"pack_bags" = list("Pack bags", "Supplies", /obj/item/storage/pack_bags, null, 0))
 		for(var/id in list("pickaxe", "axe", "knife", "iron", "sausage", "carrot", "potato", "beer", "splints", "crutch", "soap"))
 			var/list/supply = embark_supplies()[id]
 			goods[id] = list(supply[1], supply[2] == "Medicine" ? "Supplies" : supply[2])

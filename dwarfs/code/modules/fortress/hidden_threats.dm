@@ -20,6 +20,8 @@
 /// How far a tame animal notices, and its chances.
 #define SKULK_ANIMAL_SIGHT 5
 #define SKULK_ANIMAL_CHANCE 20
+/// Nobody's nose reaches farther than a dog's.
+#define SKULK_DOG_SIGHT 9
 /// How near the map edge somebody has to be to be gone.
 #define SKULK_EDGE_REACH 2
 /// Somebody who can't reach the edge any more is gone after this long.
@@ -50,12 +52,21 @@
 			continue
 		if(storey_line_clear(H.loc, here, storey, clear))
 			return H
-	for(var/mob/living/simple_animal/A in range(SKULK_ANIMAL_SIGHT, here))
+	for(var/mob/living/simple_animal/A in range(SKULK_DOG_SIGHT, here))
 		if(A.stat != CONSCIOUS || !(A.tame || A.pasture_name || A.follow_key) || !same_storey(A, M)) // Wild ones don't care.
 			continue
-		if((get_dist(A, here) <= SKULK_SURE || prob(SKULK_ANIMAL_CHANCE)) && storey_line_clear(A.loc, here, storey, clear))
+		if(prob(A.notices_hidden(get_dist(A, here))) && storey_line_clear(A.loc, here, storey, clear))
+			A.raise_alarm(M)
 			return A
 	return null
+
+/// The chance, in percent, that this animal notices somebody hidden so many tiles from it. Dogs have a better nose (mobs/dog.dm).
+/mob/living/simple_animal/proc/notices_hidden(distance)
+	return distance <= SKULK_SURE ? 100 : distance <= SKULK_ANIMAL_SIGHT ? SKULK_ANIMAL_CHANCE : 0
+
+/// It has just noticed M, who was hidden.
+/mob/living/simple_animal/proc/raise_alarm(mob/living/M)
+	return
 
 /// TRUE when a dwarf that is awake, other than those in but, sees storey of T.
 /proc/dwarf_witnesses(turf/T, storey, list/but, range = SKULK_SIGHT)
@@ -230,6 +241,7 @@
 #undef SKULK_FAR_CHANCE
 #undef SKULK_ANIMAL_SIGHT
 #undef SKULK_ANIMAL_CHANCE
+#undef SKULK_DOG_SIGHT
 #undef SKULK_EDGE_REACH
 #undef SKULK_LEAVE_TIME
 #undef SKULK_LOCK_TIME

@@ -1339,26 +1339,25 @@
 		return TOWN_STEP(town.spot("pen"), PROC_REF(act_wait), 1)
 	var/list/animals = list()
 	for(var/mob/living/simple_animal/animal in range(8, pen))
-		if(animal.stat != CONSCIOUS || !(istype(animal, /mob/living/simple_animal/goat) || istype(animal, /mob/living/simple_animal/chicken)))
+		if(animal.stat != CONSCIOUS || animal.party_animal || !animal.tame)
 			continue
 		animals += animal
-		var/mob/living/simple_animal/goat/goat = animal
-		if(istype(goat) && goat.milk && goat.gender == FEMALE && !has_failed(goat))
-			return TOWN_STEP_AT(goat, PROC_REF(act_milk), goat)
+		if(animal.milk_most && animal.milk && animal.gender == FEMALE && !animal.young && !has_failed(animal))
+			return TOWN_STEP_AT(animal, PROC_REF(act_milk), animal)
 	var/obj/item/food/egg/egg = locate() in range(5, pen)
 	if(egg && !has_failed(egg) && round_number % 2)
 		for(var/list/resident as anything in GLOB.fortress.adventure_place["residents"])
 			if(resident["role"] == "grocer" && !resident["dead"])
 				return TOWN_STEP_AT(egg, PROC_REF(act_gather)) + TOWN_STEP(town.spot("customer", resident["stall"]), PROC_REF(act_show), "stall [resident["stall"]]")
 	// Feed is scattered while the flock is small enough to feed.
-	if(round_number % 3 == 0 && length(animals) < 10)
+	if(round_number % 3 == 0 && length(animals) < 12)
 		return TOWN_STEP(town.spot("feed"), PROC_REF(act_take_grain)) + (length(animals) ? TOWN_STEP_AT(pick(animals), PROC_REF(act_feed)) : list())
 	if(length(animals))
 		var/mob/living/simple_animal/animal = pick(animals)
 		return TOWN_STEP_AT(animal, PROC_REF(act_stroke), animal)
 	return TOWN_STEP(town.spot("pen"), PROC_REF(act_wait), 15)
 
-/datum/ai_controller/dwarf/townsfolk/proc/act_milk(mob/living/carbon/human/H, datum/town_life/town, mob/living/simple_animal/goat/goat)
+/datum/ai_controller/dwarf/townsfolk/proc/act_milk(mob/living/carbon/human/H, datum/town_life/town, mob/living/simple_animal/goat)
 	var/obj/item/reagent_containers/glass/bucket/bucket = locate() in tools
 	if(!bucket || QDELETED(goat) || !goat.Adjacent(H) || !dwarf_ai_wield(H, bucket))
 		return FALSE

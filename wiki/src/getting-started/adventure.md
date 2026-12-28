@@ -37,6 +37,7 @@ Click someone with an empty hand, or use **Talk To** in the Character tab.
 | --- | --- |
 | Mayor, expedition leader or druid | Offers quests and pays for the ones you finished |
 | Trader | Sells gear, food and drink, and buys what you hold in your hand |
+| Herder | Sells horses and dogs out of the pen |
 | Wanderer | Joins the party for some coins. A party can have two companions, and renown lowers the price |
 | Anyone | Tells you what they heard about places nearby |
 
@@ -51,7 +52,18 @@ The people work by day, go to the tavern in the evening and sleep in their own b
 - **Guards** walk from the gate to the hall and fight whoever threatens the place. Everybody else runs.
 - **Tools** people lay down are theirs, and you can't take them while they see you.
 
-The party shares one purse. **Adventure Log** in the Character tab shows the purse, renown, party, quests and the foes left where you are. The **Story** chat tab keeps what happened to you.
+The party shares one purse. **Adventure Log** in the Character tab shows the purse, renown, party, animals, quests and the foes left where you are. The **Story** chat tab keeps what happened to you.
+
+## Horses and dogs
+
+A herder sells horses for 110 coins and dogs for 30, as many as stand in the pen. A trader who sells supplies has saddles and pack bags.
+
+- A bought animal follows whoever bought it, and comes along when the party travels. A party can have ten.
+- [Riding](../fortress/animals.md#horses) works as in a fortress. A companion gets on a spare horse when the one they follow rides, and off again to fight.
+- When everybody in the party has a horse to ride, the party covers twice as much ground in a day.
+- Pack bags hold what the party can't carry itself, and travel with the horse.
+- [Dogs](../fortress/animals.md#dogs) bite whoever comes at you, and can be trained for war with **Animals** in the Fortress tab.
+- The animals of a settlement stay there, and nobody lets you ride theirs.
 
 ### Elven settlements
 

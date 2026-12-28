@@ -200,7 +200,7 @@
 	if(emote_hear)
 		emote_hear = string_list(emote_hear)
 	if(emote_see)
-		emote_see = string_list(emote_hear)
+		emote_see = string_list(emote_see)
 	if(footstep_type)
 		AddElement(/datum/element/footstep, footstep_type)
 
@@ -209,6 +209,7 @@
 	if(staminaloss > 0)
 		adjustStaminaLoss(-stamina_recovery * delta_time, FALSE, TRUE)
 	creature_idle()
+	husbandry_life() // dwarfs/code/modules/fortress/husbandry.dm
 
 /mob/living/simple_animal/Destroy()
 	GLOB.simple_animals[AIStatus] -= src

@@ -294,7 +294,8 @@
 		if(!isturf(movable_pawn.loc))
 			continue
 		var/mob/living/L = movable_pawn
-		if(istype(L) && (L.buckled || L.incapacitated(ignore_restraints = TRUE)))
+		var/mob/living/simple_animal/livestock/horse/mount = istype(L) ? L.ridden_horse() : null
+		if(istype(L) && ((L.buckled && !mount) || L.incapacitated(ignore_restraints = TRUE)))
 			continue
 		var/atom/target = controller.current_movement_target
 		if(!target)
@@ -315,6 +316,7 @@
 				var/dest_storey = next_entry[2]
 				var/obj/structure/storey/ladder/ladder = storey_piece_at(ladder_turf, storey_of(movable_pawn), /obj/structure/storey/ladder)
 				if(get_turf(movable_pawn) == ladder_turf && ladder && (ladder.from_storey == dest_storey || ladder.storey == dest_storey) && !dwarf_ai_ladder_blocked(ladder_turf, dest_storey))
+					mount?.dismount(L) // no horse climbs a ladder
 					if(istype(L))
 						L.limb_work_as("climb")
 					movable_pawn.set_storey(dest_storey)
@@ -337,7 +339,10 @@
 						continue // the way round may begin with a ladder
 				dwarf_ai_open_doors(movable_pawn, next_step, step_storey)
 				var/turf/left = movable_pawn.loc
-				movable_pawn.Move(next_step, get_dir(movable_pawn, next_step), DELAY_TO_GLIDE_SIZE(SSai_movement.step_time(controller.movement_delay)))
+				if(mount)
+					COOLDOWN_START(controller, movement_cooldown, mount.carry_to(next_step, L))
+				else
+					movable_pawn.Move(next_step, get_dir(movable_pawn, next_step), DELAY_TO_GLIDE_SIZE(SSai_movement.step_time(controller.movement_delay)))
 				if(get_turf(movable_pawn) == next_step)
 					controller.movement_path.Cut(1, 2)
 					dwarf_ai_shut_gate(controller, left)
