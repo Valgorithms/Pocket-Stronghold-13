@@ -93,6 +93,8 @@
 /// Where dwarves show each other their crafts (guilds.dm), and where they read and study (libraries.dm).
 #define FORTRESS_GUILDHALL "guildhall"
 #define FORTRESS_LIBRARY "library"
+/// Where statues, artifacts and trophies are shown (museums.dm).
+#define FORTRESS_MUSEUM "museum"
 
 // Stockpiles and other zones (stockpiles.dm).
 /// The kind of a stockpile that takes everything.

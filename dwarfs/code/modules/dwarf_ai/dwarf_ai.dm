@@ -289,6 +289,9 @@
 	if(dwarf_ai_scholar(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(can_work_labor(H, FORTRESS_LABOR_TIDY) && dwarf_ai_showpieces(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_work(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
@@ -296,6 +299,9 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_go_to_hall(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_visit_museum(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller))

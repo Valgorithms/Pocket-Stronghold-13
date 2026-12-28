@@ -341,6 +341,8 @@
 					dwarf_ai_shut_gate(controller, left)
 					if(length(GLOB.memorial_slabs))
 						dwarf_ai_pass_memorial(controller) // ghosts.dm
+					if(length(GLOB.showpieces))
+						dwarf_ai_pass_showpiece(controller) // dwarf_showpieces.dm
 					if(TICK_CHECK)
 						return
 					continue

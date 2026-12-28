@@ -128,6 +128,7 @@
 #include "fortress_skill_rust.dm"
 #include "fortress_sleep.dm"
 #include "fortress_squads.dm"
+#include "fortress_statues.dm"
 #include "fortress_stockpiles.dm"
 #include "fortress_syndromes.dm"
 #include "fortress_trade.dm"

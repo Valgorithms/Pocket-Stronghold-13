@@ -46,7 +46,7 @@ Doors do not stop thieves and snatchers. A lock takes them a few seconds to pick
 
 ### Kobold thieves
 
-Where kobolds live in raid range, up to three at a time come for something valuable that lies about the fortress. A thief that is spotted runs for the map edge with what it has. Kill it and it drops it. Kobolds that have stolen a lot come in a band now and then and attack. A [squad](squads.md#missions) can fetch back what they took.
+Where kobolds live in raid range, up to three at a time come for something valuable that lies about the fortress or is [on show](../fortress/statues-museums.md#pedestals-and-display-cases). A thief that is spotted runs for the map edge with what it has. Kill it and it drops it. Kobolds that have stolen a lot come in a band now and then and attack. A [squad](squads.md#missions) can fetch back what they took.
 
 ### Goblin snatchers
 
@@ -83,7 +83,7 @@ Named megabeasts have lairs on the world map. Once the fortress is a village, th
 - **Roc**: fast, and its blows throw dwarves to the ground.
 - **Bronze colossus**: slow and very hard to bring down.
 
-A slain beast stays dead: the chronicle names who killed it, every dwarf takes heart, and its lair is marked slain on the world map for every fortress.
+A slain beast stays dead: the chronicle names who killed it, every dwarf takes heart, and its lair is marked slain on the world map for every fortress. Cut a [trophy](../fortress/statues-museums.md#trophies) off its body.
 
 ## Forgotten beasts and cave-ins
 

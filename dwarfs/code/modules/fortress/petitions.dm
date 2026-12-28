@@ -126,7 +126,7 @@
 
 /// H's stay is over: it may ask to live here instead. TRUE when it waits for the answer.
 /datum/fortress_state/proc/visitor_asks_to_stay(mob/living/carbon/human/H)
-	if(H.stat != CONSCIOUS || !petition_may_come(PETITION_RESIDENCY) || !prob(PETITION_STAY_CHANCE))
+	if(H.stat != CONSCIOUS || H.visitor_info["kind"] == "sightseer" || !petition_may_come(PETITION_RESIDENCY) || !prob(PETITION_STAY_CHANCE))
 		return FALSE
 	add_petition(PETITION_RESIDENCY, "[H.real_name], a [H.visitor_info["kind"]] from [H.visitor_info["civ"]],", H)
 	return TRUE

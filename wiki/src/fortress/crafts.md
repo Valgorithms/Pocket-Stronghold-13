@@ -37,7 +37,7 @@ What is sewn from dyed cloth keeps the color. Dyed cloth is worth more, and can'
 
 ## Carving
 
-Butchered animals leave bones. At the craftsdwarf's table bones become rings, amulets, figurines, totems and crossbow bolts. The table also makes rings, amulets and figurines of stone, and figurines of wood. A figurine shows something from the history of the fortress. Merchants pay well for all of these.
+Butchered animals leave bones. At the craftsdwarf's table bones become rings, amulets, figurines, totems and crossbow bolts. The table also makes rings, amulets and figurines of stone, and figurines of wood. A figurine shows something from the history of the fortress. Merchants pay well for all of these. Masons carve [statues](statues-museums.md) there too.
 
 ## Setting gems
 

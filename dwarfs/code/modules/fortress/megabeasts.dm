@@ -133,6 +133,7 @@
 		animate(src, transform = matrix(), time = 0)
 	. = ..()
 	GLOB.fortress.beast_slain(beast_name || name, slayer)
+	GLOB.fortress.note_kill(beast_name || name, kind, slayer) // statue_subjects.dm
 
 /// What a bite does besides its damage.
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/strike_effect(mob/living/victim)

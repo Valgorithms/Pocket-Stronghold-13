@@ -1,7 +1,7 @@
 // Kobold thieves (Fortress Mode), after Dwarf Fortress's.
 //
 // One to three kobolds slip in from the map edge, make for something of worth that lies about
-// the fortress, and carry it off. Shut doors don't stop them and a lock only holds them up. A thief
+// the fortress or is on show (crafts/displays.dm), and carry it off. Shut doors don't stop them and a lock only holds them up. A thief
 // that is spotted runs for the edge with what it has; killed, it drops it. When kobolds have
 // got away with THEFTS_FOR_AMBUSH things they come in force now and then (ambushes.dm).
 //
@@ -55,16 +55,17 @@
 
 // ---- what is worth taking ------------------------------------------------------------------
 
-/// TRUE when thing lies loose in the fortress of K's level and is worth stealing.
+/// TRUE when thing lies loose or on show in the fortress of K's level and is worth stealing.
 /proc/thief_wants(mob/living/K, obj/item/thing)
-	if(QDELETED(thing) || !isturf(thing.loc) || thing.z != K.z || thing.anchored || thing.w_class >= WEIGHT_CLASS_HUGE)
+	var/turf/there = isturf(thing?.loc) || istype(thing?.loc, /obj/structure/showpiece/display) ? get_turf(thing) : null
+	if(QDELETED(thing) || !there || there.z != K.z || thing.anchored || thing.w_class >= WEIGHT_CLASS_HUGE)
 		return FALSE
 	if(fortress_item_value(thing) < THIEF_LEAST_VALUE)
 		return FALSE
-	if(GLOB.fortress.stockpile_at(thing.loc, storey_of(thing)))
+	if(GLOB.fortress.stockpile_at(there, storey_of(thing)))
 		return TRUE
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat != DEAD && H.z == thing.z && get_dist(H, thing) <= THIEF_FORTRESS_RANGE)
+		if(H.stat != DEAD && H.z == there.z && get_dist(H, there) <= THIEF_FORTRESS_RANGE)
 			return TRUE
 	return FALSE
 
@@ -117,10 +118,14 @@
 			leave()
 			return
 	go_to(get_turf(prize), storey_of(prize))
-	if(!prize.Adjacent(K) || !same_storey(prize, K))
+	var/atom/movable/holder = isturf(prize.loc) ? prize : prize.loc
+	if(!holder.Adjacent(K) || !same_storey(holder, K))
+		return
+	var/obj/structure/showpiece/display/case/shut = holder
+	if(istype(shut) && !shut.be_picked(K)) // it sleeps while the thief works on the lock
 		return
 	sleep(THIEF_GRAB_TIME)
-	if(QDELETED(src) || leaving || K.stat || !prize || !thief_wants(K, prize) || !prize.Adjacent(K) || !same_storey(prize, K))
+	if(QDELETED(src) || leaving || K.stat || !prize || !thief_wants(K, prize) || QDELETED(holder) || (istype(shut) && shut.is_locked()) || !holder.Adjacent(K) || !same_storey(holder, K))
 		return
 	var/obj/item/stack/pile = prize
 	if(istype(pile) && pile.amount > THIEF_ARMFUL)
