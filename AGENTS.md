@@ -39,6 +39,8 @@ People walk, work and fight on limbs cut from the picture they already have, wit
 - Creatures (`limb_creatures.dm`): one on two legs is cut like a person, with masks from `tools/sprites/create_creature_masks.py` and
   `limb_masks` on its type. Any other has a movement state in its icon for walking, and `<state>_attack`, `<state>_idle` and
   `<state>_look` where it has them, drawn by `tools/sprites/create_creature_gaits.py`, or by `create_megabeasts.py` for the big beasts.
+  The 2.5D view turned to a diagonal shows its nearest side, unless its icon has `<state>_slant`, `_slant_walk`, `_slant_attack` and `_slant_idle`
+  (`dwarfs/code/modules/free_view/creature_slants.dm`; `ALL_ROUND` in `create_megabeasts.py` draws them).
 
 Things that move of themselves live in `dwarfs/code/modules/motion/`, their art in `tools/sprites/`:
 

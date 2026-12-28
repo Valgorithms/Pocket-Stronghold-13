@@ -4,6 +4,10 @@ Each has a function (facing, t, doing), with facing "south", "north" or "east", 
 through its loop, and doing one of "stand", "walk", "attack" and "idle", and one for its dead
 picture. West is east the other way round. Feet stand at y = GROUND, and the middle of the
 picture is x = 72.
+
+A beast in ALL_ROUND (create_megabeasts.py) is drawn from "southeast" and "northeast" as well. A point so far ahead of the middle of the
+beast and so far to its right is 0.7 of ahead - right to the right of the picture's middle from
+the southeast, and 0.7 of ahead + right from the northeast. What is nearer stands a little lower.
 """
 
 import math

@@ -205,8 +205,137 @@ def brute_east(t, doing):
     return s
 
 
+def aslant(foot, away=False):
+    """How far across and up a foot is, seen from between two sides, that is so far forward and up."""
+    ahead, lift = foot
+    return 0.7 * ahead, lift + (0.14 if away else -0.14) * ahead
+
+
+def feet_aslant(t, doing, away=False):
+    """The far leg, the far arm, the near leg and the near arm, which strikes."""
+    feet = [step(t, shift, 7, 6) if doing == "walk" else (0, 0) for shift in (0.5, 0.0, 0.0, 0.5)]
+    if doing == "attack":
+        feet[3] = striking(t, 0)
+    return [aslant(foot, away) for foot in feet]
+
+
+def brute_southeast(t, doing):
+    """From between its front and its right side. Whatever is nearer stands a little lower."""
+    s = Sketch()
+    bob, nod, gape = pose(t, doing)
+    nod += bob
+    far_leg, far_arm, near_leg, near_arm = feet_aslant(t, doing)
+
+    def up(points):
+        return [(x, y - bob) for x, y in points]
+
+    def head(points):
+        return [(x, y - nod) for x, y in points]
+
+    def low(points):
+        return [(x, y - nod + gape) for x, y in points]
+
+    leg = swing([(52, 80), (70, 80), (73, 94), (70, 101), (73, 106), (54, 106), (55, 97)], 80, 106, *far_leg)
+    s.part(s.shape(leg), FAR, LINE)
+    claws(s, [(x + far_leg[0], 108 - far_leg[1]) for x in (60, 66, 71)], True)
+    arm = swing([(92, 50), (106, 40), (122, 48), (126, 64), (121, 78), (120, 92), (123, 107), (99, 107), (100, 90), (94, 74)], 54, 107, *far_arm)
+    s.part(s.shape(arm), HIDE, LINE, SHADE, (2, 0))
+    claws(s, [(x + far_arm[0], 109 - far_arm[1]) for x in (105, 112, 119)])
+    for x, y, lean in ((34, 55, -5), (43, 43, -4), (54, 34, -3), (80, 27, 0)):  # The fourth is behind the horn.
+        s.part(s.shape(up([(x - 4, y + 6), (x + lean, y - 11), (x + 5, y + 4)]), True), BONE, LINE)
+    body = s.shape(up([(28, 80), (30, 64), (38, 48), (51, 35), (68, 28), (84, 29), (98, 38), (105, 52), (104, 70), (98, 86), (84, 94), (64, 95), (46, 93), (33, 90)]))
+    s.part(body, HIDE, LINE, SHADE, (0, 4))
+    ribs(s, [up(points) for points in ([(38, 55), (33, 66), (34, 79)], [(50, 43), (44, 50), (41, 61)], [(64, 35), (56, 41), (52, 50)])])
+    ribs(s, [up(points) for points in ([(92, 84), (80, 86), (69, 80)], [(92, 91), (81, 93), (71, 88)], [(97, 90), (103, 87), (105, 82)])])
+    leg = swing([(27, 78), (37, 70), (50, 76), (52, 90), (46, 99), (49, 103), (54, 109), (30, 109), (31, 99), (27, 90)], 76, 109, *near_leg)
+    s.part(s.shape(leg), HIDE, LINE, SHADE, (-2, 0), join=s.shape(up([(29, 66), (54, 66), (52, 84), (31, 84)])))
+    claws(s, [(x + near_leg[0], 111 - near_leg[1]) for x in (38, 45, 52)])
+
+    def reach(points):
+        return swing(points, 50, 112, *near_arm)
+
+    s.part(s.shape(reach([(43, 70), (61, 72), (66, 92), (69, 106), (66, 112), (42, 112), (40, 104), (42, 88)])), HIDE, LINE, SHADE, (2, 0))
+    s.part(s.shape(reach([(44, 58), (57, 48), (70, 51), (74, 64), (65, 79), (50, 83), (41, 77), (39, 67)])), HIDE, LINE, SHADE, (0, 3),
+           join=s.shape(up([(45, 44), (62, 38), (80, 44), (80, 68), (64, 64), (52, 56)])))
+    s.stroke(reach(curve([(48, 62), (46, 69), (48, 76)])), SHADE)
+    claws(s, [(x + near_arm[0], 114 - near_arm[1]) for x in (48, 56, 64)])
+    for x in (52, 60):
+        s.stroke(reach([(x, 101), (x, 105)]), SHADE)
+
+    horn(s, head([(108, 46), (122, 44), (131, 32), (128, 17)]), [10, 9, 6, 2])
+    horn(s, head([(112, 61), (124, 65), (129, 58)]), [6, 5, 2])
+    jaw = s.shape(head([(80, 66), (120, 66)]) + low([(123, 72), (119, 82), (106, 87), (92, 85), (82, 78)]))
+    s.part(jaw, SHADE, LINE)
+    s.fill(s.shape(head([(86, 65), (120, 65)]) + low([(120, 73), (115, 79), (104, 82), (93, 80), (87, 74)])), MOUTH)
+    s.fill(s.shape(low([(98, 75), (113, 74), (114, 79), (104, 82), (97, 81)])), GUM)
+    skull = s.shape(head([(77, 65), (76, 53), (82, 43), (95, 38), (108, 41), (117, 49), (124, 57), (125, 65), (118, 68), (106, 69), (92, 67), (83, 68)]))
+    s.part(skull, HIDE, LINE, SHADE, (0, 3))
+    y = round(66 - nod)
+    s.stroke(curve([(87, y - 15), (95, y - 14), (103, y - 9)]), SHADE)
+    s.stroke(curve([(97, y - 21), (103, y - 19), (108, y - 14)]), SHADE)
+    s.stroke(curve([(119, y - 13), (116, y - 12), (114, y - 9)]), SHADE)
+    s.stroke([(110, y - 8), (109, y - 5)], LINE)
+    s.stroke([(117, y - 8), (118, y - 5)], LINE)
+    for x, long in ((87, 4), (92, 5), (97, 4), (102, 6), (107, 4), (111, 5), (115, 4), (119, 6)):
+        tooth(s, x, y + 1, long)
+    for x, high, long in ((91, 78, 3), (97, 80, 4), (110, 80, 4), (116, 77, 3)):
+        for up_by in range(long):
+            s.dot(x, round(high - nod + gape) - up_by, BONE)
+            s.dot(x + 1, round(high - nod + gape) - up_by, BONE)
+    horn(s, head([(84, 50), (72, 47), (66, 34), (73, 18)]), [8, 11, 7, 2])
+    horn(s, head([(82, 63), (78, 72), (86, 79)]), [6, 5, 2])
+    return s
+
+
+def brute_northeast(t, doing):
+    """From between its back and its right side."""
+    s = Sketch()
+    bob, nod, gape = pose(t, doing)
+    nod += bob
+    far_leg, far_arm, near_leg, near_arm = feet_aslant(t, doing, True)
+
+    def up(points):
+        return [(x, y - bob) for x, y in points]
+
+    def head(points):
+        return [(x, y - nod) for x, y in points]
+
+    arm = swing([(40, 60), (58, 60), (60, 90), (60, 105), (40, 105), (41, 90)], 60, 105, *far_arm)
+    s.part(s.shape(arm), FAR, LINE)
+    horn(s, head([(89, 41), (77, 36), (70, 23), (78, 8)]), [11, 10, 7, 2])
+    horn(s, head([(106, 38), (120, 37), (130, 25), (128, 10)]), [11, 10, 7, 2])
+    s.part(s.shape(head([(82, 46), (85, 31), (96, 24), (108, 26), (117, 34), (124, 45), (123, 54), (104, 60)])), SHADE, LINE)
+    body = s.shape(up([(28, 80), (31, 62), (41, 45), (55, 33), (72, 28), (88, 31), (100, 42), (106, 56), (104, 72), (98, 86), (86, 94), (66, 98), (46, 96), (33, 90)]))
+    s.part(body, HIDE, LINE, SHADE, (0, 4))
+    ribs(s, [up(points) for points in ([(79, 36), (92, 44), (96, 62)], [(68, 43), (82, 52), (87, 70)], [(60, 53), (73, 61), (79, 77)])])
+    ribs(s, [up(points) for points in ([(61, 41), (50, 43), (42, 51)], [(51, 53), (42, 56), (36, 65)], [(44, 66), (38, 69), (34, 77)])])
+
+    def reach(points):
+        return swing(points, 50, GROUND, *near_arm)
+
+    s.part(s.shape(reach([(98, 70), (117, 70), (120, 90), (122, 104), (118, 110), (98, 110), (95, 103), (97, 88)])), HIDE, LINE, SHADE, (2, 0))
+    s.part(s.shape(reach([(94, 47), (108, 38), (121, 46), (127, 62), (123, 76), (112, 81), (98, 77), (92, 62)])), HIDE, LINE, SHADE, (0, 3),
+           join=s.shape(up([(84, 36), (104, 36), (102, 62), (86, 62)])))
+    s.stroke(reach(curve([(116, 54), (118, 62), (116, 71)])), SHADE)
+    claws(s, [(x + near_arm[0], 111 - near_arm[1]) for x in (114, 120)], True)
+
+    leg = swing([(30, 80), (46, 80), (49, 94), (47, 102), (49, 109), (30, 109), (31, 98)], 82, 109, *far_leg)
+    s.part(s.shape(leg), HIDE, LINE, SHADE, (2, 0), join=s.shape(up([(30, 70), (50, 70), (50, 88), (32, 88)])))
+    claws(s, [(x + far_leg[0], 110 - far_leg[1]) for x in (40, 46)], True)
+    leg = swing([(52, 80), (70, 76), (78, 88), (74, 98), (75, 105), (78, 112), (54, 112), (55, 100)], 82, 112, *near_leg)
+    s.part(s.shape(leg), HIDE, LINE, SHADE, (2, 0), join=s.shape(up([(48, 68), (76, 68), (74, 90), (50, 90)])))
+    claws(s, [(x + near_leg[0], 113 - near_leg[1]) for x in (68, 75)], True)
+    s.part(s.shape(up([(31, 82), (42, 78), (60, 78), (74, 84), (72, 96), (56, 100), (40, 97), (32, 92)])), HIDE, LINE, SHADE, (0, 3),
+           join=s.shape(up([(26, 68), (80, 68), (78, 92), (28, 90)])))
+    s.stroke(up(curve([(43, 86), (45, 92), (45, 98)])), SHADE)
+    for x, y, high in ((76, 31, 9), (65, 38, 9), (55, 49, 8), (47, 62, 7), (42, 75, 6)):
+        s.part(s.shape(up([(x - 4, y + 5), (x - 2, y - high), (x + 4, y + 4)]), True), BONE, LINE)
+    return s
+
+
 def brute(facing, t, doing):
-    return {"south": brute_south, "north": brute_north, "east": brute_east}[facing](t, doing)
+    return {"south": brute_south, "north": brute_north, "east": brute_east,
+            "southeast": brute_southeast, "northeast": brute_northeast}[facing](t, doing)
 
 
 def brute_dead():

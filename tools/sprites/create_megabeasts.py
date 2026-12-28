@@ -3,6 +3,12 @@ the forgotten beasts, each with a loop as it stands, a walking loop, a blow ("<b
 it does now and then when it has nothing to do ("<beast>_idle") and a dead picture. The ones
 that keep a lair also have a loop asleep.
 
+The ones in ALL_ROUND are also drawn from between their sides, which the 2.5D view shows while it
+is turned halfway between two of them (dwarfs/code/modules/free_view/creature_slants.dm). Those
+states are named "<beast>_slant", "<beast>_slant_walk", "<beast>_slant_attack" and
+"<beast>_slant_idle". Their directions are the ways the beast faces, seen by somebody who looks
+from 45 degrees further clockwise: south is it facing the southeast of the picture.
+
 Run from the repository root:
     python3 tools/sprites/create_megabeasts.py [--preview preview.png]
 
@@ -49,6 +55,9 @@ BEASTS = {
     "forgotten_brute": (brute, brute_dead, 3, 1.5),
 }
 
+# The beasts that are drawn from between their sides too.
+ALL_ROUND = ("forgotten_brute",)
+
 # The beasts that keep a lair, asleep: the drawing, how many frames it takes and how long each lasts.
 SLEEPERS = {
     "hydra": (hydra_asleep, FRAMES, 6),
@@ -63,6 +72,12 @@ def sides(beast, t, doing):
     return [south, north, east, ImageOps.mirror(east)]
 
 
+def slants(beast, t, doing):
+    """The same moment from between them: it faces southeast, northwest, northeast and southwest."""
+    southeast, northeast = (beast(facing, t, doing).image() for facing in ("southeast", "northeast"))
+    return [southeast, ImageOps.mirror(northeast), northeast, ImageOps.mirror(southeast)]
+
+
 def build(names):
     sheet = dmi.Dmi(*SIZE)
     for name in names:
@@ -75,6 +90,15 @@ def build(names):
             state = sheet.state(f"{name}_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
             state.frames = [image for i in range(count) for image in sides(alive, i / (count - 1), doing)]
             state.delays = [delay] * count
+        if name in ALL_ROUND:
+            for doing, delay in (("stand", stand_delay), ("walk", walk_delay)):
+                state = sheet.state(f"{name}_slant" + ("_walk" if doing == "walk" else ""), dirs=4)
+                state.frames = [image for i in range(FRAMES) for image in slants(alive, i / FRAMES, doing)]
+                state.delays = [delay] * FRAMES
+            for doing, (count, delay) in ONCE.items():
+                state = sheet.state(f"{name}_slant_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
+                state.frames = [image for i in range(count) for image in slants(alive, i / (count - 1), doing)]
+                state.delays = [delay] * count
         sheet.state(name + "_dead").frames = [dead().image()]
         if name in SLEEPERS:
             asleep, count, delay = SLEEPERS[name]
@@ -109,13 +133,14 @@ def strips(sheet, folder):
 
 
 def preview(sheet, path, zoom=2):
-    """A standing and a walking frame of each beast from every side, and it dead and asleep."""
+    """A standing and a walking frame of each beast from every side, and it dead, asleep and from between its sides."""
     names = [s.name for s in sheet.states if s.name.endswith("_dead")]
-    out = Image.new("RGBA", (SIZE[0] * 10, SIZE[1] * len(names)), (98, 104, 92, 255))
+    out = Image.new("RGBA", (SIZE[0] * 14, SIZE[1] * len(names)), (98, 104, 92, 255))
     for row, dead_name in enumerate(names):
         still, walk = (s for s in sheet.states if s.name == dead_name[:-5])
         pictures = still.frames[:4] + walk.frames[4:8] + sheet.get_state(dead_name).frames
         pictures += [state.frames[0] for state in sheet.states if state.name == dead_name[:-5] + "_asleep"]
+        pictures += [image for state in sheet.states if state.name == dead_name[:-5] + "_slant" for image in state.frames[:4]]
         for col, image in enumerate(pictures):
             out.alpha_composite(image, (col * SIZE[0], row * SIZE[1]))
     out.resize((out.width * zoom, out.height * zoom), Image.NEAREST).save(path)

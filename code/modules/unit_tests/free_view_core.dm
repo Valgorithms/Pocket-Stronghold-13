@@ -170,3 +170,48 @@
 	TEST_ASSERT_EQUAL(M.render_target, own, "and their picture has its old name")
 	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten, T)
 	TEST_ASSERT(isnull(core_hooks().limb_joints(beast)), "a beast has no joints, and may be asked")
+
+/// A view turned halfway between two sides shows a creature from there, if its icon has such pictures: it stands, walks and
+/// strikes there as its own picture does, and nothing stays behind when nobody looks any more.
+/datum/unit_test/creature_slants
+
+/datum/unit_test/creature_slants/Run()
+	var/turf/T = run_loc_floor_bottom_left
+	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten, T)
+	beast.toggle_ai(AI_OFF)
+	beast.set_body_plan("brute")
+	beast.setDir(SOUTH)
+	for(var/ending in list("", "_walk", "_attack", "_idle"))
+		TEST_ASSERT(limb_has_state(beast.icon, "forgotten_brute_slant[ending]"), "The brute has a picture from between its sides for \"[ending]\"")
+	TEST_ASSERT(isnull(beast.slant_for(0)), "From its side it is shown as it is")
+	TEST_ASSERT(isnull(beast.slant_for(-20)), "and from near its side too")
+	TEST_ASSERT(!length(beast.slants), "without a second picture")
+
+	var/obj/effect/creature_slant/past = beast.slant_for(45)
+	var/obj/effect/creature_slant/before = beast.slant_for(-45)
+	TEST_ASSERT(istype(past) && istype(before) && past != before, "It has a picture for either way")
+	TEST_ASSERT_EQUAL(beast.slant_for(30), past, "and keeps it")
+	TEST_ASSERT((past in beast.vis_contents) && findtext(past.render_target, "*") == 1, "The picture is hidden but for those who are shown it")
+	TEST_ASSERT_EQUAL(past.icon_state, "forgotten_brute_slant", "It stands")
+	TEST_ASSERT_EQUAL(past.dir, SOUTH, "It faces the way the creature does")
+	TEST_ASSERT_EQUAL(before.dir, WEST, "From 45 degrees before the quarter it is seen as from 45 past the one before")
+	beast.setDir(EAST)
+	TEST_ASSERT_EQUAL(past.dir, EAST, "It turns with the creature")
+	TEST_ASSERT_EQUAL(before.dir, SOUTH, "from either way")
+
+	var/turf/next = get_step(T, EAST)
+	TEST_ASSERT(beast.Move(next, EAST), "The creature takes a step")
+	beast.slant_for(45)
+	TEST_ASSERT_EQUAL(past.icon_state, "forgotten_brute_slant_walk", "It walks")
+	beast.stepped_at = 0
+	beast.slant_for(45)
+	TEST_ASSERT_EQUAL(past.icon_state, "forgotten_brute_slant", "and stands again")
+	TEST_ASSERT(beast.creature_plays("attack"), "It strikes")
+
+	beast.set_body_plan("blob")
+	TEST_ASSERT(isnull(beast.slant_for(45)), "A creature without such pictures shows its nearest side")
+	past.looked = -INFINITY
+	past.check_looked()
+	TEST_ASSERT(QDELETED(past) && beast.slants["-45"] == before && length(beast.slants) == 1, "The picture goes when nobody looks")
+	qdel(beast)
+	TEST_ASSERT(QDELETED(before), "and with the creature")

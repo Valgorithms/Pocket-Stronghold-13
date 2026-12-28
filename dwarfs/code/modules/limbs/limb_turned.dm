@@ -85,4 +85,7 @@
 	var/mob/living/L = M
 	if(istype(L) && L.body_position == LYING_DOWN)
 		return null
+	var/mob/living/simple_animal/creature = M
+	if(istype(creature) && !creature.limb_masks)
+		return creature.slant_for(map_turn_fold(bearing_now() - q)) // creature_slants.dm
 	return ..()

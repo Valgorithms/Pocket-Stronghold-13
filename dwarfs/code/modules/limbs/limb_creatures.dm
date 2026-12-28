@@ -6,6 +6,7 @@
  *   tools/sprites/create_creature_masks.py, a /datum/limb_joints here, and limb_masks and limb_joints_type on its type.
  * - The others have moving pictures. BYOND itself shows the "movement" state of their icon while they glide, and
  *   an attack plays the state "[icon_state]_attack" once. With nothing to do they play "[icon_state]_idle" or "_look".
+ *   Some have the same from between their sides, for the turned 2.5D view (creature_slants.dm).
  *   tools/sprites/create_creature_gaits.py draws these, and create_megabeasts.py those of the big beasts.
  */
 
@@ -281,7 +282,7 @@
 	stepped_at = world.time
 	if(passing_time)
 		passing_time = FALSE
-		show_flick(icon_state, src)
+		creature_flick()
 	if(limb_masks)
 		creature_step(loc.x - from.x, loc.y - from.y)
 
@@ -347,7 +348,7 @@
 /mob/living/simple_animal/proc/creature_plays(what)
 	if(stat != CONSCIOUS || !limb_has_state(icon, "[icon_state]_[what]"))
 		return FALSE
-	show_flick("[icon_state]_[what]", src)
+	creature_flick("_[what]")
 	return TRUE
 
 // The arm or the jaw strikes, so the body need not tip over.
