@@ -553,7 +553,8 @@
 
 /datum/unit_test/fortress_limbs/even_steps/proc/stepped(mob/living/walker)
 	SIGNAL_HANDLER
-	steps += list(list(world.time, world.icon_size / walker.glide_size * world.tick_lag))
+	// When the server falls behind, every step is drawn slower by this much to fit the player's clock.
+	steps += list(list(world.time, world.icon_size / walker.glide_size * world.tick_lag * GLOB.glide_size_multiplier))
 
 /// How many of the steps watched were drawn for as long as they took, give or take a tick. Returns list(those, all).
 /datum/unit_test/fortress_limbs/even_steps/proc/even()
