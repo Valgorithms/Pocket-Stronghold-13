@@ -53,7 +53,8 @@ jobs:
   publish:
     name: Publish to gh-pages
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    # Without !cancelled(), the local-attestation job, skipped on every push, would skip this one too.
+    if: "!cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'"
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
