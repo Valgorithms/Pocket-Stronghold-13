@@ -217,7 +217,7 @@
 			return spot("well")
 		if("guard")
 			return resident["watch"] % 2 ? spot("gate") : spot("hall door")
-		if("wanderer")
+		if("wanderer", "traveller")
 			return resident["seat"]
 	return resident["table"] || resident["bed"]
 

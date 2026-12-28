@@ -152,6 +152,15 @@
 		return H.dna.species.random_name(H.gender, TRUE)
 	return "[pick(H.gender == FEMALE ? GLOB.first_names_female : GLOB.first_names_male)] [pick(GLOB.last_names)]"
 
+/// The same for somebody who has no body yet.
+/proc/adventure_name_for(race, gender)
+	if(race != "dwarf" && race != "elf")
+		return "[pick(gender == FEMALE ? GLOB.first_names_female : GLOB.first_names_male)] [pick(GLOB.last_names)]"
+	var/species = race == "elf" ? /datum/species/elf : /datum/species/dwarf
+	var/datum/species/people = new species
+	. = people.random_name(gender, TRUE)
+	qdel(people)
+
 /// Makes a person of race at T with a name, clothes and, for list(id = level), skills.
 /// With asleep it sleeps, still holding what the outfit puts in its hands.
 /proc/adventure_make_person(turf/T, race, gender, name, outfit, list/skills, asleep = FALSE)

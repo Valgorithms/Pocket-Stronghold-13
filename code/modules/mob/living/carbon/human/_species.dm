@@ -1318,7 +1318,8 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 		return FALSE
 
 	if(user!= target)
-		if(prob(user.get_skill_modifier(/datum/skill/melee/martial, SKILL_MISS_MODIFIER)))
+		var/hidden = user.begin_hidden_blow(target) // dwarfs/code/modules/adventure/sneaking.dm
+		if(!hidden && prob(user.get_skill_modifier(/datum/skill/melee/martial, SKILL_MISS_MODIFIER)))
 			user.do_attack_animation(target, no_effect=TRUE)
 			user.visible_message(span_warning("[user]'s attack misses [target]!") , \
 								span_userdanger("Your attack misses [target]!") , span_hear("You hear a swoosh!") , COMBAT_MESSAGE_RANGE, user)
@@ -1327,7 +1328,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 			return FALSE
 
 		// Hand to hand combat have 2 times bigger chance to bee paired and can be paired with lower level
-		if(target.check_shields(user, user, used_case = PARRY_CASE_HAND))
+		if(!hidden && target.check_shields(user, user, used_case = PARRY_CASE_HAND))
 			user.do_attack_animation(target, user.dna.species.attack_effect)
 			target.do_damaged_animation(user)
 			target.visible_message(span_warning("[target] blocks [user]'s attack!") , \
@@ -1349,6 +1350,8 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 	target.do_damaged_animation(user)
 
 	var/damage = rand(user.dna.species.punchdamagelow, user.dna.species.punchdamagehigh) + user.get_skill_modifier(/datum/skill/melee/martial, SKILL_DAMAGE_MODIFIER)
+	if(user != target)
+		damage *= user.hidden_blow
 
 	var/obj/item/bodypart/affecting = target.get_bodypart(ran_zone(user.zone_selected))
 
@@ -1385,6 +1388,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 		target.apply_damage(damage, user.dna.species.attack_type, affecting, armor_block, attack_direction = attack_direction)
 		target.apply_damage(damage*1.5, STAMINA, affecting, armor_block)
 		log_combat(user, target, "punched")
+	user.end_hidden_blow(target)
 
 	if(target.stat != DEAD && target != user)
 		user.adjust_experience(/datum/skill/melee/martial, 4)
@@ -1477,6 +1481,7 @@ GLOBAL_LIST_EMPTY(roundstart_races)
 	var/tempforce = I.force
 	if(I.melee_skill)
 		tempforce += user.get_skill_modifier(I.melee_skill, SKILL_DAMAGE_MODIFIER)
+	tempforce *= user.hidden_blow
 	apply_damage(tempforce, I.damtype, def_zone, armor_block, H, wound_bonus = Iwound_bonus, bare_wound_bonus = I.bare_wound_bonus, attack_type = I.atck_type, attack_direction = attack_direction)
 
 	if(!tempforce)

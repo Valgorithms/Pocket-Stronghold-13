@@ -129,6 +129,10 @@
 /mob/living/carbon/human/proc/limb_gait(pace)
 	if(body_position == LYING_DOWN)
 		return "crawl"
+	if(in_deep_water())
+		return "swim"
+	if(sneak && !pulling)
+		return "sneak"
 	if(length(GLOB.loose_liquids) && liquid_slowdown(loc, storey) >= 0.6)
 		return "wade"
 	if(!storey)

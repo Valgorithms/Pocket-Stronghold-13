@@ -330,6 +330,9 @@
  * * simulated_only: Do we only worry about turfs with simulated atmos, most notably things that aren't space?
 */
 /turf/proc/LinkBlockedWithAccess(turf/destination_turf, mover)
+	// Nobody who isn't played walks into deep water to get somewhere (dwarfs/code/modules/liquids/swimming.dm).
+	if(istype(destination_turf, /turf/open/water) && ishuman(mover) && deep_water(destination_turf, 0) && !deep_water(src, 0))
+		return TRUE
 	var/reverse_dir = get_dir(destination_turf, src)
 	if(siege_wont_wade(mover, destination_turf) || (ISDIAGONALDIR(reverse_dir) && !siege_cuts_corner(mover, destination_turf, src))) // dwarfs/code/modules/fortress/siege_breach.dm
 		return TRUE

@@ -128,6 +128,11 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	for(var/mob/living/carbon/human/H as anything in companions)
 		if(!QDELETED(H) && H.stat != DEAD)
 			companion_data += list(SSworld_save.save_dwarf(H))
+	for(var/mob/living/carbon/human/H as anything in charges)
+		if(!QDELETED(H) && H.stat != DEAD)
+			var/list/record = SSworld_save.save_dwarf(H)
+			record["charge"] = H.adventure_charge
+			companion_data += list(record)
 	return list(
 		"visit" = visit,
 		"stamp" = md5("[world.realtime]-[world.time]-[rand(1, 1000000)]"),
@@ -162,6 +167,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		A.place_member(key, !!saved)
 	for(var/list/record in companion_records)
 		A.place_companion(record, !!saved)
+	A.settle_charges()
 	A.size_beast()
 	if(!saved)
 		A.story("The party comes to [A.place["text"]].")
@@ -227,7 +233,9 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 
 /datum/adventure_state/proc/place_companion(list/record, keep_place = FALSE)
 	var/mob/living/carbon/human/H = load_body(record, keep_place)
-	if(H)
+	if(H && record["charge"])
+		add_charge(H, record["charge"])
+	else if(H)
 		add_companion(H)
 	return H
 
@@ -375,6 +383,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 		leaving = FALSE
 		to_chat(H, span_warning("The world is saving. Try again in a moment."))
 		return FALSE
+	paid_for_quiet()
 	return TRUE
 
 /// Saves the world, sends everyone to the lobby and stops. Returns lobby_stop()'s answer.

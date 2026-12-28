@@ -8,6 +8,8 @@
 // - clear: kill every foe of a dark fortress, a cave or a tower.
 // - recover: find a family's heirloom in a ruin and bring it back.
 // - letter: carry a letter to somebody in another settlement, who pays for it.
+// - steal, rescue, escort: see adventure_errands.dm. "person" is who the last two are about, as list("name",
+//   "race", "gender"), and an escort is paid for where it ends, so its "home" is there.
 // state goes from "open" to "done" (go back and tell them) to "paid".
 
 /datum/adventure_state/proc/quest_here(list/quest)
@@ -34,6 +36,10 @@
 				if(!quest["placed"])
 					quest["placed"] = TRUE
 					bury_keepsake(make_heirloom(quest))
+			if("steal")
+				if(!quest["placed"])
+					quest["placed"] = TRUE
+					hide_loot(quest)
 			if("slay", "clear")
 				if(length(foes))
 					continue
@@ -47,9 +53,14 @@
 	for(var/list/offer in offers)
 		if(offer["id"] != id)
 			continue
+		var/mob/living/carbon/human/traveller = offer["kind"] == "escort" ? errand_body(id) : null
+		if(offer["kind"] == "escort" && !traveller)
+			return FALSE
 		var/list/quest = offer.Copy()
 		quest["state"] = "open"
 		quests += list(quest)
+		if(traveller)
+			take_charge(traveller, quest)
 		story("The party took on a quest: [quest["text"]]")
 		return TRUE
 	return FALSE
@@ -59,14 +70,14 @@
 	if(quest["state"] != "open")
 		return FALSE
 	quest["state"] = "done"
-	story("Quest done: [quest["text"]] Go back to [quest["home"]] for the reward.")
+	story("Quest done: [quest["text"]] [quest_home_here(quest) ? "The leader here pays for it." : "Go back to [quest["home"]] for the reward."]")
 	return TRUE
 
 /// The giver pays for a quest that is done.
 /datum/adventure_state/proc/pay_quest(list/quest)
 	if(quest["state"] != "done" || !quest_home_here(quest))
 		return FALSE
-	if(quest["kind"] == "recover")
+	if(quest["kind"] in list("recover", "steal"))
 		var/obj/item/adventure_heirloom/heirloom = carried_heirloom(quest["id"])
 		if(!heirloom)
 			return FALSE
@@ -108,10 +119,13 @@
 
 /datum/adventure_state/proc/make_heirloom(list/quest)
 	var/obj/item/adventure_heirloom/heirloom = new
-	heirloom.name = quest["target"]
-	heirloom.desc = "It belongs to a family in [quest["home"]]."
-	heirloom.quest_id = quest["id"]
+	heirloom.belongs_to(quest)
 	return heirloom
+
+/obj/item/adventure_heirloom/proc/belongs_to(list/quest)
+	name = quest["target"]
+	desc = "It belongs to a family in [quest["home"]]."
+	quest_id = quest["id"]
 
 /obj/item/adventure_heirloom/equipped(mob/user, slot, initial = FALSE)
 	. = ..()

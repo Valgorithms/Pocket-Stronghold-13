@@ -218,9 +218,15 @@
 		var/obj/effect/liquid/L = liquid_at(loc, storey)
 		if(L && !L.is_frozen() && !liquid_bridged(loc, storey))
 			new_wading = body_position == LYING_DOWN ? min(round(L.depth / 2), 1) : round(L.depth / 2)
+	if(ishuman(src) && (!new_wading || new_wading == 3))
+		var/mob/living/carbon/human/H = src
+		if(H.in_deep_water())
+			new_wading = 4
+		else if(!new_wading && !buckled)
+			new_wading = H.lake_wading()
 	if(new_wading == wading)
 		return
-	var/static/list/fronts = list(new /obj/effect/wading, new /obj/effect/wading/belt, new /obj/effect/wading/chest)
+	var/static/list/fronts = list(new /obj/effect/wading, new /obj/effect/wading/belt, new /obj/effect/wading/chest, new /obj/effect/wading/swim)
 	if(wading)
 		vis_contents -= fronts[wading]
 	wading = new_wading
@@ -241,6 +247,13 @@
 
 /obj/effect/wading/chest
 	icon_state = "wade-3"
+
+/// It reaches further down, over legs that kick.
+/obj/effect/wading/swim
+	icon = 'dwarfs/icons/effects/swimming.dmi'
+	icon_state = "swim"
+	pixel_x = -8
+	pixel_y = -16
 
 /obj/effect/liquid/proc/slow_people(turf/T)
 	for(var/mob/living/L in T) // any storey: checked here
@@ -273,15 +286,23 @@
 	var/lying = L.body_position == LYING_DOWN
 	if(depth < (lying ? LIQUID_OVERHEAD_LYING : LIQUID_OVERHEAD) || (!lying && liquid_ground(loc, storey)))
 		return
-	if(world.time > L.last_under_water + 5 SECONDS)
-		L.under_water = 0
-		to_chat(L, span_userdanger("The water closes over your head!"))
-	L.last_under_water = world.time
-	if(++L.under_water <= DROWN_BREATH)
+	if(ishuman(L))
+		var/mob/living/carbon/human/H = L
+		if(H.stay_afloat())
+			return
+	L.go_under()
+
+/// Every two seconds that somebody's head is under water: they hold their breath, then they drown.
+/mob/living/proc/go_under()
+	if(world.time > last_under_water + 5 SECONDS)
+		under_water = 0
+		to_chat(src, span_userdanger("The water closes over your head!"))
+	last_under_water = world.time
+	if(++under_water <= DROWN_BREATH)
 		return
-	if(L.under_water == DROWN_BREATH + 1)
-		to_chat(L, span_userdanger("You can't breathe!"))
-	L.adjustOxyLoss(DROWN_DAMAGE)
+	if(under_water == DROWN_BREATH + 1)
+		to_chat(src, span_userdanger("You can't breathe!"))
+	adjustOxyLoss(DROWN_DAMAGE)
 
 /mob/living
 	/// How many times in a row the water was found over their head, and when it last was.

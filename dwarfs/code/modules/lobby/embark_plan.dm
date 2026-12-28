@@ -68,6 +68,8 @@
 		"gem_setting" = list("Gem setting", /datum/skill/gem_setting),
 		"writing" = list("Writing", /datum/skill/writing),
 		"climbing" = list("Climbing", /datum/skill/climbing),
+		"swimming" = list("Swimming", /datum/skill/swimming),
+		"ambush" = list("Ambushing", /datum/skill/ambush),
 		"axe" = list("Axe", /datum/skill/melee/axe),
 		"sword" = list("Sword", /datum/skill/melee/sword),
 		"spear" = list("Spear", /datum/skill/melee/spear),

@@ -99,7 +99,7 @@
 	for(var/list/quest in record?.adventure["quests"])
 		if(quest["state"] == "paid")
 			continue
-		var/done = quest["state"] == "done"
+		var/done = quest["state"] == "done" || (quest["kind"] == "rescue" && quest["under_way"])
 		quests += list(list("text" = quest["text"], "done" = done, "place" = done ? quest["home"] : quest["place"],
 			"x" = done ? quest["home_x"] : quest["x"], "y" = done ? quest["home_y"] : quest["y"]))
 	return list(

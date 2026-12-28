@@ -39,6 +39,7 @@
 				take_overall_damage(stamina = 60)
 
 		dna.species.spec_life(src, delta_time, times_fired) // for mutantraces
+		swim_in_lake()
 
 	//Update our name based on whether our face is obscured/disfigured
 	name = get_visible_name()
