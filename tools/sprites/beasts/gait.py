@@ -14,6 +14,12 @@ What the numbers rest on:
 """
 
 import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from beasts.bones import bend, find_faults, keys, plus, report, smooth, stretch, swing, turn, turned  # noqa: E402
 
 THIGH, SHIN, UPPER_ARM, FOREARM = 21.0, 21.0, 19.0, 17.0
 HIP_ASIDE, SHOULDER_ASIDE = 10.5, 24.0
@@ -31,64 +37,16 @@ LIMITS = {
 
 # One entry for each movement: how long it lasts in tenths of a second, in how many pictures, how far it goes over the ground,
 # and how far it leans forward. Cadence is steps in a minute, stride the way between two landings of the same foot, and duty
-# the part of the time a foot is down. A picture stays for a whole number of the game's twentieths of a second.
+# the part of the time a foot is down. tile is how long the game takes to move it a tile. A picture stays for a whole number of the game's twentieths of a second.
 GAITS = {
     "stand": {"time": 24, "pictures": 8, "stride": 0, "cadence": 0, "duty": 1.0, "lean": 1.0},
-    "walk": {"time": 10, "pictures": 20, "stride": 64, "cadence": 120, "duty": 0.62, "lean": 5.0},
+    "walk": {"time": 10, "tile": 5, "pictures": 20, "stride": 64, "cadence": 120, "duty": 0.62, "lean": 5.0},
     "attack": {"time": 9, "pictures": 18, "stride": 0, "cadence": 0, "duty": 1.0, "lean": 24.0},
     "idle": {"time": 30, "pictures": 20, "stride": 0, "cadence": 0, "duty": 1.0, "lean": 1.0},
 }
 HIPS_TURN, CHEST_TURN, HIPS_DROP = 6.0, 7.0, 2.5
 SWAY, BOB = 1.6, 0.5
 ELBOW_LATE, WRIST_LATE = 0.07, 0.14  # Of the cycle, after the shoulder.
-
-
-def turn(point, about, degrees):
-    """point turned about an axis: "right" bends forward what hangs down, "up" turns to the right, "ahead" lifts the right side."""
-    a, r, u = point
-    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
-    if about == "right":
-        return a * c - u * s, r, a * s + u * c
-    if about == "up":
-        return a * c - r * s, a * s + r * c, u
-    return a, r * c - u * s, r * s + u * c
-
-
-def turned(point, turns):
-    for about, degrees in turns:
-        point = turn(point, about, degrees)
-    return point
-
-
-def plus(a, b):
-    return tuple(x + y for x, y in zip(a, b))
-
-
-def smooth(x):
-    x = min(1.0, max(0.0, x))
-    return x * x * x * (x * (6 * x - 15) + 10)
-
-
-def keys(marks, t):
-    """The value at t between marks of (t, value), standing still at each of them."""
-    for (a, before), (b, after) in zip(marks, marks[1:]):
-        if t <= b:
-            return before + (after - before) * smooth((t - a) / (b - a))
-    return marks[-1][1]
-
-
-def bend_leg(ahead, down):
-    """The hip and the knee of a leg whose ankle is so far ahead of the hip and below it (inverse kinematics)."""
-    reach = min(math.hypot(ahead, down), THIGH + SHIN - 0.02)
-    knee = 180 - math.degrees(math.acos((THIGH ** 2 + SHIN ** 2 - reach ** 2) / (2 * THIGH * SHIN)))
-    behind = math.degrees(math.acos((THIGH ** 2 + reach ** 2 - SHIN ** 2) / (2 * THIGH * reach)))
-    return math.degrees(math.atan2(ahead, down)) + behind, knee
-
-
-def stretch_leg(hip, knee):
-    """How far ahead of the hip and below it the ankle is (forward kinematics)."""
-    a, b = math.radians(hip), math.radians(hip - knee)
-    return THIGH * math.sin(a) + SHIN * math.sin(b), THIGH * math.cos(a) + SHIN * math.cos(b)
 
 
 def foot_down(p, duty, stride):
@@ -121,28 +79,6 @@ def hips(t, doing):
     return (0, 0, 47.4 + 0.2 * math.sin(math.tau * t)), 0, 0
 
 
-def leg_swing(p, side):
-    """Hip and knee of a leg on its way forward (forward kinematics): the hip leads, and the knee folds and unfolds behind it.
-    It leaves and lands with the angles and the speeds the foot on the ground gives them."""
-    duty = GAITS["walk"]["duty"]
-
-    def held(q):
-        return leg(q, side, True)[:2]
-
-    e = 0.002
-    out, home = held(duty), held(1.0)
-    out_speed = [(b - a) / e for a, b in zip(held(duty - e), out)]
-    home_speed = [(b - a) / e for a, b in zip(home, held(1.0 + e))]
-    home_speed = [max(-250, min(250, speed)) for speed in home_speed]  # It gives a little as it takes the weight.
-    x, long = (p - duty) / (1 - duty), 1 - duty
-    angles = []
-    for a, b, va, vb in zip(out, home, out_speed, home_speed):
-        angles.append((2 * x ** 3 - 3 * x ** 2 + 1) * a + (x ** 3 - 2 * x ** 2 + x) * va * long
-                      + (3 * x ** 2 - 2 * x ** 3) * b + (x ** 3 - x ** 2) * vb * long)
-    fold = x ** 2 * (1 - x) ** 2 * 16
-    return angles[0] + 26 * fold, angles[1] + 42 * fold
-
-
 def leg(p, side, planted=False):
     """One leg at p of its own cycle, which begins as its heel lands: hip, knee, how far the toes point up, and whether it is down.
     side is 1 for the right."""
@@ -153,9 +89,9 @@ def leg(p, side, planted=False):
     q = p % 1 if p >= 1 or not planted else p
     if q <= gait["duty"] or planted:
         ahead, up, pitch = foot_down(q, gait["duty"], gait["stride"])
-        return (*bend_leg(ahead - root[0], root[2] - up), pitch, True)
+        return (*bend(ahead - root[0], root[2] - up, THIGH, SHIN), pitch, True)
     x = (q - gait["duty"]) / (1 - gait["duty"])
-    return (*leg_swing(q, side), keys(((0, -34), (0.6, -14), (1, 14)), x), False)
+    return (*swing(q, gait["duty"], lambda at: leg(at, side, True)[:2], (26, 42)), keys(((0, -34), (0.6, -14), (1, 14)), x), False)
 
 
 def arm(t, doing, side):
@@ -210,9 +146,9 @@ def pose(t, doing):
             hip, knee, pitch, down = leg(t if side > 0 else t + 0.5, side)
             aside = side * (HIP_ASIDE - 1.0)
         else:
-            hip, knee = bend_leg(-root[0], root[2] - ANKLE_UP)
+            hip, knee = bend(-root[0], root[2] - ANKLE_UP, THIGH, SHIN)
             pitch, down = 0, True
-        ahead, below = stretch_leg(hip, knee)
+        ahead, below = stretch(hip, knee, THIGH, SHIN)
         ankle = (root[0] + ahead, aside, root[2] - below)
         part = THIGH * math.cos(math.radians(hip)) / below
         joint = (root[0] + THIGH * math.sin(math.radians(hip)), root[1] + (aside - root[1]) * part, root[2] - THIGH * math.cos(math.radians(hip)))
@@ -222,8 +158,8 @@ def pose(t, doing):
         upper = (("ahead", side * outward), ("right", forward), ("up", 0)) + chest_turns[2:]
         lower = (("right", elbow), ("up", -side * inward)) + upper
         hand = (("right", wrist), ("ahead", -side * wrist_aside)) + lower
-        bend = plus(shoulder, turned((0, 0, -UPPER_ARM), upper))
-        out["arms"][side] = {"shoulder": shoulder, "elbow": bend, "wrist": plus(bend, turned((0, 0, -FOREARM), lower)),
+        elbow_at = plus(shoulder, turned((0, 0, -UPPER_ARM), upper))
+        out["arms"][side] = {"shoulder": shoulder, "elbow": elbow_at, "wrist": plus(elbow_at, turned((0, 0, -FOREARM), lower)),
                              "upper_turns": upper, "lower_turns": lower, "hand_turns": hand}
         out["angles"].update({(name, side): value for name, value in (
             ("hip", hip), ("knee", knee), ("ankle", pitch - (hip - knee)), ("shoulder", forward), ("shoulder_out", outward),
@@ -237,65 +173,8 @@ def resting(foot):
 
 
 def faults(doing):
-    """What is wrong with a movement: joints past their limits, feet that slide or sink, joints that snap, ends that don't meet."""
-    gait, found, fine = GAITS[doing], [], 240
-    count, loops = gait["pictures"], doing in ("walk", "stand")
-    poses = [pose(i / fine, doing) for i in range(fine + 1)]
-    for i, now in enumerate(poses):
-        for name, value in now["angles"].items():
-            low, high = LIMITS[name if isinstance(name, str) else name[0]]
-            if not low <= value <= high:
-                found.append(f"{doing}: {name} is at {value:.0f} at {i / fine:.2f}, past its {low} to {high}")
-        for side, foot in now["legs"].items():
-            for spot in resting(foot):
-                if spot[2] < -0.6:
-                    found.append(f"{doing}: foot {side} is {-spot[2]:.1f} under the ground at {i / fine:.2f}")
-            if foot["down"] and min(spot[2] for spot in resting(foot)) > 0.6:
-                found.append(f"{doing}: foot {side} is off the ground at {i / fine:.2f}, when it should carry it")
-    # The spot a foot rests on stays where it is on the ground, while the body goes on over it.
-    shown = [pose(i / count, doing) for i in range(count + 1)] if loops else [pose(i / (count - 1), doing) for i in range(count)]
-    part = 1 / count if loops else 1 / (count - 1)
-    for i, (a, b) in enumerate(zip(shown, shown[1:])):
-        for side in (1, -1):
-            if not (a["legs"][side]["down"] and b["legs"][side]["down"]):
-                continue
-            slid = min(math.dist((p[0], p[1]), (q[0] + gait["stride"] * part, q[1]))
-                       for p, q in zip(resting(a["legs"][side]), resting(b["legs"][side])))
-            if slid > 0.75:
-                found.append(f"{doing}: foot {side} slides {slid:.1f} pixels after picture {i + 1}")
-    # Nothing jumps: between two moments a joint never turns much more than just before.
-    for name in poses[0]["angles"]:
-        line = [now["angles"][name] for now in poses]
-        speeds = [b - a for a, b in zip(line, line[1:])]
-        if loops:
-            speeds.append(speeds[0])
-        worst = max(abs(b - a) for a, b in zip(speeds, speeds[1:]))
-        if worst > 1.6:
-            found.append(f"{doing}: {name} snaps, {worst:.1f} degrees more from one moment to the next")
-        if abs(line[-1] - line[0]) > 0.01:
-            found.append(f"{doing}: {name} ends {line[-1] - line[0]:.1f} degrees from where it began")
-    # What plays once begins and ends as it stands.
-    if not loops:
-        still = pose(0, "stand")["angles"]
-        for name, value in poses[0]["angles"].items():
-            if abs(value - still[name]) > 3:
-                found.append(f"{doing}: {name} begins {value - still[name]:.1f} degrees from where it stands")
-    if gait["stride"] and abs(gait["cadence"] * gait["time"] / 600 - 2) > 0.01:
-        found.append(f"{doing}: {gait['cadence']} steps a minute are not two in {gait['time'] / 10} seconds")
-    return found
-
-
-def measures(doing):
-    """The least and the most of every angle in a movement, for whoever changes it."""
-    poses = [pose(i / 120, doing) for i in range(121)]
-    return {name: (min(p["angles"][name] for p in poses), max(p["angles"][name] for p in poses)) for name in poses[0]["angles"]}
+    return find_faults(doing, GAITS[doing], pose, LIMITS, resting)
 
 
 if __name__ == "__main__":
-    for movement in GAITS:
-        print(movement, GAITS[movement])
-        for joint, (low, high) in measures(movement).items():
-            if isinstance(joint, str) or joint[1] > 0:
-                print(f"  {joint if isinstance(joint, str) else joint[0]}: {low:.0f} to {high:.0f}")
-        for fault in faults(movement):
-            print("  FAULT", fault)
+    report(GAITS, pose, faults)
