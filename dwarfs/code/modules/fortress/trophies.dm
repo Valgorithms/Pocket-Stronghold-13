@@ -13,6 +13,7 @@
 		"hydra" = list("name" = "head", "state" = "head_hydra"),
 		"roc" = list("name" = "head", "state" = "head_roc"),
 		"bronze colossus" = list("name" = "head", "state" = "head_colossus"),
+		"titan" = list("name" = "head", "state" = "head_titan"),
 		"spider" = list("name" = "fang", "state" = "fang_spider"),
 		"brute" = list("name" = "horn", "state" = "horn_brute"),
 		"blob" = list("name" = "shell", "state" = "shell_blob"),

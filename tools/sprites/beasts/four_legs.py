@@ -142,7 +142,7 @@ class FourLegs:
                     down = not (ahead or up or pitch)
                 ahead, below = stretch(first, second if limb == "leg" else -second, upper, lower)
                 end = (root[0] + ahead, aside, root[2] - below)
-                part = upper * math.cos(math.radians(first)) / below
+                part = self.share(upper, first, ahead, below)
                 joint = (root[0] + upper * math.sin(math.radians(first)), root[1] + (aside - root[1]) * part + side * 2,
                          root[2] - upper * math.cos(math.radians(first)))
                 out["legs"][limb, side] = {"root": root, "joint": joint, "ankle": end, "pitch": pitch, "down": down, "sole": self.SOLES[limb],
@@ -152,6 +152,11 @@ class FourLegs:
                 out["angles"].update({(name, side): angle for name, angle in zip(names, (first, second, pitch - lies))})
         out.update(self.carriage(t, doing, out, lambda place: plus(middle, turned(place, chest_turns))))
         return out
+
+    @staticmethod
+    def share(upper, first, ahead, below):
+        """How much of the way out to the side a limb has gone at its knee or its elbow."""
+        return upper * math.cos(math.radians(first)) / below
 
     @staticmethod
     def resting(foot):
@@ -182,6 +187,11 @@ class FourLegs:
 
     def faults(self, doing):
         found = find_faults(doing, self.GAITS[doing], self.pose, self.LIMITS, self.resting)
+        for i in range(120):
+            for (limb, side), leg in self.pose(i / 120, doing)["legs"].items():
+                for bone, one, other in zip(self.bones(limb), ("root", "joint"), ("joint", "ankle")):
+                    if not found and math.dist(leg[one], leg[other]) > 1.3 * bone:
+                        found.append(f"{doing}: the {limb} on side {side} is stretched to {math.dist(leg[one], leg[other]) / bone:.1f} of a bone at {i / 120:.2f}")
         deep, when, which = self.crossing(doing)
         if deep > 0.75:
             found.append(f"{doing}: legs {which[0]} and {which[1]} run {deep:.1f} pixels into each other at {when:.2f}")

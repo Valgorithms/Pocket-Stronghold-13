@@ -1,5 +1,5 @@
-// Megabeasts (Fortress Mode), after Dwarf Fortress's dragons, hydras, rocs and
-// bronze colossi. Each one is a named beast with a lair on the world map
+// Megabeasts (Fortress Mode), after Dwarf Fortress's dragons, hydras, rocs,
+// bronze colossi and titans. Each one is a named beast with a lair on the world map
 // (megabeast_lairs.dm); a fortress with a lair in raid range gets it in its
 // "neighbours" list. Once the fortress is a village, the nearest living beast comes
 // for it, once a round at most, sooner when its lair is near.
@@ -8,6 +8,7 @@
 // - Hydra: seven heads strike at once, and its wounds close while it lives.
 // - Roc: fast, and its blows throw dwarves to the ground.
 // - Bronze colossus: slow and very hard to bring down.
+// - Titan: flings whoever its long arms hit.
 //
 // At home in its lair (an adventure's, adventure_lair.dm) a beast sleeps on its hoard until
 // somebody comes in. See "at home" below.
@@ -30,6 +31,8 @@
 #define BEAST_PATIENCE (15 SECONDS)
 /// How low it is when it starts to get up, of its height.
 #define BEAST_CROUCH 0.72
+/// How many tiles a titan flings whoever it hits.
+#define TITAN_FLING 2
 
 /datum/fortress_state
 	/// Beast name to the name of who killed it.
@@ -51,6 +54,8 @@
 			return /mob/living/simple_animal/hostile/cave_dragon/megabeast/roc
 		if("bronze colossus")
 			return /mob/living/simple_animal/hostile/cave_dragon/megabeast/colossus
+		if("titan")
+			return /mob/living/simple_animal/hostile/cave_dragon/megabeast/titan
 	return /mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon
 
 /// Records a beast's death, once.
@@ -219,6 +224,25 @@
 	attack_verb_simple = "smash"
 	attack_verb_continuous = "smashes"
 	attack_sound = 'sound/weapons/genhit3.ogg'
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/titan
+	desc = "A hunched black giant with arms longer than its legs. Its great head has teeth and no eyes, and its back is covered in warts."
+	kind = "titan"
+	icon = 'dwarfs/icons/mob/titan.dmi'
+	icon_state = "titan"
+	icon_living = "titan"
+	icon_dead = "titan_dead"
+	base_pixel_x = -84
+	pixel_x = -84
+	health = 4000
+	maxHealth = 4000
+	melee_damage_lower = 30
+	melee_damage_upper = 55
+	attack_verb_simple = "claw"
+	attack_verb_continuous = "claws"
+
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/titan/strike_effect(mob/living/victim)
+	victim.safe_throw_at(get_edge_target_turf(victim, get_dir(src, victim) || dir), TITAN_FLING, 1, src)
 
 // ---- at home ---------------------------------------------------------------------
 //
@@ -416,3 +440,4 @@
 #undef BEAST_REACH
 #undef BEAST_PATIENCE
 #undef BEAST_CROUCH
+#undef TITAN_FLING

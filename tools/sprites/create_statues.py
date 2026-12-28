@@ -470,6 +470,7 @@ TROPHIES = {
     "head_hydra": ("mob/hydra.dmi", "hydra", EAST, [(139, 18), (149, 18), (164, 26), (164, 34), (158, 36), (149, 36), (149, 33), (143, 34), (136, 29)]),
     "head_roc": ("mob/roc.dmi", "roc", EAST, [(122, 65), (127, 64), (146, 81), (157, 87), (157, 99), (140, 97), (139, 102), (123, 94), (127, 86), (128, 78)]),
     "head_colossus": (MEGA, "colossus", SOUTH, [(60, 3), (84, 3), (84, 37), (60, 37)]),
+    "head_titan": ("mob/titan.dmi", "titan", SOUTH, [(92, 41), (108, 41), (115, 48), (118, 58), (118, 66), (114, 72), (114, 82), (107, 89), (93, 89), (86, 82), (86, 72), (82, 66), (82, 58), (85, 48)]),
     "horn_brute": (MEGA, "forgotten_brute", EAST, [(91, 51), (92, 42), (99, 33), (110, 27), (133, 28), (131, 34), (117, 37), (108, 44), (104, 54), (93, 55)]),
     "fang_spider": (MEGA, "forgotten_spider", EAST, [(109, 80), (117, 79), (127, 83), (132, 92), (126, 100), (116, 105), (113, 100), (119, 95)]),
     "shell_blob": (MEGA, "forgotten_blob", EAST, [(12, 10), (99, 10), (97, 70), (88, 88), (76, 93), (40, 93), (24, 84), (12, 60)]),
@@ -656,11 +657,12 @@ STATUES = {
     "beast_hydra": hydra,
     "beast_roc": lambda: beast("mob/roc.dmi", "roc", EAST),
     "beast_colossus": lambda: beast("mob/megabeasts.dmi", "colossus", SOUTH),
+    "beast_titan": lambda: beast("mob/titan.dmi", "titan", EAST),
     "beast_brute": lambda: beast("mob/megabeasts.dmi", "forgotten_brute", EAST),
     "beast_spider": lambda: beast("mob/megabeasts.dmi", "forgotten_spider", EAST, thin=True),
 }
 # Those that stand wider than the rest.
-BROAD = {"battle": 17, "beast_brute": 16, "beast_hydra": 16, "beast_spider": 17, "beast_dragon": 15}
+BROAD = {"battle": 17, "beast_brute": 16, "beast_titan": 15, "beast_hydra": 16, "beast_spider": 17, "beast_dragon": 15}
 
 
 # ---- small, and in the hand ----------------------------------------------------------------------------

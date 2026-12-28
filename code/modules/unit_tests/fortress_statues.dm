@@ -99,7 +99,7 @@
 	TEST_ASSERT_EQUAL(by_kind["artifact"][1]["title"], "Oddomathel", "and an artifact")
 	TEST_ASSERT_EQUAL(by_kind["dead"][1]["who"], "Lost Dwarf", "and the dead")
 	TEST_ASSERT(by_kind["founder"] || by_kind["leader"], "and a founder")
-	for(var/kind in list("dragon", "hydra", "roc", "bronze colossus", "spider", "brute"))
+	for(var/kind in list("dragon", "hydra", "roc", "bronze colossus", "titan", "spider", "brute"))
 		TEST_ASSERT(statue_beast_figure(kind) in pictures, "A [kind] has a figure")
 
 	// A mason makes one at the table: it shows something, is worth something and has a maker.
@@ -478,7 +478,7 @@
 	var/list/drawn = icon_states('dwarfs/icons/items/statues.dmi')
 	var/list/held = icon_states('dwarfs/icons/mob/inhand/statues_left.dmi') & icon_states('dwarfs/icons/mob/inhand/statues_right.dmi')
 	TEST_ASSERT("statue" in held, "A statue is seen in the hands")
-	for(var/kind in list("dragon", "cave dragon", "hydra", "roc", "bronze colossus", "spider", "brute", "blob"))
+	for(var/kind in list("dragon", "cave dragon", "hydra", "roc", "bronze colossus", "titan", "spider", "brute", "blob"))
 		var/state = trophy_of(kind)["state"]
 		TEST_ASSERT((state in drawn) && (state in held), "The trophy of a [kind] is drawn, lying and held")
 

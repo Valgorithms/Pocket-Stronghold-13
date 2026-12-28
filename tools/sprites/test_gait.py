@@ -7,11 +7,12 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from beasts import brute, brute_gait, colossus, dragon, gait, hydra, roc, roc_gait  # noqa: E402
+from beasts import brute, brute_gait, colossus, dragon, gait, hydra, roc, roc_gait, titan  # noqa: E402
 from beasts.blinks import MOST, blinks  # noqa: E402
 from beasts.bones import on_toes  # noqa: E402
 from beasts.dragon_gait import moves as dragon_moves  # noqa: E402
 from beasts.hydra_gait import moves as hydra_moves  # noqa: E402
+from beasts.titan_gait import moves as titan_moves  # noqa: E402
 from beasts.figure import pieces  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -24,7 +25,7 @@ class GaitTest(unittest.TestCase):
     SPOTS = [(y, x) for y in range(4, 124, 4) for x in range(4, 140, 4)]
 
     def test_no_movement_has_a_fault(self):
-        for moves in (gait, brute_gait, dragon_moves, roc_gait, hydra_moves):
+        for moves in (gait, brute_gait, dragon_moves, roc_gait, hydra_moves, titan_moves):
             for doing in moves.GAITS:
                 with self.subTest(beast=name_of(moves), doing=doing):
                     self.assertEqual(moves.faults(doing), [])
@@ -78,6 +79,16 @@ class GaitTest(unittest.TestCase):
             self.assertAlmostEqual(one["root"][1], -other["root"][1])
         still = hydra.figure(hydra_moves.pose(0, "stand"), "south").finish().pixels
         self.assertGreater((still == still[:, ::-1]).all(axis=2).mean(), 0.97)
+
+    def test_the_titan_goes_the_same_on_both_sides_and_holds_up_its_left_hand(self):
+        for i in range(24):
+            one, other = (titan_moves.pose(i / 24 + half, "walk")["angles"] for half in (0, 0.5))
+            for joint in ("hip", "knee", "ankle", "shoulder", "elbow", "wrist"):
+                self.assertAlmostEqual(one[joint, 1], other[joint, -1], 5)
+        legs = titan_moves.pose(0, "stand")["legs"]
+        self.assertEqual([key for key, leg in legs.items() if not leg["down"]], [("arm", -1)])
+        for facing in ("southeast", "west"):
+            self.assertLessEqual(blinks([titan.titan(facing, i / 24, "walk").image() for i in range(24)]), MOST, facing)
 
     def test_the_roc_beats_both_wings_alike_and_keeps_off_the_ground(self):
         for doing in roc_gait.GAITS:

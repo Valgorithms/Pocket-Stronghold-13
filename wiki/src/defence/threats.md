@@ -82,6 +82,7 @@ Named megabeasts have lairs on the world map. Once the fortress is a village, th
 - **Hydra**: its seven heads strike at once, and its wounds close while it lives.
 - **Roc**: fast, and its blows throw dwarves to the ground.
 - **Bronze colossus**: slow and very hard to bring down.
+- **Titan**: its long arms fling whoever they hit.
 
 A slain beast stays dead: the chronicle names who killed it, every dwarf takes heart, and its lair is marked slain on the world map for every fortress. Cut a [trophy](../fortress/statues-museums.md#trophies) off its body.
 

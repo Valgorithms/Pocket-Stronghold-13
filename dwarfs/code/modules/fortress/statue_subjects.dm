@@ -48,6 +48,7 @@
 		"hydra" = "beast_hydra",
 		"roc" = "beast_roc",
 		"bronze colossus" = "beast_colossus",
+		"titan" = "beast_titan",
 		"spider" = "beast_spider",
 		"brute" = "beast_brute",
 	)
