@@ -481,6 +481,8 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 	return best ? list(best, best_d) : null
 
 /datum/fortress_world/proc/is_enemy_site(list/site)
+	if(site["held_by"])
+		return FALSE // a fortress conquered it (site_changes.dm)
 	var/list/civ = site["civ"] ? civ_by_id(site["civ"]) : null
 	if(civ)
 		return civ["at_war"]

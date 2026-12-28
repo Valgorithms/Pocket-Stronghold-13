@@ -195,9 +195,11 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 			for(var/list/entry in traders)
 				names += entry["civ"]
 		config["prices"] = current.prices_for(names)
-		// Fresh neighbours, so a lair slain from another fortress stays quiet.
+		// Fresh neighbours, so a lair slain or a site taken from another fortress stays quiet.
 		if(islist(tile) && length(tile) >= 2)
 			config["neighbours"] = current.hostile_neighbours(tile[1], tile[2])
+			if(islist(traders))
+				config["traders"] = current.traders_left(tile[1], tile[2], traders)
 	return config
 
 /datum/fortress_record/proc/state_text()
@@ -541,8 +543,11 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		fortress_started(record)
 		if(sleep_again)
 			stop_after_update(record)
-	if(record.adventure && state == FORTRESS_STATE_PARKED)
-		adventure_parked(record)
+	if(state == FORTRESS_STATE_PARKED)
+		if(record.adventure)
+			adventure_parked(record)
+		else
+			take_in_deeds(record)
 	return null
 
 /datum/fortress_store/proc/host_snapshot()

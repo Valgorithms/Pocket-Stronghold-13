@@ -10,7 +10,7 @@ All fortresses of a lobby share one world. It has mountains, seas, rivers and vo
 
 A world is lived in before you arrive. Peoples found settlements and sack each other's, beasts raid towns and heroes slay them, and scholars raise towers. The **Legends** tab beside the map lists these events by year, and a tile's panel tells what happened near it.
 
-Dark squares are **ruins**: settlements that were razed and never rebuilt. A slain beast's lair is grey.
+Dark squares are **ruins**: settlements that were razed and never rebuilt. A slain beast's lair is grey. Light blue squares are sites a fortress [conquered and holds](../defence/squads.md#holding-a-site). Sites that squads burn down become ruins too.
 
 ## What the land changes for a fortress
 

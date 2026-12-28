@@ -42,8 +42,8 @@
 
 /// TRUE when H is stored as a fortress dwarf.
 /datum/controller/subsystem/world_save/proc/keep_dwarf(mob/living/carbon/human/H)
-	if(QDELETED(H))
-		return FALSE
+	if(QDELETED(H) || H.marching)
+		return FALSE // whoever marches with a squad is saved with it (marching.dm)
 	// A living adventurer is saved with the party (adventure_state.dm); a dead one
 	// stays where they fell.
 	if(H.adventurer ? H.stat != DEAD : !isdwarf(H) && !H.fortress_citizen)
@@ -278,10 +278,14 @@
 			.++
 		CHECK_TICK
 
-/// The sleeping or AI-run dwarf that belongs to ckey, if there is one.
+/// The sleeping or AI-run dwarf that belongs to ckey, if there is one, or the one that is away
+/// with a squad (marching.dm).
 /proc/fortress_waiting_dwarf(ckey)
 	if(!ckey)
 		return null
+	. = march_waiting(ckey)
+	if(.)
+		return
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(GLOB.adventure && !H.adventurer)
 			continue // a visited fortress's own dwarves are nobody's to take

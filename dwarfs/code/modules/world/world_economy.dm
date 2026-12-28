@@ -241,6 +241,7 @@ SUBSYSTEM_DEF(world_economy)
 			continue
 		current.absorb_fortress_trade(id, relations)
 		current.absorb_fortress_slain(relations, record.name)
+		current.absorb_fortress_sites(id, relations, record.name)
 	current.run_season()
 	current.save()
 

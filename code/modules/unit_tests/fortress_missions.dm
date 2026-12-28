@@ -10,7 +10,7 @@
 /datum/unit_test/fortress_missions/proc/set_up()
 	var/datum/fortress_state/fort = GLOB.fortress
 	SSfortress.can_fire = FALSE
-	for(var/name in list("squads", "next_squad_id", "title", "missions", "next_mission_id", "mission_reports", "mission_marks", "stolen_goods", "captives", "caravan_minutes", "civ_wars", "civ_relations", "civ_tribute", "tribute_demands", "civ_losses", "artifacts", "chronicle"))
+	for(var/name in list("squads", "next_squad_id", "title", "missions", "next_mission_id", "mission_reports", "mission_marks", "stolen_goods", "captives", "caravan_minutes", "civ_wars", "civ_relations", "civ_tribute", "tribute_demands", "civ_losses", "artifacts", "chronicle", "holdings"))
 		var/value = fort.vars[name]
 		saved_vars[name] = value
 		if(islist(value))
@@ -282,7 +282,7 @@
 	var/list/data = GLOB.squads_panel.ui_data(commander)
 	TEST_ASSERT_EQUAL(length(data["mission_sites"]), 3, "the commander sees every site")
 	TEST_ASSERT_EQUAL(data["squads"][1]["mission"]["going"], 1, "and who would go")
-	TEST_ASSERT(istext(data["squads"][1]["mission"]["watch_odds"]["Gorehold"]), "and the odds")
+	TEST_ASSERT(data["squads"][1]["mission"]["blows"] > 0 && data["mission_sites"][1]["everybody"] > data["mission_sites"][1]["watch"], "and how strong both sides are")
 	data = GLOB.squads_panel.ui_data(H)
 	TEST_ASSERT(!length(data["mission_sites"]), "others only see who is away")
 	fort.send_mission(commander, squad, "Gorehold", "raid")

@@ -64,7 +64,7 @@ GLOBAL_LIST_EMPTY(werebeasts)
 			maybe_send_werebeast()
 		for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 			// A fresh bite waits for the next full moon.
-			if(H.werebeast && !H.beast_form && H.stat != DEAD && H.werebeast_since < caravan_minutes - MOON_LENGTH)
+			if(H.werebeast && !H.beast_form && !H.marching && H.stat != DEAD && H.werebeast_since < caravan_minutes - MOON_LENGTH)
 				INVOKE_ASYNC(H, TYPE_PROC_REF(/mob/living/carbon/human, turn_into_beast))
 		return
 	if(moon_is_full || length(GLOB.werebeasts))

@@ -18,6 +18,7 @@ import { FortressesPage } from './_FortressMenu/Fortresses';
 import { StartPage } from './_FortressMenu/Start';
 import { WorldPage } from './_FortressMenu/World';
 import { _JobBoard as JobBoard } from './_JobBoard';
+import { _March as March } from './_March';
 import { _Notes as Notes } from './_Notes';
 import { _Pick as Pick, heightFor } from './_Pick';
 import { wholeColour } from './_PlayerMenu/Colours';
@@ -851,8 +852,8 @@ describe('PS13 TGUI interfaces', () => {
           mission: {
             on_mission: false,
             going: 3,
-            watch_odds: { Gorehold: 'weaker than the squad' },
-            garrison_odds: { Gorehold: 'stronger than the squad' },
+            blows: 100,
+            lasts: 100,
           },
         },
       ],
@@ -879,6 +880,9 @@ describe('PS13 TGUI interfaces', () => {
           race: 'goblin',
           minutes: 5,
           guards: 13,
+          watch: 5000,
+          first: 20000,
+          everybody: 30000,
           hostile: true,
           quiet: false,
           kinds: [{ kind: 'rescue', about: 'Creep in.', refusal: null }],
@@ -889,10 +893,139 @@ describe('PS13 TGUI interfaces', () => {
     };
     const html = renderToStaticMarkup(<SquadsPage />);
     expect(html).toContain('On the way to Dimhole, home in about 12 minutes');
-    expect(html).toContain('The watch is weaker than the squad');
+    expect(html).toContain('The watch is weaker than your people');
+    expect(html).toContain('an attack are stronger than your people');
+    expect(html).toContain('burn it, is far stronger than your people');
     expect(html).toContain('Held there: Urist Taken.');
     expect(html).toContain('Free captives');
     expect(html).toContain('An older raid');
+  });
+
+  it('shows the sites the fortress holds and asks who marches along', () => {
+    const squad = (id: string, name: string) => ({
+      id,
+      name,
+      members: [],
+      uniform: [],
+      order: 'none',
+      where: null,
+      patrol: 0,
+      target: null,
+      mine: false,
+      can_order: true,
+      mission: {
+        on_mission: false,
+        going: 2,
+        volunteers: 1,
+        blows: 100,
+        lasts: 100,
+      },
+    });
+    mockData = {
+      squads: [squad('1', 'Axe Guard'), squad('2', 'The Picks')],
+      commander: true,
+      commander_name: 'Urist',
+      max_squads: 2,
+      max_members: 10,
+      free: [],
+      missions: [
+        {
+          id: '4',
+          squad: 'The Spears',
+          site: 'Dimhole',
+          kind: 'conquer',
+          state: 'gathering',
+          names: [],
+          minutes: null,
+          march: 'asked',
+        },
+      ],
+      mission_sites: [
+        {
+          name: 'Gorehold',
+          about: 'dark fortress the fortress holds',
+          race: 'goblin',
+          minutes: 5,
+          guards: 0,
+          watch: 0,
+          first: 0,
+          everybody: 0,
+          ours: true,
+          hostile: false,
+          quiet: false,
+          kinds: [{ kind: 'garrison', about: 'Join.', refusal: null }],
+          captives: [],
+          goods: [],
+        },
+      ],
+      holdings: [
+        {
+          name: 'Gorehold',
+          about: 'dark fortress, taken from The Vile Hordes',
+          people: [
+            { key: 'a', name: 'Urist Ruler', wounded: false },
+            { key: 'b', name: 'Zon Guard', wounded: true },
+          ],
+          need: 3,
+          sends: 'goods',
+          levies: ['goods', 'workers', 'nothing'],
+          goods: 8,
+          levy_minutes: 90,
+          mood: 'restless',
+          rises: true,
+          change: 1,
+          threat: { count: 9, minutes: 20 },
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(<SquadsPage />);
+    expect(html).toContain('March along');
+    expect(html).toContain('Urist Ruler');
+    expect(html).toContain('administrator');
+    expect(html).toContain('the people are restless');
+    expect(html).toContain('8 things from its stores every year');
+    expect(html).toContain('About 9 of its old owners march on it');
+    expect(html).toContain('Join the garrison');
+    expect(html).toContain('The Picks');
+    expect(html).toContain('1 player will be asked to march along');
+    expect(html).not.toContain('The watch is');
+  });
+
+  it('shows a player who marches along what happens and what they can do', () => {
+    mockData = {
+      site: 'Gorehold',
+      purpose: 'to conquer it',
+      state: 'there',
+      minutes: 5,
+      party: [
+        { name: 'Urist', you: 1, wounds: 30, down: 0, dead: 0, ran: 0 },
+        { name: 'Zon', you: 0, wounds: 100, down: 1, dead: 0, ran: 0 },
+      ],
+      goods: 0,
+      story: ['You set out.', 'The fight goes on.'],
+      doing: 'rest',
+      ask: {
+        text: 'Where do you stand?',
+        seconds: 30,
+        choices: [{ id: 'front', name: 'Stand in front', about: 'Surer.' }],
+      },
+      waiting: 0,
+    };
+    const html = renderToStaticMarkup(<March />);
+    expect(html).toContain('Where do you stand?');
+    expect(html).toContain('Stand in front');
+    expect(html).toContain('on the ground');
+    expect(html).toContain('The fight goes on.');
+    expect(html).not.toMatch(/[a-z.]0|>0</i);
+
+    mockData = {
+      site: 'Gorehold',
+      captive: { minutes: 4, wait: 0, chance: 30, wounds: 40 },
+    };
+    const held = renderToStaticMarkup(<March />);
+    expect(held).toContain('Captive in Gorehold');
+    expect(held).toContain('Try it now');
+    expect(held).toContain('Give this dwarf up');
   });
 
   it('shows no stray 0 in the lobby where the game sends FALSE as 0', () => {
