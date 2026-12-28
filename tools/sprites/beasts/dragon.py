@@ -18,14 +18,17 @@ PLATE, PLATE_LINE = (244, 176, 152), (207, 122, 96)
 SPINE, GOLD = (250, 190, 168), (228, 198, 102)
 HORN, HORN_SHADE, TIP = (176, 150, 124), (126, 104, 104), (250, 226, 180)
 WIDE = 208  # The picture: it is longer than the other beasts.
-MOUTH, WHITE = (112, 46, 44), (252, 244, 232)
+MOUTH, TONGUE, WHITE = (112, 46, 44), (186, 92, 82), (252, 244, 232)
 
 # How thick it is along its line: how far up, down and to each side the skin is, from the tip of the tail (0) over its root (6),
 # the hips (7), the middle of the back (8), the shoulders (9) and the foot of the neck (10) to the middle of the neck and the head.
 THICK = ((0, 1.2, 1.2, 1.2), (1, 2.6, 2.6, 2.6), (2, 4, 4, 4), (3, 5.5, 5.5, 5.5), (4, 7, 7, 7), (5, 8.5, 8.5, 8.5), (6, 10, 10, 10),
-         (7, 11, 11.5, 12), (8, 10.5, 12, 12.5), (9, 11, 12.5, 12.5), (10, 9.5, 11, 10.5), (11, 7.5, 8, 8), (12, 6.5, 7, 7))
-SKULL = [(-7, 4, 6, 6), (-2, 8, 8, 9.5), (5, 9, 8, 10.5), (11, 7, 7, 8.4), (17, 4.6, 6, 6.6), (24, 4.5, 5.5, 7), (28, 3, 4, 5)]
-JAW = [(-2, 2, 3, 7), (5, 2, 4.5, 8), (11, 2, 4.6, 7), (16, 2, 5.4, 6.2), (20, 1.8, 7.4, 5.4), (23.5, 1.5, 8.4, 4.2), (25.5, 1, 5.6, 3)]
+         (7, 11, 11.5, 12), (8, 10.5, 12, 12.5), (9, 11, 12.5, 12.5), (10, 9.5, 11, 10.5), (11, 8, 8.5, 8), (11.6, 8.5, 9.5, 8.2), (12, 7.5, 9, 8))
+# From behind its ears to its nose: up, down and aside. Its upper lip is drawn up over the teeth in the middle and hangs over the
+# front of its mouth.
+SKULL = [(-7, 4, 6, 6), (-2, 8, 8, 9.2), (4, 9, 7, 10.2), (8, 8.2, 5.4, 9.4), (12, 6.6, 4.6, 8.2), (17, 4.8, 4.8, 6.8), (22, 4.6, 6, 7), (26, 4, 5.8, 6), (28.5, 2.6, 4, 4.6)]
+# The lower jaw: deep below its hinge, slender in the middle and deepest at the chin.
+JAW = [(-6, 1, 4, 6), (-3, 2, 7, 7.8), (1, 2, 7.4, 8.4), (6, 1.8, 5, 8), (11, 1.6, 4.2, 7), (16, 1.8, 5.4, 6.2), (20, 2, 7.6, 5.4), (23.5, 1.8, 8.8, 4.4), (25.8, 1, 6, 3)]
 HINGE = (1, 0, -5)
 
 
@@ -117,7 +120,7 @@ def limb(f, leg, kind, far):
         Horn(f, [foot((toe, x, 2.4 - up)), foot((toe + 4.5, x * 1.15, 0.6 - up))], [3.6, 1.4]).paint(HORN_SHADE if far else HORN)
 
 
-def draw_head(f, body, awake):
+def draw_head(f, body, spine, awake):
     head = frame(body["head"], body["head_turns"])
     jaw = frame(plus(body["head"], turned(HINGE, body["head_turns"])), (("right", -body["jaw"]),) + body["head_turns"])
     tilted = lengthways(head)
@@ -128,17 +131,31 @@ def draw_head(f, body, awake):
             horn = Horn(f, places, widths).paint(HORN, HORN_SHADE, (1, 1))
             if widths[0] > 6:
                 horn.sketch.fill(horn.sketch.tube([f.seen(p) for p in horn.places[-9:]], [3, 1.6]) & horn.sketch.inside(horn.mask), TIP)
-    # The lower jaw, and what is seen between the jaws.
+    # The lower jaw, and the skin of its throat, which hangs from the jaw to the neck and stretches as it opens.
     Part(f, lengthways(jaw), JAW, 0.8).paint(HIDE, SHADE, (0, 3), soft=True)
+    round_ = [(math.cos(math.radians(d)), math.sin(math.radians(d))) for d in range(0, 360, 20)]
+    Solid(f, [[jaw((13, r * 4, -2 + u * 1.6)) for u, r in round_], [jaw((5, r * 6, -3 + u * 3)) for u, r in round_],
+              [spine.place((-3 + u * 6.4, r * 7, 11.7)) for u, r in round_], [spine.place((-2 + u * 3.6, r * 5, 11.2)) for u, r in round_]]).paint(SHADE, soft=True)
     if body["jaw"] > 8:
-        edge = [(4, 7), (12, 6.4), (19, 5.2), (23, 3)]
-        round_ = [(a, r) for a, r in edge] + [(24, 0)] + [(a, -r) for a, r in reversed(edge)]
-        Solid(f, [[jaw((a, r * 0.85, 1.5)) for a, r in round_], [head((a, r * 0.9, -5)) for a, r in round_]], False).paint(MOUTH, soft=True, ink=MOUTH)
-    skull = Part(f, tilted, SKULL, 0.8).paint(HIDE, SHADE, (0, 2))
+        edge = [(4, 7), (10, 6.6), (15, 5.6), (18, 3.6)]
+        rim = edge + [(18.6, 0)] + [(a, -r) for a, r in reversed(edge)]
+        Solid(f, [[jaw((a, r * 0.85, 1.5)) for a, r in rim], [head((a, r * 0.9, -5)) for a, r in rim]], False).paint(MOUTH, soft=True, ink=MOUTH)
+        Horn(f, [jaw((7, 0, 2)), jaw((12, 0, 4)), jaw((17, 0, 3)), jaw((20.5, 0, 4.4))], [5, 5, 4, 2], [7, 6.5, 5.5, 4]).paint(TONGUE, soft=True, ink=MOUTH)
+        Horn(f, [jaw((14.5, 0, -4.8)), jaw((17, 0, -6.2)), jaw((20, 0, -7.4)), jaw((24, 0, -8.4))], [1.4, 1.4], [1 + 10 * abs(f.cos)] * 2).paint(LINE)
+        for side in (1, -1):
+            # The corner of its mouth stretches between the jaws.
+            Solid(f, [[head((a, side * r, -3)) for a, r in ((-1, 8.6), (3, 9), (8, 8.8))], [jaw((a, side * r, 0)) for a, r in ((-1, 8), (3, 8.4), (6, 8))]],
+                  False).paint(SHADE, soft=True)
+    aside = abs(f.cos) > 0.1 or f.laid
+    skull = Part(f, tilted, SKULL, 0.8).paint(HIDE, SHADE, (0, 2), soft=True)
     for side in (1, -1):
-        # Fangs along the upper jaw, in one dark tone: pale ones blink as the head moves.
-        for a, r, long in ((9, 7.5, 3), (14, 7, 3.4), (19, 6.2, 3.4), (24, 5, 4)):
-            Horn(f, [head((a, side * r, -4.5)), head((a, side * r, -4.5 - long))], [2.6, 1.2]).paint(LINE)
+        # The line of its mouth: it hangs at the front, is drawn up over the teeth and curls into the cheek.
+        lip = ((28.4, 0, -3.6), (26.5, 5, -5.2), (22, 6.8, -5.6), (15, 7.4, -4), (9, 9, -4), (4, 10, -2.4), (1.5, 10.2, 1))
+        Horn(f, [head((a, side * r, u)) for a, r, u in (lip if aside else ((28.4, 0, -3.6), (26, 5, -4.6)))], [1.3, 1.3], [1, 1]).paint(LINE)
+        # Fangs along the upper jaw, in one dark tone: pale ones blink as the head moves. From ahead only the foremost show.
+        for a, r, long in ((11, 7.4, 2.2), (16, 6.8, 2.4), (23, 6 if aside else 4, 3.8)):
+            if a > 20 or aside:
+                Horn(f, [head((a, side * r, -4)), head((a, side * r, -4.4 - long))], [2.4, 1.2]).paint(LINE)
         # An angry golden brow over a pale eye, and golden nostrils.
         out = turned((0.5, side * 0.87, 0), body["head_turns"])
         if out[1] * f.cos - out[0] * f.sin > -0.55 or f.laid:
@@ -165,7 +182,7 @@ def figure(body, facing, awake=True, **stands):
     Horn(f, [spine.place((0, 0, 0.3)), spine.place((1, 0, -0.0)), plus(spine.place((0, 0, 0)), (1, 0, 8))], [4, 5, 1.4]).paint(SPINE, PLATE_LINE, (1, 0))
     for (kind, side), leg in body["legs"].items():
         limb(f, leg, kind, f.near(leg["rest"]) < (0 if abs(f.cos) > 0.9 else -18))
-    draw_head(f, body, awake)
+    draw_head(f, body, spine, awake)
     return f
 
 
