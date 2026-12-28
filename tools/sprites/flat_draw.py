@@ -97,6 +97,15 @@ class Sketch:
                 half.pixels = half.pixels[:, ::-1].copy()
             self.over(half)
 
+    def even(self, draw):
+        """Calls draw(sketch) and lays its left half on, then the same the other way round, so that
+        what stands in the middle is the same on both sides to the pixel."""
+        whole = Sketch(self.width, self.height)
+        draw(whole)
+        middle = self.width // 2
+        whole.pixels[:, middle:] = whole.pixels[:, middle - 1::-1]
+        self.over(whole)
+
     # Masks: which pixels a shape covers.
 
     def polygon(self, points):
