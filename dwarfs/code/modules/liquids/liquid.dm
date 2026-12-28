@@ -344,6 +344,13 @@
 			to_chat(user, span_notice("You fill [I] with water."))
 			I.reagents.add_reagent(/datum/reagent/water, I.reagents.maximum_volume - I.reagents.total_volume)
 		return TRUE
+	// What is built in water is marked out on the ground under it.
+	if(istype(I, /obj/item/builder_hammer) && isturf(loc))
+		if(storey)
+			storey_cell_attackby(loc, storey, I, user)
+		else
+			I.afterattack(loc, user, TRUE, params)
+		return TRUE
 	return ..()
 
 // ---- how it looks -------------------------------------------------------------------------------

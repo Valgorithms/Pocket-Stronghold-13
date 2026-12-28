@@ -115,6 +115,7 @@
 #include "fortress_neighbours.dm"
 #include "fortress_perf_compaction.dm"
 #include "fortress_personality.dm"
+#include "fortress_power.dm"
 #include "fortress_reclaim.dm"
 #include "fortress_relationships.dm"
 #include "fortress_roster.dm"

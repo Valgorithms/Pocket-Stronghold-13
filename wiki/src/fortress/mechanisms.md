@@ -4,7 +4,7 @@ How to build levers, pressure plates, drawbridges, portcullises, floodgates, tra
 
 ## Levers and pressure plates
 
-A trigger (a **lever** or a **pressure plate**) is tied with string to up to four targets on the same level within seven tiles: a door, a fence gate, a drawbridge, a portcullis, a floodgate, a stone-fall trap or upright spikes.
+A trigger (a **lever** or a **pressure plate**) is tied with string to up to four targets on the same level within seven tiles: a door, a fence gate, a drawbridge, a portcullis, a floodgate, a stone-fall trap, upright spikes or a [gear assembly](power.md#axles-and-gears).
 
 - A **lever** holds its position. Thrown, it opens its doors and gates, raises its portcullises and spikes and drops its stone-fall traps; thrown back, it shuts and lowers them.
 - A **pressure plate** gives one pull each time something steps on it that is not a dwarf of the fortress or a small animal: each door or gate turns the other way and each trap drops.

@@ -255,6 +255,18 @@
 /// Magma moves once in this many turns.
 #define LIQUID_MAGMA_PACE 4
 
+// Power from wind and water (dwarfs/code/modules/power), in the measures of Dwarf Fortress.
+#define WIND_STILL 0
+#define WIND_LIGHT 1
+#define WIND_FRESH 2
+/// What a windmill gives for each step of the wind.
+#define POWER_WINDMILL 20
+#define POWER_WATER_WHEEL 90
+/// What each of them takes, at work or not.
+#define POWER_AXLE 1
+#define POWER_GEARS 5
+#define POWER_MACHINE 10
+
 // What a screw pump is ordered to do by dwarves nobody plays.
 #define PUMP_ORDER_IDLE "idle"
 #define PUMP_ORDER_WORK "work"

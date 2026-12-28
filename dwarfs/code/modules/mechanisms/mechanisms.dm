@@ -4,7 +4,7 @@
 // targets on the same level within seven tiles: a door, a fence gate, a
 // stone-fall trap, a drawbridge (drawbridge.dm, where a lever thrown
 // lowers the bridge and thrown back raises it), a portcullis or floodgate
-// (heavy_gates.dm) or upright spikes (weapon_traps.dm). Working the trigger pulls every cord tied to it.
+// (heavy_gates.dm), upright spikes (weapon_traps.dm) or a gear assembly (power/axles.dm). Working the trigger pulls every cord tied to it.
 //
 // A lever holds its position: thrown, it opens its doors and gates and drops
 // its traps; thrown back, it shuts them. A stone-fall trap needs no cord: it drops
@@ -153,7 +153,7 @@
 	if(names.len)
 		. += "<br>Cords run from it to: [english_list(names)]."
 	else
-		. += "<br>No cords are tied to it. Use string on it to tie one to a door, gate, trap or drawbridge within [MECHANISM_LINK_RANGE] tiles."
+		. += "<br>No cords are tied to it. Use string on it to tie one to a door, gate, trap, drawbridge or gear assembly within [MECHANISM_LINK_RANGE] tiles."
 
 /// The tiles this trigger's cords are tied to.
 /obj/structure/mechanism/proc/link_turfs()
@@ -226,7 +226,7 @@
 			seen_turfs[T] = TRUE
 			choices += list(pick_line(T, "Tie a cord to the [A.name]", "[capitalize(mechanism_offset_words(src, T))].", thing_picture(A.type, A.materials), "link"))
 	if(!choices.len)
-		to_chat(user, span_warning("There is no door, gate, trap or drawbridge within [MECHANISM_LINK_RANGE] tiles of [src]."))
+		to_chat(user, span_warning("There is no door, gate, trap, drawbridge or gear assembly within [MECHANISM_LINK_RANGE] tiles of [src]."))
 		return
 	var/turf/target = pick_one(user, "Cords", "Which cord do you tie or cut?", choices)
 	if(!target || QDELETED(src) || QDELETED(user) || QDELETED(S) || !user.Adjacent(src) || !same_storey(user, src))
