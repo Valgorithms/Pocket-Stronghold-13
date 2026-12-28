@@ -16,6 +16,24 @@ A necromancer tower in range sends sieges of the dead once the fortress is a vil
 
 A civilization you are at war with marches on the fortress once a year once it is a village: humans in iron, elves in wood, or rival dwarves in iron.
 
+## What an army brings
+
+Sieges of goblins, humans and dwarves bring what it takes to open a fortress that is shut, and you are told when they arrive. Raids, elves and the dead bring none of it.
+
+| | Comes | Crew | Does |
+|---|---|---|---|
+| Carriers | With every such siege, two bands of them against a city or greater | 3 | Lay planks over water, channels and holes, or fill channels with earth |
+| Battering ram | Against a town or greater | 4 | Breaks gates, raised drawbridges and walls on the surface |
+| Catapult | In summer and autumn, against a city or greater. Dwarves bring one against a town, and a metropolis faces two | 2 | Throws stones at your siege engines, at the wall in the way and at defenders the army can see |
+
+The army looks for the way that costs it least, so a gate is rammed before a stone wall. While the crews open it, the others wait near by. Nobody wades into a moat. Water more than six tiles wide is too much for their planks.
+
+- **Crews** stick to their work until an enemy is within two tiles. Soldiers near by take the place of the fallen. Archers, ballistas and catapults that dwarves nobody plays work shoot at crews first.
+- **Fire**: hold a burning torch to an engine or to planks with harm intent. Planks that rest on burned ones go down too.
+- **Walls** crack before they fall. Use a brick on a stone wall or planks on a wooden one to mend it.
+- An engine whose crew is dead, or has fled, stays where it is. You can [use it yourself](siege-engines.md#captured-engines).
+- Dwarves nobody plays take up the enemy's planks once the attack is over, if [Work Details](../fortress/work-details.md) let them see to traps.
+
 ## How sieges end
 
 No caravan arrives while the fortress is under attack. Once half the attackers have fallen, or after twenty minutes, the rest retreat to the map edge. The chronicle records how it ended.

@@ -8,7 +8,8 @@
 // events, and retreating attackers with the map edge as their goal.
 //
 // The way is found by siege_find_way(), which knows storeys. It is walked in legs of
-// SIEGE_MARCH_LEG tiles so that a path across a whole map is never searched at once.
+// SIEGE_MARCH_LEG tiles so that a path across a whole map is never searched at once. What an army does
+// about a way that is shut is in siege_breach.dm.
 
 #define SIEGE_MARCH_LEG 50
 /// Tiles looked at for one leg before giving up.
@@ -61,7 +62,7 @@
 	var/mob/living/simple_animal/hostile/beast = walker
 	var/smashes = istype(beast) ? beast.environment_smash : 0
 	if(!storey)
-		if(isopenspace(T) || islava(T) || istype(T, /turf/open/water))
+		if(islava(T) || ((isopenspace(T) || istype(T, /turf/open/water)) && !siege_footing(T)))
 			return 0
 		if(T.density)
 			if(!iswallturf(T) || !(smashes & (ENVIRONMENT_SMASH_WALLS | ENVIRONMENT_SMASH_RWALLS)))
@@ -87,9 +88,9 @@
 			return 0
 
 /// The way for walker to within one step of storey of goal, as a list of list(turf, storey),
-/// or null. Sleeps when the search is long.
-/proc/siege_find_way(mob/living/walker, turf/goal, goal_storey = 0)
-	var/turf/start = get_turf(walker)
+/// or null. Sleeps when the search is long. means: what they can use on the way, SIEGE_MEANS_* (siege_breach.dm).
+/proc/siege_find_way(mob/living/walker, turf/goal, goal_storey = 0, means = 0, turf/start)
+	start ||= get_turf(walker)
 	if(!start || !goal || start.z != goal.z)
 		return null
 	var/goal_x = goal.x
@@ -125,7 +126,7 @@
 		var/list/cur_best = best[storey]
 		if(cur_best[T] < cost)
 			continue
-		if(storey == goal_storey && get_dist(T, goal) <= 1)
+		if(storey == goal_storey && get_dist(T, goal) <= ((means & SIEGE_MEANS_WHEELS) ? 0 : 1))
 			var/list/way = list()
 			while(froms[n])
 				way += list(list(turfs[n], storeys[n]))
@@ -152,6 +153,8 @@
 			if(!isnull(prev_cost) && prev_cost <= cost + 1)
 				continue
 			var/step_cost = siege_step_cost(walker, next, next_storey)
+			if(means)
+				step_cost = siege_means_cost(walker, next, next_storey, storey, step_cost, means)
 			if(!step_cost)
 				continue
 			var/total = cost + step_cost
@@ -177,7 +180,7 @@
 /// An attacker with no way to the fortress leaves by the map edge and comes in from another
 /// side. Returns TRUE if it moved. It never does so in sight of a player.
 /proc/siege_go_around(mob/living/attacker)
-	if(!length(GLOB.start_landmarks_map_edge))
+	if(!length(GLOB.start_landmarks_map_edge) || siege_breaching(attacker))
 		return FALSE
 	var/turf/arrival = get_turf(pick(GLOB.start_landmarks_map_edge))
 	if(!arrival || arrival.z != attacker.z)
@@ -275,7 +278,10 @@
 		walk_way(way, beast)
 	else if(!way)
 		tries++
-		if(tries >= SIEGE_MARCH_TRIES && !fixed_goal && !QDELETED(walker) && siege_go_around(walker))
+		way = siege_wait_way(walker)
+		if(length(way))
+			walk_way(way, beast)
+		else if(tries >= SIEGE_MARCH_TRIES && !fixed_goal && !QDELETED(walker) && siege_go_around(walker))
 			tries = 0
 		COOLDOWN_START(src, rest, SIEGE_MARCH_REST)
 	walking = FALSE
@@ -288,7 +294,7 @@
 		// Cut a corner on one storey.
 		if(length(way) >= 2)
 			var/list/after = way[2]
-			if(after[2] == walker.storey && next[2] == walker.storey && ISDIAGONALDIR(get_dir(walker, after[1])))
+			if(after[2] == walker.storey && next[2] == walker.storey && ISDIAGONALDIR(get_dir(walker, after[1])) && siege_cuts_corner(walker, after[1]))
 				walker.Move(after[1], get_dir(walker, after[1]), DELAY_TO_GLIDE_SIZE(pace(beast)))
 				if(walker.loc == after[1])
 					way.Cut(1, 3)
@@ -297,7 +303,7 @@
 		if(QDELETED(src) || QDELETED(walker))
 			return
 		if(walker.loc != next[1])
-			if(get_dist(walker, next[1]) > 1)
+			if(get_dist(walker, next[1]) > 1 || !siege_cuts_corner(walker, next[1]))
 				return // pushed off the way
 			var/heading = get_dir(walker, next[1])
 			walker.Move(next[1], heading, DELAY_TO_GLIDE_SIZE(pace(beast)))

@@ -516,8 +516,12 @@
 /// A hostile creature H can see on its storey within range, closest first, or null.
 /proc/dwarf_ai_threat(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	var/best_dist = INFINITY
+	var/shoots = GLOB.fortress?.siege && dwarf_ai_ranged_weapon(H)
 	for(var/mob/living/M as anything in dwarf_ai_threats(H, range))
 		var/dist = get_dist(H, M)
+		// Archers go for the crews of siege engines, unless somebody is right before them.
+		if(shoots && dist > 2 && M.siege_crew && !M.siege_crew.free)
+			dist = 2.5
 		if(dist < best_dist)
 			best_dist = dist
 			. = M

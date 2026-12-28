@@ -169,6 +169,21 @@
 #define SIEGE_ORDER_LOADED 1
 #define SIEGE_ORDER_FIRE 2
 
+// What attackers can do about a way that is shut (siege_breach.dm), for siege_find_way().
+/// They have a battering ram for walls, gates and raised bridges.
+#define SIEGE_MEANS_RAM (1<<0)
+/// They have planks for water, channels and holes.
+#define SIEGE_MEANS_PLANKS (1<<1)
+/// They have earth for channels.
+#define SIEGE_MEANS_EARTH (1<<2)
+/// The way is for an engine on wheels: open, without a step up or down, and right to the goal.
+#define SIEGE_MEANS_WHEELS (1<<3)
+// What /datum/fortress_siege/var/obstacles holds of each: where it is, and the tile before it.
+#define OBSTACLE_TURF 1
+#define OBSTACLE_STOREY 2
+#define OBSTACLE_FROM 3
+#define OBSTACLE_FROM_STOREY 4
+
 // Work details (work_details.dm), after Dwarf Fortress's labors: who may do what.
 // A skill is how well a dwarf does a job; a labor is whether it may do it at all.
 #define FORTRESS_LABOR_WORKSHOP "workshop"

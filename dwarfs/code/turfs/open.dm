@@ -482,7 +482,7 @@
 
 /turf/open/water/Entered(atom/movable/arrived, atom/old_loc, list/atom/old_locs)
 	. = ..()
-	if(reagents && !frozen && !storey_of(arrived))
+	if(reagents && !frozen && !storey_of(arrived) && !storey_floor_thing(src, 0))
 		reagents.expose(arrived)
 		for(var/atom/A in arrived)
 			reagents.expose(A)
