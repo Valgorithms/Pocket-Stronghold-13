@@ -84,7 +84,7 @@
 		if(controller.pleas++ % 2)
 			H.limb_act(pick("beckon", "wave"))
 		else
-			H.say(pick("Over here! Get this chain off me!", "Quietly. There are more of them in the hall.", "You're no goblin! Help me!", "They mean to sell us. Please, the chain!"))
+			H.say(pick("Over here! Get this chain off me!", "Quietly. There are more of them in the hall.", "You're not one of them, are you? Help me!", "They mean to sell us. Please, the chain!"))
 		return SUBTREE_RETURN_FINISH_PLANNING
 	H.limb_act(pick("shiver", "look down", "scratch", "look round"))
 	return SUBTREE_RETURN_FINISH_PLANNING
