@@ -66,7 +66,7 @@
 		"nutrition" = round(H.nutrition, 0.1),
 		"hydration" = round(H.hydration, 0.1))
 	if(!isdwarf(H))
-		record["species"] = "human" // an adventurer, a companion or a citizen
+		record["species"] = adventure_race_of(H) // an adventurer, a companion or a citizen
 	if(H.fortress_profession)
 		record["profession"] = H.fortress_profession
 	if(H.fortress_wave)

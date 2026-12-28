@@ -37,7 +37,7 @@
 				return FORTRESS_NAME_RULE
 			sheet["name"] = name || ""
 		if("race")
-			if(!(value in adventurer_races()))
+			if(!(value in adventurer_races_here()))
 				return "Nobody of that people takes the road."
 			sheet["race"] = value
 		if("gender")
@@ -180,7 +180,7 @@
 		background_data += list(list("id" = id, "name" = backgrounds[id][1], "points" = backgrounds[id][2], "about" = backgrounds[id][3]))
 	return embark_skill_data() + list(
 		"map" = window.terrain(),
-		"races" = adventurer_races(),
+		"races" = adventurer_races_here(),
 		"backgrounds" = background_data,
 	)
 

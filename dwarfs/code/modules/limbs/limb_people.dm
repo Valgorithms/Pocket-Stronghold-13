@@ -84,7 +84,7 @@
 	var/obj/item/I = istype(H) ? H.limb_held(s) : null
 	return I ? I.limb_shape : 0
 
-/obj/effect/limb_rig/person/dweller/held_pointed(s, list/hold, list/at, turn, amount, angle, sign)
+/obj/effect/limb_rig/person/dweller/held_pointed(s, list/hold, list/at, turn, amount, angle, sign, slide)
 	var/mob/living/carbon/human/H = owner
 	var/obj/item/tool = istype(H) ? H.limb_held(s) : null
 	if((facing & (EAST|WEST)) && tool?.limb_head_low)

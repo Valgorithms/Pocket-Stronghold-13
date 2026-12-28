@@ -1,6 +1,6 @@
 // Adventurers (Adventure Mode), after Dwarf Fortress's adventurer mode.
 //
-// A player makes an adventurer in the lobby: a name, a people (dwarf or human), a
+// A player makes an adventurer in the lobby: a name, a people (dwarf, human or goblin), a
 // background, a trade that sets the outfit, and skills paid from the background's
 // points. The sheet is kept in data/adventurers/<ckey>.json and used for every
 // adventure the player joins until they change it.
@@ -28,7 +28,14 @@
 	return backgrounds
 
 /proc/adventurer_races()
-	return list("dwarf", "human")
+	return list("dwarf", "human", "goblin")
+
+/// The peoples a new adventurer can be of: no goblins in a world made without them.
+/proc/adventurer_races_here()
+	. = adventurer_races()
+	var/list/values = fortress_world()?.params_used?["values"]
+	if(islist(values) && !isnull(values["race_goblin"]) && !values["race_goblin"])
+		. -= "goblin"
 
 /// What a player who made no adventurer goes as.
 /proc/adventurer_default_sheet()
@@ -109,11 +116,31 @@
 	if(race == "dwarf")
 		if(!isdwarf(H))
 			H.set_species(/datum/species/dwarf, icon_update = FALSE)
+	else if(race == "goblin")
+		if(!isgoblin(H))
+			H.set_species(/datum/species/goblin, icon_update = FALSE)
+		adventure_raise_goblin(H)
 	else if(isdwarf(H) || !ishumanbasic(H))
 		H.set_species(/datum/species/human, icon_update = FALSE)
 
+/// H grew up among dwarves or humans: other goblins are no friends of theirs, and they speak
+/// what is spoken in the towns.
+/proc/adventure_raise_goblin(mob/living/carbon/human/H)
+	H.faction -= "goblin"
+	var/obj/item/organ/tongue/tongue = H.getorganslot(ORGAN_SLOT_TONGUE)
+	if(tongue)
+		tongue.languages_possible = typecacheof(list(/datum/language/common, /datum/language/dwarven))
+	H.remove_language(/datum/language/goblin)
+	adventure_teach_tongues(H)
+
+/// What people H is of, as a sheet, a resident or a save names it.
+/proc/adventure_race_of(mob/living/carbon/human/H)
+	if(isdwarf(H))
+		return "dwarf"
+	return isgoblin(H) ? "goblin" : "human"
+
 /proc/adventure_random_name(race, mob/living/carbon/human/H)
-	if(race == "dwarf")
+	if(race == "dwarf" || race == "goblin")
 		return H.dna.species.random_name(H.gender, TRUE)
 	return "[pick(H.gender == FEMALE ? GLOB.first_names_female : GLOB.first_names_male)] [pick(GLOB.last_names)]"
 

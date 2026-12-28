@@ -52,6 +52,40 @@
 	if(!had_object)
 		qdel(T.lighting_object, TRUE)
 
+	// What blocks a glow is a black copy of the thing on a plane of its own. It is never drawn over the thing.
+	var/obj/effect/fortress_fire/fire = allocate(/obj/effect/fortress_fire, T)
+	COMPILE_OVERLAYS(fire)
+	var/blockers = 0
+	for(var/mutable_appearance/piece as anything in V.standing_overlays(fire.overlays))
+		if(piece.plane == EMISSIVE_PLANE)
+			blockers++
+	TEST_ASSERT_EQUAL(blockers, 1, "A fire's picture keeps what blocks a glow on its own plane")
+	var/obj/structure/chair/wood/seat = allocate(/obj/structure/chair/wood, T)
+	var/mutable_appearance/blocker = emissive_blocker(seat.icon, seat.icon_state)
+	seat.add_overlay(blocker)
+	COMPILE_OVERLAYS(seat)
+	TEST_ASSERT(H.free_view_piece_unseen(blocker), "Nobody sees what blocks a glow")
+	TEST_ASSERT(!H.free_view_piece_unseen(mutable_appearance(seat.icon, seat.icon_state)), "An overlay of the thing itself is seen")
+	var/icon/drawn = tilt_drawn(seat, SOUTH)
+	var/coloured = FALSE
+	for(var/x in 1 to drawn.Width())
+		for(var/y in 1 to drawn.Height())
+			var/pixel = drawn.GetPixel(x, y)
+			if(pixel && pixel != "#000000")
+				coloured = TRUE
+	TEST_ASSERT(coloured, "A chair in the tilted view is no black shape")
+
+	// Under the surface a lamp's light ends in the middle of a tile. What lies there is as bright as the ground, not black.
+	var/datum/storey_view/seen = new(null)
+	seen.storey = -1
+	seen.open = alist()
+	seen.tiles = alist()
+	seen.tiles[T] = list("-1:", 255, null, -1, list(255, 155, 255, 155))
+	TEST_ASSERT_EQUAL(V.under_light(T, seen), rgb(50, 50, 50), "What stands where a lamp's light fades out is lit as the ground is")
+	seen.tiles[T] = list("-1:", 0, null, -1, list(60, 60, 60, 60))
+	TEST_ASSERT_EQUAL(V.under_light(T, seen), "#ffffff", "Whatever shines on its own tile is bright")
+	qdel(seen)
+
 	// Multi-storey wall detection and upper-storey fv_wall_beside (opacity == FALSE, storey_opaque == TRUE)
 	var/obj/structure/storey/wall/SW = allocate(/obj/structure/storey/wall, T, 1)
 	TEST_ASSERT_EQUAL(V.fv_storey_of(SW), 1, "fv_storey_of delegates to storey_of()")

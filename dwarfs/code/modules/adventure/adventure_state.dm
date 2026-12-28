@@ -284,7 +284,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	INVOKE_ASYNC(src, PROC_REF(story), "[H.real_name] died fighting for the party at [place["name"]].")
 
 /datum/adventure_state/proc/lose_member(key, mob/living/carbon/human/H, how)
-	lost += list(list("key" = key, "name" = H.real_name, "race" = isdwarf(H) ? "dwarf" : "human", "gender" = H.gender, "trade" = H.fortress_profession, "how" = how))
+	lost += list(list("key" = key, "name" = H.real_name, "race" = adventure_race_of(H), "gender" = H.gender, "trade" = H.fortress_profession, "how" = how))
 	party -= key
 	bodies -= key
 
@@ -399,7 +399,7 @@ GLOBAL_DATUM(adventure, /datum/adventure_state)
 	UnregisterSignal(H, COMSIG_LIVING_DEATH)
 	lose_member(key, H, "retired")
 	story("[H.real_name] gave up the road and settled down in [place["name"]].", TRUE)
-	var/list/resident = list("name" = H.real_name, "race" = isdwarf(H) ? "dwarf" : "human", "gender" = H.gender, "role" = "retired adventurer")
+	var/list/resident = list("name" = H.real_name, "race" = adventure_race_of(H), "gender" = H.gender, "role" = "retired adventurer")
 	var/turf/T = get_turf(H)
 	var/client/C = H.client
 	var/mob/dead/observer/ghost = H.ghostize(FALSE)

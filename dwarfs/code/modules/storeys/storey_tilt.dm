@@ -233,6 +233,11 @@
 			light_was = alist()
 			light_changed = alist()
 		return
+	// Tiles off the screen are asked for as well, and are dark then: they count as changed when they come back.
+	for(var/turf/T as anything in light_was)
+		if(!tiles[T])
+			light_was -= T
+			light_changed -= T
 	tilt_note_light()
 	var/list/known = alist()
 	for(var/turf/T as anything in tiles)
@@ -354,10 +359,14 @@
 	var/list/info = SV.tilt_info(T, storey + SV.base) || SV.tilt_info(T, SV.storey) || SV.tilt_info(T, SV.base)
 	return info?[5]
 
-/// The light in the middle of T under the surface, as a colour.
+/// The light in the middle of T under the surface, as a colour. It is never less than the ground there has between its lit
+/// corners: a lamp doesn't reach the middle of the last tiles its light fades out over, but what lies on them is no black shape.
 /datum/free_view/ps13/proc/under_light(turf/T, datum/storey_view/SV)
 	var/list/info = SV.tilt_info(T, SV.storey) || SV.tilt_info(T, SV.base)
-	var/light = info ? 255 - info[2] : 0
+	if(!info)
+		return "#000000"
+	var/list/dark = info[5]
+	var/light = 255 - min(info[2], round((dark[1] + dark[2] + dark[3] + dark[4]) / 4))
 	return rgb(light, light, light)
 
 // Rock and floors under the surface are lit from corner to corner, as the ground is.
