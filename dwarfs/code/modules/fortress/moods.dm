@@ -60,7 +60,7 @@
 /datum/fortress_state/proc/mood_candidates()
 	. = list()
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat == DEAD || !(H.client || dwarf_ai_running(H)) || artifact_makers[fortress_member_key(H)])
+		if(H.stat == DEAD || H.is_child() || !(H.client || dwarf_ai_running(H)) || artifact_makers[fortress_member_key(H)])
 			continue
 		. += H
 

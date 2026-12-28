@@ -18,6 +18,7 @@ type Person = {
   tired: string;
   where: string | null;
   bond: string | null;
+  family: string[];
   can_talk: boolean;
   can_propose: boolean;
 };
@@ -25,10 +26,18 @@ type Person = {
 type Data = {
   people: Person[];
   others: { name: string; bond: string }[];
+  married: boolean;
+  hopes: boolean;
 };
 
 const BOND_ICON: Record<string, string> = {
   spouse: 'ring',
+  mother: 'home',
+  father: 'home',
+  son: 'child',
+  daughter: 'child',
+  brother: 'home',
+  sister: 'home',
   'kindred spirit': 'heart',
   'close friend': 'smile-beam',
   friend: 'smile',
@@ -47,6 +56,7 @@ const PersonLine = (props: { person: Person }) => {
       (person.played ? '' : `, ${person.doing || 'minding their own affairs'}`),
     person.where === 'here' ? 'beside you' : person.where,
     person.squad && `serves in ${person.squad}`,
+    ...person.family,
   ].filter(Boolean);
   return (
     <Line
@@ -100,8 +110,8 @@ const PersonLine = (props: { person: Person }) => {
 };
 
 export const PeoplePage = () => {
-  const { data } = useBackend<Data>();
-  const { people = [], others = [] } = data;
+  const { act, data } = useBackend<Data>();
+  const { people = [], others = [], married, hopes } = data;
   const [search, setSearch] = useState('');
   const wanted = search.trim().toLowerCase();
   const shown = people
@@ -124,6 +134,13 @@ export const PeoplePage = () => {
     );
   return (
     <>
+      {!!married && (
+        <Section title="Your family">
+          <Button.Checkbox checked={!!hopes} onClick={() => act('hope')}>
+            Hope for a child
+          </Button.Checkbox>
+        </Section>
+      )}
       <Section
         title="Dwarves of the fortress"
         buttons={

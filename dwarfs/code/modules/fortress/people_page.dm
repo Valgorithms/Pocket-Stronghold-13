@@ -15,11 +15,13 @@
 		return "not themselves"
 	if(!dwarf_ai_running(src))
 		return null
+	if(child_playing())
+		return "playing"
 	for(var/datum/ai_behavior/behaviour as anything in ai_controller.current_behaviors)
 		var/words = dwarf_behaviour_words(behaviour.type)
 		if(words)
 			return words
-	return "looking for work"
+	return is_child() ? "running about" : "looking for work"
 
 /// What a dwarf the AI runs is doing while it follows a behaviour of type, or null.
 /proc/dwarf_behaviour_words(type)
@@ -55,6 +57,8 @@
 		"mood" = "in a strange mood",
 		"extinguish" = "putting out a fire",
 		"retreat" = "heading for the burrow",
+		"play" = "off to play",
+		"follow" = "running after a parent",
 	)
 	var/list/path = splittext("[type]", "/")
 	return words[splittext(path[length(path)], "_")[1]]
@@ -91,7 +95,8 @@
 			"name" = H.real_name,
 			"you" = H == user,
 			"played" = !fortress_position_is_npc(H),
-			"profession" = H.fortress_profession || "Dwarf",
+			"profession" = H.is_child() ? "Child" : (H.fortress_profession || "Dwarf"),
+			"family" = family_notes(H),
 			"jobs" = jobs,
 			"squad" = squad?.name,
 			"doing" = H.doing_words(),
@@ -111,6 +116,8 @@
 	for(var/list/entry as anything in people)
 		seen[entry["name"]] = TRUE
 	var/list/names = list()
+	for(var/baby_name in children_of(user.real_name))
+		names[baby_name] = TRUE
 	for(var/key in bonds + grudges)
 		var/list/pair = splittext(key, "|")
 		if(length(pair) == 2 && (user.real_name in pair))
@@ -127,9 +134,16 @@
 
 /datum/fortress_page/people/page_data(datum/fortress_window/window, mob/living/carbon/human/user)
 	var/list/people = GLOB.fortress.people_ui_data(user)
-	return list("people" = people, "others" = GLOB.fortress.others_known_ui_data(user, people))
+	return list("people" = people, "others" = GLOB.fortress.others_known_ui_data(user, people),
+		"married" = !!GLOB.fortress.spouses[user.real_name], "hopes" = !!GLOB.fortress.child_hopes[user.real_name])
 
 /datum/fortress_page/people/page_act(datum/fortress_window/window, mob/living/carbon/human/user, action, list/params, datum/tgui/ui, datum/ui_state/state)
+	if(action == "hope")
+		if(GLOB.fortress.child_hopes[user.real_name])
+			GLOB.fortress.child_hopes -= user.real_name
+		else if(GLOB.fortress.spouses[user.real_name])
+			GLOB.fortress.child_hopes[user.real_name] = TRUE
+		return TRUE
 	var/mob/living/carbon/human/other = istext(params["key"]) ? GLOB.fortress.dwarf_by_key(params["key"]) : null
 	if(!other || other == user)
 		return FALSE

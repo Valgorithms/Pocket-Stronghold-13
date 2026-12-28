@@ -130,7 +130,7 @@
 /// Every half minute (SSfortress): unmet needs drift down for every living dwarf.
 /datum/fortress_state/proc/check_needs()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(QDELETED(H) || H.stat == DEAD || HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
+		if(QDELETED(H) || H.stat == DEAD || H.is_child() || HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 			continue
 		for(var/id in personality_needs())
 			var/value = get_need(H, id)

@@ -32,7 +32,7 @@ Where kobolds live in raid range, up to three at a time come for something valua
 
 ### Goblin snatchers
 
-A goblin with a sack looks for a dwarf who is asleep, puts them in the sack and carries them off. It takes only dwarves nobody plays or has played, and only from fortresses of eight or more. When the goblin drops the sack or dies, the dwarf climbs out. A dwarf who was carried off may escape and come home after an hour or more, or a [squad](squads.md#missions) can go and free them.
+A goblin with a sack looks for a [child](../dwarf/families.md), awake or asleep, puts it in the sack and carries it off. Where there is none it takes a grown dwarf who is asleep, but only one nobody plays or has played. Snatchers come only to fortresses of eight or more. When the goblin drops the sack or dies, the dwarf climbs out. A dwarf who was carried off may escape and come home after an hour or more, or a [squad](squads.md#missions) can go and free them.
 
 ### Ambushes
 

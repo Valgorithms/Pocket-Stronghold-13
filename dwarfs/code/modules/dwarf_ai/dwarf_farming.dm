@@ -35,7 +35,7 @@
 	return null
 
 /// Chooses farm work for H. Returns TRUE when it queued something.
-/proc/dwarf_ai_farm(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+/proc/dwarf_ai_farm(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, harvest_only = FALSE)
 	var/atom/empty_plot
 	var/best_empty = INFINITY
 	var/list/plots = list()
@@ -65,7 +65,7 @@
 		if(dist < best_empty)
 			best_empty = dist
 			empty_plot = plot
-	if(!empty_plot)
+	if(!empty_plot || harvest_only)
 		return FALSE
 	if(dwarf_farm_carried_seeds(H, empty_plot))
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_sow, empty_plot)

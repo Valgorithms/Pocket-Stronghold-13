@@ -17,19 +17,21 @@
 #define BODYPARTS_LAYER			28		//Initially "AUGMENTS", this was repurposed to be a catch-all bodyparts flag
 #define BODY_ADJ_LAYER			27		//certain mutantrace features (snout, body markings) that must appear above the body parts
 #define BODY_LAYER				26		//underwear, undershirts, socks, eyes, lips(makeup)
-#define DAMAGE_LAYER			24		//damage indicators (cuts and burns)
-#define UNIFORM_LAYER			23
-#define ID_LAYER				22
-#define ID_CARD_LAYER 			21
-#define HANDS_PART_LAYER		20
-#define GLOVES_LAYER			19
-#define SHOES_LAYER				18
-#define EARS_LAYER				17
-#define SUIT_LAYER				16
-#define GLASSES_LAYER			15
-#define BELT_LAYER				14		//Possible make this an overlay of somethign required to wear a belt?
-#define SUIT_STORE_LAYER		13
-#define NECK_LAYER				12
+#define DAMAGE_LAYER			25		//damage indicators (cuts and burns)
+#define UNIFORM_LAYER			24
+#define ID_LAYER				23
+#define ID_CARD_LAYER 			22
+#define HANDS_PART_LAYER		21
+#define GLOVES_LAYER			20
+#define SHOES_LAYER				19
+#define EARS_LAYER				18
+#define SUIT_LAYER				17
+#define GLASSES_LAYER			16
+#define BELT_LAYER				15		//Possible make this an overlay of somethign required to wear a belt?
+#define SUIT_STORE_LAYER		14
+#define NECK_LAYER				13
+/// The baby in a sling, over the clothes and under the hair (families.dm).
+#define BABY_SLING_LAYER		12
 #define BACK_LAYER				11
 #define HAIR_LAYER				10		//TODO: make part of head layer?
 #define FACEMASK_LAYER			9

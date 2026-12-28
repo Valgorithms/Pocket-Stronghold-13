@@ -162,6 +162,9 @@
 /proc/can_work_labor(mob/living/carbon/human/H, labor)
 	if(!istype(H) || !(labor in fortress_labors()))
 		return FALSE
+	// Children only carry, tidy and pick what is ripe (dwarf_hauling.dm).
+	if(H.is_child() && !(labor in list(FORTRESS_LABOR_HAUL, FORTRESS_LABOR_TIDY, FORTRESS_LABOR_FARM)))
+		return FALSE
 	// A player's dwarf is theirs: an order never takes work away from the player.
 	if(H.client || ps13_discord_mob_played(H))
 		return TRUE
@@ -359,7 +362,7 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 	data["details"] = detail_list
 	var/list/dwarves = list()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD)
+		if(H.stat == DEAD || H.is_child())
 			continue
 		var/key = fortress_member_key(H)
 		var/list/raw_overrides = fort.work_overrides[key]

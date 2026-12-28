@@ -91,6 +91,8 @@
 			to_check++
 	if(to_check)
 		.["orders"] = list("count" = to_check)
+	if(length(petitions) && can_answer_petitions(user))
+		.["petitions"] = list("count" = length(petitions))
 	if(length(mandates))
 		.["nobles"] = list("count" = length(mandates))
 	if(civilian_alert_active)

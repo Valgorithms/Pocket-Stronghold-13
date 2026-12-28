@@ -11,6 +11,7 @@ The menu on the left has thirteen pages. A number beside a page means something 
 | Overview | The fortress's size and wealth, the [first steps](../getting-started/how-to-play.md#first-things-to-do), what the next [title](titles-wealth.md) needs, the latest news and the artifacts |
 | People | Every dwarf: their trade, what they are doing, how they are and what they are to you. [Talk or propose](../dwarf/relationships.md) from here |
 | Nobles | Who holds which [position](positions.md), and the mandates |
+| Petitions | What people [ask of the fortress](positions.md#petitions), and what it has promised |
 | Chronicle | What happened to the fortress |
 | Home | The civilization the fortress belongs to, and when migrants and caravans set out |
 | Orders | The [job board's orders](job-board.md), and having something made |

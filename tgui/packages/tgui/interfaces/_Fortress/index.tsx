@@ -14,6 +14,7 @@ import { NoblesPage } from './Nobles';
 import { OrdersPage } from './Orders';
 import { OverviewPage } from './Overview';
 import { PeoplePage } from './People';
+import { PetitionsPage } from './Petitions';
 import { PlanPage } from './Plan';
 import { SquadsPage } from './Squads';
 import { StocksPage } from './Stocks';
@@ -35,6 +36,12 @@ const GROUPS: HubGroup[] = [
         name: 'Nobles',
         icon: 'crown',
         hint: 'Who holds which position, and what the nobles want made.',
+      },
+      {
+        id: 'petitions',
+        name: 'Petitions',
+        icon: 'handshake',
+        hint: 'What people ask of the fortress, and what it has promised.',
       },
       {
         id: 'chronicle',
@@ -104,6 +111,7 @@ const PAGES: Record<string, ComponentType> = {
   overview: OverviewPage,
   people: PeoplePage,
   nobles: NoblesPage,
+  petitions: PetitionsPage,
   chronicle: ChroniclePage,
   home: HomePage,
   orders: OrdersPage,

@@ -36,7 +36,7 @@
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(!H)
 			continue
-		if(H.stat == DEAD)
+		if(H.stat == DEAD || H.is_child())
 			continue
 		live_dwarves++
 	// Bigger fortresses draw bigger raids; from town on they come as sieges.

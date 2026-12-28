@@ -17,6 +17,21 @@ The mayor, the sheriff and the manager expect an office, and the mayor and the s
 
 From village, the living dwarves elect a mayor, again every hour of play or when the mayor dies. Vote on the **Nobles** page of [the Fortress window](fortress-window.md); you can change your vote until the time is up. Dwarves without a player vote for the player's dwarf they like best. The mayor appoints the manager, can message every dwarf and issues **mandates** on the same page: a demand for a number of one kind of crafted item within a time limit. Items made count toward it. A mandate met or broken goes into the chronicle, and meeting one eases the makers' stress.
 
+## Petitions
+
+People ask things of the fortress now and then. The leader grants or refuses them on the **Petitions** page of the Fortress window.
+
+| Who asks | For what | If you grant it |
+| --- | --- | --- |
+| A visiting performer | To live here for good | They become one of the fortress's people, work like the others and still perform in the tavern |
+| A couple driven out by goblins | Shelter | They arrive at the map edge with their [child](../dwarf/families.md) |
+| The dwarves, from six of them | A tavern with a table | You have a year, two hours of play, to furnish one |
+| The dwarves, from ten of them | A temple worth 500 or more | You have a year to make one |
+
+Everybody is glad when a promised tavern or temple is ready in time, and resents it when it isn't. Refusing a family or a building makes everybody a little unhappy.
+
+A petition waits 40 minutes for an answer. While no player leads the fortress, a mayor nobody plays lets performers and families in by itself. The same thing is asked again after a year at the earliest.
+
 ## When there is no leader
 
-When the fortress has no living leader, any dwarf may post job board orders and mark designations.
+When the fortress has no living leader, any dwarf may post job board orders, mark designations and answer petitions.

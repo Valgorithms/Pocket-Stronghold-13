@@ -29,7 +29,7 @@
 		return null
 	var/best = INFINITY
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.z != here.z)
+		if(H.stat == DEAD || H.z != here.z || H.is_child())
 			continue
 		var/distance = get_dist(here, H) + (H.stat == CONSCIOUS ? 0 : world.maxx + world.maxy)
 		if(distance < best)

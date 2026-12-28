@@ -59,7 +59,7 @@
 	qdel(ui)
 
 /datum/unit_test/fortress_window/proc/run_pages(datum/fortress_state/fort, mob/living/carbon/human/leader)
-	var/static/list/ids = list("overview", "people", "nobles", "chronicle", "home", "orders", "plan", "stocks", "labour", "animals", "squads", "burrows", "justice")
+	var/static/list/ids = list("overview", "people", "nobles", "petitions", "chronicle", "home", "orders", "plan", "stocks", "labour", "animals", "squads", "burrows", "justice")
 	TEST_ASSERT_EQUAL(length(fortress_pages()), length(ids), "every page of the menu has its page datum, and the other way round")
 	for(var/id in ids)
 		TEST_ASSERT(click(leader, "overview", "hub_page", list("page" = id)), "[id] can be opened")

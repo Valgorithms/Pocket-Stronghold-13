@@ -198,7 +198,7 @@
 	if(!(id in appointable_positions()))
 		return FALSE
 	if(target)
-		if(QDELETED(target) || target.stat == DEAD || !(target in GLOB.dwarf_list))
+		if(QDELETED(target) || target.stat == DEAD || spared_as_child(target) || !(target in GLOB.dwarf_list))
 			return FALSE
 	set_position(id, target)
 	return TRUE
@@ -265,7 +265,7 @@
 	election = new
 	election.ends_at = world.time + MAYOR_ELECTION_TIME
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat == DEAD)
+		if(H.stat == DEAD || H.is_child())
 			continue
 		election.candidates[fortress_member_key(H)] = WEAKREF(H)
 		if(H.client || ps13_discord_mob_played(H))
@@ -288,7 +288,7 @@
 /// an AI friend when no player candidate has a bond.
 /datum/fortress_state/proc/cast_ai_votes()
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat != CONSCIOUS || H.client || !istype(H.ai_controller, /datum/ai_controller/dwarf) || election.votes[fortress_member_key(H)])
+		if(H.stat != CONSCIOUS || H.client || H.is_child() || !istype(H.ai_controller, /datum/ai_controller/dwarf) || election.votes[fortress_member_key(H)])
 			continue
 		var/mob/living/fav_player
 		var/most_player = 0

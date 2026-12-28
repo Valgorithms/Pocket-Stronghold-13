@@ -1,9 +1,9 @@
 // Snatchers (Fortress Mode), after Dwarf Fortress's goblin child snatchers.
 //
-// There are no children here, so a goblin with a sack comes for a grown dwarf that is asleep.
-// It takes only dwarves nobody plays or has played: being carried off for good would take a
-// player's character away. It creeps in hidden (hidden_threats.dm), waits for somebody to
-// lie down, puts them in the sack and makes for the map edge. The sack opens when the goblin
+// A goblin with a sack comes for a child, awake or not. Where there is none it takes a grown
+// dwarf that is asleep, but only one nobody plays or has played: being carried off for good
+// would take a player's character away. It creeps in hidden (hidden_threats.dm), waits for
+// somebody it can take, puts them in the sack and makes for the map edge. The sack opens when the goblin
 // drops it. Whoever is carried off is kept with the fortress as a captive and may escape and
 // walk home one day.
 
@@ -63,7 +63,7 @@
 	icon_state = captive ? "sack_full" : "sack"
 	inhand_icon_state = icon_state
 
-/// Puts H, asleep, in the sack.
+/// Puts H in the sack.
 /obj/item/snatch_sack/proc/put_in(mob/living/carbon/human/H)
 	if(captive || !H)
 		return FALSE
@@ -118,17 +118,19 @@
 
 // ---- who is taken ------------------------------------------------------------------------
 
-/// TRUE when H sleeps, and no player has it or ever had it.
+/// TRUE for a child, and for a dwarf that sleeps when no player has it or ever had it.
 /proc/snatcher_wants(mob/living/M, mob/living/carbon/human/H)
+	if(!QDELETED(H) && H.is_child())
+		return isturf(H.loc) && H.z == M.z && H.stat != DEAD
 	return !QDELETED(H) && isturf(H.loc) && H.z == M.z && H.stat == UNCONSCIOUS && H.asleep_since && !H.key && !H.fortress_owner && !H.vampire && !ps13_discord_mob_played(H)
 
-/// The nearest dwarf M could carry off, or null.
+/// The nearest dwarf M could carry off, children first, or null.
 /proc/snatcher_choose(mob/living/M, list/passed_over)
 	var/best = INFINITY
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if((H in passed_over) || !snatcher_wants(M, H))
 			continue
-		var/distance = get_dist(M, H)
+		var/distance = get_dist(M, H) + (H.is_child() ? 0 : world.maxx + world.maxy)
 		if(distance < best)
 			best = distance
 			. = H

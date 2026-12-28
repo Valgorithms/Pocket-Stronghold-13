@@ -65,7 +65,7 @@
 
 /// TRUE when V could drink from H now: it sleeps, and nobody awake would see.
 /proc/vampire_wants(mob/living/carbon/human/V, mob/living/carbon/human/H)
-	if(QDELETED(H) || H == V || H.vampire || H.stat != UNCONSCIOUS || !H.asleep_since || H.snatched || !isturf(H.loc) || H.z != V.z)
+	if(QDELETED(H) || H == V || H.vampire || H.is_child() || H.stat != UNCONSCIOUS || !H.asleep_since || H.snatched || !isturf(H.loc) || H.z != V.z)
 		return FALSE
 	if(H.blood_volume < VAMPIRE_FATAL && GLOB.fortress.caravan_minutes < V.vampire_next + VAMPIRE_DESPERATE)
 		return FALSE

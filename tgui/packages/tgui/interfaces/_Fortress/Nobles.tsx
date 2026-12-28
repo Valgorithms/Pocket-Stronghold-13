@@ -25,7 +25,7 @@ type Mandate = {
 
 type Data = {
   is_leader?: boolean;
-  dwarves: (DwarfRef & { is_npc?: boolean })[];
+  dwarves: (DwarfRef & { is_npc?: boolean; child?: boolean })[];
   positions: Position[];
   mandates: Mandate[];
   election: {
@@ -50,6 +50,7 @@ const DUTIES: Record<string, string> = {
 const PositionLine = (props: { position: Position }) => {
   const { act, data } = useBackend<Data>();
   const { is_leader, dwarves = [] } = data;
+  const grown = dwarves.filter((dwarf) => !dwarf.child);
   const { position } = props;
   return (
     <Line
@@ -93,7 +94,7 @@ const PositionLine = (props: { position: Position }) => {
               selected=""
               options={[
                 { displayText: 'Nobody', value: '' },
-                ...dwarves.map((dwarf) => ({
+                ...grown.map((dwarf) => ({
                   displayText: dwarf.is_npc
                     ? dwarf.name
                     : `${dwarf.name} (player)`,
