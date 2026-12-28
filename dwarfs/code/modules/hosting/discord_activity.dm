@@ -105,6 +105,8 @@
 			page_moves[part] = list(page_serial, world.time, struck[part])
 	if(mode == LIMBS_GAIT && gait && loop_running)
 		gait_loop(gait_phase(), gait_round, arms_busy())
+	else
+		breath_resend()
 
 /// Rounds a matrix's six components for wire serialization.
 /proc/ps13_limb_numbers(matrix/M)

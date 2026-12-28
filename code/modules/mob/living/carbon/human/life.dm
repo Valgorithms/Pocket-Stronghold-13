@@ -51,7 +51,7 @@
 		else
 			remove_typing_indicator()
 
-	limb_idle()
+	limbs_live()
 
 	if(stat != DEAD)
 		return TRUE

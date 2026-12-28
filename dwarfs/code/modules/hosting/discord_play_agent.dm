@@ -324,6 +324,15 @@
 	var/z = GLOB.surface_z || 1
 	return locate(round(world.maxx / 2), round(world.maxy / 2), clamp(z, 1, world.maxz))
 
+/// The appearance A is seen with. Somebody whose limbs move or who breathes is see-through behind them, and a still picture has no limbs.
+/proc/ps13_own_look(atom/movable/A)
+	var/own_alpha = limbs_own_alpha(A)
+	if(A.alpha == own_alpha)
+		return A.appearance
+	var/mutable_appearance/look = new(A.appearance)
+	look.alpha = own_alpha
+	return look.appearance
+
 /// Builds a storey-aware appearance dump around center within radius (clamped 1..7), HUD-free.
 /proc/ps13_discord_view_dump(atom/center, radius = PS13_DISCORD_VIEW_MAX_RADIUS)
 	var/turf/here = get_turf(center)
@@ -353,7 +362,8 @@
 				continue
 			if(storey_hidden_from(A, center_storey, center_storey, TRUE))
 				continue
-			movables += list(list(D.app_index(A, A.appearance), A.step_x, A.step_y, "[A.type]"))
+			var/look = ps13_own_look(A)
+			movables += list(list(D.app_index(look, look), A.step_x, A.step_y, "[A.type]"))
 			if(length(A.vis_contents))
 				vis++
 		if(length(T.vis_contents))

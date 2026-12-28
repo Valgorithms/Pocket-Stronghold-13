@@ -210,7 +210,16 @@
 
 // ---- Standing about ----
 
-/// Shows somebody with nothing to do as they stand there. Called from Life().
+/// TRUE while this person stands about where somebody can see it, and so is seen to breathe.
+/mob/living/carbon/human/proc/limb_stands_about()
+	return body_position != LYING_DOWN && !buckled && !pulledby && !throwing && !ground_rest && !wading && limbs_own_alpha(src) == 255 && limbs_can() && limbs_seen()
+
+/// Has whoever stands about breathe, with a small movement now and then. Called from Life().
+/mob/living/carbon/human/proc/limbs_live()
+	if(!limb_idle() && !limb_rig && limb_stands_about())
+		limbs_breathe()
+
+/// Shows somebody with nothing to do as they stand there: a look round, a scratch, the weight moved over.
 /mob/living/carbon/human/proc/limb_idle()
 	if(!limb_stepped_at) // they have only just come into the world
 		limb_stepped_at = world.time
@@ -220,7 +229,7 @@
 		return FALSE
 	var/turf/ahead = get_step(src, limb_facing(dir))
 	var/obj/structure/campfire/fire = ahead && storey_locate(/obj/structure/campfire, ahead, src)
-	var/name = pick(limb_idle_moves(limb_rig?.low))
+	var/name = pick(limb_idle_moves(limb_rig?.low, limb_rig?.breathing))
 	if(fire?.burning)
 		name = "warm hands"
 	else if(GLOB.fortress?.location_at(get_turf(src), storey_of(src), FORTRESS_TAVERN))
