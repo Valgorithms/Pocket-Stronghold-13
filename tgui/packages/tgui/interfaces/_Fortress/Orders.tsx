@@ -52,6 +52,16 @@ export type OrdersData = {
   /** Everything a workshop can be asked for. The job board does not send it. */
   makes?: string[];
   max_make?: number;
+  clothes: Clothes;
+};
+
+/** Whether the fortress keeps its dwarves in clothes, and how many need some. */
+type Clothes = {
+  keep: boolean;
+  can_set: boolean;
+  tunics: number;
+  boots: number;
+  table: boolean;
 };
 
 const STATES = [
@@ -337,10 +347,47 @@ const Write = () => {
   );
 };
 
+const clothesNeeded = ({ tunics, boots }: Clothes) => {
+  const needs = [
+    tunics > 0 && `${tunics} ${tunics === 1 ? 'tunic' : 'tunics'}`,
+    boots > 0 && `${boots} ${boots === 1 ? 'pair' : 'pairs'} of boots`,
+  ].filter(Boolean);
+  return needs.length > 0
+    ? `Needed: ${needs.join(' and ')}.`
+    : 'Nobody needs new clothes.';
+};
+
+/** The fortress's own orders for clothes. */
+const KeepClothed = () => {
+  const { act, data } = useBackend<OrdersData>();
+  const { clothes } = data;
+  return (
+    <Section title="Clothes">
+      <Line
+        name={clothesNeeded(clothes)}
+        text={
+          clothes.table
+            ? 'Tailors mend old clothes and make as many new ones as are needed.'
+            : "Clothes are made and mended at a tailor's table. There is none yet."
+        }
+        buttons={
+          <Button.Checkbox
+            checked={!!clothes.keep}
+            disabled={!clothes.can_set}
+            onClick={() => act('keep_clothed')}
+          >
+            Keep everybody dressed
+          </Button.Checkbox>
+        }
+      />
+    </Section>
+  );
+};
+
 /** The orders themselves, shared with the job board's own window. */
 export const OrdersPage = () => {
   const { data } = useBackend<OrdersData>();
-  const { orders = [], can_post, makes = [] } = data;
+  const { orders = [], can_post, makes = [], clothes } = data;
   return (
     <>
       {!!can_post && makes.length > 0 && <Make />}
@@ -366,6 +413,7 @@ export const OrdersPage = () => {
           )
         );
       })}
+      {!!clothes && <KeepClothed />}
     </>
   );
 };

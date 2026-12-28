@@ -176,6 +176,9 @@
 		artifact.apply_material(mood.materials)
 	artifact.grade = 6
 	artifact.update_stats(6)
+	var/obj/item/clothing/garment = artifact
+	if(istype(garment))
+		garment.never_wears = TRUE
 	var/artifact_name = artifact_name()
 	var/kind_name = initial(artifact.name)
 	artifact.name = "[artifact_name], [kind_name]"

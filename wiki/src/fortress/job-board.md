@@ -12,6 +12,8 @@ Finishing an order eases the worker's stress (see [Stress and Strange Moods](../
 
 **Have something made** on the Orders page posts "make N of this thing": type a part of its name, pick it from the list and say how many. The order counts what the fortress makes of that thing, by anyone, and is done when enough are made. Dwarves the AI runs pick these up, choose a free workshop, fetch the parts and make the item.
 
+The fortress also posts orders of its own for tunics and boots when its dwarves need them, see [Clothes](clothes.md#keeping-everybody-dressed).
+
 ## Repeat orders and conditions
 
 The cogwheel beside an order turns it into a rule that keeps the fortress running, as in Dwarf Fortress:

@@ -144,9 +144,10 @@ GLOBAL_LIST_EMPTY(tilled_fields)
 			continue
 		if(kind == FALLING_RAIN)
 			L.wash(CLEAN_TYPE_BLOOD)
+			L.soak_clothes()
 			SEND_SIGNAL(L, COMSIG_ADD_MOOD_EVENT, "weather", /datum/mood_event/caught_in_rain)
 		else
-			SEND_SIGNAL(L, COMSIG_ADD_MOOD_EVENT, "weather", /datum/mood_event/caught_in_snow)
+			SEND_SIGNAL(L, COMSIG_ADD_MOOD_EVENT, "weather", L.thinly_dressed() ? /datum/mood_event/caught_in_snow/thinly_dressed : /datum/mood_event/caught_in_snow)
 		CHECK_TICK
 
 /datum/mood_event/caught_in_rain

@@ -12,8 +12,9 @@ Dwarves nobody is playing look after themselves with a scripted AI. In order, a 
 4. put on its squad uniform and go to its station, when its squad has orders;
 5. load and shoot the [siege engines](../defence/siege-engines.md) that have orders;
 6. go to bed when it is tired (see [Sleep and Rooms](../dwarf/sleep-rooms.md));
-7. work: resetting [traps](mechanisms.md#traps) after an attack, its strange mood, mandates and workshop orders (including workbench, carpenter, stonecutter, tailor, brewery, press, demijohn, quern, stove, oven, loom, tanning rack, smelter, forge, anvil and butchering), low-reserve brewing and cooking upkeep, [fishing](fishing.md) when food is short, [hunting](hunting.md) when meat or hides are, designated digging and felling, farming, shearing [sheep](animals.md#wool), turning [screw pumps](water.md#screw-pumps) that are to be kept going and feeding [millstones](power.md#millstones) that are to be kept fed, then hauling orders and tidying goods into stockpiles;
-8. otherwise go out: pray in a temple, sit in a tavern, or potter about. A dwarf that has worked too long goes out before working again.
+7. change out of threadbare [clothes](clothes.md), or patch them;
+8. work: resetting [traps](mechanisms.md#traps) after an attack, its strange mood, mandates and workshop orders (including workbench, carpenter, stonecutter, tailor, brewery, press, demijohn, quern, stove, oven, loom, tanning rack, smelter, forge, anvil and butchering), mending old clothes, low-reserve brewing and cooking upkeep, [fishing](fishing.md) when food is short, [hunting](hunting.md) when meat or hides are, designated digging and felling, farming, shearing [sheep](animals.md#wool), turning [screw pumps](water.md#screw-pumps) that are to be kept going and feeding [millstones](power.md#millstones) that are to be kept fed, then hauling orders and tidying goods into stockpiles;
+9. otherwise go out: pray in a temple, sit in a tavern, or potter about. A dwarf that has worked too long goes out before working again.
 
 The AI runs unclaimed dwarves (unless the leader turns that off in the fortress's settings) and players' dwarves while their players are away (unless the player set their dwarf to rest). A dwarf the AI may not run sleeps where it stands. When its player comes back, or a new player claims it, the AI steps aside at once.
 

@@ -22,6 +22,7 @@
 - [Work Details and the Dwarf AI](fortress/work-details.md)
 - [Making Things](fortress/making-things.md)
 - [Crafts](fortress/crafts.md)
+- [Clothes](fortress/clothes.md)
 - [Stockpiles, Taverns and Temples](fortress/stockpiles.md)
 - [Guilds and Libraries](fortress/guilds-libraries.md)
 - [Seasons and Food](fortress/seasons-food.md)

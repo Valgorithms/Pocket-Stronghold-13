@@ -80,6 +80,7 @@
 #include "fortress_cave_adaptation.dm"
 #include "first_steps.dm"
 #include "fortress_children.dm"
+#include "fortress_clothes.dm"
 #include "fortress_guilds.dm"
 #include "fortress_liquids.dm"
 #include "fortress_crafts.dm"
