@@ -39,7 +39,7 @@ The Plan is a map of the ground around you, on the storey you stand on. The lead
 | Fell trees | Marks trees to fell | 20 |
 | Clear marks | Takes marks off again | 20 |
 | Stockpile | Marks out a [stockpile](stockpiles.md) for the goods you pick | 10 |
-| Place or room | Marks out a pasture, tavern, temple, barracks, guildhall, library, bedroom, office or tomb | 10 |
+| Place or room | Marks out a pasture, tavern, temple, barracks, guildhall, library, museum, bedroom, office or tomb | 10 |
 | Burrow | Marks out a [burrow](burrows-alerts.md) in the colour you pick | 30 |
 
 You can name a stockpile, place, room or burrow before you draw it. Without a name it is called after what it is.

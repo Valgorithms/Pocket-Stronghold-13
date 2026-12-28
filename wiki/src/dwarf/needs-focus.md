@@ -22,7 +22,7 @@ A dwarf has nine needs. Each has a weight of 1, 2, 5 or 10, set by a facet: the 
 | Create | art inclination | crafting |
 | Learn | curiosity | gaining a skill rank, reading, a lesson in a guildhall, pondering in a [library](../fortress/guilds-libraries.md#libraries) |
 | Martial | violence | gaining a fighting skill rank |
-| Take it easy | activity level | time off in a tavern or temple |
+| Take it easy | activity level | time off in a tavern or temple, a visit to a [museum](../fortress/statues-museums.md#museums) |
 
 Meeting a need that had fallen low also gives a small good thought.
 

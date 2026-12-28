@@ -184,6 +184,7 @@ SUBSYSTEM_DEF(fortress)
 	fort.check_squads()
 	fort.check_ghosts()
 	fort.check_engravings()
+	fort.check_showpieces()
 	CHECK_TICK
 	fort.check_food_decay()
 	fort.check_animals()

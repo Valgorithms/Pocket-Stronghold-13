@@ -55,6 +55,7 @@
 		"pottery" = list(/obj/item/unglazed, /obj/item/reagent_containers/glass/jug, /obj/item/reagent_containers/glass/cup/clay, /obj/item/reagent_containers/glass/plate/bowl/clay, /obj/item/stack/sheet/clay),
 		"trinkets" = list(/obj/item/trinket, /obj/item/stack/sheet/bone),
 		"books" = list(/obj/item/writing),
+		"statues and trophies" = list(/obj/item/statue, /obj/item/trophy),
 		"food" = list(/obj/item/food, /obj/item/growable, /obj/item/cheese),
 		"drink" = list(/obj/item/reagent_containers),
 		"tools" = list(/obj/item/pickaxe, /obj/item/axe, /obj/item/shovel, /obj/item/chisel, /obj/item/hoe, /obj/item/smithing_hammer, /obj/item/builder_hammer, /obj/item/tongs, /obj/item/trowel),

@@ -1,5 +1,5 @@
 // Taverns and temples (Fortress Mode), after Dwarf Fortress's locations. Guildhalls are in
-// guilds.dm, libraries in libraries.dm.
+// guilds.dm, libraries in libraries.dm, museums in museums.dm.
 //
 // A location is a stockpile zone of kind FORTRESS_TAVERN or FORTRESS_TEMPLE, marked out
 // on the Plan page of the Fortress window like any stockpile and saved with them.
@@ -25,7 +25,7 @@
 		for(var/obj/O in T)
 			if(storey_of(O) != storey || istype(O, /obj/effect))
 				continue
-			. += fortress_item_value(O)
+			. += fortress_item_value(O) + O.shown_value()
 		var/list/engraving = GLOB.fortress.engravings[engraving_key(T, storey)]
 		if(islist(engraving))
 			. += (engraving["grade"] || 1) * LOCATION_ENGRAVING_VALUE
@@ -64,6 +64,8 @@
 		return S.guildhall_words()
 	if(S.kind == FORTRESS_LIBRARY)
 		return S.library_words()
+	if(S.kind == FORTRESS_MUSEUM)
+		return S.museum_words()
 	var/value = round(S.location_value())
 	var/here = length(S.dwarves_inside())
 	if(S.kind == FORTRESS_TEMPLE)

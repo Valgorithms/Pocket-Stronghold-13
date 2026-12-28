@@ -14,7 +14,8 @@
 // FORTRESS_TAVERN or FORTRESS_TEMPLE, a location (locations.dm); of kind FORTRESS_BEDROOM,
 // FORTRESS_OFFICE or FORTRESS_TOMB, a room of one dwarf's (rooms.dm); of kind FORTRESS_BARRACKS,
 // where squads train (training.dm); of kind FORTRESS_GUILDHALL, where dwarves learn crafts
-// (guilds.dm); of kind FORTRESS_LIBRARY, where they read and study (libraries.dm). These zones hold no goods.
+// (guilds.dm); of kind FORTRESS_LIBRARY, where they read and study (libraries.dm); of kind FORTRESS_MUSEUM,
+// where they look at statues and artifacts (museums.dm). These zones hold no goods.
 //
 // Stockpiles are saved with the fortress and drawn again when it loads. On a storey
 // map a stockpile lies on one storey (the marker's), and only counts goods there.
@@ -50,7 +51,7 @@
 
 /datum/stockpile/proc/tint()
 	var/static/list/colors = list("metal bars" = "#c0c0c0", "weapons" = "#c04040", "ranged weapons and ammo" = "#a04040", "shields" = "#c08040", "clothing and armour" = "#a060c0", "medical" = "#f06060",
-		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", FORTRESS_BEDROOM = "#6080c0", FORTRESS_OFFICE = "#c0a060", FORTRESS_TOMB = "#808090", FORTRESS_BARRACKS = "#906040", FORTRESS_GUILDHALL = "#b0a050", FORTRESS_LIBRARY = "#a07090", "drink" = "#4080c0", "tools" = "#e0c040", "gems" = "#40d0e0", "cloth and leather" = "#c09070", "stone and wood" = "#a07850")
+		"food" = "#60c040", FORTRESS_PASTURE = "#40a0a0", FORTRESS_TAVERN = "#e08040", FORTRESS_TEMPLE = "#8080ff", FORTRESS_BEDROOM = "#6080c0", FORTRESS_OFFICE = "#c0a060", FORTRESS_TOMB = "#808090", FORTRESS_BARRACKS = "#906040", FORTRESS_GUILDHALL = "#b0a050", FORTRESS_LIBRARY = "#a07090", FORTRESS_MUSEUM = "#70a0a8", "statues and trophies" = "#b8a878", "drink" = "#4080c0", "tools" = "#e0c040", "gems" = "#40d0e0", "cloth and leather" = "#c09070", "stone and wood" = "#a07850")
 	return colors[kind] || "#ffffff"
 
 /// Draws the stockpile's floor tint.
@@ -115,7 +116,7 @@
 
 /// TRUE for the kinds of stockpile that hold no goods: pastures, places and rooms.
 /proc/stockpile_is_zone(kind)
-	return kind == FORTRESS_PASTURE || kind == FORTRESS_TAVERN || kind == FORTRESS_TEMPLE || kind == FORTRESS_BARRACKS || kind == FORTRESS_GUILDHALL || kind == FORTRESS_LIBRARY || stockpile_is_room(kind)
+	return kind == FORTRESS_PASTURE || kind == FORTRESS_TAVERN || kind == FORTRESS_TEMPLE || kind == FORTRESS_BARRACKS || kind == FORTRESS_GUILDHALL || kind == FORTRESS_LIBRARY || kind == FORTRESS_MUSEUM || stockpile_is_room(kind)
 
 /// Adds I to a kind-to-count list, stacks by amount.
 /proc/stockpile_count_item(obj/item/I, list/counts)

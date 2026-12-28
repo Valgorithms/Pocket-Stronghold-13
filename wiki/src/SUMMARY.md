@@ -25,6 +25,7 @@
 - [Clothes](fortress/clothes.md)
 - [Stockpiles, Taverns and Temples](fortress/stockpiles.md)
 - [Guilds and Libraries](fortress/guilds-libraries.md)
+- [Statues, Trophies and Museums](fortress/statues-museums.md)
 - [Seasons and Food](fortress/seasons-food.md)
 - [Storeys: Caves and Hills](fortress/storeys.md)
 - [Mechanisms and Minecarts](fortress/mechanisms.md)

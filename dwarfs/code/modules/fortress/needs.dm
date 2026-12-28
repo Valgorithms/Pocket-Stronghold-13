@@ -331,7 +331,7 @@
 		if(NEED_SOCIAL, NEED_TAKE_IT_EASY)
 			if(world.time < controller.blackboard["dwarf_tavern_until"])
 				return fort.location_at(get_turf(H), storey_of(H), FORTRESS_TAVERN) ? TRUE : FALSE
-			return dwarf_ai_go_to_place(H, controller, FORTRESS_TAVERN)
+			return dwarf_ai_go_to_place(H, controller, FORTRESS_TAVERN) || (id == NEED_TAKE_IT_EASY && dwarf_ai_visit_museum(H, controller))
 		if(NEED_LEARN)
 			if(dwarf_ai_read(H, controller))
 				return TRUE

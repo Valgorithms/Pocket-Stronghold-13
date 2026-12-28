@@ -116,7 +116,7 @@
 /datum/fortress_page/plan/page_static_data(datum/fortress_window/window, mob/living/user)
 	return list("zone_kinds" = list(
 		list("name" = "Stockpiles", "kinds" = list(STOCKPILE_ANYTHING) + trade_category_names()),
-		list("name" = "Places", "kinds" = list(FORTRESS_PASTURE, FORTRESS_TAVERN, FORTRESS_TEMPLE, FORTRESS_BARRACKS, FORTRESS_GUILDHALL, FORTRESS_LIBRARY)),
+		list("name" = "Places", "kinds" = list(FORTRESS_PASTURE, FORTRESS_TAVERN, FORTRESS_TEMPLE, FORTRESS_BARRACKS, FORTRESS_GUILDHALL, FORTRESS_LIBRARY, FORTRESS_MUSEUM)),
 		list("name" = "Rooms", "kinds" = list(FORTRESS_BEDROOM, FORTRESS_OFFICE, FORTRESS_TOMB)),
 	))
 
