@@ -21,11 +21,14 @@ along the low side, thin lines, and far limbs in one dark tone. flat_draw.py hol
 drawing tools and beasts/ has one file for each beast. To add one, write its file there
 and give it a line in BEASTS.
 
-The bronze colossus is moved by a skeleton with a gait worked out from how people walk (beasts/gait.py). Nothing is
-written while that finds a foot that slides, a joint past its limits or one that jumps.
+The bronze colossus is moved by a skeleton with a gait worked out from how people walk (beasts/gait.py), and the horned
+brute by one with four legs, after elephants and apes (beasts/brute_gait.py). Nothing is written while those find a foot
+that slides, a joint past its limits or one that jumps. Both are solids modelled round their bones, and what is nearer hides
+what is behind it (beasts/figure.py).
 """
 
 import argparse
+import concurrent.futures
 import os
 import sys
 
@@ -35,7 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 
 from beasts.blob import blob, blob_dead  # noqa: E402
-from beasts import gait  # noqa: E402
+from beasts import brute_gait, gait  # noqa: E402
 from beasts.brute import brute, brute_dead  # noqa: E402
 from beasts.colossus import colossus, colossus_asleep, colossus_dead  # noqa: E402
 from beasts.hydra import hydra, hydra_asleep, hydra_dead  # noqa: E402
@@ -48,7 +51,8 @@ FRAMES = 6
 # What a beast plays once: how many frames it takes and how long each lasts.
 ONCE = {"attack": (8, 1.1), "idle": (12, 2.5)}
 # The beasts that keep their own time: how many frames each movement takes and how long each lasts.
-PACES = {"colossus": {doing: (pace["pictures"], pace["time"] / pace["pictures"]) for doing, pace in gait.GAITS.items()}}
+GAITS = {"colossus": gait, "forgotten_brute": brute_gait}
+PACES = {name: {doing: (pace["pictures"], pace["time"] / pace["pictures"]) for doing, pace in moves.GAITS.items()} for name, moves in GAITS.items()}
 OUTPUT = os.path.join(HERE, "..", "..", "dwarfs", "icons", "mob", "megabeasts.dmi")
 
 # Icon state: the living beast, the dead one, and how long a frame lasts as it stands and as it walks, unless it is in PACES.
@@ -58,14 +62,14 @@ BEASTS = {
     "colossus": (colossus, colossus_dead, None, None),
     "forgotten_spider": (spider, spider_dead, 2.5, 1),
     "forgotten_blob": (blob, blob_dead, 3, 2),
-    "forgotten_brute": (brute, brute_dead, 3, 1.5),
+    "forgotten_brute": (brute, brute_dead, None, None),
 }
 
 # The beasts that are drawn from between their sides too.
 ALL_ROUND = ("colossus", "forgotten_brute")
 
 # The beasts that are one figure looked at from every side. The others' left is their right the other way round.
-SOLID = (colossus,)
+SOLID = (colossus, brute)
 
 # The beasts that keep a lair, asleep: the drawing, how many frames it takes and how long each lasts.
 SLEEPERS = {
@@ -89,7 +93,13 @@ def slants(beast, t, doing):
     return [southeast, ImageOps.mirror(northeast), northeast, ImageOps.mirror(southeast)]
 
 
-def build(names):
+def moments(pool, draw, beast, parts, doing):
+    """The pictures of all moments of a movement, one after another. Several are drawn at once."""
+    count = len(parts)
+    return [image for images in pool.map(draw, [beast] * count, parts, [doing] * count) for image in images]
+
+
+def build(names, pool):
     sheet = dmi.Dmi(*SIZE)
     for name in names:
         alive, dead, stand_delay, walk_delay = BEASTS[name]
@@ -97,23 +107,23 @@ def build(names):
         for doing in ("stand", "walk"):
             count, delay = paces[doing]
             state = sheet.state(name, dirs=4, movement=doing == "walk")
-            state.frames = [image for i in range(count) for image in sides(alive, i / count, doing)]
+            state.frames = moments(pool, sides, alive, [i / count for i in range(count)], doing)
             state.delays = [delay] * count
         for doing in ONCE:
             count, delay = paces[doing]
             state = sheet.state(f"{name}_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
-            state.frames = [image for i in range(count) for image in sides(alive, i / (count - 1), doing)]
+            state.frames = moments(pool, sides, alive, [i / (count - 1) for i in range(count)], doing)
             state.delays = [delay] * count
         if name in ALL_ROUND:
             for doing in ("stand", "walk"):
                 count, delay = paces[doing]
                 state = sheet.state(f"{name}_slant" + ("_walk" if doing == "walk" else ""), dirs=4)
-                state.frames = [image for i in range(count) for image in slants(alive, i / count, doing)]
+                state.frames = moments(pool, slants, alive, [i / count for i in range(count)], doing)
                 state.delays = [delay] * count
             for doing in ONCE:
                 count, delay = paces[doing]
                 state = sheet.state(f"{name}_slant_{doing}", dirs=4, loop=dmi.LOOP_ONCE)
-                state.frames = [image for i in range(count) for image in slants(alive, i / (count - 1), doing)]
+                state.frames = moments(pool, slants, alive, [i / (count - 1) for i in range(count)], doing)
                 state.delays = [delay] * count
         sheet.state(name + "_dead").frames = [dead().image()]
         if name in SLEEPERS:
@@ -169,7 +179,8 @@ def main():
     parser.add_argument("--strips", help="also save the frames of their blows and idle movements in this folder")
     parser.add_argument("--no-write", action="store_true", help="leave the .dmi alone")
     args = parser.parse_args()
-    sheet = build(args.only or list(BEASTS))
+    with concurrent.futures.ProcessPoolExecutor() as pool:
+        sheet = build(args.only or list(BEASTS), pool)
     if args.preview:
         preview(sheet, args.preview)
     if args.strips:
@@ -177,9 +188,9 @@ def main():
     cut = list(cut_off(sheet))
     for entry in cut:
         print("cut off at the edge:", *entry)
-    wrong = [fault for doing in gait.GAITS for fault in gait.faults(doing)]
-    for fault in wrong:
-        print("the colossus moves wrongly:", fault)
+    wrong = [(name, fault) for name, moves in GAITS.items() for doing in moves.GAITS for fault in moves.faults(doing)]
+    for name, fault in wrong:
+        print(f"{name} moves wrongly:", fault)
     if cut or wrong:
         return 1
     if not args.no_write and not args.only:
