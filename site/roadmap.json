@@ -122,6 +122,12 @@
           "number": 253,
           "label": "Flowing water and magma, channels and pumps",
           "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 266,
+          "label": "Windmills, water wheels and millstones",
+          "state": "merged"
         }
       ],
       "wiki": "fortress/storeys.html"
@@ -228,7 +234,7 @@
     {
       "id": "world-and-neighbours",
       "title": "A living world around the fortress",
-      "summary": "Every fortress belongs to a home civilization that sends migrants and a liaison. Hostile neighbours on the world map send goblin raids and sieges of the dead, and named megabeasts come from their lairs. Thieves, snatchers and ambushes creep in unseen, and a werebeast or a vampire may live among the dwarves.",
+      "summary": "Every fortress belongs to a home civilization that sends migrants and a liaison. Hostile neighbours on the world map send goblin raids and sieges of the dead, and named megabeasts come from their lairs. Thieves, snatchers and ambushes creep in unseen, and a werebeast or a vampire may live among the dwarves. In evil lands foul rain falls, fog creeps and the dead rise.",
       "status": "completed",
       "evidence": [
         {
@@ -260,6 +266,12 @@
           "number": 230,
           "label": "Thieves, snatchers, ambushes, werebeasts and vampires",
           "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 267,
+          "label": "Evil lands",
+          "state": "merged"
         }
       ],
       "wiki": "defence/threats.html"
@@ -267,7 +279,7 @@
     {
       "id": "npc-economy",
       "title": "Caravans, trade and tribute",
-      "summary": "Caravans from home and from other civilizations come to the trade depot. The broker haggles, appraises, gives gifts or seizes goods, the liaison signs trade agreements, and a strong fortress can demand tribute. Each civilization has its own prices and taboos.",
+      "summary": "Caravans from home and from other civilizations come to the trade depot. The broker haggles, appraises, gives gifts or seizes goods, the liaison signs trade agreements, and a strong fortress can demand tribute. Each civilization has its own prices and taboos. Caravans sell dogs, cattle, pigs and horses.",
       "status": "completed",
       "evidence": [
         {
@@ -305,6 +317,12 @@
           "number": 66,
           "label": "Tribute by demand",
           "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 274,
+          "label": "Working animals for sale",
+          "state": "merged"
         }
       ],
       "wiki": "trade/caravans.html"
@@ -312,7 +330,7 @@
     {
       "id": "fortress-society",
       "title": "Titles, positions and the job board",
-      "summary": "A fortress rises from outpost to metropolis on its population and wealth. Players hold the positions (broker, manager, sheriff, militia commander, chief medical dwarf, an elected mayor), answer petitions from visitors, families and guilds, post orders on the job board and record deeds in the chronicle.",
+      "summary": "A fortress rises from outpost to metropolis on its population and wealth. Players hold the positions (broker, manager, sheriff, militia commander, chief medical dwarf, an elected mayor), answer petitions from visitors, families and guilds, post orders on the job board and record deeds in the chronicle. Statues, trophies and artifacts in display cases make a museum.",
       "status": "completed",
       "evidence": [
         {
@@ -380,6 +398,12 @@
           "number": 247,
           "label": "Guilds and guildhalls",
           "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 270,
+          "label": "Statues, display cases and museums",
+          "state": "merged"
         }
       ],
       "wiki": "fortress/titles-wealth.html"
@@ -387,7 +411,7 @@
     {
       "id": "defence-and-justice",
       "title": "Defence, danger and justice",
-      "summary": "Squads with uniforms train, patrol, hunt on order and march out to raid, rescue and conquer on the world map, and players may march along. The fortress can hold the sites it takes. Arrow slits, drawbridges, portcullises, traps, ballistas and catapults hold the gates. Cave-ins, fire, forgotten beasts and restless ghosts keep it dangerous, and the sheriff judges crimes, questions suspects and uncovers plots.",
+      "summary": "Squads with uniforms train, patrol, hunt on order and march out to raid, rescue and conquer on the world map, and players may march along. The fortress can hold the sites it takes. Arrow slits, drawbridges, portcullises, traps, ballistas and catapults hold the gates. Besiegers bridge moats and bring rams and catapults of their own. Cave-ins, fire, forgotten beasts and restless ghosts keep it dangerous, and the sheriff judges crimes, questions suspects and uncovers plots.",
       "status": "completed",
       "evidence": [
         {
@@ -455,6 +479,18 @@
           "number": 235,
           "label": "Squad missions on the world map",
           "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 265,
+          "label": "Rams, catapults and plank bridges in sieges",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 271,
+          "label": "Conquest, held sites and marching along",
+          "state": "merged"
         }
       ],
       "wiki": "defence/squads.html"
@@ -462,7 +498,7 @@
     {
       "id": "dwarf-life",
       "title": "Dwarves with personality, needs and friends",
-      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They have children, who play, help a little and grow up. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt with splints, soap, surgery and wooden limbs. They fish in ponds and caves and shear sheep for wool. They dye cloth, fire pots, carve bone, set gems, keep bees and write books. They teach each other in guildhalls, and scholars study in libraries. Food rots unless stored, animals graze in pastures and dwarves too long underground shy from the sun. Days turn to nights, rain and snow fall, and the trees and grass change with the seasons.",
+      "summary": "Each dwarf has personality facets and values, needs that set its focus, skills that rust without use, friends, grudges and a spouse. They have children, who play, help a little and grow up. They sleep in beds and have bedrooms, offices and tombs of their own. Hospitals mend the hurt with splints, soap, surgery and wooden limbs. They fish in ponds and caves and shear sheep for wool. They dye cloth, fire pots, carve bone, set gems, keep bees and write books. They teach each other in guildhalls, and scholars study in libraries. Food rots unless stored, animals graze in pastures, dogs stand guard, clothes wear out and are mended, and dwarves too long underground shy from the sun. Days turn to nights, rain and snow fall, and the trees and grass change with the seasons.",
       "status": "completed",
       "evidence": [
         {
@@ -554,6 +590,18 @@
           "number": 247,
           "label": "Libraries, scholars and lessons",
           "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 269,
+          "label": "Clothes that wear out",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 274,
+          "label": "Dogs, cattle, pigs and horses",
+          "state": "merged"
         }
       ],
       "wiki": "dwarf/needs-focus.html"
@@ -561,7 +609,7 @@
     {
       "id": "dwarf-ai",
       "title": "Dwarves that work while nobody plays them",
-      "summary": "Unclaimed dwarves, and players' dwarves while they are away, look after their needs, haul, dig, fell, farm, work the workshops, follow squad orders and spend their evenings in the tavern. The AI is scripted, never a language model.",
+      "summary": "Unclaimed dwarves, and players' dwarves while they are away, look after their needs, haul, dig, fell, farm, hunt, work the workshops, follow squad orders and spend their evenings in the tavern. The AI is scripted, never a language model.",
       "status": "completed",
       "evidence": [
         {
@@ -605,6 +653,12 @@
           "number": 104,
           "label": "Social life and tavern visitors",
           "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 268,
+          "label": "Hunting",
+          "state": "merged"
         }
       ],
       "wiki": "fortress/work-details.html"
@@ -622,7 +676,7 @@
     {
       "id": "adventure-mode",
       "title": "Adventure Mode",
-      "summary": "A second way to play the same generated world, after Dwarf Fortress's Adventurer mode: create an adventurer or a party, travel the world map, visit towns, lairs and other parties' fortresses, take on quests from the people you meet, fight or sneak past what guards a place, and retire into the world when you are done.",
+      "summary": "A second way to play the same generated world, after Dwarf Fortress's Adventurer mode: create a dwarf, human, elf or goblin adventurer or a party, travel the world map, visit towns, lairs and other parties' fortresses, take on quests from the people you meet, fight, swim or sneak past what guards a place, ride a horse, and retire into the world when you are done.",
       "status": "completed",
       "wiki": "getting-started/adventure.html",
       "evidence": [
@@ -630,7 +684,10 @@
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 187, "label": "Living towns, lairs with a sleeping beast, and kobold caves", "state": "merged"},
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 188, "label": "Ruins, camps, road ambushes, and fights where everybody takes a foe of their own", "state": "merged"},
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 189, "label": "Necromancers' towers and goblin fortresses with prisoners to free", "state": "merged"},
-        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 249, "label": "Goblin adventurers", "state": "merged"}
+        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 249, "label": "Goblin adventurers", "state": "merged"},
+        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 272, "label": "Elves with their own look and towns", "state": "merged"},
+        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 273, "label": "Sneaking, swimming, and quests to steal, rescue and escort", "state": "merged"},
+        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 274, "label": "Horses to ride, and animals for the party", "state": "merged"}
       ]
     }
   ]
