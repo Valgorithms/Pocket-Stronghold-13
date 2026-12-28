@@ -79,11 +79,12 @@
 			continue
 		LAZYSET(buried_ore, "[T.x],[T.y]", list(ore, rand(1, 5)))
 
-/// Makes type at T on storey: things dug, dropped or grown off the surface start on their storey.
+/// Makes type at T on storey, 0 for the surface: things dug, dropped or grown off the surface start on their storey.
+/// Without a storey it goes to the storey of whoever makes it (storey_made_by).
 /proc/storey_new(type, turf/T, storey)
 	var/atom/movable/AM = new type(T)
-	if(storey)
-		AM.set_storey(storey)
+	if(!isnull(storey))
+		AM.set_storey(storey) // also 0: made by somebody upstairs, it has joined their storey
 	return AM
 
 /// Digs the undug rock of storey at T out, dropping its stone and ore and waking its troll. Returns the dug cell.
