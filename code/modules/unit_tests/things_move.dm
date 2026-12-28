@@ -56,9 +56,10 @@
 	var/obj/item/ingot/bar = allocate(/obj/item/ingot, base)
 	bar.pixel_x = 3
 	var/shown = bar.alpha
-	bar.come_from(32, 8, 2, 4, 1)
+	bar.come_from(32, 8, 2, 4, 1, 0.5)
 	TEST_ASSERT_EQUAL(bar.pixel_x, 3, "Goods on their way should come to lie where they were put")
 	TEST_ASSERT_EQUAL(bar.alpha, shown, "Goods on their way should come into sight")
+	TEST_ASSERT_EQUAL(bar.transform.a, 1, "And lie there as large as they are")
 	bar.go_to(get_step(base, EAST))
 	TEST_ASSERT(locate(/obj/effect/temp_visual/carried_off) in base, "Goods given away should be seen going")
 
@@ -91,9 +92,11 @@
 	var/obj/effect/temp_visual/carried_off/purse = locate() in base
 	TEST_ASSERT_EQUAL(purse?.icon_state, "purse", "The purse should go from the buyer")
 	TEST_ASSERT_EQUAL(purse.alpha, 0, "And be out of sight once it is there")
+	TEST_ASSERT_EQUAL(purse.transform.a, 1, "A purse is drawn small already")
 	var/obj/effect/temp_visual/carried_off/ware = locate() in next
 	TEST_ASSERT_EQUAL(ware?.icon_state, bar.icon_state, "What is bought should come from the seller")
 	TEST_ASSERT_EQUAL(ware.plane, GAME_PLANE, "In the world, also when it was in a hand")
+	TEST_ASSERT(ware.transform.a < 1, "And be no larger than it is in a hand")
 	TEST_ASSERT(!buyer.limb_trade(buyer, bar), "Nobody trades with themselves")
 	bar.set_storey(-1)
 	var/obj/effect/temp_visual/carried_off/below = show_passed(handed_look("purse"), bar, buyer)

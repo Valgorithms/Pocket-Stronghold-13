@@ -369,7 +369,7 @@
 	var/dy = clamp(W.y - D.y, -3, 3) * world.icon_size
 	for(var/n in 1 to min(length(goods), GOODS_SEEN))
 		var/obj/item/I = goods[n]
-		I.come_from(dx, dy + 8, 6, 10, 8 + n * 1.5)
+		I.come_from(dx, dy + 8, 6, 10, 8 + n * 1.5, GOODS_CARRIED_SIZE)
 
 #undef GOODS_SEEN
 
