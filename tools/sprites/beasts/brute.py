@@ -1,7 +1,8 @@
 """A forgotten beast: a huge eyeless brute with great horns, its ribs on the outside.
 
 Its left matches its right, and each bone keeps its place and its curve while the beast turns:
-a rib grows from the same spike in every picture, and both horns and both tusks bend the same way.
+a rib grows from the same spike in every picture and goes round the side of the body, out of sight
+behind its edge or down the flank, and both horns and both tusks bend the same way.
 """
 
 from flat_draw import Sketch, curve, swing
@@ -15,19 +16,19 @@ MOUTH, GUM = (96, 34, 44), (150, 66, 70)
 # right and how high it is. It is one row, so from the front the first one hides the others.
 SPIKES = {
     "south": ((72, 23, 0, 12),),
-    "southeast": ((80, 27, 0, 11), (67, 28, -2, 11), (54, 34, -3, 11), (43, 43, -4, 11), (34, 55, -5, 11)),
+    "southeast": ((79, 28, 0, 11), (66, 29, -2, 11), (53, 35, -3, 11), (42, 45, -4, 11), (33, 58, -5, 11)),
     "east": ((80, 29, 0, 11), (67, 30, -2, 11), (54, 36, -3, 11), (42, 46, -4, 11), (32, 60, -5, 11)),
     "northeast": ((76, 31, -2, 9), (65, 38, -2, 9), (55, 49, -2, 8), (47, 62, -2, 7), (42, 75, -2, 6)),
     "north": ((72, 38, 0, 6), (72, 48, 0, 7), (72, 58, 0, 7), (72, 68, 0, 6), (72, 78, 0, 5)),
 }
 # A pair of ribs grows from the second, the third and the fourth of them, whatever side the beast is seen from: the curve of
-# each from its spike, on the beast's right and on its left. From the north the left ones are drawn on both sides.
+# each from its spike, first the one that goes over the edge of the body, then the one that is seen down to its end. From one
+# side they are all alike, so that they run side by side to the same distance. From the north the left ones are drawn twice.
 RIBS = {
-    "southeast": ((((-3, 7), (-11, 13), (-15, 22)), ((-4, 9), (-10, 16), (-13, 27)), ((-5, 12), (-10, 23), (-9, 36))), ()),
-    "east": ((((1, 8), (-4, 26), (1, 46)), ((3, 5), (-3, 24), (4, 44)), ((4, 1), (-2, 18), (5, 36))), ()),
-    "northeast": ((((3, 5), (17, 14), (22, 32)), ((4, 5), (17, 13), (22, 30)), ((4, 4), (14, 8), (19, 18))),
-                  (((-4, 3), (-15, 5), (-23, 13)), ((-4, 4), (-13, 7), (-19, 16)), ((-3, 4), (-9, 7), (-13, 15)))),
-    "north": ((), (((-3, -1), (-16, 1), (-26, 11)), ((-3, -1), (-16, 1), (-25, 11)), ((-3, -1), (-15, 1), (-23, 11)))),
+    "southeast": (((-1, 5), (-7, 12), (-10.5, 23), (-10.5, 35), (-7, 45)),),
+    "east": (((3, 5), (-3, 22), (4, 42)),),
+    "northeast": (((-2, 2), (-10, 2), (-18, 5.5), (-24, 11)), ((2, 3), (10.5, 8), (17, 19), (19.5, 28), (19.5, 36), (17, 43))),
+    "north": (((-3, -1), (-15, 0.5), (-25, 7), (-31, 17)),),
 }
 
 
@@ -40,10 +41,12 @@ def spikes(s, facing, up=0):
         s.part(s.shape([(x - 4, y + 5 - up), (x + lean, y - high - up), (x + 4, y + 5 - up)], True), BONE, LINE)
 
 
-def back_ribs(s, facing, up=0):
-    for side in RIBS[facing]:
-        for (x, y, *_), rib in zip(SPIKES[facing][1:4], side):
-            ribs(s, [[(x + dx, y + dy - up) for dx, dy in rib]])
+def back_ribs(s, facing, body, up=0):
+    for rib in RIBS[facing]:
+        whole = facing != "north" and rib is RIBS[facing][-1]
+        for x, y, *_ in SPIKES[facing][1:4]:
+            mask = s.tube([(x + dx, y + dy - up) for dx, dy in rib], [5, 4.5, 3.5, 2] if whole else [5, 5, 4.5])
+            s.part(mask & body, BONE, LINE)
 
 
 def pose(t, doing):
@@ -185,7 +188,7 @@ def brute_north(t, doing):
     body = s.shape(up([(38, 48), (50, 34), (72, 29), (94, 34), (106, 48), (102, 70), (94, 88), (84, 97), (60, 97), (50, 88), (42, 70)]))
     s.even(lambda whole: whole.part(body, HIDE, LINE, SHADE, (0, 4)))
 
-    s.both_sides(lambda half, side: back_ribs(half, "north", bob))
+    s.both_sides(lambda half, side: back_ribs(half, "north", body, bob))
     s.both_sides(lambda half, side: leg_front(half, side, lifts[1 - side], False))
     rump = s.shape(up([(52, 82), (62, 78), (82, 78), (92, 82), (88, 95), (72, 99), (56, 95)]))
     s.even(lambda whole: whole.part(rump, HIDE, LINE, SHADE, (0, 3), join=s.shape(up([(50, 70), (94, 70), (92, 89), (52, 89)]))))
@@ -215,7 +218,7 @@ def brute_east(t, doing):
     spikes(s, "east", bob)
     body = s.shape(up([(26, 80), (28, 64), (40, 46), (58, 34), (78, 30), (94, 36), (102, 50), (98, 68), (84, 82), (62, 88), (44, 92), (32, 90)]))
     s.part(body, HIDE, LINE, SHADE, (0, 4))
-    back_ribs(s, "east", bob)
+    back_ribs(s, "east", body, bob)
     horn(s, [(104, 46 - nod), (116, 38 - nod), (122, 26 - nod), (118, 12 - nod)], [11, 10, 7, 2], True)
     jaw = s.shape([(90, 68 - nod), (104, 72 - nod), (122, 72 - nod + gape), (130, 70 - nod + gape), (129, 78 - nod + gape), (118, 84 - nod + gape), (100, 82 - nod + gape / 2)])
     s.part(jaw, SHADE, LINE)
@@ -236,6 +239,7 @@ def brute_east(t, doing):
     near_leg = swing([(26, 78), (38, 70), (52, 76), (54, 90), (46, 99), (48, 103), (56, 109), (32, 109), (32, 98), (27, 90)], 76, GROUND, *feet[2])
     s.part(s.shape(near_leg), HIDE, LINE, SHADE, (-2, 0), join=s.shape(up([(28, 66), (56, 66), (54, 84), (30, 84)])))
     claws(s, [(x + feet[2][0], 111 - feet[2][1]) for x in (40, 47, 54)])
+    s.stroke(up(curve([(30, 74), (37, 71), (47, 72)])), SHADE)
     near_arm = swing([(64, 50), (76, 42), (90, 50), (92, 66), (86, 80), (86, 96), (94, 109), (70, 109), (68, 92), (64, 74)], 56, GROUND, *feet[3])
     s.part(s.shape(near_arm), HIDE, LINE, SHADE, (-2, 0), join=s.shape(up([(66, 40), (90, 40), (90, 58), (66, 60)])))
     claws(s, [(x + feet[3][0], 111 - feet[3][1]) for x in (77, 84, 91)])
@@ -282,7 +286,7 @@ def brute_southeast(t, doing):
     spikes(s, "southeast", bob)
     body = s.shape(up([(28, 80), (30, 64), (38, 48), (51, 35), (68, 28), (84, 29), (98, 38), (105, 52), (104, 70), (98, 86), (84, 94), (64, 95), (46, 93), (33, 90)]))
     s.part(body, HIDE, LINE, SHADE, (0, 4))
-    back_ribs(s, "southeast", bob)
+    back_ribs(s, "southeast", body, bob)
     ribs(s, [up(points) for points in ([(92, 84), (80, 86), (69, 80)], [(92, 91), (81, 93), (71, 88)], [(97, 90), (103, 87), (105, 82)])])
     leg = swing([(27, 78), (37, 70), (50, 76), (52, 90), (46, 99), (49, 103), (54, 109), (30, 109), (31, 99), (27, 90)], 76, 109, *near_leg)
     s.part(s.shape(leg), HIDE, LINE, SHADE, (-2, 0), join=s.shape(up([(29, 66), (54, 66), (52, 84), (31, 84)])))
@@ -344,7 +348,7 @@ def brute_northeast(t, doing):
     s.part(s.shape(head([(82, 46), (85, 31), (96, 24), (108, 26), (117, 34), (124, 45), (123, 54), (104, 60)])), SHADE, LINE)
     body = s.shape(up([(28, 80), (31, 62), (41, 45), (55, 33), (72, 28), (88, 31), (100, 42), (106, 56), (104, 72), (98, 86), (86, 94), (66, 98), (46, 96), (33, 90)]))
     s.part(body, HIDE, LINE, SHADE, (0, 4))
-    back_ribs(s, "northeast", bob)
+    back_ribs(s, "northeast", body, bob)
 
     def reach(points):
         return swing(points, 50, GROUND, *near_arm)
@@ -364,6 +368,7 @@ def brute_northeast(t, doing):
     s.part(s.shape(up([(31, 82), (42, 78), (60, 78), (74, 84), (72, 96), (56, 100), (40, 97), (32, 92)])), HIDE, LINE, SHADE, (0, 3),
            join=s.shape(up([(26, 68), (80, 68), (78, 92), (28, 90)])))
     s.stroke(up(curve([(43, 86), (45, 92), (45, 98)])), SHADE)
+    s.stroke(up(curve([(50, 77), (58, 76), (66, 76)])), SHADE)
     spikes(s, "northeast", bob)
     return s
 
