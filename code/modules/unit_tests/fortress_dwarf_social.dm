@@ -11,6 +11,7 @@
 
 /datum/unit_test/fortress_dwarf_social/Run()
 	var/datum/fortress_state/fort = GLOB.fortress
+	SSfortress.can_fire = FALSE // its own half-minute round would have the tavern's company talk once more
 	old_piles = fort.stockpiles
 	old_bonds = fort.bonds
 	old_next_visitor = fort.next_visitor
@@ -66,6 +67,7 @@
 	// Personalities that clash start a grudge instead, so these two are alike.
 	var/datum/personality_profile/nature = friend.ensure_personality()
 	nature.facets = dwarf.ensure_personality().facets.Copy()
+	fort.bonds = list() // a round that was already going may have had them talk
 	fort.check_relationships()
 	TEST_ASSERT_EQUAL(fort.bond_between(dwarf.real_name, friend.real_name), 4, "two dwarves of one wave talking in the tavern grow a bond four times as fast")
 
@@ -119,6 +121,7 @@
 	controller.SelectBehaviors(1)
 
 /datum/unit_test/fortress_dwarf_social/Destroy()
+	SSfortress.can_fire = TRUE
 	var/datum/fortress_state/fort = GLOB.fortress
 	for(var/datum/stockpile/S as anything in fort.stockpiles.Copy())
 		fort.remove_stockpile(S)

@@ -292,8 +292,10 @@
 	if(!T)
 		return "#ffffff"
 	var/datum/storey_view/SV = under_ground()
-	if(SV)
-		return under_light(T, SV)
+	return SV ? under_light(T, SV) : surface_light(T)
+
+/// The light on T at the surface, as a colour: the hour's and that of the lamps.
+/datum/free_view/ps13/proc/surface_light(turf/T)
 	var/area/our_area = T.loc
 	if(!T.lighting_object)
 		if(our_area?.static_lighting && our_area.base_lighting_alpha < 255)

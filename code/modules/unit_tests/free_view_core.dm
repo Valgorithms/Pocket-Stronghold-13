@@ -140,6 +140,15 @@
 	TEST_ASSERT(V.fv_solid_on_seat(sleeper) > 0, "whoever is in a bed is on its mattress")
 	bed.unbuckle_mob(sleeper, TRUE)
 
+	// Something poured is seen on the tile it falls on, from every side.
+	var/obj/effect/temp_visual/pouring/stream = allocate(/obj/effect/temp_visual/pouring, T_east)
+	var/datum/storey_test_client/looker = new
+	V.owner = looker
+	var/list/poured = V.standing_picture(stream)
+	V.owner = null
+	var/image/poured_picture = poured[1]
+	TEST_ASSERT(!poured[5] && poured_picture.pixel_y == -stream.pixel_y, "a stream stands about the middle of its tile")
+
 	// The ground is turned with the map where it shows which way it lies, and its new picture takes the old one's place.
 	var/turf/open/edge = T_east
 	var/old_junction = edge.smoothing_junction

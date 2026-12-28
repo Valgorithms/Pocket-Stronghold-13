@@ -17,6 +17,14 @@
 		setDir(pick(GLOB.cardinals))
 
 	timerid = QDEL_IN(src, duration)
+	show_turned()
+
+/// Shows this in turned and tilted views in the tick it is made, not at their next look around: until then it would lie turned with the map.
+/obj/effect/temp_visual/proc/show_turned()
+	set waitfor = FALSE
+	sleep(0) // whoever makes it says what it looks like first
+	if(!QDELETED(src))
+		free_views_show(src)
 
 /obj/effect/temp_visual/Destroy()
 	. = ..()
