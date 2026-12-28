@@ -362,6 +362,8 @@
 	return 0
 
 /datum/free_view/ps13/fv_solid_extra_key(atom/A, shape)
+	if(shape == TILT_SHAPE_CLIMB && leads_down(A))
+		return shaft_key(A.loc) // storey_ways_down.dm
 	if(shape != TILT_SHAPE_BRIDGE)
 		return ..()
 	var/obj/structure/drawbridge/bridge = A
