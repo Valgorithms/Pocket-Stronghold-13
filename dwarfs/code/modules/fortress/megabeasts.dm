@@ -186,12 +186,12 @@
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/roc
 	desc = "A bird the size of a house, with talons like ploughs."
 	kind = "roc"
-	icon = 'dwarfs/icons/mob/megabeasts.dmi'
+	icon = 'dwarfs/icons/mob/roc.dmi'
 	icon_state = "roc"
 	icon_living = "roc"
 	icon_dead = "roc_dead"
-	base_pixel_x = -56
-	pixel_x = -56
+	base_pixel_x = -104
+	pixel_x = -104
 	health = 1800
 	maxHealth = 1800
 	melee_damage_lower = 25
