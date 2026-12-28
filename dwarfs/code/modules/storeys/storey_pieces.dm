@@ -149,6 +149,10 @@
 /obj/structure/storey/stairs/Initialize(mapload, new_storey, new_from_storey)
 	. = ..()
 	storey_way_look()
+	// Nothing goes on growing on the steps, or over the hole they go down in.
+	for(var/obj/structure/plant/P in loc) // any storey: the two that the stairs join
+		if(!P.density && (P.storey == storey || P.storey == from_storey))
+			qdel(P)
 
 /obj/structure/storey/ladder/Initialize(mapload, new_storey, new_from_storey)
 	. = ..()

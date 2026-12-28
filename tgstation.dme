@@ -1598,6 +1598,7 @@
 #include "dwarfs\code\modules\storeys\storey_surface.dm"
 #include "dwarfs\code\modules\storeys\storey_tilt.dm"
 #include "dwarfs\code\modules\storeys\storey_view_rule.dm"
+#include "dwarfs\code\modules\storeys\storey_ways_down.dm"
 #include "dwarfs\code\modules\storeys\storey_world.dm"
 #include "dwarfs\code\modules\tailoring\cloth.dm"
 #include "dwarfs\code\modules\tailoring\clothes_wear.dm"

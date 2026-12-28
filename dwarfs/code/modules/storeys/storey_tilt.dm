@@ -399,7 +399,7 @@
 	var/list/alike = list() // look and light -> the piece of the first such tile
 	var/list/add = list()
 	for(var/turf/T in dview(CEILING(reach, 1), from))
-		if(!SV.tiles[T] || isopenspace(T) || (frame && !storey_in_frame(T.x - center.x, T.y - center.y, frame)))
+		if(!SV.tiles[T] || isopenspace(T) || storey_way_down(T) || (frame && !storey_in_frame(T.x - center.x, T.y - center.y, frame)))
 			continue
 		var/key = "[T.icon][T.icon_state][T.color][surface_light(T)]"
 		var/list/first = alike[key]
