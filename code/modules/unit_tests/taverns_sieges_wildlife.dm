@@ -15,7 +15,7 @@
 	// 1. Tavern patrons prefer free chairs, buckle in, sip from tavern barrels, and unbuckle when done.
 	var/datum/stockpile/tavern = fort.add_stockpile("Stone Mug", FORTRESS_TAVERN, base.x, base.y, base.z, 3, 2)
 	allocate(/obj/structure/table, locate(base.x, base.y + 1, base.z))
-	var/obj/structure/chair/chair = allocate(/obj/structure/chair, t1)
+	var/obj/structure/chair/wood/chair = allocate(/obj/structure/chair/wood, t1)
 	var/obj/structure/barrel/ale = allocate(/obj/structure/barrel, base)
 	ale.reagents?.add_reagent(/datum/reagent/consumable/ethanol/beer, 30)
 
