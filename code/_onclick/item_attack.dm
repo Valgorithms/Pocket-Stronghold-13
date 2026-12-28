@@ -201,17 +201,18 @@
 		to_chat(user, span_warning("You don't want to harm other living beings!"))
 		return
 
+	var/hidden = user.begin_hidden_blow(M) // dwarfs/code/modules/adventure/sneaking.dm
 	var/miss_prob = 30
 	if(melee_skill)
 		miss_prob = user.get_skill_modifier(melee_skill, SKILL_MISS_MODIFIER)
-	if(prob(miss_prob) && user != M)
+	if(!hidden && prob(miss_prob) && user != M)
 		user.do_attack_animation(M, no_effect=TRUE)
 		user.visible_message(span_danger("<b>[user]</b> misses <b>[M]</b> with [src]!"), span_danger("You miss <b>[M]</b> with [src]!"))
 		if(misssound)
 			playsound(src, misssound, 40, TRUE, -1)
 		return TRUE
 
-	if(M.check_shields(user, src, "[name]", used_case=PARRY_CASE_WEAPON))
+	if(!hidden && M.check_shields(user, src, "[name]", used_case=PARRY_CASE_WEAPON))
 		user.do_attack_animation(M)
 		M.do_damaged_animation(user)
 		return TRUE
@@ -227,6 +228,7 @@
 	user.do_attack_animation(M)
 	M.do_damaged_animation(user)
 	M.attacked_by(src, user)
+	user.end_hidden_blow(M)
 	if(melee_skill && M.stat != DEAD && M != user)
 		user.adjust_experience(melee_skill, initial(melee_skill.exp_per_attack))
 
@@ -273,6 +275,7 @@
 	var/tempforce = I.force
 	if(I.melee_skill)
 		tempforce += user.get_skill_modifier(I.melee_skill, SKILL_DAMAGE_MODIFIER)
+	tempforce *= user.hidden_blow
 	send_item_attack_message(I, user)
 	if(tempforce)
 		apply_damage(tempforce, I.damtype)
@@ -289,6 +292,7 @@
 	var/tempforce = I.force
 	if(I.melee_skill)
 		tempforce += user.get_skill_modifier(I.melee_skill, SKILL_DAMAGE_MODIFIER)
+	tempforce *= user.hidden_blow
 	if(!attack_threshold_check(tempforce, I.damtype, I.atck_type, FALSE))
 		playsound(loc, 'sound/weapons/tap.ogg', I.get_clamped_volume(), TRUE, -1)
 	else

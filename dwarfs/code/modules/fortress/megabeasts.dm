@@ -267,11 +267,14 @@
 	transform = low
 	animate(src, transform = matrix(), time = 0.8 SECONDS, easing = SINE_EASING)
 
+/mob/living/simple_animal/hostile/cave_dragon/megabeast/watch_sight()
+	return rest == BEAST_ASLEEP ? 0 : BEAST_SIGHT
+
 /// Whoever it notices first in its lair: a light is seen from afar.
 /mob/living/simple_animal/hostile/cave_dragon/megabeast/proc/notice()
 	var/least = INFINITY
 	for(var/mob/living/carbon/human/H in dview(BEAST_SIGHT, get_turf(src)))
-		if(H.stat == DEAD || faction_check_mob(H) || !same_storey(src, H))
+		if(H.stat == DEAD || faction_check_mob(H) || !same_storey(src, H) || H.unnoticed_by(src))
 			continue
 		var/turf/T = get_turf(H)
 		var/distance = get_dist(src, H)

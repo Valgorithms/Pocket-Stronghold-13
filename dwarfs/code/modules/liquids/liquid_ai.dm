@@ -3,11 +3,14 @@
 
 /// How many tiles somebody caught in a flood looks through for a dry one.
 #define LIQUID_FLEE_REACH 150
+/// The same in the middle of a lake.
+#define LIQUID_SWIM_REACH 700
 
-/// TRUE when nobody would step on T on storey for no reason: deep loose water, or magma of any kind.
+/// TRUE when nobody would step on T on storey for no reason: deep water, or magma of any kind.
 /proc/liquid_shunned(turf/T, storey)
-	if(liquid_source_at(T, storey) == LIQUID_MAGMA)
-		return TRUE
+	var/lake = liquid_source_at(T, storey)
+	if(lake)
+		return lake == LIQUID_MAGMA || deep_water(T, storey)
 	if(!length(GLOB.loose_liquids))
 		return FALSE
 	var/obj/effect/liquid/L = liquid_at(T, storey)
@@ -15,7 +18,9 @@
 
 /// Sends H out of deep water or magma. Returns TRUE when it is on its way.
 /proc/dwarf_ai_leave_liquid(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	if(!length(GLOB.loose_liquids) || !isturf(H.loc) || H.buckled || !liquid_at(H.loc, storey_of(H)) || !liquid_shunned(H.loc, storey_of(H)))
+	if(H.swim_told > 1) // too tired to follow anybody across
+		H.may_swim = FALSE
+	if(!isturf(H.loc) || H.buckled || H.may_swim || !liquid_shunned(H.loc, storey_of(H)))
 		return FALSE
 	var/list/spot = dwarf_ai_dry_spot(H)
 	if(!spot)
@@ -32,7 +37,8 @@
 	var/list/storeys = list(storey_of(H))
 	var/list/seen = alist()
 	seen["[storeys[1]]"] = alist(H.loc = TRUE)
-	for(var/i = 1, i <= length(tiles) && i <= LIQUID_FLEE_REACH, i++)
+	var/reach = liquid_source_at(H.loc, storeys[1]) ? LIQUID_SWIM_REACH : LIQUID_FLEE_REACH
+	for(var/i = 1, i <= length(tiles) && i <= reach, i++)
 		var/turf/here = tiles[i]
 		var/at = storeys[i]
 		if(i > 1 && !liquid_covers(here, at, 2))
@@ -73,3 +79,4 @@
 		. = L
 
 #undef LIQUID_FLEE_REACH
+#undef LIQUID_SWIM_REACH

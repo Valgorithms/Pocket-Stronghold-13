@@ -552,7 +552,7 @@
 /proc/dwarf_ai_threats(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	. = list()
 	for(var/mob/living/M in oview(range, H))
-		if(M.stat != CONSCIOUS || M.lurking || M.skulking == SKULK_HIDDEN || !same_storey(H, M))
+		if(M.stat != CONSCIOUS || M.lurking || M.skulking == SKULK_HIDDEN || !same_storey(H, M) || sneak_holds_back(H, M))
 			continue
 		if(M.skulking) // A thief or a snatcher that was seen.
 			. += M

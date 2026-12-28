@@ -30,7 +30,10 @@
 
 /mob/living/proc/update_turf_movespeed(turf/open/T)
 	var/wading = length(GLOB.loose_liquids) ? liquid_slowdown(T, storey_of(src)) : 0
-	if(isopenturf(T) || wading)
+	var/mob/living/carbon/human/swimmer = src
+	if(istype(swimmer) && T == loc && swimmer.in_deep_water())
+		add_or_update_variable_movespeed_modifier(/datum/movespeed_modifier/turf_slowdown, multiplicative_slowdown = swimmer.swim_slowdown())
+	else if(isopenturf(T) || wading)
 		add_or_update_variable_movespeed_modifier(/datum/movespeed_modifier/turf_slowdown, multiplicative_slowdown = wading + (isopenturf(T) && !storey_floor_thing(T, storey_of(src)) ? T.slowdown : 0))
 	else
 		remove_movespeed_modifier(/datum/movespeed_modifier/turf_slowdown)

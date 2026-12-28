@@ -214,7 +214,7 @@
 /mob/living/carbon/human/proc/limb_idle()
 	if(!limb_stepped_at) // they have only just come into the world
 		limb_stepped_at = world.time
-	if(stat != CONSCIOUS || world.time < limb_stepped_at + LIMB_IDLE_AFTER || a_intent == INTENT_HARM || pulledby || pulling || !prob(LIMB_IDLE_CHANCE))
+	if(stat != CONSCIOUS || world.time < limb_stepped_at + LIMB_IDLE_AFTER || a_intent == INTENT_HARM || pulledby || pulling || sneak || wading || !prob(LIMB_IDLE_CHANCE))
 		return FALSE
 	if(!limbs_at_rest() || body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
 		return FALSE

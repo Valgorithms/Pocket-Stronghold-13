@@ -199,10 +199,10 @@
 		L.touch_things()
 	TEST_ASSERT(!urist.getOxyLoss(), "up to the chest nobody drowns")
 	L.set_depth(7)
-	for(var/i in 1 to 5)
+	for(var/i in 1 to 6)
 		L.touch_things()
-	TEST_ASSERT(!urist.getOxyLoss(), "they hold their breath a while")
-	for(var/i in 1 to 4)
+	TEST_ASSERT(!urist.getOxyLoss(), "they struggle and hold their breath a while")
+	for(var/i in 1 to 10)
 		L.touch_things()
 	TEST_ASSERT(urist.getOxyLoss() > 0, "then they drown")
 	var/wet = urist.cached_multiplicative_slowdown

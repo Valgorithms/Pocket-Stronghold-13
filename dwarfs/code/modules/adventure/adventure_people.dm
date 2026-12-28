@@ -86,7 +86,7 @@
 			T = captive_spot(resident)
 			if(T)
 				return T
-		if("wanderer", "retired adventurer")
+		if("wanderer", "retired adventurer", "traveller")
 			T = captive_spot(resident) || at(rand(-2, 2), -10)
 		else
 			T = at(pick(-15, 15), pick(-11, 0, 11))
@@ -116,6 +116,8 @@
 			return /datum/outfit/dwarf/bard
 		if("captive")
 			return /datum/outfit/captive
+		if("traveller")
+			return /datum/outfit/dwarf/traveller
 	return /datum/outfit/dwarf
 
 /// Both hands free for the hammer and the tongs, which hangs on the belt in between.
@@ -132,6 +134,10 @@
 /datum/outfit/dwarf/herder
 	name = "Herder"
 	l_hand = /obj/item/reagent_containers/glass/bucket
+
+/datum/outfit/dwarf/traveller
+	name = "Traveller"
+	back = /obj/item/storage/satchel
 
 /datum/outfit/dwarf/bard
 	name = "Bard"
@@ -228,6 +234,9 @@
 /datum/adventure_state/proc/on_resident_death(mob/living/carbon/human/H)
 	SIGNAL_HANDLER
 	H.adventure_role?["dead"] = TRUE
+	var/list/quest = quest_by_id(H.adventure_role?["quest"])
+	if(quest)
+		INVOKE_ASYNC(src, PROC_REF(lose_quest), quest, H.real_name)
 
 /// H, one of the place's people, joins the party. Returns null, or why not.
 /datum/adventure_state/proc/hire(mob/living/carbon/human/H)
@@ -321,6 +330,13 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 	var/datum/ai_controller/dwarf/townsfolk/townsfolk = controller
 	var/resident = istype(townsfolk)
+	if(dwarf_ai_leave_liquid(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+	var/mob/living/carbon/human/boss = resident || H.adventure_waiting ? null : GLOB.adventure?.leader_for(H)
+	if(!resident)
+		sneak_along(H, boss)
+		if(H.may_swim && !boss?.in_deep_water() && !H.in_deep_water())
+			H.may_swim = FALSE
 	var/busy = world.time < controller.blackboard[BB_DWARF_BUSY_UNTIL]
 	if(busy && !resident)
 		return SUBTREE_RETURN_FINISH_PLANNING
@@ -332,15 +348,17 @@
 		threat = townsfolk.look_out(H)
 	else
 		threat = hurt || !GLOB.adventure ? dwarf_ai_threat(H, ADVENTURE_SIGHT) : GLOB.adventure.threat_to(H, ADVENTURE_SIGHT, controller)
+	// Whom the party looks after stays out of it.
+	var/charge = !!H.adventure_charge
 	if(threat)
-		var/fights = (!resident || townsfolk.fights) && !hurt && !controller.has_failed(threat)
+		var/fights = (!resident || townsfolk.fights) && !charge && !hurt && !controller.has_failed(threat)
 		if(fights || get_dist(H, threat) <= 6)
 			H.buckled?.unbuckle_mob(H)
 			controller.blackboard[BB_DWARF_THREAT] = threat // whatever was going on stops
 		if(fights)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight/adventurer, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
-		if(hurt && !resident && GLOB.adventure?.fall_back(H, controller, threat))
+		if((hurt || charge) && !resident && GLOB.adventure?.fall_back(H, controller, threat))
 			return SUBTREE_RETURN_FINISH_PLANNING
 		if(get_dist(H, threat) <= 6)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
@@ -365,7 +383,6 @@
 		if(get_dist(H, townsfolk.home) > ADVENTURE_HOME_RANGE && !controller.has_failed(townsfolk.home))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_march, townsfolk.home)
 		return SUBTREE_RETURN_FINISH_PLANNING
-	var/mob/living/carbon/human/boss = H.adventure_waiting ? null : GLOB.adventure?.leader_for(H)
 	if(boss && GLOB.adventure.camp_life(H, controller, boss))
 		return SUBTREE_RETURN_FINISH_PLANNING
 	if(boss && get_dist(H, boss) > ADVENTURE_FOLLOW_RANGE && same_storey(H, boss) && H.z == boss.z)
@@ -392,6 +409,13 @@
 		finish_action(controller, TRUE)
 	else if(dwarf_ai_threat(H, ADVENTURE_SIGHT))
 		finish_action(controller, TRUE) // a fight comes first
+
+/// There is no way on foot: they swim, if they are up to it (swimming.dm).
+/datum/ai_behavior/adventure_follow/finish_action(datum/ai_controller/dwarf/controller, succeeded)
+	. = ..()
+	var/mob/living/carbon/human/H = controller.pawn
+	if(!succeeded && istype(H) && H.dares_to_swim())
+		H.may_swim = TRUE
 
 #undef BB_DWARF_THREAT
 #undef BB_DWARF_TARGET

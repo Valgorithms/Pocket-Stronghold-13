@@ -10,7 +10,7 @@
 		return FALSE
 	if(!same_storey(user, src) || get_dist(user, src) > ADVENTURE_TALK_RANGE)
 		return FALSE
-	if(!adventure_role && !(src in GLOB.adventure.companions))
+	if(!adventure_role && !adventure_charge && !(src in GLOB.adventure.companions))
 		return FALSE
 	var/obj/structure/restraint/chain = buckled
 	if(is_adventure_captive() && istype(chain))
@@ -99,6 +99,8 @@
 	var/datum/adventure_state/A = GLOB.adventure
 	if(role() && A.town?.part == TOWN_NIGHT && istype(other.buckled, /obj/structure/bed))
 		return "What? It's the middle of the night."
+	if(other.adventure_charge)
+		return other.adventure_waiting ? "Don't be long, please." : "Is it far still?"
 	if(!role())
 		return other.adventure_waiting ? "I'll be right here." : "Lead on."
 	switch(role())
@@ -138,6 +140,8 @@
 			if(other.adventure_role["freed"])
 				return "You got me out of there. Say the word and I'll come with you."
 			return "I have seen enough of this place. Going anywhere?"
+		if("traveller")
+			return "I have a long way to go, and I would rather not walk it alone."
 		if("retired adventurer")
 			return "I walked the roads once, like you."
 	return "Good day, traveller."
@@ -160,7 +164,7 @@
 	var/datum/adventure_state/A = GLOB.adventure
 	var/list/data = list(
 		"name" = other.real_name,
-		"role" = role() ? A.role_name(role()) : "companion",
+		"role" = role() ? A.role_name(role()) : (other.adventure_charge ? "in your care" : "companion"),
 		"greeting" = greeting(),
 		"coin" = A.coin,
 		"rumours" = role() ? A.rumours : list(),
@@ -172,17 +176,21 @@
 		var/list/quest_data = list()
 		for(var/list/quest in A.quests)
 			if(A.quest_home_here(quest) && quest["state"] != "paid")
-				quest_data += list(list("id" = quest["id"], "text" = quest["text"], "state" = quest["state"], "coin" = quest["coin"],
-					"missing" = quest["kind"] == "recover" && quest["state"] == "done" && !A.carried_heirloom(quest["id"])))
+				quest_data += list(list("id" = quest["id"], "text" = quest["text"], "state" = quest["state"], "coin" = quest["coin"], "note" = A.quest_note(quest),
+					"missing" = (quest["kind"] in list("recover", "steal")) && quest["state"] == "done" && !A.carried_heirloom(quest["id"])))
 		for(var/list/quest in A.offers)
-			if(!A.quest_by_id(quest["id"]))
-				quest_data += list(list("id" = quest["id"], "text" = quest["text"], "state" = "offered", "coin" = quest["coin"], "missing" = FALSE))
+			if(!A.quest_by_id(quest["id"]) && A.offer_stands(quest))
+				quest_data += list(list("id" = quest["id"], "text" = quest["text"], "state" = "offered", "coin" = quest["coin"], "note" = A.quest_note(quest), "missing" = FALSE))
 		data["quests"] = quest_data
 		var/letters = 0
 		for(var/list/quest in A.quests)
 			if(quest["kind"] == "letter" && quest["state"] == "open" && A.quest_here(quest))
 				letters++
 		data["letters"] = letters
+	if(role() == "traveller")
+		for(var/list/quest in A.offers)
+			if(quest["id"] == other.adventure_role["quest"])
+				data["quests"] = list(list("id" = quest["id"], "text" = quest["text"], "state" = "offered", "coin" = quest["coin"], "note" = null, "missing" = FALSE))
 	if(sells())
 		var/obj/item/held = user.get_active_held_item()
 		data["held"] = held ? held.name : null
@@ -196,12 +204,14 @@
 	var/datum/adventure_state/A = GLOB.adventure
 	switch(action)
 		if("accept")
-			return role() == "leader" && A.accept_quest(params["id"])
+			if(role() != "leader" && (role() != "traveller" || params["id"] != other.adventure_role["quest"]))
+				return FALSE
+			return A.accept_quest(params["id"])
 		if("report")
 			var/list/quest = A.quest_by_id(params["id"])
 			if(role() != "leader" || !quest)
 				return FALSE
-			var/obj/item/brought = quest["kind"] == "recover" ? A.carried_heirloom(quest["id"]) : null
+			var/obj/item/brought = (quest["kind"] in list("recover", "steal")) ? A.carried_heirloom(quest["id"]) : null
 			var/brought_look = brought?.appearance
 			if(!A.pay_quest(quest))
 				return FALSE
@@ -302,14 +312,14 @@
 /datum/adventure_log/ui_data(mob/M)
 	var/datum/adventure_state/A = GLOB.adventure
 	var/list/members = list()
-	for(var/mob/living/carbon/human/H as anything in (A.living_members() + A.companions))
-		var/companion = (H in A.companions)
-		members += list(list("name" = H.real_name, "trade" = companion ? "companion" : H.fortress_profession, "player" = companion ? null : H.fortress_owner,
+	for(var/mob/living/carbon/human/H as anything in (A.living_members() + A.companions + A.charges))
+		var/companion = H.adventure_charge || (H in A.companions)
+		members += list(list("name" = H.real_name, "trade" = H.adventure_charge ? "in your care" : companion ? "companion" : H.fortress_profession, "player" = companion ? null : H.fortress_owner,
 			"health" = clamp(round(H.health / H.maxHealth * 100), 0, 100), "played" = !!H.client || ps13_discord_mob_played(H)))
 	var/list/quest_data = list()
 	for(var/list/quest in A.quests)
 		if(quest["state"] != "paid")
-			quest_data += list(list("id" = quest["id"], "text" = quest["text"], "state" = quest["state"], "place" = quest["place"], "x" = quest["x"], "y" = quest["y"], "home" = quest["home"], "coin" = quest["coin"]))
+			quest_data += list(list("id" = quest["id"], "text" = quest["text"], "state" = quest["state"], "place" = quest["place"], "x" = quest["x"], "y" = quest["y"], "home" = quest["home"], "coin" = quest["coin"], "note" = A.quest_note(quest)))
 	return list(
 		"place" = A.place["name"],
 		"about" = A.place["text"],

@@ -69,8 +69,37 @@ Elves work no metal, so their places differ:
 - **Clear** a cave, tower or goblin fortress of its foes.
 - **Bring back** a keepsake last seen in some ruins.
 - **Carry a letter** to the leader of another settlement.
+- **Steal back** a named ring, amulet or figurine from goblins, kobolds or the undead. It lies in a chest near the goblin chief or the necromancer, or on the heap in a kobold cave. You need not kill anybody for it. If nobody there comes after you before you set out, it is worth half as much again and one more renown.
+- **Free a captive** from a goblin fortress and bring them home alive. They sit on a chain in the prison.
+- **See a traveller safely** to another settlement. They wait in the tavern: talk to them to set out together. Robbers stop you once on the way, or twice if it is far.
 
-Go back to whoever gave you the quest for the coins. Each quest you finish also earns renown.
+Go back to whoever gave you the quest for the coins. A traveller is paid for by the leader of the place they wanted to go to. Each quest you finish also earns renown.
+
+Captives and travellers in your care walk with you and camp with you, but take up no companion's place. In a fight they don't join in and get behind you. If one of them dies, the quest is lost and your renown drops by two.
+
+## Sneaking
+
+Press **N**, or use **Sneak** in the Character tab, to go bent low. Press it again to stand up. An eye at the edge of the screen shows how you are doing:
+
+| Eye | What it means |
+| --- | --- |
+| Shut | Nobody knows that you are here |
+| Half open | Somebody near may notice you any moment |
+| Open and red | Somebody has noticed you |
+
+A foe that hasn't noticed you leaves you alone. Whether it does depends on:
+
+- **Where it looks.** It sees well in front of it, badly to its sides and not at all behind it. Right in front of its nose it always sees you.
+- **Light.** By day or beside a lamp you are seen from nine steps away, at night from six and in the dark from three. A torch in your hand gives you away.
+- **What is between you.** Nobody sees through walls, or onto another storey.
+- **Noise.** Steps are heard two steps away, and further in mail or heavy armour. Talking and fighting carry six or seven steps, and are harder to hear through a wall. Holding still makes no noise.
+- **Your Ambushing skill.** It makes you harder to notice and quicker on your feet. You learn it by passing foes unseen.
+
+Get out of the sight of a foe that has noticed you, and it loses you after ten seconds.
+
+Your first blow or shot at a foe that hasn't noticed you never misses, can't be parried and hits much harder, the more so the better your skill. Then your victim knows where you are, and so does whoever sees or hears it. If it dies at once, only those within three steps notice.
+
+Your companions sneak when the one they follow does, nearly as well as that one, and leave alone whoever hasn't noticed you.
 
 ## Fights
 
@@ -129,6 +158,10 @@ Stop in the wilds and the party camps beside the road. It is evening when you co
 - Click the fire with a log to keep it burning. One lasts ten minutes.
 - Sleep on the bedding, or alt-click it to roll it up and take the hide.
 - Somebody new who joins the party comes up the road and walks to the fire.
+
+## Lakes and rivers
+
+Near the shore you wade. Further out you have to swim, and what you wear and carry decides how far you get: see [Swimming](../fortress/water.md#swimming). Companions who can swim follow you across. The others look for a way round.
 
 ## Travelling
 

@@ -34,7 +34,9 @@
 		return FALSE
 	// Out of a flood the way leads through it, whatever it is.
 	if(liquid_shunned(T, dest_storey) && !liquid_shunned(cur, storey))
-		return FALSE
+		var/mob/living/carbon/human/swimmer = mover
+		if(!istype(swimmer) || !swimmer.may_swim || !deep_water(T, dest_storey))
+			return FALSE
 	if(dwarf_ai_stays_in(mover, cur, storey, T, dest_storey))
 		return FALSE
 	var/list/doors

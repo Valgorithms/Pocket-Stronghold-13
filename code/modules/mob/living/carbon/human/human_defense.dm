@@ -79,7 +79,7 @@
 
 				return BULLET_ACT_FORCE_PIERCE // complete projectile permutation
 
-		if(check_shields(null, P, "[P.name]", used_case=PARRY_CASE_PROJECTILE))
+		if(!P.from_hiding && check_shields(null, P, "[P.name]", used_case=PARRY_CASE_PROJECTILE))
 			P.on_hit(src, 100, def_zone, piercing_hit)
 			return BULLET_ACT_BLOCK
 

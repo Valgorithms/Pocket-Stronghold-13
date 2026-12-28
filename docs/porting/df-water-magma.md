@@ -19,7 +19,8 @@ ground dug up beside it.
 | Floodgates and doors hold it back | The same. A raised drawbridge does not |
 | Screw pumps draw from behind or below and press what they lift | The same, by hand (`screw_pump.dm`). Dwarves nobody plays keep one going when told to. Wind and water turn it too ([df-power.md](df-power.md)) |
 | Water and magma make obsidian | Both are gone and some stone is left |
-| Dwarves drown in deep water and burn in magma | The same, after about 12 seconds under water |
+| Dwarves drown in deep water and burn in magma | The same, after about 12 seconds under water. In a channel their head is over the ground beside it |
+| Swimming is a skill | See [sneaking, swimming and quests](df-sneaking-swimming-quests.md) |
 | Water on the surface freezes in winter | The same |
 
 ## How it works
@@ -37,7 +38,6 @@ ground dug up beside it.
 ## What it leaves out
 
 - Walls of obsidian cast in place, and pistons made by cave-ins.
-- Swimming as a skill. In a channel people keep their head over the ground beside it.
 - Rivers with a current and an end, aquifers, and wells.
 
 `/datum/unit_test/fortress_liquids` and its children cover it. The art is made by `tools/sprites/create_liquids.py` and

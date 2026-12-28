@@ -35,6 +35,7 @@ type Data = {
     state: string;
     home: string;
     coin: number;
+    note: string | null;
   }[];
   may_lead: BooleanLike;
   set_out_refusal: string | null;
@@ -123,7 +124,7 @@ export const _AdventureLog = () => {
               text={
                 quest.state === 'done'
                   ? `${quest.home} owes you ${plural(quest.coin, 'coin')}.`
-                  : `Pays ${plural(quest.coin, 'coin')}.`
+                  : `Pays ${plural(quest.coin, 'coin')}.${quest.note ? ` ${quest.note}` : ''}`
               }
               buttons={quest.state === 'done' && <Chip tone="good">done</Chip>}
             />

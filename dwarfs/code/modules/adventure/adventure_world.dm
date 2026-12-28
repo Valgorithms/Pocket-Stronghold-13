@@ -6,6 +6,9 @@
 #define ADVENTURE_TILES_A_DAY 2
 /// How far people send adventurers, in tiles of road.
 #define ADVENTURE_QUEST_RANGE 40
+/// How far a traveller goes at least who asks for company, and from where on they are ambushed twice.
+#define ADVENTURE_ESCORT_LEAST 4
+#define ADVENTURE_ESCORT_FAR 14
 /// Most adventurers' deeds added to a world's history.
 #define ADVENTURE_HISTORY_LIMIT 400
 #define ADVENTURE_RETIRED_LIMIT 100
@@ -174,52 +177,110 @@
 	for(var/list/entry in sites_by_road(distance))
 		var/list/site = entry["site"]
 		var/d = entry["distance"]
-		var/kind
-		var/text
-		var/target
-		var/coin
-		var/renown
 		var/way = "[adventure_days(d)] day\s to the [heading(i, site["tile"])]"
-		switch(site["held_by"] ? "held" : site["type"])
-			if("lair")
-				if(site["slain"])
+		for(var/kind in quests_about(site, d))
+			var/id = "[kind]-[site["tile"]]-[i]"
+			if(given[kind] || known[id])
+				continue
+			given[kind] = TRUE
+			var/list/quest = list("id" = id, "kind" = kind, "target" = null,
+				"x" = tile_x(site["tile"]), "y" = tile_y(site["tile"]), "place" = site["name"],
+				"home_x" = tile_x(i), "home_y" = tile_y(i), "home" = home["name"])
+			describe_quest(quest, site, home, d, way)
+			. += list(quest)
+
+/// The kinds of quests there may be about a site d tiles of road away.
+/datum/fortress_world/proc/quests_about(list/site, d)
+	RETURN_TYPE(/list)
+	switch(site["held_by"] ? "held" : site["type"])
+		if("lair")
+			return site["slain"] ? list() : list("slay")
+		if("dark fortress")
+			return site["cleared"] ? list() : list("clear", "steal", "rescue")
+		if("tower", "cave")
+			return site["cleared"] ? list() : list("clear", "steal")
+		if("ruin")
+			// Nobody lost a circlet in a cave or a tower the party emptied.
+			return site["cleared"] ? list() : list("recover")
+	if(!is_peaceful_settlement(site))
+		return list()
+	return d >= ADVENTURE_ESCORT_LEAST ? list("letter", "escort") : list("letter")
+
+/// Fills in what a quest says, wants and pays.
+/datum/fortress_world/proc/describe_quest(list/quest, list/site, list/home, d, way)
+	var/list/dwellers = list("dark fortress" = "goblins", "tower" = "undead", "cave" = "kobolds")
+	var/cave = site["type"] == "cave"
+	switch(quest["kind"])
+		if("slay")
+			quest["target"] = site["beast"]
+			quest["text"] = "Slay [lair_beast_text(site)] in [site["name"]], [way]."
+			quest["coin"] = 220 + d * 3
+			quest["renown"] = 8
+		if("clear")
+			quest["text"] = "Clear the [dwellers[site["type"]]] out of [site["name"]], [way]."
+			quest["coin"] = (cave ? 70 : 150) + d * 2
+			quest["renown"] = cave ? 2 : 5
+		if("recover")
+			quest["target"] = "[pick("silver circlet", "old coronet", "wedding circlet", "bronze circlet")] of the [pick("Marsh", "Holt", "Ironvein", "Goldbeard", "Reeve", "Barrow")] family"
+			quest["text"] = "Bring back the [quest["target"]], last seen in the ruins of [site["name"]], [way]."
+			quest["coin"] = 60 + d * 2
+			quest["renown"] = 2
+		if("letter")
+			quest["text"] = "Carry a letter to the leader of [site["name"]], [way]."
+			quest["coin"] = 10 + d * 2
+			quest["renown"] = 1
+		if("steal")
+			quest["target"] = "[pick("silver", "bronze", "gold")] [pick("ring", "amulet", "figurine")] of the [pick("Ashford", "Copperhand", "Vale", "Stonebrow", "Miller", "Thorne")] family"
+			quest["text"] = "Steal the [quest["target"]] back from the [dwellers[site["type"]]] of [site["name"]], [way]."
+			quest["coin"] = (cave ? 60 : 110) + d * 2
+			quest["renown"] = cave ? 2 : 4
+		if("rescue")
+			quest["person"] = quest_person(home)
+			quest["target"] = quest["person"]["name"]
+			quest["text"] = "Free [quest["target"]] from the goblins of [site["name"]], [way], and bring them home alive."
+			quest["coin"] = 130 + d * 2
+			quest["renown"] = 6
+		if("escort")
+			quest["person"] = quest_person(site)
+			quest["target"] = quest["person"]["name"]
+			quest["text"] = "See [quest["target"]] safely to [site["name"]], [way]. Robbers wait along that road."
+			quest["coin"] = 50 + d * 4
+			quest["renown"] = 3
+			quest["stops"] = d >= ADVENTURE_ESCORT_FAR ? 2 : 1
+			// Their own people pay for them.
+			quest["home_x"] = quest["x"]
+			quest["home_y"] = quest["y"]
+			quest["home"] = quest["place"]
+
+/// Somebody who belongs in a settlement: list("name", "race", "gender").
+/datum/fortress_world/proc/quest_person(list/site)
+	RETURN_TYPE(/list)
+	var/race = site["held_by"] ? "dwarf" : civ_by_id(site["civ"])["race"]
+	var/gender = pick(MALE, FEMALE)
+	return list("name" = adventure_name_for(race, gender), "race" = race, "gender" = gender)
+
+/// A tile about halfway along the road the party takes to goal, with nothing on it, or 0. distance is
+/// road_distances() from where it is, and taken lists tiles with fortresses.
+/datum/fortress_world/proc/road_stop(list/distance, goal, list/taken)
+	var/here = goal
+	var/halfway = round(distance[goal] / 2)
+	while(distance[here] > 1)
+		var/x = tile_x(here)
+		var/y = tile_y(here)
+		var/next = 0
+		for(var/dy in -1 to 1)
+			for(var/dx in -1 to 1)
+				if(!valid(x + dx, y + dy))
 					continue
-				kind = "slay"
-				target = site["beast"]
-				text = "Slay [lair_beast_text(site)] in [site["name"]], [way]."
-				coin = 220 + d * 3
-				renown = 8
-			if("dark fortress", "tower", "cave")
-				if(site["cleared"])
-					continue
-				kind = "clear"
-				var/list/dwellers = list("dark fortress" = "goblins", "tower" = "undead", "cave" = "kobolds")
-				text = "Clear the [dwellers[site["type"]]] out of [site["name"]], [way]."
-				coin = (site["type"] == "cave" ? 70 : 150) + d * 2
-				renown = site["type"] == "cave" ? 2 : 5
-			if("ruin")
-				// Nobody lost a circlet in a cave or a tower the party emptied.
-				if(site["cleared"])
-					continue
-				kind = "recover"
-				target = "[pick("silver circlet", "old coronet", "wedding circlet", "bronze circlet")] of the [pick("Marsh", "Holt", "Ironvein", "Goldbeard", "Reeve", "Barrow")] family"
-				text = "Bring back the [target], last seen in the ruins of [site["name"]], [way]."
-				coin = 60 + d * 2
-				renown = 2
-			else
-				if(!is_peaceful_settlement(site))
-					continue
-				kind = "letter"
-				text = "Carry a letter to the leader of [site["name"]], [way]."
-				coin = 10 + d * 2
-				renown = 1
-		var/id = "[kind]-[site["tile"]]-[i]"
-		if(given[kind] || known[id])
-			continue
-		given[kind] = TRUE
-		. += list(list("id" = id, "kind" = kind, "text" = text, "target" = target,
-			"x" = tile_x(site["tile"]), "y" = tile_y(site["tile"]), "place" = site["name"],
-			"home_x" = tile_x(i), "home_y" = tile_y(i), "home" = home["name"], "coin" = coin, "renown" = renown))
+				var/n = tile(x + dx, y + dy)
+				if(!isnull(distance[n]) && distance[n] == distance[here] - 1 && (!next || site_on(next) || taken["[next]"]))
+					next = n
+		if(!next)
+			return 0
+		here = next
+		if(distance[here] <= halfway && !site_on(here) && !taken["[here]"])
+			return here
+	return 0
 
 /// What people on tile i tell of the lands around.
 /datum/fortress_world/proc/rumours_at(i, list/distance)
@@ -283,6 +344,8 @@
 
 #undef ADVENTURE_TILES_A_DAY
 #undef ADVENTURE_QUEST_RANGE
+#undef ADVENTURE_ESCORT_LEAST
+#undef ADVENTURE_ESCORT_FAR
 #undef ADVENTURE_HISTORY_LIMIT
 #undef ADVENTURE_RETIRED_LIMIT
 #undef ADVENTURE_AMBUSH_CALM
