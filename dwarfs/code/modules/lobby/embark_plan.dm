@@ -380,7 +380,8 @@
 	if(!arrival)
 		return
 	GLOB.fortress.embarked = TRUE
-	var/datum/embark_plan/plan = (new /datum/embark_plan).play_now()
+	var/datum/embark_plan/plan = new
+	plan.play_now()
 	var/list/spots = fortress_arrival_spots(arrival)
 	if(!length(GLOB.embark_wagons))
 		embark_unload_wagon(plan, arrival, spots)

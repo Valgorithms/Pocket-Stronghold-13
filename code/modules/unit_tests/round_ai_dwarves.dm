@@ -35,8 +35,14 @@
 			saw_builder = TRUE
 	TEST_ASSERT(saw_builder || (locate(/obj/item/builder_hammer) in GLOB.world_items), "round embark guarantees builder capability")
 
+	// Mark the embark companions claimed before testing latejoin lookup on a new migrant wave.
+	for(var/mob/living/carbon/human/C as anything in companions)
+		C.fortress_owner = "embarkcompanionkey"
+
 	// 2. Migrant wave on a round server (!fort.home) with 0 waiting ghosts spawns AI migrants.
 	var/datum/round_event/ghost_role/migrant_wave/wave = new
+	wave.processing = FALSE
+	SSevents.running -= wave
 	wave.spawn_turf = locate(base.x + 3, base.y, base.z)
 	wave.spawns = 2
 	var/res = wave.spawn_role()
@@ -44,17 +50,19 @@
 	TEST_ASSERT_EQUAL(res, SUCCESSFUL_SPAWN, "migrant wave succeeds with AI migrants when no ghosts are waiting")
 	TEST_ASSERT_EQUAL(length(wave.spawned_mobs), 2, "spawned 2 autonomous AI migrants")
 	var/mob/living/carbon/human/migrant = wave.spawned_mobs[1]
+	migrant.fortress_profession = "Fisherdwarf"
 	TEST_ASSERT(dwarf_ai_running(migrant), "round migrant is run by dwarf_ai")
 	TEST_ASSERT_EQUAL(fortress_unclaimed_dwarf(migrant.fortress_profession, "latejoinkey"), migrant, "latejoin lookup finds AI migrant")
 
 	// 3. Observer ghost takeover claims an unclaimed AI dwarf cleanly and blocks double-claiming.
+	var/mob/living/carbon/human/migrant_two = wave.spawned_mobs[2]
 	var/mob/dead/observer/ghost = allocate(/mob/dead/observer, base)
 	ghost.ckey = "ghostclaimkey"
 	TEST_ASSERT(observer_claim_dwarf(ghost, migrant), "observer claims unclaimed AI migrant")
 	TEST_ASSERT_EQUAL(migrant.fortress_owner, "ghostclaimkey", "claimed dwarf records new owner")
 	var/mob/dead/observer/ghost2 = allocate(/mob/dead/observer, base)
 	ghost2.ckey = "ghostclaimkey"
-	TEST_ASSERT(!observer_claim_dwarf(ghost2, companions[1]), "player who already owns a living dwarf cannot claim a second one")
+	TEST_ASSERT(!observer_claim_dwarf(ghost2, migrant_two), "player who already owns a living dwarf cannot claim a second one")
 	var/mob/dead/observer/ghost3 = allocate(/mob/dead/observer, base)
 	ghost3.ckey = "otherghostkey"
 	TEST_ASSERT(!observer_claim_dwarf(ghost3, migrant), "already-claimed dwarf cannot be claimed by another observer")
