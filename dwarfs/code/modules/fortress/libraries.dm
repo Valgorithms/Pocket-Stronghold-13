@@ -66,7 +66,7 @@
 /datum/stockpile/proc/bookcases()
 	. = list()
 	for(var/turf/T as anything in turfs())
-		for(var/obj/structure/bookcase/shelf in T)
+		for(var/obj/structure/bookcase/shelf in T) // any storey: the next line keeps to one
 			if(storey_of(shelf) == storey)
 				. += shelf
 
