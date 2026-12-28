@@ -179,6 +179,13 @@ SUBSYSTEM_DEF(liquids)
 		if(L && (L.depth >= deep || L.kind == LIQUID_MAGMA))
 			return L.kind
 
+/// TRUE where a lowered drawbridge lies over a channel of T on storey: whoever is there stands on it.
+/proc/liquid_bridged(turf/T, storey)
+	for(var/obj/structure/S in T) // any storey: checked here
+		if(S.storey_floor && S.storey == storey)
+			return !!liquid_ground(T, storey)
+	return FALSE
+
 /// TRUE for a thing on its tile that no water gets past.
 /atom/movable/proc/holds_back_liquid()
 	return FALSE

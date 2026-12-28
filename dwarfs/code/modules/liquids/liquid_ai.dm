@@ -11,7 +11,7 @@
 	if(!length(GLOB.loose_liquids))
 		return FALSE
 	var/obj/effect/liquid/L = liquid_at(T, storey)
-	return L && !L.is_frozen() && (L.depth >= LIQUID_DEEP || L.kind == LIQUID_MAGMA)
+	return L && !L.is_frozen() && (L.depth >= LIQUID_DEEP || L.kind == LIQUID_MAGMA) && !liquid_bridged(T, storey)
 
 /// Sends H out of deep water or magma. Returns TRUE when it is on its way.
 /proc/dwarf_ai_leave_liquid(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)

@@ -209,14 +209,14 @@
 /// How much slower somebody gets on in the liquid of T on storey.
 /proc/liquid_slowdown(turf/T, storey)
 	var/obj/effect/liquid/L = liquid_at(T, storey)
-	return L && !L.is_frozen() ? L.depth * 0.3 : 0
+	return L && !L.is_frozen() && !liquid_bridged(T, storey) ? L.depth * 0.3 : 0
 
 /// Shows somebody in the water up to where it reaches.
 /mob/living/proc/show_wading()
 	var/new_wading = 0
 	if(length(GLOB.loose_liquids) && isturf(loc) && !(movement_type & (FLYING | FLOATING)))
 		var/obj/effect/liquid/L = liquid_at(loc, storey)
-		if(L && !L.is_frozen())
+		if(L && !L.is_frozen() && !liquid_bridged(loc, storey))
 			new_wading = body_position == LYING_DOWN ? min(round(L.depth / 2), 1) : round(L.depth / 2)
 	if(new_wading == wading)
 		return
@@ -249,7 +249,7 @@
 
 /// Every two seconds, for whoever and whatever is in it.
 /obj/effect/liquid/proc/touch_things()
-	if(!isturf(loc) || (kind == LIQUID_WATER && (depth < 2 || is_frozen())))
+	if(!isturf(loc) || (kind == LIQUID_WATER && (depth < 2 || is_frozen())) || liquid_bridged(loc, storey))
 		return
 	for(var/atom/movable/AM as anything in loc) // any storey: checked here
 		if(AM.storey != storey || AM == src)

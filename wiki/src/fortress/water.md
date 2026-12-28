@@ -23,7 +23,7 @@ You are warned when you start to dig next to a lake or magma. Dig the end that t
 ## In the water
 
 - The deeper it is, the slower you walk. From 2 deep it puts out whoever is on fire.
-- Water 6 or 7 deep on a floor is over a dwarf's head. You can hold your breath for about 12 seconds, then you drown. Lying down, you drown in water 3 deep. Standing in a channel, your head is above the ground beside it.
+- Water 6 or 7 deep on a floor is over a dwarf's head. You can hold your breath for about 12 seconds, then you drown. Lying down, you drown in water 3 deep. Standing in a channel, your head is above the ground beside it, and on a lowered drawbridge you stay dry.
 - Strong currents carry small things along.
 - You can drink from it, fill a bucket in it, and tilled fields beside it stay wet.
 - **Magma** burns whoever stands in it, and everything that isn't stone or metal. A full channel of magma heats a magma forge or magma smelter built beside it.

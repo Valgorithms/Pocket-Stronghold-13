@@ -210,6 +210,15 @@
 	TEST_ASSERT(urist.cached_multiplicative_slowdown < wet - 1, "the ground is dry again")
 	liquid_give(T, 0, LIQUID_MAGMA, 2)
 	TEST_ASSERT(urist.getFireLoss() > 0 && urist.on_fire, "magma burns")
+	// On a bridge over the channel nothing reaches them
+	T.set_dug_up()
+	allocate(/obj/structure/drawbridge, T)
+	L = liquid_at(T, 0)
+	L.set_depth(7)
+	urist.fully_heal()
+	L.touch_things()
+	TEST_ASSERT(!urist.getFireLoss() && !liquid_shunned(T, 0), "whoever stands on a bridge is safe")
+	TEST_ASSERT(!liquid_slowdown(T, 0), "and not slowed")
 
 /// A pump lifts water from a channel onto the floor, and from the storey below.
 /datum/unit_test/fortress_liquids/pump/Run()
