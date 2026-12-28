@@ -11,7 +11,13 @@ A trigger (a **lever** or a **pressure plate**) is tied with string to up to fou
 
 ## Drawbridges
 
-A drawbridge is a timber span, built lowered, that a lever or pressure plate raises into a wall and lowers again. Segments side by side move as one bridge, so one cord works the whole span. A lowered bridge can be walked on, even over open air (build a lattice there first). It swings up on its chains and stands on end: raised, it blocks the way and the view and throws aside whatever stood on it.
+A drawbridge is a timber span, built lowered, that a lever or pressure plate raises and lowers again. Segments side by side move as one bridge, so one cord works the whole span. A lowered bridge can be walked on, even over open air (build a lattice there first). Where it crosses a gap, its end reaches one tile onto the ground on the far side.
+
+The bridge turns on one side, its hinge. Raised, it stands on end there, blocks the way and the view, and throws aside whatever stood on it. The rest of its tiles are free, so people can walk under it.
+
+**Lowered, it crushes whoever is under it**, on its own tiles and on the ground where its end lands. Anybody of a man's size or smaller dies, dwarves of the fortress too. Bigger beasts are badly hurt, and loose crates and barrels break. A wall or anything built in its way keeps the bridge up.
+
+The hinge is on the side of the lever that works the bridge, or else on the side of the gate. Examine the bridge to see which side it is on. To move it, lower the bridge and hit it with a builder's hammer.
 
 ## Portcullises
 
