@@ -746,6 +746,11 @@
 	seen.set_storey(-2)
 	var/mob/living/carbon/human/covered = allocate(/mob/living/carbon/human, A)
 	covered.set_storey(-2)
+	var/mob/living/carbon/human/behind = allocate(/mob/living/carbon/human, B)
+	behind.set_storey(-2)
+	var/mob/living/simple_animal/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten, B)
+	beast.toggle_ai(AI_OFF)
+	beast.set_storey(-2)
 
 	var/datum/storey_test_client/C = new
 	allocated += C
@@ -768,8 +773,10 @@
 		faults += "the storey under the hole is not the ground (tilted [V.tilted], base [V.base], open [V.open[B]])"
 	if(V.flat?[far]?[1] == "h" || V.flat?[A]?[1] != "h")
 		faults += "the ground does not show where the line of sight through the hole meets it, and only there"
-	if(!V.tilt_shows(far, -2) || V.tilt_shows(A, -2))
+	if(!V.tilt_shows(seen) || V.tilt_shows(covered))
 		faults += "somebody down there does not show by the line of sight"
+	if(V.blanks[beast] || !V.blanks[behind] || view.fv_swung_nearer(beast) >= 0 || view.fv_swung_nearer(seen))
+		faults += "a beast right under the hole is hidden, a person there is not, or a floor does not cover its head"
 	if(V.blanks[seen] || !V.blanks[covered])
 		faults += "the person seen through the hole is hidden, or the one under the floor is not"
 	if(view.fv_storey_of(viewer) != 1 || view.fv_storey_of(seen) != 0)
@@ -777,6 +784,8 @@
 	var/list/parts = view.fv_tile_parts(A)
 	if(!istype(parts[3]["1"], /obj/structure/storey/dug))
 		faults += "the viewer's floor is not raised"
+	if(!view.floor_edge || !view.floor_ends(A, parts) || !view.fv_open_air(B, 1) || view.fv_open_air(A, 1) || view.fv_open_air(rock, 1))
+		faults += "the floor has no edge beside the hole, or has one where there is none"
 	parts = view.fv_tile_parts(B)
 	if(parts[3]["1"])
 		faults += "there is a floor over the hole"
@@ -810,6 +819,8 @@
 	allocate(/obj/structure/storey/stairs, B, -1, -2)
 	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human, A)
 	viewer.set_storey(-2)
+	var/mob/living/carbon/human/friend = allocate(/mob/living/carbon/human, A)
+	friend.set_storey(-2)
 
 	var/datum/storey_test_client/C = new
 	allocated += C
@@ -840,7 +851,7 @@
 	var/image/under = V.ground[A]
 	if(!view.fv_climbed() || V.flat?[A]?[1] == "h" || !V.fading[A] || under?.alpha)
 		faults += "the ground under the new floor is not fading out (climbed [view.fv_climbed()], [V.flat?[A]?[1]], alpha [under?.alpha])"
-	if(!V.tilt_shows(A, -2))
+	if(!V.tilt_shows(friend))
 		faults += "what stands on it went at once"
 	V.climb_over()
 	if(!V.left)

@@ -125,6 +125,44 @@
 	var/list/lad_climb = V.fv_tilt_climb(lad)
 	TEST_ASSERT(islist(lad_climb) && lad_climb[CLIMB_KIND] == CLIMB_LADDER, "fv_tilt_climb returns CLIMB_LADDER for ladder")
 
+	// What is on a table or a chair is as high as that, and whoever is in a bed lies along it.
+	var/obj/item/pickaxe/on_table = allocate(/obj/item/pickaxe, T)
+	TEST_ASSERT(V.fv_solid_on_table(on_table) > 0, "a thing on a table is lifted")
+	TEST_ASSERT_EQUAL(V.fv_solid_on_table(allocate(/obj/item/pickaxe, T_east)), 0, "a thing on the ground is not")
+	var/obj/structure/bed/bed = allocate(/obj/structure/bed, T_east)
+	var/list/bed_pieces = V.solid_pieces(bed, V.fv_solid_shape(bed), SOUTH|EAST)
+	TEST_ASSERT(length(bed_pieces) >= 6, "a bed has a mattress, a side and two ends")
+	TEST_ASSERT_EQUAL(V.fv_solid_shape(allocate(/obj/structure/bed/bedding, T_east)), 0, "bedding on the ground has no legs")
+	var/mob/living/carbon/human/sleeper = allocate(/mob/living/carbon/human, T_east)
+	TEST_ASSERT_EQUAL(V.fv_solid_on_seat(sleeper), 0, "whoever stands by a bed is not lifted")
+	bed.buckle_mob(sleeper, TRUE)
+	TEST_ASSERT_EQUAL(V.bed_of(sleeper), bed, "the view knows whose bed it is")
+	TEST_ASSERT(V.fv_solid_on_seat(sleeper) > 0, "whoever is in a bed is on its mattress")
+	bed.unbuckle_mob(sleeper, TRUE)
+
+	// The ground is turned with the map where it shows which way it lies, and its new picture takes the old one's place.
+	var/turf/open/edge = T_east
+	var/old_junction = edge.smoothing_junction
+	edge.smoothing_junction = NORTH
+	TEST_ASSERT(V.fv_turf_shows(edge), "ground that ends at one side shows which way it lies")
+	edge.smoothing_junction = old_junction
+	var/image/free_view_picture/sent = new
+	sent.dir = SOUTH
+	var/image/free_view_picture/turned = new
+	turned.dir = EAST
+	var/list/pic = list(turned)
+	V.fv_repaint_picture(sent, pic)
+	TEST_ASSERT(sent.dir == EAST && pic[1] == sent, "a flat picture the client has is painted anew after another quarter turn")
+
+	// A wall is drawn with what it is built of.
+	var/list/wall_states = icon_states(H.free_view_walls_icon())
+	SW.icon = 'dwarfs/icons/turf/walls_wooden.dmi'
+	TEST_ASSERT_EQUAL(V.fv_wall_texture(SW), "planks", "a wooden wall is made of planks")
+	SW.icon = 'dwarfs/icons/turf/walls_stone.dmi'
+	TEST_ASSERT_EQUAL(V.fv_wall_texture(SW), "stone", "a stone wall is made of stones")
+	for(var/texture in list("planks", "stone", "rock"))
+		TEST_ASSERT(texture in wall_states, "there is a picture of [texture]")
+
 	// Upper floors are drawn in the colours of their material, not as the template they are made from.
 	var/obj/structure/storey/floor/upper = allocate(/obj/structure/storey/floor, T_east, 1)
 	var/mutable_appearance/floor_look = V.fv_floor_look(upper)
