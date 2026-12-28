@@ -5,9 +5,10 @@
 // /datum/view_data viewport wrapper, storey_index multi-storey fortresses,
 // dynamic lighting corners, and core moving limbs (CORE_HAS_LIMBS).
 
-/// This game's own shapes: a drawbridge on end or on its way (drawbridge.dm), and a bed (beds_tables.dm).
+/// This game's own shapes: a drawbridge on end or on its way (drawbridge.dm), a bed (beds_tables.dm), and a fence or its gate (fences.dm).
 #define TILT_SHAPE_BRIDGE 101
 #define TILT_SHAPE_BED 102
+#define TILT_SHAPE_FENCE 103
 
 /// Plane master for 2.5D raised walls, furniture, and upright pictures.
 /// Relays independently onto RENDER_PLANE_MASTER above RENDER_PLANE_GAME / RENDER_PLANE_ABOVE_GAME
@@ -359,11 +360,16 @@
 	if(istype(A, /obj/structure/drawbridge))
 		var/obj/structure/drawbridge/bridge = A
 		return bridge.density || !isnull(bridge.swing_angle) ? TILT_SHAPE_BRIDGE : 0 // lying, it is part of the ground
+	if(istype(A, /obj/structure/fence) || istype(A, /obj/structure/gate))
+		return TILT_SHAPE_FENCE
 	return 0
 
 /datum/free_view/ps13/fv_solid_extra_key(atom/A, shape)
 	if(shape == TILT_SHAPE_CLIMB && leads_down(A))
 		return shaft_key(A.loc) // storey_ways_down.dm
+	if(shape == TILT_SHAPE_FENCE)
+		var/obj/structure/fence/fence = A
+		return istype(fence) && (fence.smoothing_junction & (NORTH|SOUTH)) ? ",[fence.fence_beyond(NORTH)][fence.fence_beyond(SOUTH)]" : ""
 	if(shape != TILT_SHAPE_BRIDGE)
 		return ..()
 	var/obj/structure/drawbridge/bridge = A
@@ -372,6 +378,8 @@
 /datum/free_view/ps13/fv_solid_extra_pieces(atom/A, shape, seen, lift, storey)
 	if(shape == TILT_SHAPE_BRIDGE)
 		return bridge_pieces(A, seen, lift, storey) // drawbridge.dm
+	if(shape == TILT_SHAPE_FENCE)
+		return istype(A, /obj/structure/gate) ? gate_pieces(A, seen, lift, storey) : fence_pieces(A, seen, lift, storey) // fences.dm
 	return shape == TILT_SHAPE_BED ? bed_pieces(A, seen, lift, storey) : ..() // beds_tables.dm
 
 /datum/free_view/ps13/fv_solid_is_table(atom/A)
@@ -463,3 +471,4 @@ SUBSYSTEM_DEF(free_view)
 
 #undef TILT_SHAPE_BRIDGE
 #undef TILT_SHAPE_BED
+#undef TILT_SHAPE_FENCE

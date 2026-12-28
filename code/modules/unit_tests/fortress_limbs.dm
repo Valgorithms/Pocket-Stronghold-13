@@ -420,7 +420,10 @@
 		var/mob/living/carbon/human/person = seen_person(base, species)
 		TEST_ASSERT(person.limb_stands_about(), "[species] stands about")
 		var/deadline
-		stoplag(1) // their clothes and body come with the overlay subsystem
+		stoplag(1)
+		deadline = world.time + 5 SECONDS
+		while((person.flags_1 & OVERLAY_QUEUED_1) && world.time < deadline) // their clothes and body come with the overlay subsystem, late on a busy machine
+			stoplag(1)
 		person.limbs_live()
 		var/obj/effect/limb_rig/rig = person.limb_rig
 		TEST_ASSERT(rig?.breathing && rig.mode == LIMBS_IDLE, "[species] breathes")
