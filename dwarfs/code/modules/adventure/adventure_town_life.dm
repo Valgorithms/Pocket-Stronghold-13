@@ -197,6 +197,10 @@
 			return spot("stall", resident["stall"])
 		if("smith")
 			return spot("anvil")
+		if("bowyer")
+			return spot("bow bench")
+		if("weaver")
+			return spot("house loom") || resident["table"]
 		if("baker")
 			return spot("dough")
 		if("innkeeper")
@@ -213,7 +217,7 @@
 			return spot("well")
 		if("guard")
 			return resident["watch"] % 2 ? spot("gate") : spot("hall door")
-		if("wanderer")
+		if("wanderer", "traveller")
 			return resident["seat"]
 	return resident["table"] || resident["bed"]
 
@@ -305,7 +309,7 @@
 
 /// Brings the workshops' piles up to what a day's work takes.
 /datum/town_life/proc/fill_up()
-	for(var/name in list("forge fuel", "oven fuel", "planks"))
+	for(var/name in list("forge fuel", "oven fuel", "bow wood", "planks"))
 		var/turf/T = front_of(spot(name))
 		if(!T)
 			continue
@@ -342,7 +346,7 @@
 	for(var/list/spot as anything in list(spot("smith table"), spot("smith table", 2)))
 		var/turf/T = turf_at(spot)
 		if(T && !storey_locate_at(/obj/item, T))
-			lay_out(adventure_make_good(pick("iron_sword", "iron_axe", "iron_spear", "iron_helmet"), T))
+			lay_out(adventure_make_good(pick(workshop_goods()), T))
 
 /// The day's goods on every stall, as they lie when the party first walks in.
 /datum/town_life/proc/stock_stalls(list/residents)
@@ -361,6 +365,9 @@
 
 /// What each stall shows.
 /datum/town_life/proc/stall_goods(role)
+	. = elven_stall_goods(role)
+	if(.)
+		return
 	switch(role)
 		if("grocer")
 			return list("sausage", "carrot", "potato", "sausage", "beer")
@@ -405,7 +412,7 @@
 // ---- goods on show ------------------------------------------------------------------
 
 /proc/adventure_sellers()
-	var/static/list/sellers = list("trader", "grocer", "outfitter", "smith", "baker")
+	var/static/list/sellers = list("trader", "grocer", "outfitter", "smith", "bowyer", "baker")
 	return sellers
 
 /// Something for sale: whoever picks it up pays for it out of the party's purse, as long as

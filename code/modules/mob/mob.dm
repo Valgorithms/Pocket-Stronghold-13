@@ -638,39 +638,23 @@
  *
  * This actually gets the mind datums notes
  */
-/mob/verb/memory()
-	set name = "📘 Notes"
+/mob/verb/notes()
+	set name = "Notes"
 	set category = "IC"
-	set desc = "View your character's notes memory."
+	set desc = "What you wrote down, and what you were told to remember."
 	if(mind)
 		mind.show_memory(src)
 	else
-		to_chat(src, "You don't have a mind datum for some reason, so you can't look at your notes, if you had any.")
+		to_chat(src, span_warning("You have nothing written down."))
 
-/**
- * Add a note to the mind datum
- */
-/mob/verb/add_memory_wrapper(msg as message)
-	set name = "📘 Add note"
-	set category = "IC"
-
-	msg = input("", "Add Note") as null|message
-	if(msg)
-		add_memory(msg)
-
+/// Writes a note from the command line. The window that "Notes" opens has a place for it.
 /mob/verb/add_memory(msg as message)
-	set name = "📘 Add note"
-	set hidden = 1
+	set name = "Add Note"
+	set hidden = TRUE
 	if(mind)
-		if (world.time < memory_throttle_time)
-			return
-		memory_throttle_time = world.time + 5 SECONDS
-		msg = copytext_char(msg, 1, MAX_MESSAGE_LEN)
-		msg = sanitize(msg)
-
-		mind.store_memory(msg)
+		write_note(msg)
 	else
-		to_chat(src, "You don't have a mind datum for some reason, so you can't add a note to it.")
+		to_chat(src, span_warning("You have nothing to write on."))
 
 /**
  * Allows you to respawn, abandoning your current mob
@@ -680,7 +664,7 @@
  * Only works if flag/norespawn is allowed in config
  */
 /mob/verb/abandon_mob()
-	set name = "❗ Respawn"
+	set name = "Respawn"
 	set category = "OOC"
 
 	if (CONFIG_GET(flag/norespawn) && (!check_rights_for(usr.client, R_ADMIN) || tgui_alert(usr, "Respawn configs disabled. Do you want to use your permissions to circumvent it?", "Respawn", list("Yes", "No")) != "Yes"))
@@ -724,8 +708,8 @@
  * Sometimes helps if the user is stuck in another perspective or camera
  */
 /mob/verb/cancel_camera()
-	set name = "❗ Reset Camera"
-	set category = "Special"
+	set name = "Reset Camera"
+	set category = "View"
 	reset_perspective(null)
 
 //suppress the .click/dblclick macros so people can't use them to identify the location of items or aimbot

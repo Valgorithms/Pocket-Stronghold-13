@@ -99,62 +99,42 @@
 /obj/item/stack/proc/get_amount()
 	. = (amount)
 
-/**
- * Builds all recipes in a given recipe list and returns an association list containing them
- *
- * Arguments:
- * * recipe_to_iterate - The list of recipes we are using to build recipes
- */
-/obj/item/stack/proc/recursively_build_recipes(list/recipe_to_iterate, mob/user)
-	var/list/L = list()
-	for(var/recipe in recipe_to_iterate)
-		if(istype(recipe, /datum/stack_recipe_list))
-			var/datum/stack_recipe_list/R = recipe
-			L["[R.title]"] = recursively_build_recipes(R.recipes)
-		if(istype(recipe, /datum/stack_recipe))
-			var/datum/stack_recipe/R = recipe
-			L["[R.title]"] = build_recipe(R, user)
-	return L
+/// The recipes in a list and in the lists within it, as the window shows them.
+/obj/item/stack/proc/recipes_data(list/recipe_list, mob/user, group)
+	. = list()
+	for(var/entry in recipe_list)
+		if(istype(entry, /datum/stack_recipe_list))
+			var/datum/stack_recipe_list/within = entry
+			. += recipes_data(within.recipes, user, within.title)
+			continue
+		var/datum/stack_recipe/recipe = entry
+		var/atom/made = recipe.result_type
+		. += list(list(
+			"id" = REF(recipe),
+			"name" = recipe.title,
+			"text" = initial(made.desc),
+			"group" = group,
+			"picture" = thing_picture(made),
+			"takes" = recipe.req_amount,
+			"makes" = recipe.res_amount,
+			"at_once" = recipe.most_at_once(),
+			"tools" = islist(recipe.required_tools) ? recipe.required_tools : (recipe.required_tools ? list(recipe.required_tools) : list()),
+		))
 
-/**
- * Returns a list of properties of a given recipe
- *
- * Arguments:
- * * R - The stack recipe we are using to get a list of properties
- */
-/obj/item/stack/proc/build_recipe(datum/stack_recipe/R, mob/user)
-	var/has_tools = R.required_tools ? 0 : 1
-	var/list/nearby_tools = list()
-	if(!has_tools)
-		var/mob/living/carbon/human/H = user
-		var/obj/item/held = H.held_items.Copy()
-		list_clear_nulls(held)
-		var/list/possible_tools = held + locate(/obj/item) in view(0, user.loc)
-		// var/list/possible_tools = locate(/obj/item) in view(0, user.loc)
-		// if(!islist(possible_tools) && possible_tools)
-		// 	var/obj/item/possible_tool = possible_tools
-		// 	nearby_tools |= possible_tool.tool_behaviour
-		for(var/obj/item/I in possible_tools)
-			nearby_tools |= I.tool_behaviour
-		if(islist(R.required_tools))
-			var/all_tools = 1
-			for(var/tool in R.required_tools)
-				if(!(tool in nearby_tools))
-					all_tools = 0
-			has_tools = all_tools
-		else
-			if(R.required_tools in nearby_tools)
-				has_tools = 1
+/// How many times over the recipe can be made in one go. Only things that stack come in numbers.
+/datum/stack_recipe/proc/most_at_once()
+	return ispath(result_type, /obj/item/stack) ? max(1, round(max_res_amount / res_amount)) : 1
 
-	var/list/L = list(
-		"res_amount" = R.res_amount,
-		"max_res_amount" = R.max_res_amount,
-		"req_amount" = R.req_amount,
-		"ref" = "\ref[R]",
-		"tools" = R.required_tools ? (islist(R.required_tools) ? jointext(R.required_tools, ", "): R.required_tools) : 0,
-		"has_tools" = has_tools
-	)
-	return L
+/// Whether user has every tool the recipe asks for in hand or at their feet.
+/obj/item/stack/proc/has_tools(datum/stack_recipe/recipe, mob/user)
+	if(!recipe.required_tools)
+		return TRUE
+	var/list/missing = islist(recipe.required_tools) ? recipe.required_tools.Copy() : list(recipe.required_tools)
+	for(var/obj/item/tool in user.held_items)
+		missing -= tool.tool_behaviour
+	for(var/obj/item/tool in storey_contents(get_turf(user), user))
+		missing -= tool.tool_behaviour
+	return !length(missing)
 
 /**
  * Checks if the recipe is valid to be used
@@ -177,85 +157,69 @@
 	return GLOB.hands_state
 
 /obj/item/stack/ui_interact(mob/user, datum/tgui/ui)
+	if(!length(recipes))
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "Stack", name)
+		ui = new(user, src, "_Stack", capitalize(name))
 		ui.open()
 
+/obj/item/stack/ui_static_data(mob/user)
+	return list("recipes" = recipes_data(recipes, user))
+
 /obj/item/stack/ui_data(mob/user)
-	var/list/data = list()
-	data["amount"] = get_amount()
-	data["recipes"] = recursively_build_recipes(recipes, user)
-	return data
+	return list("amount" = get_amount(), "of" = name)
 
-// /obj/item/stack/ui_static_data(mob/user)
-// 	var/list/data = list()
-
-// 	return data
-
-/obj/item/stack/ui_act(action, params)
+/obj/item/stack/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	if(.)
+	if(. || action != "make")
 		return
+	var/datum/stack_recipe/recipe = locate(params["id"])
+	if(!istype(recipe) || !is_valid_recipe(recipe, recipes))
+		return FALSE
+	var/times = round(text2num(params["times"]) || 1)
+	if(times < 1 || times > recipe.most_at_once())
+		return FALSE
+	return make(ui.user, recipe, times)
 
-	switch(action)
-		if("make")
-			var/datum/stack_recipe/recipe = locate(params["ref"])
-			if(!is_valid_recipe(recipe, recipes)) //href exploit protection
-				return
-			var/multiplier = text2num(params["multiplier"])
-			if(!multiplier || (multiplier <= 0)) //href exploit protection
-				return
-			if(!building_checks(recipe, multiplier))
-				return
-			if(recipe.time)
-				var/adjusted_time = 0
-				usr.visible_message(span_notice("[usr] starts building \a [recipe.title].") , span_notice("You start building \a [recipe.title]..."))
-				if(HAS_TRAIT(usr, recipe.trait_booster))
-					adjusted_time = (recipe.time * recipe.trait_modifier)
-				else
-					adjusted_time = recipe.time
-				if(!do_after(usr, adjusted_time, target = usr))
-					return
-				if(!building_checks(recipe, multiplier))
-					return
-
-			var/obj/O
-			if(recipe.res_amount > 1 && !isstack(recipe.result_type))
-				for(var/i in 1 to recipe.res_amount)
-					var/obj/obj = new recipe.result_type (usr.drop_location())
-					obj.apply_material(materials)
-			else if(recipe.res_amount > 1 && isstack(recipe.result_type))
-				O = new recipe.result_type(usr.drop_location(), recipe.res_amount * multiplier)
-			else if(ispath(recipe.result_type, /turf))
-				var/turf/T = usr.drop_location()
-				if(!isturf(T))
-					return
-				T.PlaceOnTop(recipe.result_type)
-				if(materials)
-					T.apply_material(materials)
-			else
-				O = new recipe.result_type(usr.drop_location())
-			if(O)
-				O.setDir(usr.dir)
-				if(materials)
-					O.apply_material(materials)
-			use(recipe.req_amount * multiplier)
-
-			if(isitem(O))
-				usr.put_in_hands(O)
-
-			if(QDELETED(O))
-				return //It's a stack and has already been merged
-
-			O.add_fingerprint(usr)
-
-			//BubbleWrap - so newly formed boxes are empty
-			if(istype(O, /obj/item/storage))
-				for (var/obj/item/I in O)
-					qdel(I)
-			//BubbleWrap END
-			return TRUE
+/// Makes a recipe out of the stack, times over. Returns TRUE when it is done.
+/obj/item/stack/proc/make(mob/user, datum/stack_recipe/recipe, times = 1)
+	if(!has_tools(recipe, user))
+		to_chat(user, span_warning("You don't have the tools for that."))
+		return FALSE
+	if(!building_checks(recipe, times, user))
+		return FALSE
+	if(recipe.time)
+		user.visible_message(span_notice("[user] starts making \a [recipe.title]."), span_notice("You start making \a [recipe.title]..."))
+		var/time = HAS_TRAIT(user, recipe.trait_booster) ? recipe.time * recipe.trait_modifier : recipe.time
+		if(!do_after(user, time, target = user) || QDELETED(src) || !user.is_holding(src) || !building_checks(recipe, times, user))
+			return FALSE
+	var/turf/here = user.drop_location()
+	if(!isturf(here))
+		return FALSE
+	var/own_materials = materials // using up the last of the stack deletes it
+	if(!use(recipe.req_amount * times))
+		return FALSE
+	if(ispath(recipe.result_type, /turf))
+		here.PlaceOnTop(recipe.result_type)
+		if(own_materials)
+			here.apply_material(own_materials)
+		return TRUE
+	var/amount = recipe.res_amount * times
+	var/stacks = ispath(recipe.result_type, /obj/item/stack)
+	for(var/i in 1 to (stacks ? 1 : amount))
+		var/obj/made = stacks ? new recipe.result_type(here, amount) : new recipe.result_type(here)
+		if(QDELETED(made)) // it went into a stack that lay here
+			break
+		if(storey_of(user))
+			made.set_storey(storey_of(user))
+		made.setDir(user.dir)
+		if(own_materials)
+			made.apply_material(own_materials)
+		made.add_fingerprint(user)
+		if(isitem(made))
+			user.put_in_hands(made)
+	return TRUE
 
 /obj/item/stack/vv_edit_var(vname, vval)
 	if(vname == NAMEOF(src, amount))
@@ -267,29 +231,29 @@
 		return TRUE
 	return ..()
 
-/obj/item/stack/proc/building_checks(datum/stack_recipe/recipe, multiplier)
+/obj/item/stack/proc/building_checks(datum/stack_recipe/recipe, multiplier, mob/user)
 	if (get_amount() < recipe.req_amount*multiplier)
 		if (recipe.req_amount*multiplier>1)
-			to_chat(usr, span_warning("You haven't got enough [src] to build \the [recipe.req_amount*multiplier] [recipe.title]\s!"))
+			to_chat(user, span_warning("You haven't got enough [src] to build \the [recipe.req_amount*multiplier] [recipe.title]\s!"))
 		else
-			to_chat(usr, span_warning("You haven't got enough [src] to build \the [recipe.title]!"))
+			to_chat(user, span_warning("You haven't got enough [src] to build \the [recipe.title]!"))
 		return FALSE
-	var/turf/dest_turf = get_turf(usr)
+	var/turf/dest_turf = get_turf(user)
 
 	if(recipe.one_per_turf && (locate(recipe.result_type) in dest_turf))
-		to_chat(usr, span_warning("There is another [recipe.title] here!"))
+		to_chat(user, span_warning("There is another [recipe.title] here!"))
 		return FALSE
 
 	if(recipe.on_floor)
 		if(!isfloorturf(dest_turf))
-			to_chat(usr, span_warning("\The [recipe.title] must be constructed on the floor!"))
+			to_chat(user, span_warning("\The [recipe.title] must be constructed on the floor!"))
 			return FALSE
 
 		for(var/obj/object in dest_turf)
 			if(istype(object, /obj/structure/table))
 				continue
 			if(object.density || NO_BUILD & object.obj_flags)
-				to_chat(usr, span_warning("There is \a [object.name] here. You can\'t make \a [recipe.title] here!"))
+				to_chat(user, span_warning("There is \a [object.name] here. You can\'t make \a [recipe.title] here!"))
 				return FALSE
 	if(recipe.placement_checks)
 		switch(recipe.placement_checks)
@@ -298,11 +262,11 @@
 				for(var/direction in GLOB.cardinals)
 					step = get_step(dest_turf, direction)
 					if(locate(recipe.result_type) in step)
-						to_chat(usr, span_warning("\The [recipe.title] must not be built directly adjacent to another!"))
+						to_chat(user, span_warning("\The [recipe.title] must not be built directly adjacent to another!"))
 						return FALSE
 			if(STACK_CHECK_ADJACENT)
 				if(locate(recipe.result_type) in range(1, dest_turf))
-					to_chat(usr, span_warning("\The [recipe.title] must be constructed at least one tile away from others of its type!"))
+					to_chat(user, span_warning("\The [recipe.title] must be constructed at least one tile away from others of its type!"))
 					return FALSE
 	return TRUE
 

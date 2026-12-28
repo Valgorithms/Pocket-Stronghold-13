@@ -8,9 +8,9 @@
  */
 
 /// Somebody who has stood still for this long starts to look about.
-#define LIMB_IDLE_AFTER (10 SECONDS)
+#define LIMB_IDLE_AFTER (4 SECONDS)
 /// The chance of that each time they breathe, in percent.
-#define LIMB_IDLE_CHANCE 20
+#define LIMB_IDLE_CHANCE 35
 
 /// When this person last took a step, sat down or got up.
 /mob/living/carbon/human/var/tmp/limb_stepped_at = 0
@@ -210,21 +210,35 @@
 
 // ---- Standing about ----
 
-/// Shows somebody with nothing to do as they stand there. Called from Life().
+/// TRUE while this person stands about where somebody can see it, and so is seen to breathe.
+/mob/living/carbon/human/proc/limb_stands_about()
+	return body_position != LYING_DOWN && !buckled && !pulledby && !throwing && !ground_rest && !wading && limbs_own_alpha(src) == 255 && limbs_can() && limbs_seen()
+
+/// Has whoever stands about breathe, with a small movement now and then. Called from Life().
+/mob/living/carbon/human/proc/limbs_live()
+	if(!limb_idle() && !limb_rig && limb_stands_about())
+		limbs_breathe()
+
+/// Shows somebody with nothing to do as they stand there: a look round, a scratch, the weight moved over.
 /mob/living/carbon/human/proc/limb_idle()
 	if(!limb_stepped_at) // they have only just come into the world
 		limb_stepped_at = world.time
-	if(stat != CONSCIOUS || world.time < limb_stepped_at + LIMB_IDLE_AFTER || a_intent == INTENT_HARM || pulledby || pulling || !prob(LIMB_IDLE_CHANCE))
+	if(stat != CONSCIOUS || world.time < limb_stepped_at + LIMB_IDLE_AFTER || a_intent == INTENT_HARM || pulledby || pulling || sneak || wading || !prob(LIMB_IDLE_CHANCE))
 		return FALSE
 	if(!limbs_at_rest() || body_position == LYING_DOWN || !limbs_can() || !limbs_seen())
 		return FALSE
 	var/turf/ahead = get_step(src, limb_facing(dir))
 	var/obj/structure/campfire/fire = ahead && storey_locate(/obj/structure/campfire, ahead, src)
+	var/name = pick(limb_idle_moves(limb_rig?.low, limb_rig?.breathing))
 	if(fire?.burning)
-		return limb_aside("warm hands")
-	if(GLOB.fortress?.location_at(get_turf(src), storey_of(src), FORTRESS_TAVERN))
-		return limb_aside(pick("talk", "laugh", "nod", "chuckle", "look round", "shrug"))
-	return limb_aside(pick("breathe", "breathe", "shift weight", "shift weight", "look round", "look round", "scratch", "roll shoulders"))
+		name = "warm hands"
+	else if(GLOB.fortress?.location_at(get_turf(src), storey_of(src), FORTRESS_TAVERN))
+		name = pick("talk", "laugh", "nod", "chuckle", "look round", "shrug")
+	if(!limb_aside(name))
+		return FALSE
+	var/obj/effect/limb_rig/person/rig = limb_rig
+	rig.act_idle = TRUE // it ends as soon as they walk off
+	return TRUE
 
 #undef LIMB_IDLE_AFTER
 #undef LIMB_IDLE_CHANCE

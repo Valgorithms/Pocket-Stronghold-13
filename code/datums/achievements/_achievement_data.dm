@@ -143,8 +143,8 @@
 
 /client/verb/checkachievements()
 	set category = "OOC"
-	set name = "📘 Achievements"
-	set desc = "See all of your achievements!"
+	set name = "Achievements"
+	set desc = "See what you have achieved."
 	set hidden = TRUE
 
 	player_details.achievements.ui_interact(usr)

@@ -479,6 +479,9 @@
 /datum/material/cloth/cotton
 	name = "cotton"
 
+/datum/material/cloth/wool
+	name = "wool"
+
 /datum/material/cloth/pig_tail_cotton
 	name = "pig tail cotton"
 

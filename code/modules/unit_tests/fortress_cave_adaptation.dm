@@ -85,6 +85,8 @@
 	GLOB.surface_z = base.z
 	fort.caravan_minutes = 0
 	fort.cave_adaptation_minute = 0
+	GLOB.outdoors.pass_time(fort, 0) // the sky still has the hour that an earlier test left, which may be night
+	TEST_ASSERT(GLOB.outdoors.sun_is_up(), "The sun should be up in the first minutes of a fortress")
 	TEST_ASSERT(is_on_surface(dwarf), "A tile at surface_z should be on the surface")
 	TEST_ASSERT(!is_underground(dwarf), "A tile at surface_z should not be underground")
 	TEST_ASSERT(!winter_holds(dwarf), "Surface in spring is not winter")

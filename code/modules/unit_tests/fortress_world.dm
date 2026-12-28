@@ -43,8 +43,8 @@
 	for(var/i in made.find_sites(list("calm"), list()))
 		TEST_ASSERT(made.savagery[i] <= 33 && made.evil[i] <= 33, "Find Site calm only lists calm tiles")
 
-	var/datum/world_map_view/view = new(null, made)
-	var/list/shown = view.ui_static_data(null)
+	var/datum/world_map_view/view = new(made)
+	var/list/shown = made.map_data()
 	for(var/layer in list("biome", "water", "elevation", "rainfall", "temperature", "savagery", "evil"))
 		TEST_ASSERT_EQUAL(length(shown[layer]), 33 * 33, "the World Map sends one [layer] character per tile")
 	TEST_ASSERT_EQUAL(length(shown["sites"]), length(made.sites), "the World Map shows every site")

@@ -39,8 +39,8 @@ GLOBAL_VAR_INIT(king, null)
 		to_chat(user, span_warning("YOU HAVE NO POWER!"))
 		return
 	if(istype(actiontype,/datum/action/item_action/send_message_action))
-		var/msg = stripped_input(user, "What to say?", "Message:")
-		if(!msg)
+		var/msg = tgui_input_text(user, "What do you tell every dwarf?", "Crown", max_length = MAX_MESSAGE_LEN)
+		if(!msg || QDELETED(src) || QDELETED(user) || user.stat != CONSCIOUS || GLOB.king != user)
 			return
 		user.whisper("[msg]")
 		send_message(user, "<b>\[K\][user]</b>: [msg]")

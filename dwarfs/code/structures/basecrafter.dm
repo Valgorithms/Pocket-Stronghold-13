@@ -18,6 +18,26 @@
 	QDEL_NULL(selected_recipe)
 	return ..()
 
+/obj/structure/crafter/world_save_extra()
+	. = ..()
+	if(selected_recipe)
+		. = list("recipe" = selected_recipe.type)
+
+/obj/structure/crafter/world_save_extra_loaded(list/extra)
+	. = ..()
+	var/recipe_type = text2path(extra["recipe"])
+	if(!ispath(recipe_type, used_recipe_type))
+		return
+	QDEL_NULL(selected_recipe)
+	selected_recipe = new recipe_type(src)
+	check_ready()
+
+/// Saves from before the recipe was kept come back with none: nothing is ready then.
+/obj/structure/crafter/world_save_loaded()
+	. = ..()
+	if(!selected_recipe)
+		ready = FALSE
+
 /// The grade an assembled result comes out at: the recipe's quality roll for
 /// non-minigame recipes, the highest part grade otherwise, less stress.
 /obj/structure/crafter/proc/roll_craft_grade(mob/living/user, datum/crafter_recipe/recipe, obj/item/result, base_grade)
@@ -94,111 +114,94 @@
 	if(busy)
 		to_chat(user, span_warning("Somebody is already using [src]."))
 	else if(ready)
-		busy = TRUE
-		to_chat(user, span_notice("You start assembling [selected_recipe]..."))
-		var/res_grade = selected_recipe.start_crafting(user)
-
-		// minigame was aborted or state changed while yielding
-		if(QDELETED(src) || QDELETED(user) || !selected_recipe || !ready || (!res_grade && selected_recipe.minigame))
-			busy = FALSE
-			return
-
-		res_grade = get_highest_grade(res_grade)
-		var/final_grade = res_grade
-		var/channel = playsound(src, craft_sound, 60, TRUE)
-		var/assembly_time = selected_recipe.crafting_time
-
-		if(selected_recipe.affecting_skill)
-			assembly_time *= user.get_skill_modifier(selected_recipe.affecting_skill, SKILL_SPEED_MODIFIER)
-
-		if(!do_after(user, assembly_time, src) || QDELETED(src) || QDELETED(user) || !selected_recipe || !ready)
-			busy = FALSE
-			stop_sound_channel_nearby(src, channel)
-			return
-		stop_sound_channel_nearby(src, channel)
-
-		if(!selected_recipe.result || selected_recipe.result_amount <= 0)
-			busy = FALSE
-			return
-
-		var/list/_materials = list()
-		var/list/_parts = list()
-		var/obj/O
-
-		for(var/obj/I in contents)
-			if(I.obj_flags & USES_GRADES)
-				_parts[I.type] = I.grade
-			if(I.materials)
-				_materials[I.part_name] = I.materials
-
-		// if we have only one component, we just use that material, no need for a part list
-		if(length(_materials) == 1)
-			var/part_name = _materials[1]
-			_materials = _materials[part_name]
-
-		var/own_storey = storey_of(src)
-		for(var/i in 1 to selected_recipe.result_amount)
-			O = new selected_recipe.result(loc)
-			if(own_storey)
-				O.set_storey(own_storey)
-			O.pixel_x += rand(-8, 8)
-			O.pixel_z += rand(-8, 8)
-			O.apply_material(_materials)
-
-			if(length(_parts) > 1)
-				O.grade_parts = _parts
-
-			final_grade = roll_craft_grade(user, selected_recipe, O, res_grade)
-			O.grade = final_grade
-			if(selected_recipe.affecting_skill && !selected_recipe.minigame)
-				O.update_stats(final_grade)
-			else
-				O.update_stats()
-			record_created_wealth(O)
-
-		if(O && selected_recipe.affecting_skill)
-			if(selected_recipe.minigame)
-				var/mob/last_user = selected_recipe.minigame.last_user?.resolve() || user
-				if(last_user)
-					last_user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * final_grade)
-			else
-				user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * final_grade)
-
-		if(O)
-			to_chat(user, span_notice("You assemble \a [O]."))
-		QDEL_NULL(selected_recipe)
-		for(var/atom/movable/M as anything in contents.Copy())
-			qdel(M)
-		update_appearance()
-		ready = FALSE
-		busy = FALSE
-	else if(selected_recipe && contents.len)
-		var/answer = tgui_alert(user, "Cancel current assembly?", capitalize(name), list("Yes", "No"))
-		if(answer != "Yes" || !answer || QDELETED(src) || QDELETED(user) || !user.Adjacent(src) || !same_storey(user, src) || busy || !selected_recipe)
-			return
-
-		for(var/I in contents.Copy())
-			var/atom/movable/M = I
-			M.forceMove(drop_location())
-			if(storey_of(src))
-				M.set_storey(storey_of(src))
-
-		to_chat(user, span_notice("You cancel the assembly of [selected_recipe]."))
-		QDEL_NULL(selected_recipe)
-		ready = FALSE
-		update_appearance()
+		assemble(user)
 	else
-		var/list/recipes = list()
-		for(var/t in subtypesof(used_recipe_type))
-			var/datum/crafter_recipe/recipe_type = t
-			var/recipe_name = initial(recipe_type.name)
-			recipes[recipe_name] = recipe_type
-		// Until something lies on the table the choice can still be changed.
-		var/datum/crafter_recipe/old_recipe = selected_recipe
-		var/answer = tgui_input_list(user, "What to assemble?", capitalize(name), recipes)
-		if(!answer || !(answer in recipes) || QDELETED(src) || QDELETED(user) || !user.Adjacent(src) || !same_storey(user, src) || selected_recipe != old_recipe || !set_recipe(recipes[answer]))
-			return
-		to_chat(user, span_notice("You select [selected_recipe.name] for assembly."))
+		ui_interact(user)
+
+/// Makes the chosen thing out of what lies on the table.
+/obj/structure/crafter/proc/assemble(mob/user)
+	if(busy || !ready || !selected_recipe)
+		return
+	busy = TRUE
+	to_chat(user, span_notice("You start assembling [selected_recipe]..."))
+	var/res_grade = selected_recipe.start_crafting(user)
+
+	// minigame was aborted or state changed while yielding
+	if(QDELETED(src) || QDELETED(user) || get_dist(user, src) > 2 || !same_storey(user, src) || !selected_recipe || !ready || (!res_grade && selected_recipe.minigame))
+		busy = FALSE
+		return
+
+	res_grade = get_highest_grade(res_grade)
+	var/final_grade = res_grade
+	var/channel = playsound(src, craft_sound, 60, TRUE)
+	var/assembly_time = selected_recipe.crafting_time
+
+	if(selected_recipe.affecting_skill)
+		assembly_time *= user.get_skill_modifier(selected_recipe.affecting_skill, SKILL_SPEED_MODIFIER)
+
+	if(!do_after(user, assembly_time, src) || QDELETED(src) || QDELETED(user) || !selected_recipe || !ready)
+		busy = FALSE
+		stop_sound_channel_nearby(src, channel)
+		return
+	stop_sound_channel_nearby(src, channel)
+
+	if(!selected_recipe.result || selected_recipe.result_amount <= 0)
+		busy = FALSE
+		return
+
+	var/list/_materials = list()
+	var/list/_parts = list()
+	var/obj/O
+
+	for(var/obj/I in contents)
+		if(I.obj_flags & USES_GRADES)
+			_parts[I.type] = I.grade
+		if(I.materials)
+			_materials[I.part_name] = I.materials
+
+	// if we have only one component, we just use that material, no need for a part list
+	if(length(_materials) == 1)
+		var/part_name = _materials[1]
+		_materials = _materials[part_name]
+
+	var/own_storey = storey_of(src)
+	for(var/i in 1 to selected_recipe.result_amount)
+		O = new selected_recipe.result(loc)
+		if(own_storey)
+			O.set_storey(own_storey)
+		O.pixel_x += rand(-8, 8)
+		O.pixel_z += rand(-8, 8)
+		O.apply_material(_materials)
+
+		if(length(_parts) > 1)
+			O.grade_parts = _parts
+
+		final_grade = roll_craft_grade(user, selected_recipe, O, res_grade)
+		O.grade = final_grade
+		if(selected_recipe.affecting_skill && !selected_recipe.minigame)
+			O.update_stats(final_grade)
+		else
+			O.update_stats()
+		O.crafted_out_of(contents, user)
+		record_created_wealth(O)
+
+	if(O && selected_recipe.affecting_skill)
+		if(selected_recipe.minigame)
+			var/mob/last_user = selected_recipe.minigame.last_user?.resolve() || user
+			if(last_user)
+				last_user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * final_grade)
+		else
+			user.adjust_experience(selected_recipe.affecting_skill, selected_recipe.exp_gain * final_grade)
+
+	if(O)
+		to_chat(user, span_notice("You assemble \a [O]."))
+	QDEL_NULL(selected_recipe)
+	for(var/atom/movable/M as anything in contents.Copy())
+		qdel(M)
+	update_appearance()
+	ready = FALSE
+	busy = FALSE
+	SStgui.update_uis(src)
 
 /// Picks recipe_type in place of what was chosen before. FALSE while the table is in use.
 /obj/structure/crafter/proc/set_recipe(recipe_type)
@@ -207,6 +210,7 @@
 	QDEL_NULL(selected_recipe)
 	selected_recipe = new recipe_type(src)
 	ready = FALSE
+	SStgui.update_uis(src)
 	return TRUE
 
 /obj/structure/crafter/attackby(obj/item/I, mob/user, params)
@@ -251,6 +255,7 @@
 			user.visible_message(span_notice("[user] places [item_name] on \the [src]."), span_notice("You place [item_name] on \the [src]."))
 			check_ready()
 			update_appearance()
+			SStgui.update_uis(src)
 		else
 			to_chat(user, span_warning("There is enough of [I.name]."))
 	else

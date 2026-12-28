@@ -77,6 +77,9 @@
 	if(storey_ladder_blocked(loc, target))
 		to_chat(user, span_warning("A wall blocks [src]."))
 		return TRUE
+	if(user.ridden_horse())
+		to_chat(user, span_warning("[user.buckled] can't climb [src]."))
+		return TRUE
 	user.visible_message(span_notice("[user] climbs [target > user.storey ? "up" : "down"] [src]."), span_notice("You climb [target > user.storey ? "up" : "down"] [src]."))
 	user.limb_work_as("climb")
 	if(!do_after(user, 2 SECONDS, src))

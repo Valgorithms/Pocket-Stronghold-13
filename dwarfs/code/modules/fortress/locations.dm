@@ -1,16 +1,16 @@
-// Taverns and temples (Fortress Mode), after Dwarf Fortress's locations.
+// Taverns and temples (Fortress Mode), after Dwarf Fortress's locations. Guildhalls are in
+// guilds.dm, libraries in libraries.dm, museums in museums.dm.
 //
 // A location is a stockpile zone of kind FORTRESS_TAVERN or FORTRESS_TEMPLE, marked out
-// in Stockpiles (IC tab) like any stockpile and saved with them.
+// on the Plan page of the Fortress window like any stockpile and saved with them.
 //
 // - Tavern: dwarves who spend time in a furnished tavern (a table in it) with at least
 //   one other dwarf get a good thought every half minute they are there together.
-// - Temple: Pray (IC tab) inside a temple gives a good thought, once every
+// - Temple: Pray (Character tab) inside a temple gives a good thought, once every
 //   TEMPLE_PRAYER_COOLDOWN. A richer temple gives a better one: under TEMPLE_VALUE it is
 //   a shrine, from TEMPLE_COMPLEX_VALUE a temple complex. Value is what lies and stands
 //   in it (fortress_item_value) plus its engravings.
 
-#define TEMPLE_VALUE 500
 #define TEMPLE_COMPLEX_VALUE 2500
 #define TEMPLE_PRAYER_COOLDOWN (10 MINUTES)
 #define LOCATION_ENGRAVING_VALUE 50
@@ -25,7 +25,7 @@
 		for(var/obj/O in T)
 			if(storey_of(O) != storey || istype(O, /obj/effect))
 				continue
-			. += fortress_item_value(O)
+			. += fortress_item_value(O) + O.shown_value()
 		var/list/engraving = GLOB.fortress.engravings[engraving_key(T, storey)]
 		if(islist(engraving))
 			. += (engraving["grade"] || 1) * LOCATION_ENGRAVING_VALUE
@@ -60,6 +60,12 @@
 /datum/fortress_state/proc/location_words(datum/stockpile/S)
 	if(S.kind == FORTRESS_BARRACKS)
 		return S.barracks_words()
+	if(S.kind == FORTRESS_GUILDHALL)
+		return S.guildhall_words()
+	if(S.kind == FORTRESS_LIBRARY)
+		return S.library_words()
+	if(S.kind == FORTRESS_MUSEUM)
+		return S.museum_words()
 	var/value = round(S.location_value())
 	var/here = length(S.dwarves_inside())
 	if(S.kind == FORTRESS_TEMPLE)
@@ -136,7 +142,6 @@
 /datum/mood_event/prayed/complex
 	mood_change = 6
 
-#undef TEMPLE_VALUE
 #undef TEMPLE_COMPLEX_VALUE
 #undef TEMPLE_PRAYER_COOLDOWN
 #undef LOCATION_ENGRAVING_VALUE

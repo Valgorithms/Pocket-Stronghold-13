@@ -61,9 +61,9 @@
 /datum/fortress_record/proc/wake_refusal(key)
 	if(!leader_only || key == owner)
 		return null
-	if(GLOB.directory[owner])
+	if(GLOB.directory[owner] || lobby_players()[owner])
 		return null
-	return "[name] only wakes while its leader, [owner], is online."
+	return "[name] only wakes while its leader, [shown_account(owner)], is online."
 
 /// Reads the roster fields of a fortress.json. Returns null, or what is wrong.
 /datum/fortress_record/proc/roster_from_list(list/data)
@@ -111,17 +111,15 @@
 	if(!key)
 		return "That is not a ckey."
 	if(record.is_banned(key))
-		return "[key] is banned from [record.name]. Lift the ban first."
+		return "[shown_account(key)] is banned from [record.name]. Lift the ban first."
 	if(record.is_member(key) || (key in record.whitelist))
-		return "[key] is already on [record.name]'s list."
+		return "[shown_account(key)] is already on [record.name]'s list."
 	record.whitelist |= key
 	record.requests -= key
 	save(record)
 	push_roster(record)
-	var/client/C = GLOB.directory[key]
-	if(C && isnewplayer(C.mob))
-		var/mob/dead/new_player/player = C.mob
-		player.fortress_invite_to_record(record, by)
+	var/mob/dead/new_player/player = lobby_players()[key]
+	player?.fortress_menu_notice("start", "[shown_account(by || record.owner)] invites you to [record.name], which is [record.state_text()].")
 	return null
 
 /// Bans key from a fortress. Returns null, or why not.
@@ -132,7 +130,7 @@
 	if(key == record.owner)
 		return "The leader can't be banned. Hand over the lead first."
 	if(record.is_banned(key))
-		return "[key] is already banned."
+		return "[shown_account(key)] is already banned."
 	if(length(record.banned) >= FORTRESS_BAN_LIMIT)
 		return "[record.name] already has [FORTRESS_BAN_LIMIT] bans."
 	record.members -= key
@@ -223,23 +221,7 @@
 		var/old = record.owner
 		hand_over(record, best)
 		log_game("Fortress [record.id] ([record.name]): [old] was away [today - owner_seen] days; [best] now leads it.")
-		var/client/C = GLOB.directory[best]
-		if(C)
-			to_chat(C, span_boldnotice("[old] has been away for [FORTRESS_LEADER_AWAY_DAYS] days, so you now lead [html_encode(record.name)]."))
+		tell_account(best, span_boldnotice("[shown_account(old)] has been away for [FORTRESS_LEADER_AWAY_DAYS] days, so you now lead [html_encode(record.name)]."))
 		.++
-
-// ---- lobby player side --------------------------------------------------------
-
-/// Asks a player in the lobby, without holding up the caller, to join a fortress
-/// they were invited to.
-/mob/dead/new_player/proc/fortress_invite_to_record(datum/fortress_record/record, by)
-	set waitfor = FALSE
-	var/answer = tgui_alert(src, "[by || record.owner] invites you to [record.name], which is [record.state_text()].", "Fortress invite", list("Join now", "Later"), 5 MINUTES)
-	if(answer != "Join now" || QDELETED(src) || !client)
-		return
-	if(record.store?.records[record.id] != record || !record.admits(ckey))
-		to_chat(src, span_warning("That invite is no longer open."))
-		return
-	fortress_join(record)
 
 #undef FORTRESS_BAN_LIMIT

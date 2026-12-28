@@ -38,8 +38,8 @@
 
 /// The labors a fortress may hand out, by name.
 /proc/fortress_labors()
-	var/static/list/labors = list(FORTRESS_LABOR_WORKSHOP, FORTRESS_LABOR_MINE, FORTRESS_LABOR_FARM,
-		FORTRESS_LABOR_HAUL, FORTRESS_LABOR_TIDY, FORTRESS_LABOR_SOCIALISE)
+	var/static/list/labors = list(FORTRESS_LABOR_WORKSHOP, FORTRESS_LABOR_MINE, FORTRESS_LABOR_FARM, FORTRESS_LABOR_FISH,
+		FORTRESS_LABOR_HUNT, FORTRESS_LABOR_HAUL, FORTRESS_LABOR_TIDY, FORTRESS_LABOR_DEFENCE, FORTRESS_LABOR_SOCIALISE)
 	return labors
 
 /// "workshop work", "digging and felling" and so on, for the panels and messages.
@@ -50,11 +50,17 @@
 		if(FORTRESS_LABOR_MINE)
 			return "digging and felling"
 		if(FORTRESS_LABOR_FARM)
-			return "farming"
+			return "farming and keeping animals"
+		if(FORTRESS_LABOR_FISH)
+			return "fishing"
+		if(FORTRESS_LABOR_HUNT)
+			return "hunting"
 		if(FORTRESS_LABOR_HAUL)
 			return "hauling"
 		if(FORTRESS_LABOR_TIDY)
 			return "tidying up"
+		if(FORTRESS_LABOR_DEFENCE)
+			return "working traps and siege engines"
 		if(FORTRESS_LABOR_SOCIALISE)
 			return "going out"
 	return labor
@@ -158,6 +164,9 @@
 /proc/can_work_labor(mob/living/carbon/human/H, labor)
 	if(!istype(H) || !(labor in fortress_labors()))
 		return FALSE
+	// Children only carry, tidy and pick what is ripe (dwarf_hauling.dm).
+	if(H.is_child() && !(labor in list(FORTRESS_LABOR_HAUL, FORTRESS_LABOR_TIDY, FORTRESS_LABOR_FARM)))
+		return FALSE
 	// A player's dwarf is theirs: an order never takes work away from the player.
 	if(H.client || ps13_discord_mob_played(H))
 		return TRUE
@@ -199,6 +208,21 @@
 		if(!isnull(allowed))
 			return allowed
 	return TRUE
+
+/// TRUE when somebody gave H this labor by name: by hand, or by picking H for a detail that keeps the labor to its own.
+/proc/labor_given_by_name(mob/living/carbon/human/H, labor)
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fort || !can_work_labor(H, labor))
+		return FALSE
+	var/key = fortress_member_key(H)
+	var/list/overrides = fort.work_overrides[key]
+	if(islist(overrides) && overrides[labor])
+		return TRUE
+	for(var/name in fort.work_details)
+		var/datum/work_detail/detail = fort.work_details[name]
+		if((labor in detail.labors) && detail.labor_mode(labor) == WORK_DETAIL_ONLY && (key in detail.members))
+			return TRUE
+	return FALSE
 
 /// Makes a work detail. Returns it, or null when the name is taken or the fortress is full.
 /datum/fortress_state/proc/add_work_detail(name, list/labors, mode = WORK_DETAIL_ONLY)
@@ -325,13 +349,6 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 /datum/work_details_panel/ui_state(mob/user)
 	return GLOB.conscious_state
 
-/datum/work_details_panel/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "_WorkDetails", "Work Details")
-		ui.open()
-		ui.set_autoupdate(TRUE)
-
 /datum/work_details_panel/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/datum/work_detail/default_detail = fort.default_work_detail()
@@ -362,7 +379,7 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 	data["details"] = detail_list
 	var/list/dwarves = list()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD)
+		if(H.stat == DEAD || H.is_child())
 			continue
 		var/key = fortress_member_key(H)
 		var/list/raw_overrides = fort.work_overrides[key]
@@ -377,11 +394,12 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 		dwarves += list(list(
 			"key" = key,
 			"name" = H.real_name,
-			"played" = !!H.client,
+			"played" = !!H.client || ps13_discord_mob_played(H),
 			"overrides" = overrides,
 			"effective" = effective,
 		))
 	data["dwarves"] = dwarves
+	data["hunting"] = fort.hunting_data()
 	return data
 
 /datum/work_details_panel/ui_act(action, params)
@@ -464,12 +482,18 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 				if(H.stat != DEAD && fortress_member_key(H) == key)
 					return fort.set_work_override(H, labor, allowed)
 			return FALSE
+		if("hunting_mode")
+			return fort.set_hunting_mode(params["mode"])
+		if("hunting_spare")
+			return fort.toggle_hunting_spared(params["kind"])
+		if("hunting_most")
+			return fort.set_hunters_most(params["most"])
 	return FALSE
 
 /// Who may organise the fortress's work: the leader, the manager, or anyone while
 /// the fortress has no living leader (the stockpile rule).
 /mob/living/carbon/human/verb/fortress_work_details()
 	set name = "Work Details"
-	set category = "IC"
+	set category = "Fortress"
 	set desc = "Say which dwarves may dig, farm, haul, work the workshops and go out."
-	GLOB.work_details_panel.ui_interact(src)
+	open_fortress_window(src, "labour")

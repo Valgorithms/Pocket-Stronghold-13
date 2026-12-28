@@ -10,6 +10,8 @@
 // - Goblin sieges (town and up) bring siege trolls that break through walls.
 // - A trade partner the fortress is at war with (foreign_trade.dm) marches on it once a
 //   year once it is a village: humans in iron, elves in wood.
+// - Armies bring crews with planks, battering rams and catapults along for a fortress that is shut
+//   (siege_train.dm). What they leave behind is the fortress's.
 
 #define SIEGE_RETREAT_TIME (20 MINUTES)
 #define SIEGE_LEAVE_TIME (2 MINUTES)
@@ -46,6 +48,7 @@
 	siege.siege = siege.siege || is_siege
 	for(var/mob/living/L as anything in mobs)
 		siege.attackers += WEAKREF(L)
+		L.in_siege = siege
 	siege.start_count += length(mobs)
 	if(!was_active)
 		var/what = siege.siege ? "siege" : "raid"
@@ -73,6 +76,7 @@
 
 /datum/fortress_state/proc/siege_retreat(list/alive)
 	siege.retreat_at = world.time
+	siege.disband_crews()
 	tell_dwarves(span_boldnotice("The [siege.race] attackers[siege.civ ? " of [siege.civ]" : ""] are retreating!"))
 	var/obj/landmark = length(GLOB.start_landmarks_map_edge) ? pick(GLOB.start_landmarks_map_edge) : null
 	for(var/mob/living/L as anything in alive)
@@ -93,6 +97,11 @@
 	add_chronicle(text)
 	tell_dwarves(span_boldnotice(text))
 	give_fortress_relief("siege_over", /datum/mood_event/siege_over)
+	var/list/left = siege.engines_left()
+	if(length(left))
+		text = "They left [english_list(left)] behind."
+		add_chronicle(text)
+		tell_dwarves(span_notice(text))
 	QDEL_NULL(siege)
 
 /datum/mood_event/siege_over
@@ -166,33 +175,41 @@
 			spots += T
 	if(!length(spots))
 		spots += arrival
-	var/elf = trader["race"] == "elf"
-	var/dwarf = trader["race"] == "dwarf"
-	var/race_label = elf ? "elven" : (dwarf ? "dwarven" : "human")
-	var/faction_name = "war_[trader["civ"]]"
+	var/race_label = trader["race"] == "elf" ? "elven" : (trader["race"] == "dwarf" ? "dwarven" : "human")
 	for(var/n in 1 to count)
-		var/mob/living/carbon/human/soldier = new(pick(spots))
-		soldier.set_species(dwarf ? /datum/species/dwarf : /datum/species/human)
-		if(n == 1)
-			soldier.equipOutfit(elf ? /datum/outfit/war_captain/elf : /datum/outfit/war_captain)
-		else
-			soldier.equipOutfit(elf ? /datum/outfit/war_soldier/elf : /datum/outfit/war_soldier)
-		if(elf || dwarf)
-			soldier.real_name = "[race_label] [n == 1 ? "captain" : "warrior"] [soldier.real_name]"
-			soldier.name = soldier.real_name
-		soldier.faction |= faction_name
-		soldier.a_intent = INTENT_HARM
-		var/datum/ai_controller/goblin/controller = new(soldier)
-		controller.ally_faction = faction_name
-		soldier.ai_controller = controller
-		. += soldier
+		. += make_war_soldier(trader, n == 1, pick(spots))
+	var/datum/fortress_siege/siege = GLOB.fortress.start_siege(trader["civ"], race_label, ., TRUE)
+	. += siege.bring_train(siege_train(GLOB.fortress.title, GLOB.fortress.calendar_season(), race_label), spots, CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(make_war_soldier), trader, FALSE))
 	for(var/mob/living/soldier as anything in .)
 		var/datum/ai_controller/goblin/controller = soldier.ai_controller
 		for(var/mob/living/other as anything in . - soldier)
 			controller.add_teammate(other)
-	GLOB.fortress.start_siege(trader["civ"], race_label, ., TRUE)
 	GLOB.fortress.add_chronicle("An army of [length(.)] came from [trader["civ"]].")
 	log_game("War siege of [length(.)] from [trader["civ"]].")
+
+/// One soldier of trader's army, or its captain, on T.
+/proc/make_war_soldier(list/trader, captain, turf/T)
+	var/elf = trader["race"] == "elf"
+	var/dwarf = trader["race"] == "dwarf"
+	var/mob/living/carbon/human/soldier = new(T)
+	soldier.set_species(elf ? /datum/species/elf : (dwarf ? /datum/species/dwarf : /datum/species/human))
+	if(elf)
+		soldier.dna.species.suit_looks(soldier)
+		soldier.real_name = soldier.dna.species.random_name(soldier.gender, TRUE)
+	if(captain)
+		soldier.equipOutfit(elf ? /datum/outfit/war_captain/elf : /datum/outfit/war_captain)
+	else
+		soldier.equipOutfit(elf ? /datum/outfit/war_soldier/elf : /datum/outfit/war_soldier)
+	if(elf || dwarf)
+		soldier.real_name = "[elf ? "elven" : "dwarven"] [captain ? "captain" : "warrior"] [soldier.real_name]"
+		soldier.name = soldier.real_name
+	var/faction_name = "war_[trader["civ"]]"
+	soldier.faction |= faction_name
+	soldier.a_intent = INTENT_HARM
+	var/datum/ai_controller/goblin/controller = new(soldier)
+	controller.ally_faction = faction_name
+	soldier.ai_controller = controller
+	return soldier
 
 /datum/outfit/war_soldier
 	name = "War Soldier"

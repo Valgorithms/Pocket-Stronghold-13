@@ -5,7 +5,7 @@
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/obj/item/clothing/under/tunic/tunic = allocate(/obj/item/clothing/under/tunic)
 	H.equip_to_slot_or_del(tunic, ITEM_SLOT_ICLOTHING)
-	for(var/people in list(/datum/species/dwarf, /datum/species/human, /datum/species/goblin))
+	for(var/people in list(/datum/species/dwarf, /datum/species/human, /datum/species/elf, /datum/species/goblin))
 		H.set_species(people)
 		if(H.w_uniform != tunic)
 			H.equip_to_slot_or_del(tunic, ITEM_SLOT_ICLOTHING)

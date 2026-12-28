@@ -11,7 +11,7 @@
 //    Training (dwarf_training.dm) waits for sleep, company and prayer, but not for work;
 // 6. work: moods, mandates and workshop orders, digging and felling, farming,
 //    hauling and tidying (dwarf_hauling.dm, dwarf_workshops.dm, dwarf_labour.dm,
-//    dwarf_farming.dm), with a high-priority personal need (praying) ahead of it;
+//    dwarf_farming.dm), hunting (dwarf_hunting.dm), with a high-priority personal need (praying) ahead of it;
 //    a low-priority personal need (needs.dm) before going out on a whim;
 // 7. otherwise go out: pray in a temple, sit in a tavern (dwarf_social.dm), or potter
 //    about. A dwarf that has worked too long without going out goes before work.
@@ -44,6 +44,8 @@
 /proc/dwarf_ai_allowed(mob/living/carbon/human/H)
 	if(!istype(H) || H.stat == DEAD)
 		return FALSE
+	if(H.is_child())
+		return TRUE // nobody can take it, so it lives its own life (dwarf_children.dm)
 	if(H.adventurer || H.adventure_role)
 		return TRUE // under its own AI (adventure_people.dm)
 	if(!(H in GLOB.dwarf_list))
@@ -61,7 +63,7 @@
 /// the AI may not run them.
 /datum/fortress_state/proc/check_dwarf_ai()
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.client || H.adventurer || ps13_discord_mob_played(H))
+		if(H.stat == DEAD || H.client || H.adventurer || H.beast_form || H.snatched || H.marching || ps13_discord_mob_played(H))
 			continue
 		if(dwarf_ai_allowed(H))
 			dwarf_ai_take(H)
@@ -70,7 +72,7 @@
 
 /// Hands an unplayed dwarf to the AI, waking it if it was asleep.
 /proc/dwarf_ai_take(mob/living/carbon/human/H)
-	if(H.client || H.stat == DEAD || ps13_discord_mob_played(H))
+	if(H.client || H.stat == DEAD || H.marching || ps13_discord_mob_played(H))
 		return FALSE
 	if(HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT))
 		REMOVE_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)
@@ -93,7 +95,7 @@
 
 /// A dwarf nobody plays that a player may take: asleep, or run by the AI.
 /proc/fortress_dwarf_free(mob/living/carbon/human/H)
-	if(H.client || H.stat == DEAD || ps13_discord_mob_played(H))
+	if(H.client || H.stat == DEAD || H.is_child() || ps13_discord_mob_played(H))
 		return FALSE
 	return HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT) || istype(H.ai_controller, /datum/ai_controller/dwarf)
 
@@ -185,6 +187,9 @@
 	if(world.time < controller.blackboard[BB_DWARF_BUSY_UNTIL])
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(dwarf_ai_leave_liquid(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	// A soldier on orders fights what it sees; everyone else runs.
 	var/datum/squad/duty = dwarf_ai_on_duty(H)
 	var/mob/living/threat = dwarf_ai_quarry(H, controller, duty) || dwarf_ai_threat(H, duty ? DWARF_AI_SOLDIER_SIGHT : DWARF_AI_FLEE_RANGE)
@@ -195,11 +200,17 @@
 		if(!controller.has_failed(threat))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
+	else if(threat && dwarf_ai_faces_game(H, controller, threat)) // fierce game it was told to hunt (dwarf_hunting.dm)
+		return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat)
+		H.hunting_trip?.give_up(H)
 		if(H.resting) // It was lying on a surgery table.
 			H.set_resting(FALSE, TRUE)
 		controller.blackboard[BB_DWARF_THREAT] = threat
 		controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(!duty && dwarf_ai_shelter(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_resting(H))
@@ -231,6 +242,10 @@
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/retreat_burrow, safe_spot)
 			return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(H.is_child())
+		dwarf_ai_child(H, controller)
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_rescue_or_tend(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
@@ -240,12 +255,31 @@
 	if(dwarf_ai_extinguish_fire(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(!duty && (dwarf_ai_wash(H, controller) || dwarf_ai_bury(H, controller)))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(!duty && dwarf_ai_siege_engines(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(H.vampire && dwarf_ai_vampire(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if((!duty || training) && dwarf_ai_sleep(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	// Whoever is out hunting sees that through before anything at home (dwarf_hunting.dm).
+	if(H.hunting_trip && dwarf_ai_on_hunt(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(!duty && dwarf_ai_clothes(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	// What a dwarf may be given is settled by the fortress's work details
 	// (work_details.dm). A dwarf that may not go out still works, and the other
 	// way round: a rung it may not have is skipped, not waited on.
+	if(dwarf_ai_in_hall(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller, overdue_only = TRUE))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
@@ -257,10 +291,22 @@
 	if(training && dwarf_ai_duty(H, controller, duty))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(dwarf_ai_scholar(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(can_work_labor(H, FORTRESS_LABOR_TIDY) && dwarf_ai_showpieces(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(dwarf_ai_work(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_personal_need(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_go_to_hall(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_visit_museum(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(can_work_labor(H, FORTRESS_LABOR_SOCIALISE) && dwarf_ai_social(H, controller))
@@ -554,8 +600,12 @@
 /// A hostile creature H can see on its storey within range, closest first, or null.
 /proc/dwarf_ai_threat(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	var/best_dist = INFINITY
+	var/shoots = GLOB.fortress?.siege && dwarf_ai_ranged_weapon(H)
 	for(var/mob/living/M as anything in dwarf_ai_threats(H, range))
 		var/dist = get_dist(H, M)
+		// Archers go for the crews of siege engines, unless somebody is right before them.
+		if(shoots && dist > 2 && M.siege_crew && !M.siege_crew.free)
+			dist = 2.5
 		if(dist < best_dist)
 			best_dist = dist
 			. = M
@@ -564,7 +614,10 @@
 /proc/dwarf_ai_threats(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	. = list()
 	for(var/mob/living/M in oview(range, H))
-		if(M.stat != CONSCIOUS || M.lurking || !same_storey(H, M))
+		if(M.stat != CONSCIOUS || M.lurking || M.skulking == SKULK_HIDDEN || !same_storey(H, M) || sneak_holds_back(H, M))
+			continue
+		if(M.skulking) // A thief or a snatcher that was seen.
+			. += M
 			continue
 		// Goblins and their war bands are people too, and share the "neutral" faction
 		// every person starts with, so what counts is whose side they fight for.
@@ -610,7 +663,7 @@
 
 /// TRUE when H may use thing for a need (held, stowed, loose on a turf, or inside an accessible crate on a reachable storey).
 /proc/dwarf_ai_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/movable/thing)
-	if(QDELETED(thing) || controller.has_failed(thing))
+	if(QDELETED(thing) || controller.has_failed(thing) || (H.is_child() && child_refuses_drink(thing)))
 		return FALSE
 	if(isitem(thing))
 		if(!(thing in H.held_items) && !dwarf_ai_is_stowed(H, thing) && !dwarf_ai_item_accessible(H, controller, thing, TRUE))
@@ -670,6 +723,10 @@
 					. = inner
 					break
 
+/// TRUE for food rather than an ingredient: nobody bites into a raw fish while there is something else.
+/proc/dwarf_ai_is_meal(obj/item/I)
+	return istype(I, /obj/item/food) && !istype(I, /obj/item/food/fish) && !istype(I, /obj/item/food/slice/meat/fish)
+
 /// The best fresh edible item H carries, sees on its storey, or finds in a stockpile or unlocked crate across connected storeys.
 /// Prefers prepared food over raw crops, breaking ties by closest storey-weighted distance.
 /proc/dwarf_ai_find_food(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -680,7 +737,7 @@
 	for(var/obj/item/I in H.held_items)
 		if(!dwarf_ai_usable(H, controller, I) || !dwarf_ai_is_edible(I))
 			continue
-		if(istype(I, /obj/item/food))
+		if(dwarf_ai_is_meal(I))
 			return I
 		if(!best_raw)
 			best_raw = I
@@ -688,7 +745,7 @@
 	for(var/obj/item/I as anything in dwarf_ai_stowed_items(H))
 		if(!dwarf_ai_usable(H, controller, I) || !dwarf_ai_is_edible(I))
 			continue
-		if(istype(I, /obj/item/food))
+		if(dwarf_ai_is_meal(I))
 			return I
 		if(!best_raw)
 			best_raw = I
@@ -698,7 +755,7 @@
 			continue
 		var/dist = get_dist(H, thing)
 		if(isitem(thing) && dwarf_ai_is_edible(thing) && dwarf_ai_usable(H, controller, thing))
-			if(istype(thing, /obj/item/food))
+			if(dwarf_ai_is_meal(thing))
 				if(dist < best_cooked_dist)
 					best_cooked_dist = dist
 					best_cooked = thing
@@ -712,7 +769,7 @@
 			for(var/atom/movable/inner in thing.contents)
 				if(!isitem(inner) || !dwarf_ai_is_edible(inner) || !dwarf_ai_usable(H, controller, inner))
 					continue
-				if(istype(inner, /obj/item/food))
+				if(dwarf_ai_is_meal(inner))
 					if(dist < best_cooked_dist)
 						best_cooked_dist = dist
 						best_cooked = inner
@@ -724,7 +781,7 @@
 	for(var/atom/movable/thing as anything in dwarf_ai_supply_candidates(H, DWARF_AI_SIGHT))
 		var/dist = dwarf_ai_storey_dist(H, thing)
 		if(isitem(thing) && dwarf_ai_is_edible(thing) && dwarf_ai_usable(H, controller, thing))
-			if(istype(thing, /obj/item/food))
+			if(dwarf_ai_is_meal(thing))
 				if(dist < best_cooked_dist)
 					best_cooked_dist = dist
 					best_cooked = thing
@@ -738,7 +795,7 @@
 			for(var/atom/movable/inner in thing.contents)
 				if(!isitem(inner) || !dwarf_ai_is_edible(inner) || !dwarf_ai_usable(H, controller, inner))
 					continue
-				if(istype(inner, /obj/item/food))
+				if(dwarf_ai_is_meal(inner))
 					if(dist < best_cooked_dist)
 						best_cooked_dist = dist
 						best_cooked = inner
@@ -834,6 +891,8 @@
 			if(dist < best_plain_dist)
 				best_plain_dist = dist
 				best_plain = D
+	if(length(GLOB.loose_liquids))
+		best_plain = dwarf_ai_loose_water(H, controller, DWARF_AI_SIGHT, best_plain_dist) || best_plain
 	if(best_plain)
 		return best_plain
 
@@ -904,9 +963,12 @@
 	if(!my_storey && (istype(T, /turf/open/water) || istype(T, /turf/open/openspace)))
 		return
 	var/obj/structure/storey/dug/D = my_storey < 0 ? storey_piece_at(T, my_storey, /obj/structure/storey/dug) : null
-	if(D?.fluid == "water" || D?.fluid == "lava")
+	if(D?.fluid || liquid_covers(T, my_storey, 1))
 		return
-	H.Move(T, direction)
+	for(var/mob/living/worker in T) // any storey: checked here
+		if(LAZYLEN(worker.do_afters) && same_storey(H, worker))
+			return // changing places with them would break off their work
+	H.Move(T, direction, DELAY_TO_GLIDE_SIZE(0.5 SECONDS))
 
 // ---- behaviors ------------------------------------------------------------------------
 
@@ -925,6 +987,7 @@
 	// Caught: strike back with whatever is in hand between steps.
 	if(get_dist(H, threat) <= 1 && same_storey(H, threat))
 		dwarf_ai_strike(H, threat)
+	H.set_glide_size(DELAY_TO_GLIDE_SIZE(action_cooldown))
 	if(!step_away(H, threat, DWARF_AI_FLEE_RANGE + 2))
 		// Cornered: try any open side.
 		for(var/direction in shuffle(GLOB.alldirs))
@@ -1003,6 +1066,16 @@
 		H.adjust_hydration(rand(50, 90), /datum/reagent/water)
 		H.limb_touch(D)
 		H.visible_message(span_notice("[H] drinks from the underground water."))
+		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
+		return TRUE
+	if(istype(target, /obj/effect/liquid))
+		var/obj/effect/liquid/L = target
+		if(L.kind != LIQUID_WATER || L.is_frozen() || !same_storey(H, L))
+			return FALSE
+		playsound(H, 'sound/items/drink.ogg', rand(10, 50), TRUE)
+		H.adjust_hydration(rand(50, 90), /datum/reagent/water)
+		H.limb_touch(L)
+		H.visible_message(span_notice("[H] drinks from [L]."))
 		controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 3 SECONDS
 		return TRUE
 	if(istype(target, /obj/structure/barrel))

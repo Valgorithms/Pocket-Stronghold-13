@@ -35,7 +35,7 @@
 	set category = "Fortress"
 	var/away = "Go back to the lobby? The fortress goes on without you."
 	if(isliving(mob) && mob.stat != DEAD)
-		away = "Go back to the lobby? Your dwarf rests or works while you are away, as set in the roster."
+		away = "Go back to the lobby? Your dwarf rests or works while you are away, as you set in the Fortress Menu."
 	if(tgui_alert(mob, away, "Return to Lobby", list("Go back", "Stay")) != "Go back")
 		return
 	if(QDELETED(src))

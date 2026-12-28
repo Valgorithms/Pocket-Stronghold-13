@@ -43,6 +43,8 @@
 	// What stood on this floor falls (storey_build.dm).
 	if(floor && isturf(T))
 		storey_fall_all(T, storey)
+	if(isturf(T) && (length(GLOB.loose_liquids) || istype(src, /obj/structure/storey/wall)))
+		liquid_ground_changed(T, storey)
 	return ..()
 
 /obj/structure/storey/Moved(atom/old_loc, movement_dir, forced = FALSE, list/old_locs)
@@ -55,6 +57,8 @@
 /obj/structure/storey/proc/storey_index_add()
 	if(global.storey_index_add(src, loc, storey))
 		GLOB.storey_pieces_count++
+		if(length(GLOB.loose_liquids))
+			liquid_ground_changed(loc, storey)
 		storey_sight_changed(loc, storey)
 		if(istype(src, /obj/structure/storey/wall) && isturf(loc))
 			storey_invalidate_joined_around(loc, storey)
@@ -145,6 +149,10 @@
 /obj/structure/storey/stairs/Initialize(mapload, new_storey, new_from_storey)
 	. = ..()
 	storey_way_look()
+	// Nothing goes on growing on the steps, or over the hole they go down in.
+	for(var/obj/structure/plant/P in loc) // any storey: the two that the stairs join
+		if(!P.density && (P.storey == storey || P.storey == from_storey))
+			qdel(P)
 
 /obj/structure/storey/ladder/Initialize(mapload, new_storey, new_from_storey)
 	. = ..()

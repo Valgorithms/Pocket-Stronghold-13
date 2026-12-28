@@ -164,6 +164,7 @@
 			body += "<A href='byond://?_src_=holder;[HrefToken()];simplemake=human;mob=[REF(M)]'>Human</A>"
 			body += "<A href='byond://?_src_=holder;[HrefToken()];simplemake=goblin;mob=[REF(M)]'>Goblin</A>"
 			body += "<A href='byond://?_src_=holder;[HrefToken()];simplemake=dwarf;mob=[REF(M)]'>Dwarf</A>"
+			body += "<A href='byond://?_src_=holder;[HrefToken()];simplemake=elf;mob=[REF(M)]'>Elf</A>"
 			body += "<br><b>Misc:</b> "
 			body += "<A href='byond://?_src_=holder;[HrefToken()];simplemake=cat;mob=[REF(M)]'>Cat</A>"
 			body += "<br>"

@@ -33,10 +33,12 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 	if(I.tool_behaviour == TOOL_CHISEL && user.a_intent != INTENT_HARM)
 		// An unengraved wall without a slit can be engraved instead (engraving.dm).
 		if(!fortified_dir && !GLOB.fortress.engravings[engraving_key(src)])
-			var/choice = tgui_input_list(user, "What will you carve?", "Chisel", list("Engraving", "Arrow slit"))
+			var/choice = pick_one(user, "Chisel", "What will you carve?", list(
+				pick_line("engraving", "An engraving", "A picture on the wall that people like to look at.", icon = "monument"),
+				pick_line("slit", "An arrow slit", "Shoot out through it. From far away, little comes in.", icon = "bullseye")))
 			if(!choice || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(I) || !user.is_holding(I) || !user.Adjacent(src) || storey_of(user) != 0)
 				return
-			if(choice == "Engraving")
+			if(choice == "engraving")
 				try_engrave(src, I, user)
 				return
 		carve_fortification(I, user)
@@ -144,7 +146,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 				if(!(out in falling) && !out.is_blocked_turf() && !isopenspace(out))
 					escape += out
 			if(escape.len)
-				L.forceMove(pick(escape))
+				L.shoved_to(pick(escape))
 		T.PlaceOnTop(/turf/closed/mineral/stone)
 
 /// Called by /turf/closed/mineral/gets_drilled() before the rock is removed:
@@ -319,7 +321,7 @@ GLOBAL_VAR_INIT(deep_breach_storey, 0)
 				if(QDELETED(AM) || AM.loc != T || AM.storey != storey)
 					continue
 			if(length(escape))
-				AM.forceMove(pick(escape))
+				AM.shoved_to(pick(escape))
 		var/list/pieces = storey_pieces_on(T, storey)
 		for(var/obj/structure/storey/P as anything in pieces?.Copy())
 			if(P.storey != storey || istype(P, /obj/structure/storey/stairs) || istype(P, /obj/structure/storey/ladder))

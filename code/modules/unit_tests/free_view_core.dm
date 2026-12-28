@@ -52,6 +52,40 @@
 	if(!had_object)
 		qdel(T.lighting_object, TRUE)
 
+	// What blocks a glow is a black copy of the thing on a plane of its own. It is never drawn over the thing.
+	var/obj/effect/fortress_fire/fire = allocate(/obj/effect/fortress_fire, T)
+	COMPILE_OVERLAYS(fire)
+	var/blockers = 0
+	for(var/mutable_appearance/piece as anything in V.standing_overlays(fire.overlays))
+		if(piece.plane == EMISSIVE_PLANE)
+			blockers++
+	TEST_ASSERT_EQUAL(blockers, 1, "A fire's picture keeps what blocks a glow on its own plane")
+	var/obj/structure/chair/wood/seat = allocate(/obj/structure/chair/wood, T)
+	var/mutable_appearance/blocker = emissive_blocker(seat.icon, seat.icon_state)
+	seat.add_overlay(blocker)
+	COMPILE_OVERLAYS(seat)
+	TEST_ASSERT(H.free_view_piece_unseen(blocker), "Nobody sees what blocks a glow")
+	TEST_ASSERT(!H.free_view_piece_unseen(mutable_appearance(seat.icon, seat.icon_state)), "An overlay of the thing itself is seen")
+	var/icon/drawn = tilt_drawn(seat, SOUTH)
+	var/coloured = FALSE
+	for(var/x in 1 to drawn.Width())
+		for(var/y in 1 to drawn.Height())
+			var/pixel = drawn.GetPixel(x, y)
+			if(pixel && pixel != "#000000")
+				coloured = TRUE
+	TEST_ASSERT(coloured, "A chair in the tilted view is no black shape")
+
+	// Under the surface a lamp's light ends in the middle of a tile. What lies there is as bright as the ground, not black.
+	var/datum/storey_view/seen = new(null)
+	seen.storey = -1
+	seen.open = alist()
+	seen.tiles = alist()
+	seen.tiles[T] = list("-1:", 255, null, -1, list(255, 155, 255, 155))
+	TEST_ASSERT_EQUAL(V.under_light(T, seen), rgb(50, 50, 50), "What stands where a lamp's light fades out is lit as the ground is")
+	seen.tiles[T] = list("-1:", 0, null, -1, list(60, 60, 60, 60))
+	TEST_ASSERT_EQUAL(V.under_light(T, seen), "#ffffff", "Whatever shines on its own tile is bright")
+	qdel(seen)
+
 	// Multi-storey wall detection and upper-storey fv_wall_beside (opacity == FALSE, storey_opaque == TRUE)
 	var/obj/structure/storey/wall/SW = allocate(/obj/structure/storey/wall, T, 1)
 	TEST_ASSERT_EQUAL(V.fv_storey_of(SW), 1, "fv_storey_of delegates to storey_of()")
@@ -90,6 +124,53 @@
 	TEST_ASSERT(length(tbl_pieces) > 0, "solid_pieces builds 3D table geometry")
 	var/list/lad_climb = V.fv_tilt_climb(lad)
 	TEST_ASSERT(islist(lad_climb) && lad_climb[CLIMB_KIND] == CLIMB_LADDER, "fv_tilt_climb returns CLIMB_LADDER for ladder")
+
+	// What is on a table or a chair is as high as that, and whoever is in a bed lies along it.
+	var/obj/item/pickaxe/on_table = allocate(/obj/item/pickaxe, T)
+	TEST_ASSERT(V.fv_solid_on_table(on_table) > 0, "a thing on a table is lifted")
+	TEST_ASSERT_EQUAL(V.fv_solid_on_table(allocate(/obj/item/pickaxe, T_east)), 0, "a thing on the ground is not")
+	var/obj/structure/bed/bed = allocate(/obj/structure/bed, T_east)
+	var/list/bed_pieces = V.solid_pieces(bed, V.fv_solid_shape(bed), SOUTH|EAST)
+	TEST_ASSERT(length(bed_pieces) >= 6, "a bed has a mattress, a side and two ends")
+	TEST_ASSERT_EQUAL(V.fv_solid_shape(allocate(/obj/structure/bed/bedding, T_east)), 0, "bedding on the ground has no legs")
+	var/mob/living/carbon/human/sleeper = allocate(/mob/living/carbon/human, T_east)
+	TEST_ASSERT_EQUAL(V.fv_solid_on_seat(sleeper), 0, "whoever stands by a bed is not lifted")
+	bed.buckle_mob(sleeper, TRUE)
+	TEST_ASSERT_EQUAL(V.bed_of(sleeper), bed, "the view knows whose bed it is")
+	TEST_ASSERT(V.fv_solid_on_seat(sleeper) > 0, "whoever is in a bed is on its mattress")
+	bed.unbuckle_mob(sleeper, TRUE)
+
+	// Something poured is seen on the tile it falls on, from every side.
+	var/obj/effect/temp_visual/pouring/stream = allocate(/obj/effect/temp_visual/pouring, T_east)
+	var/datum/storey_test_client/looker = new
+	V.owner = looker
+	var/list/poured = V.standing_picture(stream)
+	V.owner = null
+	var/image/poured_picture = poured[1]
+	TEST_ASSERT(!poured[5] && poured_picture.pixel_y == -stream.pixel_y, "a stream stands about the middle of its tile")
+
+	// The ground is turned with the map where it shows which way it lies, and its new picture takes the old one's place.
+	var/turf/open/edge = T_east
+	var/old_junction = edge.smoothing_junction
+	edge.smoothing_junction = NORTH
+	TEST_ASSERT(V.fv_turf_shows(edge), "ground that ends at one side shows which way it lies")
+	edge.smoothing_junction = old_junction
+	var/image/free_view_picture/sent = new
+	sent.dir = SOUTH
+	var/image/free_view_picture/turned = new
+	turned.dir = EAST
+	var/list/pic = list(turned)
+	V.fv_repaint_picture(sent, pic)
+	TEST_ASSERT(sent.dir == EAST && pic[1] == sent, "a flat picture the client has is painted anew after another quarter turn")
+
+	// A wall is drawn with what it is built of.
+	var/list/wall_states = icon_states(H.free_view_walls_icon())
+	SW.icon = 'dwarfs/icons/turf/walls_wooden.dmi'
+	TEST_ASSERT_EQUAL(V.fv_wall_texture(SW), "planks", "a wooden wall is made of planks")
+	SW.icon = 'dwarfs/icons/turf/walls_stone.dmi'
+	TEST_ASSERT_EQUAL(V.fv_wall_texture(SW), "stone", "a stone wall is made of stones")
+	for(var/texture in list("planks", "stone", "rock"))
+		TEST_ASSERT(texture in wall_states, "there is a picture of [texture]")
 
 	// Upper floors are drawn in the colours of their material, not as the template they are made from.
 	var/obj/structure/storey/floor/upper = allocate(/obj/structure/storey/floor, T_east, 1)
@@ -136,3 +217,53 @@
 	TEST_ASSERT_EQUAL(M.render_target, own, "and their picture has its old name")
 	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten, T)
 	TEST_ASSERT(isnull(core_hooks().limb_joints(beast)), "a beast has no joints, and may be asked")
+
+/// A view turned halfway between two sides shows a creature from there, if its icon has such pictures: it stands, walks and
+/// strikes there as its own picture does, and nothing stays behind when nobody looks any more.
+/datum/unit_test/creature_slants
+
+/datum/unit_test/creature_slants/Run()
+	var/turf/T = run_loc_floor_bottom_left
+	var/mob/living/simple_animal/hostile/cave_dragon/forgotten/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/forgotten, T)
+	beast.toggle_ai(AI_OFF)
+	beast.set_body_plan("brute")
+	beast.setDir(SOUTH)
+	for(var/ending in list("", "_walk", "_attack", "_breath", "_idle", "_look"))
+		TEST_ASSERT(limb_has_state('dwarfs/icons/mob/dragon.dmi', "dragon_slant[ending]"), "The dragon has a picture from between its sides for \"[ending]\"")
+	for(var/ending in list("", "_walk", "_attack", "_idle"))
+		TEST_ASSERT(limb_has_state('dwarfs/icons/mob/hydra.dmi', "hydra_slant[ending]"), "The hydra has a picture from between its sides for \"[ending]\"")
+		TEST_ASSERT(limb_has_state('dwarfs/icons/mob/roc.dmi', "roc_slant[ending]"), "The roc has a picture from between its sides for \"[ending]\"")
+		TEST_ASSERT(limb_has_state('dwarfs/icons/mob/titan.dmi', "titan_slant[ending]"), "The titan has a picture from between its sides for \"[ending]\"")
+		TEST_ASSERT(limb_has_state(beast.icon, "forgotten_brute_slant[ending]"), "The brute has a picture from between its sides for \"[ending]\"")
+	TEST_ASSERT(isnull(beast.slant_for(0)), "From its side it is shown as it is")
+	TEST_ASSERT(isnull(beast.slant_for(-20)), "and from near its side too")
+	TEST_ASSERT(!length(beast.slants), "without a second picture")
+
+	var/obj/effect/creature_slant/past = beast.slant_for(45)
+	var/obj/effect/creature_slant/before = beast.slant_for(-45)
+	TEST_ASSERT(istype(past) && istype(before) && past != before, "It has a picture for either way")
+	TEST_ASSERT_EQUAL(beast.slant_for(30), past, "and keeps it")
+	TEST_ASSERT((past in beast.vis_contents) && findtext(past.render_target, "*") == 1, "The picture is hidden but for those who are shown it")
+	TEST_ASSERT_EQUAL(past.icon_state, "forgotten_brute_slant", "It stands")
+	TEST_ASSERT_EQUAL(past.dir, SOUTH, "It faces the way the creature does")
+	TEST_ASSERT_EQUAL(before.dir, WEST, "From 45 degrees before the quarter it is seen as from 45 past the one before")
+	beast.setDir(EAST)
+	TEST_ASSERT_EQUAL(past.dir, EAST, "It turns with the creature")
+	TEST_ASSERT_EQUAL(before.dir, SOUTH, "from either way")
+
+	var/turf/next = get_step(T, EAST)
+	TEST_ASSERT(beast.Move(next, EAST), "The creature takes a step")
+	beast.slant_for(45)
+	TEST_ASSERT_EQUAL(past.icon_state, "forgotten_brute_slant_walk", "It walks")
+	beast.stepped_at = 0
+	beast.slant_for(45)
+	TEST_ASSERT_EQUAL(past.icon_state, "forgotten_brute_slant", "and stands again")
+	TEST_ASSERT(beast.creature_plays("attack"), "It strikes")
+
+	beast.set_body_plan("blob")
+	TEST_ASSERT(isnull(beast.slant_for(45)), "A creature without such pictures shows its nearest side")
+	past.looked = -INFINITY
+	past.check_looked()
+	TEST_ASSERT(QDELETED(past) && beast.slants["-45"] == before && length(beast.slants) == 1, "The picture goes when nobody looks")
+	qdel(beast)
+	TEST_ASSERT(QDELETED(before), "and with the creature")

@@ -14,6 +14,12 @@
 /obj/structure/loom/build_material_icon(_file, state)
 	return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_INGOT]))
 
+/// Whoever was weaving when the world was saved has stopped.
+/obj/structure/loom/world_save_loaded()
+	. = ..()
+	working = FALSE
+	update_appearance()
+
 /obj/structure/loom/update_icon_state()
 	. = ..()
 	if(working)

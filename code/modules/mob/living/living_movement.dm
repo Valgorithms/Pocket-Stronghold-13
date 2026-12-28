@@ -1,5 +1,6 @@
-/mob/living/Moved()
+/mob/living/Moved(atom/old_loc, movement_dir, forced = FALSE, list/old_locs)
 	. = ..()
+	glide_on(old_loc)
 	update_turf_movespeed(loc)
 	brush_past()
 
@@ -28,10 +29,15 @@
 	add_movespeed_modifier((m_intent == MOVE_INTENT_WALK)? /datum/movespeed_modifier/config_walk_run/walk : /datum/movespeed_modifier/config_walk_run/run)
 
 /mob/living/proc/update_turf_movespeed(turf/open/T)
-	if(isopenturf(T))
-		add_or_update_variable_movespeed_modifier(/datum/movespeed_modifier/turf_slowdown, multiplicative_slowdown = T.slowdown)
+	var/wading = length(GLOB.loose_liquids) ? liquid_slowdown(T, storey_of(src)) : 0
+	var/mob/living/carbon/human/swimmer = src
+	if(istype(swimmer) && T == loc && swimmer.in_deep_water())
+		add_or_update_variable_movespeed_modifier(/datum/movespeed_modifier/turf_slowdown, multiplicative_slowdown = swimmer.swim_slowdown())
+	else if(isopenturf(T) || wading)
+		add_or_update_variable_movespeed_modifier(/datum/movespeed_modifier/turf_slowdown, multiplicative_slowdown = wading + (isopenturf(T) && !storey_floor_thing(T, storey_of(src)) ? T.slowdown : 0))
 	else
 		remove_movespeed_modifier(/datum/movespeed_modifier/turf_slowdown)
+	show_wading()
 
 
 /mob/living/proc/update_pull_movespeed()

@@ -262,6 +262,10 @@
 			return TOWN_STEP(town.spot("stall", resident["stall"]), PROC_REF(act_sell), "stall [resident["stall"]]")
 		if("smith")
 			return smith_steps(H, town)
+		if("bowyer")
+			return bowyer_steps(H, town)
+		if("weaver")
+			return weaver_steps(H, town)
 		if("baker")
 			return baker_steps(H, town)
 		if("innkeeper")
@@ -276,7 +280,7 @@
 			return herder_steps(H, town)
 		if("carrier")
 			return carrier_steps(H, town)
-		if("wanderer")
+		if("wanderer", "traveller")
 			return wanderer_steps(H, town)
 		if("retired adventurer")
 			return TOWN_STEP(town.spot("tavern bench") || town.any("bench", H), PROC_REF(act_sit), 60)
@@ -290,7 +294,7 @@
 		return null
 	if(town.part != (role == "performer" ? TOWN_EVENING : TOWN_WORK) && town.part != TOWN_WORK)
 		if(!sling_tools(H))
-			var/list/where = role == "smith" ? town.spot("smith goods") : (H.adventure_role["table"] || town.spot("guest table"))
+			var/list/where = (role == "smith" || role == "bowyer") ? town.spot("smith goods") : (H.adventure_role["table"] || town.spot("guest table"))
 			if(where && town.turf_at(where) != put_by_at)
 				return TOWN_STEP(where, PROC_REF(act_put_by))
 		return null
@@ -349,7 +353,7 @@
 			return innkeeper_steps(H, town)
 		if("performer")
 			return TOWN_STEP(town.spot("stage"), PROC_REF(act_perform), 20)
-		if("wanderer")
+		if("wanderer", "traveller")
 			return wanderer_steps(H, town)
 		if("leader")
 			return TOWN_STEP(resident["seat"], PROC_REF(act_sup), 40)
@@ -466,15 +470,16 @@
 
 /// A word to whoever is near, now and then.
 /datum/ai_controller/dwarf/townsfolk/proc/small_talk(mob/living/carbon/human/H, datum/town_life/town, chance = 30)
-	if(!prob(chance))
+	if(QDELETED(town) || !prob(chance))
 		return FALSE
-	return town.line(H, pick(town_lines(H.adventure_role["role"], town.part)), 15 SECONDS)
+	var/role = H.adventure_role["role"]
+	return town.line(H, pick((town.state.is_elven() && elf_town_lines(role, town.part)) || town_lines(role, town.part)), 15 SECONDS)
 
 /// What people say over their work, by their job.
 /proc/town_lines(role, part)
 	var/static/list/evening = list("Good beer tonight.", "Play that one again!", "My back says it's going to rain.", "Whose round is it?", "I'm for my bed soon.", "Did you hear what they asked for a goat last market?",
 		"There were lights on the hill again.", "Sit down, there's room.", "I'll finish the roof tomorrow. I said so yesterday, too.")
-	if(part == TOWN_EVENING && !(role in list("guard", "innkeeper", "performer", "wanderer")))
+	if(part == TOWN_EVENING && !(role in list("guard", "innkeeper", "performer", "wanderer", "traveller")))
 		return evening
 	switch(role)
 		if("leader")
@@ -505,6 +510,8 @@
 			return list("All quiet.", "Move along.", "I see you.", "Nothing on the road.")
 		if("wanderer")
 			return list("I've slept in worse.", "You look like you're going somewhere.", "Sharp enough. It always is.")
+		if("traveller")
+			return list("Is it far, would you say?", "They told me to wait for company.", "My feet are not made for this.")
 		if("retired adventurer")
 			return list("I saw a dragon once. From very far away.", "These days I only fight the stairs.", "The road was longer when I was young.")
 	return list("Morning.", "Have you seen my hen?", "They say the harvest will be good.", "I must see to the roof.", "How's your mother?")
@@ -1152,8 +1159,8 @@
 		return TOWN_STEP(town.spot("chopping"), PROC_REF(act_wait), 1)
 	var/obj/item/stack/sheet/planks/pile = locate() in town.front_of(town.spot("planks"))
 	if(pile?.amount >= 25 && round_number % 4 == 0)
-		// The fires get theirs.
-		var/fire = pick("forge fuel", "oven fuel")
+		// The fires get theirs, and the bowyer.
+		var/fire = pick(town.spot("bow wood") ? "bow wood" : "forge fuel", "oven fuel")
 		if(town.spot(fire))
 			return TOWN_STEP(town.spot("planks"), PROC_REF(act_take_planks), 15) + TOWN_STEP(town.spot(fire), PROC_REF(act_stack_planks))
 	var/obj/item/log/log
@@ -1171,6 +1178,8 @@
 		var/list/beside = town.spot_beside(trunk, H)
 		if(beside)
 			return TOWN_STEP(beside, PROC_REF(act_split_trunk), trunk)
+	if(town.state.is_elven()) // they fell no trees
+		return TOWN_STEP(town.spot("chopping"), PROC_REF(act_wait), 15)
 	// None left: out among the trees.
 	var/obj/structure/plant/tree/nearest
 	for(var/obj/structure/plant/tree/tree in range(18, block))
@@ -1330,26 +1339,25 @@
 		return TOWN_STEP(town.spot("pen"), PROC_REF(act_wait), 1)
 	var/list/animals = list()
 	for(var/mob/living/simple_animal/animal in range(8, pen))
-		if(animal.stat != CONSCIOUS || !(istype(animal, /mob/living/simple_animal/goat) || istype(animal, /mob/living/simple_animal/chicken)))
+		if(animal.stat != CONSCIOUS || animal.party_animal || !animal.tame)
 			continue
 		animals += animal
-		var/mob/living/simple_animal/goat/goat = animal
-		if(istype(goat) && goat.milk && goat.gender == FEMALE && !has_failed(goat))
-			return TOWN_STEP_AT(goat, PROC_REF(act_milk), goat)
+		if(animal.milk_most && animal.milk && animal.gender == FEMALE && !animal.young && !has_failed(animal))
+			return TOWN_STEP_AT(animal, PROC_REF(act_milk), animal)
 	var/obj/item/food/egg/egg = locate() in range(5, pen)
 	if(egg && !has_failed(egg) && round_number % 2)
 		for(var/list/resident as anything in GLOB.fortress.adventure_place["residents"])
 			if(resident["role"] == "grocer" && !resident["dead"])
 				return TOWN_STEP_AT(egg, PROC_REF(act_gather)) + TOWN_STEP(town.spot("customer", resident["stall"]), PROC_REF(act_show), "stall [resident["stall"]]")
 	// Feed is scattered while the flock is small enough to feed.
-	if(round_number % 3 == 0 && length(animals) < 10)
+	if(round_number % 3 == 0 && length(animals) < 12)
 		return TOWN_STEP(town.spot("feed"), PROC_REF(act_take_grain)) + (length(animals) ? TOWN_STEP_AT(pick(animals), PROC_REF(act_feed)) : list())
 	if(length(animals))
 		var/mob/living/simple_animal/animal = pick(animals)
 		return TOWN_STEP_AT(animal, PROC_REF(act_stroke), animal)
 	return TOWN_STEP(town.spot("pen"), PROC_REF(act_wait), 15)
 
-/datum/ai_controller/dwarf/townsfolk/proc/act_milk(mob/living/carbon/human/H, datum/town_life/town, mob/living/simple_animal/goat/goat)
+/datum/ai_controller/dwarf/townsfolk/proc/act_milk(mob/living/carbon/human/H, datum/town_life/town, mob/living/simple_animal/goat)
 	var/obj/item/reagent_containers/glass/bucket/bucket = locate() in tools
 	if(!bucket || QDELETED(goat) || !goat.Adjacent(H) || !dwarf_ai_wield(H, bucket))
 		return FALSE

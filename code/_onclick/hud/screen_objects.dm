@@ -75,7 +75,7 @@
 
 /atom/movable/screen/skills
 	name = "skills"
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 	icon_state = "skills"
 	screen_loc = ui_skill_menu
 
@@ -86,13 +86,13 @@
 
 /atom/movable/screen/craft
 	name = "craft"
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 	icon_state = "craft"
 	screen_loc = ui_crafting
 
 // /atom/movable/screen/language_menu
 // 	name = "languages"
-// 	icon = 'icons/hud/screen_midnight.dmi'
+// 	icon = 'icons/hud/screen_dwarf.dmi'
 // 	icon_state = "talk_wheel"
 // 	screen_loc = ui_language_menu
 
@@ -103,7 +103,7 @@
 
 /atom/movable/screen/language_menu
 	name = "language menu"
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 	icon_state = "talk_wheel"
 	screen_loc = ui_language_menu
 
@@ -243,7 +243,7 @@
 
 /atom/movable/screen/drop
 	name = "drop"
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 	icon_state = "act_drop"
 	plane = HUD_PLANE
 
@@ -282,7 +282,7 @@
 
 /atom/movable/screen/mov_intent
 	name = "run/walk"
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 	icon_state = "running"
 
 /atom/movable/screen/mov_intent/Click()
@@ -305,7 +305,7 @@
 
 /atom/movable/screen/pull
 	name = "stop pulling"
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 	icon_state = "pull"
 	base_icon_state = "pull"
 
@@ -320,7 +320,7 @@
 
 /atom/movable/screen/resist
 	name = "resist"
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 	icon_state = "act_resist"
 	plane = HUD_PLANE
 
@@ -331,7 +331,7 @@
 
 /atom/movable/screen/rest
 	name = "lie down"
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 	icon_state = "act_rest"
 	base_icon_state = "act_rest"
 	plane = HUD_PLANE
@@ -372,7 +372,7 @@
 
 /atom/movable/screen/throw_catch
 	name = "throw/catch"
-	icon = 'icons/hud/screen_midnight.dmi'
+	icon = 'icons/hud/screen_dwarf.dmi'
 	icon_state = "act_throw_off"
 
 /atom/movable/screen/throw_catch/Click()

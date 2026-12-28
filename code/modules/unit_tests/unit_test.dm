@@ -55,10 +55,11 @@ GLOBAL_VAR(test_log)
 /datum/unit_test/Destroy()
 	// clear the test area
 	for (var/turf/turf in block(locate(1, 1, run_loc_floor_bottom_left.z), locate(world.maxx, world.maxy, run_loc_floor_bottom_left.z)))
-		for (var/content in turf.contents)
-			if (istype(content, /obj/effect/landmark))
-				continue
-			qdel(content)
+		for (var/sweep in 1 to 2) // what falls out of a deleted bookcase or crate lies there only after the first
+			for (var/content in turf.contents)
+				if (istype(content, /obj/effect/landmark))
+					continue
+				qdel(content)
 	return ..()
 
 /datum/unit_test/proc/Run()

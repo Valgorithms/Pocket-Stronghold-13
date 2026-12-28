@@ -62,6 +62,7 @@
 					span_userdanger("You fly into [T] violently!"))
 	adjustBruteLoss((levels * 5) ** 1.5)
 	fall_injury(levels)
+	fall_on_spikes(T)
 	Knockdown(levels * 50)
 
 //Generic Bump(). Override MobBump() and ObjBump() instead of this.
@@ -133,6 +134,8 @@
 				(HAS_TRAIT(src, TRAIT_RESTRAINED) || a_intent == INTENT_HELP)
 			)
 				mob_swap = TRUE
+			else if(in_siege && siege_lets_by(M, src))
+				mob_swap = TRUE
 		if(mob_swap)
 			//switch our position with M
 			if(loc && !loc.Adjacent(M.loc))
@@ -160,6 +163,7 @@
 			now_pushing = FALSE
 
 			if(!move_failed)
+				M.ai_controller?.took_step()
 				return TRUE
 
 	//okay, so we didn't switch. but should we push?
@@ -340,7 +344,7 @@
 	update_pull_hud_icon()
 
 /mob/living/verb/stop_pulling1()
-	set name = "Stop pulling"
+	set name = "Stop Pulling"
 	set category = "IC"
 	stop_pulling()
 
@@ -362,11 +366,11 @@
 /mob/living/verb/succumb(whispered as null)
 	set hidden = TRUE
 	if (!CAN_SUCCUMB(src))
-		to_chat(src, text="You are unable to succumb to death! This life continues.", type=MESSAGE_TYPE_INFO)
+		to_chat(src, text="You are not dying.", type=MESSAGE_TYPE_INFO)
 		return FALSE
 	if(!whispered)
-		var/response = tgui_alert(usr, "Are you sure you want to leave your body?", "Ghost", list("Yes", "No"))
-		if(response != "Yes")
+		var/response = tgui_alert(usr, "Do you want to let go and die?", "Let Go", list("Let go", "Hold on"))
+		if(response != "Let go")
 			to_chat(src, span_boldnotice("You stay in your body."))
 			return
 	log_message("Has [whispered ? "whispered his final words" : "succumbed to death"] with [round(health, 0.1)] points of health!", LOG_ATTACK)
@@ -422,7 +426,7 @@
 /mob/proc/get_contents()
 
 /mob/living/proc/toggle_resting()
-	set name = "Lie down/Get up"
+	set name = "Lie Down or Get Up"
 	set category = "IC"
 
 	set_resting(!resting, FALSE)
@@ -944,7 +948,7 @@
 		return FALSE
 	if(user != null && src == user)
 		return FALSE
-	if(invisibility || alpha == 0)//cloaked
+	if(invisibility || limbs_own_alpha(src) == 0)//cloaked
 		return FALSE
 	return TRUE
 
@@ -1663,6 +1667,7 @@
 		on_lying_down()
 	else // From lying down to standing up.
 		on_standing_up()
+	show_wading()
 
 
 /// Proc to append behavior to the condition of being floored. Called when the condition starts.

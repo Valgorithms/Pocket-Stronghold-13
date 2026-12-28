@@ -3,3 +3,6 @@
 #define DRUNK_ALERT_TIME_OFFSET 10 SECONDS
 
 GLOBAL_LIST_EMPTY(crowns)
+
+/// How large goods are drawn on their way from hand to hand. Lying about, each fills its tile.
+#define GOODS_CARRIED_SIZE 0.6

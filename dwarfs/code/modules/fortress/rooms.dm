@@ -1,7 +1,7 @@
 // Bedrooms, offices and tombs (Fortress Mode), after Dwarf Fortress's assigned rooms.
 //
 // A room is a stockpile zone of kind FORTRESS_BEDROOM, FORTRESS_OFFICE or FORTRESS_TOMB,
-// marked out in Stockpiles (IC tab) and saved with them. It belongs to one dwarf, or to
+// marked out on the Plan page of the Fortress window and saved with them. It belongs to one dwarf, or to
 // nobody. The leader or the manager assigns it; a dwarf without a bedroom also claims a free
 // one by sleeping in it (sleep.dm). Married dwarves share a bedroom. A dwarf has one room of
 // each kind at most.
@@ -166,7 +166,7 @@
 	for(var/datum/stockpile/S as anything in stockpiles)
 		if(S.kind == FORTRESS_TOMB)
 			check_tomb(S)
-		else if(S.owner_name && stockpile_is_room(S.kind))
+		else if(S.owner_name && stockpile_is_room(S.kind) && !is_away(S.owner_key))
 			var/mob/living/carbon/human/owner = living[S.owner_key]
 			if(owner?.real_name != S.owner_name)
 				S.set_owner(null)

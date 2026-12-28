@@ -195,9 +195,11 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 			for(var/list/entry in traders)
 				names += entry["civ"]
 		config["prices"] = current.prices_for(names)
-		// Fresh neighbours, so a lair slain from another fortress stays quiet.
+		// Fresh neighbours, so a lair slain or a site taken from another fortress stays quiet.
 		if(islist(tile) && length(tile) >= 2)
 			config["neighbours"] = current.hostile_neighbours(tile[1], tile[2])
+			if(islist(traders))
+				config["traders"] = current.traders_left(tile[1], tile[2], traders)
 	return config
 
 /datum/fortress_record/proc/state_text()
@@ -290,7 +292,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 /datum/fortress_store/proc/get(id)
 	RETURN_TYPE(/datum/fortress_record)
 	load()
-	return records[id]
+	return istext(id) ? records[id] : null
 
 /datum/fortress_store/proc/new_id()
 	for(var/i in 1 to 100)
@@ -322,7 +324,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	if(!at_lead_limit(key))
 		return null
 	var/limit = CONFIG_GET(number/fortresses_per_owner)
-	return "You already lead [limit == 1 ? "a fortress" : "[limit] fortresses"], the most one player may lead. Hand over the lead from the Fortress roster first."
+	return "You already lead [limit == 1 ? "a fortress" : "[limit] fortresses"], the most one player may lead. Hand over the lead of one on its page in the Fortress Menu first."
 
 /// Makes, saves and queues a fortress. Returns the record, or text saying why not.
 /datum/fortress_store/proc/create(name, owner, list/members, list/site, public, list/tile, world_seed, list/embark, world_stamp)
@@ -541,8 +543,11 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 		fortress_started(record)
 		if(sleep_again)
 			stop_after_update(record)
-	if(record.adventure && state == FORTRESS_STATE_PARKED)
-		adventure_parked(record)
+	if(state == FORTRESS_STATE_PARKED)
+		if(record.adventure)
+			adventure_parked(record)
+		else
+			take_in_deeds(record)
 	return null
 
 /datum/fortress_store/proc/host_snapshot()

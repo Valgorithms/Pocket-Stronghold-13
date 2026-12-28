@@ -1,5 +1,3 @@
-#define MAX_INGOT_TEMP 350
-
 /obj/item/ingot
 	name = "ingot"
 	desc = "Can be forged into something."
@@ -27,6 +25,15 @@
 /obj/item/ingot/apply_grade_name()
 	var/symbol = grade_symbol(grade)
 	name = "[symbol][get_material_name(materials)] ingot[symbol]"
+
+/obj/item/ingot/world_save_extra()
+	. = ..()
+	if(recipe)
+		. = list("recipe" = recipe.type)
+
+/obj/item/ingot/world_save_extra_loaded(list/extra)
+	. = ..()
+	recipe = SSmaterials.smithing_recipes_type[text2path(extra["recipe"])]
 
 /obj/item/ingot/build_material_icon(_file, state)
 	return apply_palettes(..(), materials)
@@ -118,7 +125,7 @@
 /obj/item/ingot/proc/get_temperature_color()
 	if(!heattemp)
 		return null
-	var/ratio = heattemp / 350
+	var/ratio = heattemp / MAX_INGOT_TEMP
 	var/list/new_color = list(
 		1+0.5*ratio,   0.1*ratio,   0,      0,
 		0.5*ratio,   1-0.4*ratio,   0,    0,

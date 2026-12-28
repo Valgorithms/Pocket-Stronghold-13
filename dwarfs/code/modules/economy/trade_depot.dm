@@ -4,8 +4,8 @@
 // hauled onto the depot's tile or the eight tiles around it, loose or in crates.
 // The trade window lists them beside the caravan's goods; values show as well as
 // the trader's appraisal allows:
-// - up to novice: a guess to the nearest 50, marked "~" and "?"
-// - adequate and competent: to the nearest 10, marked "~"
+// - up to novice: a guess to the nearest 50, "maybe 50"
+// - adequate and competent: to the nearest 10, "about 50"
 // - proficient and better: exact
 //
 // The deal's colour shows how it stands for the merchants: red refuses, yellow is
@@ -21,8 +21,8 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	if(level >= SKILL_LEVEL_PROFICIENT)
 		return "[value]"
 	if(level >= SKILL_LEVEL_ADEQUATE)
-		return "~[max(round(value, 10), 10)]"
-	return "~[max(round(value, 50), 50)]?"
+		return "about [max(round(value, 10), 10)]"
+	return "maybe [max(round(value, 50), 50)]"
 
 /// How the merchants feel about a deal when they want margin profit: "bad"
 /// (refused), "average" (barely enough) or "good".
@@ -59,6 +59,8 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	anchored = TRUE
 	density = TRUE
 	materials = /datum/material/wood/pine/treated
+	/// Pictures of the goods the window has shown, by picture_key(). They go out once, not with every update.
+	var/tmp/list/pictures = list()
 
 /obj/structure/trade_depot/Initialize(mapload)
 	. = ..()
@@ -85,6 +87,40 @@ GLOBAL_LIST_EMPTY(trade_depots)
 		ui.open()
 		ui.set_autoupdate(TRUE)
 
+/obj/structure/trade_depot/ui_static_data(mob/user)
+	return list("pictures" = pictures)
+
+/// The name a good's picture goes by in the window. A new one is drawn, and sent to everybody who looks.
+/obj/structure/trade_depot/proc/picture_key(kind, material)
+	var/key = "[kind] [islist(material) ? json_encode(material) : material]"
+	if(isnull(pictures[key]))
+		addtimer(CALLBACK(src, TYPE_PROC_REF(/datum, update_static_data_for_all_viewers)), 1, TIMER_UNIQUE)
+		pictures[key] = thing_picture(kind, material)
+	return key
+
+/// What stands beside a good's name in the window, or null.
+/proc/trade_note(obj/item/good)
+	return good.stolen_goods ? "stolen" : (good.foreign_goods ? "from [good.foreign_goods]" : null)
+
+/// Goods with the same key are one line in the window: the same thing, worth the same to somebody with this appraisal level.
+/obj/structure/trade_depot/proc/good_key(obj/item/good, level)
+	var/obj/item/stack/pile = good
+	return md5("[good.type] [good.name] [istype(pile) ? pile.amount : 1] [appraised_value_text(GLOB.fortress.trade_value_of(good), level)] [trade_note(good)] [good.icon_state]")
+
+/// Offers count of the goods with this key, and takes the rest back.
+/obj/structure/trade_depot/proc/offer_goods(datum/caravan/C, key, count, level)
+	if(!isnum(count))
+		return FALSE
+	for(var/obj/item/I as anything in GLOB.fortress.depot_goods())
+		if(good_key(I, level) != key)
+			continue
+		. = TRUE
+		if(count >= 1)
+			C.offered[REF(I)] = WEAKREF(I)
+			count--
+		else
+			C.offered -= REF(I)
+
 /obj/structure/trade_depot/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/datum/caravan/C = fort.caravan
@@ -105,20 +141,37 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	data["relations"] = fort.caravan_relations()
 	data["race"] = race_plural(C.race)
 	var/list/ours = list()
+	var/list/lines = list()
 	var/list/counter_names = list()
 	for(var/obj/item/I as anything in fort.depot_goods())
 		var/ref = REF(I)
-		var/note = I.stolen_goods ? "stolen" : (I.foreign_goods ? "from [I.foreign_goods]" : null)
-		var/category = trade_category(I)
-		ours += list(list("ref" = ref, "name" = I.name, "value" = appraised_value_text(fort.trade_value_of(I), level), "weight" = trade_weight(I), "offered" = !!C.offered[ref], "note" = note, "wanted" = !!(category && (category in C.wants))))
+		var/key = good_key(I, level)
+		var/list/line = lines[key]
+		if(!line)
+			var/category = trade_category(I)
+			var/obj/item/stack/pile = I
+			line = list("id" = key, "name" = I.name, "pieces" = istype(pile) ? pile.amount : 1,
+				"value" = appraised_value_text(fort.trade_value_of(I), level), "weight" = trade_weight(I),
+				"have" = 0, "offered" = 0, "note" = trade_note(I), "wanted" = !!(category && (category in C.wants)),
+				"picture" = picture_key(I.type, I.materials))
+			lines[key] = line
+			ours += list(line)
+		line["have"]++
+		if(C.offered[ref])
+			line["offered"]++
 		if(C.counter[ref])
-			counter_names += I.name
+			counter_names += "\a [I]"
 	data["ours"] = ours
-	data["counter"] = counter_names
+	data["counter"] = length(counter_names) ? english_list(counter_names) : null
 	var/list/theirs = list()
 	var/list/supplies = embark_supplies()
+	var/list/sold = embark_catalogue()
 	for(var/id in C.stock)
-		theirs += list(list("id" = id, "name" = supplies[id][1], "have" = C.stock[id], "wanted" = C.wanted[id] || 0, "value" = appraised_value_text(fort.caravan_price(id), level), "weight" = caravan_good_weight(id), "requested" = C.requests[id] || 0))
+		var/list/good = sold[id]
+		var/material = length(good) >= 5 ? good[5] : null // animals have none
+		var/head = islist(material) ? material[PART_HEAD] : material
+		theirs += list(list("id" = id, "name" = good[1], "metal" = good[2] == "Tools" ? get_material_name(head) : null, "have" = C.stock[id], "wanted" = C.wanted[id] || 0, "value" = appraised_value_text(fort.caravan_price(id), level), "weight" = caravan_good_weight(id), "requested" = C.requests[id] || 0,
+			"picture" = picture_key(good[4], material)))
 	data["theirs"] = theirs
 	var/list/values = fort.deal_values()
 	data["given"] = appraised_value_text(values[1], level)
@@ -166,6 +219,8 @@ GLOBAL_LIST_EMPTY(trade_depots)
 	if(action != "accept_counter")
 		C.counter.Cut()
 	switch(action)
+		if("offer_goods")
+			return offer_goods(C, "[params["id"]]", text2num("[params["count"]]"), fort.effective_appraisal_level(user))
 		if("offer")
 			var/ref = "[params["ref"]]"
 			if(C.offered[ref])

@@ -36,7 +36,7 @@
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(!H)
 			continue
-		if(H.stat == DEAD)
+		if(H.stat == DEAD || H.is_child())
 			continue
 		live_dwarves++
 	// Bigger fortresses draw bigger raids; from town on they come as sieges.
@@ -67,6 +67,15 @@
 	var/turf/T = locate(clamp(spawn_turf.x + x, 1, world.maxx), clamp(spawn_turf.y + y, 1, world.maxy), spawn_turf.z)
 	return (T && !isclosedturf(T) && !T.is_blocked_turf()) ? T : spawn_turf
 
+/// One goblin of the raid on T. Unless unplayed is FALSE, one that nobody plays.
+/datum/round_event/ghost_role/goblin_raid/proc/make_warrior(turf/T, unplayed = TRUE)
+	var/mob/living/carbon/human/species/goblin/warrior = new(T)
+	warrior.equipOutfit(warrior_outfit)
+	warrior.a_intent = INTENT_HARM
+	if(unplayed)
+		warrior.ai_controller = new /datum/ai_controller/goblin(warrior)
+	return warrior
+
 /datum/round_event/ghost_role/goblin_raid/spawn_role()
 	if(!spawn_turf)
 		return MAP_ERROR
@@ -80,14 +89,10 @@
 	var/list/goblins = list()
 	while(spawns > 1)
 		var/client/C = pick_n_take(candidates)
-		var/mob/living/carbon/human/species/goblin/warrior = new(pick(spots))
-		warrior.equipOutfit(warrior_outfit)
-		warrior.a_intent = INTENT_HARM
+		var/mob/living/carbon/human/species/goblin/warrior = make_warrior(pick(spots), !C)
 		if(C)
 			warrior.key = C.key
 			warrior.throw_alert("goblinsense", /atom/movable/screen/alert/migrant/goblin)
-		else
-			warrior.ai_controller = new /datum/ai_controller/goblin(warrior)
 		// spawned_mobs += warrior // we want to announce goblin leader only
 		goblins += warrior
 		to_chat(warrior, span_announce("You are a goblin raider[fortress_neighbour_from(source)]. Your tribe spotted a nearby fortress and sent out your group to deal with it."))
@@ -112,12 +117,17 @@
 			troll.AddComponent(/datum/component/siege_march)
 			goblins += troll
 
+	var/is_siege = GLOB.fortress.title >= FORTRESS_TITLE_TOWN
+	var/datum/fortress_siege/siege = GLOB.fortress.start_siege(source ? source["civ"] : null, "goblin", goblins, is_siege)
+	// A siege also brings what opens a fortress that is shut.
+	if(is_siege)
+		goblins += siege.bring_train(siege_train(GLOB.fortress.title, GLOB.fortress.calendar_season(), "goblin"), spots, CALLBACK(src, PROC_REF(make_warrior)))
+
 	for(var/mob/living/goblin in goblins)
 		for(var/mob/living/other_goblin in goblins-goblin)
 			var/datum/ai_controller/goblin/goblin_controller = goblin.ai_controller
 			if(goblin_controller)
 				goblin_controller.add_teammate(other_goblin)
-	GLOB.fortress.start_siege(source ? source["civ"] : null, "goblin", goblins, GLOB.fortress.title >= FORTRESS_TITLE_TOWN)
-	GLOB.fortress.add_chronicle(GLOB.fortress.title >= FORTRESS_TITLE_TOWN ? "A goblin siege of [goblins.len] came[fortress_neighbour_from(source)]." : "A goblin raid of [goblins.len] came[fortress_neighbour_from(source)].")
+	GLOB.fortress.add_chronicle(is_siege ? "A goblin siege of [goblins.len] came[fortress_neighbour_from(source)]." : "A goblin raid of [goblins.len] came[fortress_neighbour_from(source)].")
 	return SUCCESSFUL_SPAWN
 

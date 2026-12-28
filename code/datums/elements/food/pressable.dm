@@ -40,6 +40,8 @@
 		for(var/i in 1 to atom_amount)
 			var/atom/movable/A = new atom_result(T)
 			A.forceMove(T)
+			if(storey_of(P))
+				A.set_storey(storey_of(P))
 	if(isitem(parent))
 		qdel(parent)
 	else//reagent

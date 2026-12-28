@@ -222,6 +222,8 @@
 
 	if(blood_volume < BLOOD_VOLUME_SAFE || skin_tone == "albino")
 		msg += "[t_He] [t_has] pale skin.\n"
+	for(var/mark in hidden_threat_marks(src))
+		msg += "[t_He] [t_has] [mark].\n"
 
 	msg += injury_examine()
 

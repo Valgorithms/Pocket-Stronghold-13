@@ -10,7 +10,7 @@
  *
  * Digging: someone on a rock storey with a pick works on the tile beside them (storey_cell_attackby):
  * left click digs undug rock out; right click on undug rock digs stairs up to the storey above;
- * right click on dug ground digs stairs down to the storey below.
+ * right click on dug ground digs stairs down to the storey below, and left click a channel (liquids/channels.dm).
  */
 
 /// Ground kinds a rock storey's dug cells can wear, from the cave generator's cell kinds.
@@ -79,11 +79,12 @@
 			continue
 		LAZYSET(buried_ore, "[T.x],[T.y]", list(ore, rand(1, 5)))
 
-/// Makes type at T on storey: things dug, dropped or grown off the surface start on their storey.
+/// Makes type at T on storey, 0 for the surface: things dug, dropped or grown off the surface start on their storey.
+/// Without a storey it goes to the storey of whoever makes it (storey_made_by).
 /proc/storey_new(type, turf/T, storey)
 	var/atom/movable/AM = new type(T)
-	if(storey)
-		AM.set_storey(storey)
+	if(!isnull(storey))
+		AM.set_storey(storey) // also 0: made by somebody upstairs, it has joined their storey
 	return AM
 
 /// Digs the undug rock of storey at T out, dropping its stone and ore and waking its troll. Returns the dug cell.
@@ -124,6 +125,7 @@
 		GLOB.deep_breach_storey = storey
 	playsound(T, 'sound/effects/break_stone.ogg', 50, TRUE)
 	raise_dust(T, storey, "dig_dust")
+	liquid_ground_changed(T, storey)
 	if(user)
 		addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(storey_check_cave_in), T, storey), 2)
 	return D
@@ -148,11 +150,13 @@
 	if(D)
 		D.lose_engraving()
 		D.open = TRUE
+		D.channel = FALSE
 		D.floor = FALSE
 		D.icon = null
 		D.icon_state = null
 	var/obj/structure/storey/stairs/S = new(T, storey, below)
 	S.setDir(get_dir(T, user) || NORTH)
+	liquid_ground_changed(T, storey)
 	return S
 
 /// Digs stairs at T on storey up to storey + 1, climbing the way user faces: T and the landing beyond are dug out.
@@ -185,6 +189,7 @@
 		storey_dig_rock(landing, above, user)
 	var/obj/structure/storey/stairs/S = new(T, above, storey)
 	S.setDir(dir)
+	liquid_ground_changed(T, above)
 	return S
 
 /// Drinks from a cave water cell on a rock storey.
@@ -231,6 +236,9 @@
 	return ..()
 
 /obj/structure/storey/dug/attackby(obj/item/I, mob/user, params)
+	var/obj/item/fishing_rod/rod = I
+	if(fluid == "water" && isturf(loc) && istype(rod))
+		return rod.fish(user, loc, storey)
 	if(fluid == "water" && isturf(loc) && I?.is_refillable())
 		return storey_fill_water(loc, storey, I, user)
 	return ..()
@@ -245,6 +253,9 @@
 	if(I?.tool_behaviour == TOOL_CHISEL)
 		storey_chisel(T, storey, I, user)
 		return TRUE
+	if(storey_channel_at(T, storey) && channel_filling(I))
+		storey_fill_channel(T, storey, I, user)
+		return TRUE
 	if(istype(I, /obj/item/stack/dirt))
 		storey_lay_plot(T, storey, I, user)
 		return TRUE
@@ -255,6 +266,9 @@
 		if(isnull(I) && storey_drink_water(T, storey, user))
 			return TRUE
 		if(I?.is_refillable() && storey_fill_water(T, storey, I, user))
+			return TRUE
+		var/obj/item/fishing_rod/rod = I
+		if(istype(rod) && rod.fish(user, T, storey))
 			return TRUE
 	if(!STOREY_IS_ROCK(storey) || I?.tool_behaviour != TOOL_PICKAXE)
 		return TRUE
@@ -271,6 +285,7 @@
 	var/time = 3 SECONDS * hardness_mod
 	if(dug)
 		if(!right_click)
+			storey_channel_by_hand(T, storey, I, user, 3 SECONDS * storey_rock_hardness(storey) / max(I.hardness, 1))
 			return TRUE
 		var/below = storey - 1
 		var/obj/structure/storey/dug/below_dug = STOREY_VALID(below) ? storey_piece_at(T, below, /obj/structure/storey/dug) : null
@@ -282,6 +297,7 @@
 			to_chat(user, span_warning("You can't dig down here."))
 			return TRUE
 		to_chat(user, span_notice("You start digging stairs down..."))
+		liquid_warn_digger(T, storey, user)
 		if(!I.use_tool(T, user, time * 2, volume = 50, used_skill = /datum/skill/mining))
 			return TRUE
 		below_dug = STOREY_VALID(below) ? storey_piece_at(T, below, /obj/structure/storey/dug) : null

@@ -13,6 +13,13 @@
 	return apply_palettes(..(), list(materials[PART_PLANKS], materials[PART_INGOT]))
 
 /obj/structure/gemcutter/attackby(obj/item/I, mob/user, params)
+	if(user.a_intent != INTENT_HARM)
+		if(istype(I, /obj/item/stack/sheet/mineral/gem))
+			load_gem(I, user)
+			return TRUE
+		if(I.takes_gem())
+			set_gem(I, user)
+			return TRUE
 	if(istype(I, /obj/item/stack/ore/gem))
 		if(busy)
 			to_chat(user, span_notice("Currently busy."))

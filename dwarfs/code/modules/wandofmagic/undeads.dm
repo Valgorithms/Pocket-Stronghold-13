@@ -32,7 +32,7 @@
 	maxHealth = rand(85, 125)
 	health = maxHealth
 	if(icon_living == "skeleton")
-		flick("skeleton_rise", src)
+		show_flick("skeleton_rise", src)
 		limbs_after = world.time + 1.4 SECONDS
 	gear_up()
 
