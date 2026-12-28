@@ -38,11 +38,11 @@ class Spine:
 
     def __init__(self, body, front):
         hip, chest = (dict(body[part])["up"] for part in ("hip_turns", "chest_turns"))
-        hips = body["hips"]
+        hips, tail = body["hips"], body["tail"][:7]
         shoulders = plus(hips, turned((moves.CHEST_LONG - 2, 0, moves.CHEST_HIGH + 2), body["chest_turns"]))
         middle = plus(tuple((a + b) / 2 for a, b in zip(hips, shoulders)), (0, 0, 1))
-        self.points = np.array(list(reversed(body["tail"][:7])) + [hips, middle, shoulders] + [place for place, _ in front])
-        self.faces = [0] * 7 + [hip, (hip + chest) / 2, chest] + [face for _, face in front]
+        self.points = np.array(list(reversed(tail)) + [hips, middle, shoulders] + [place for place, _ in front])
+        self.faces = [0] * len(tail) + [hip, (hip + chest) / 2, chest] + [face for _, face in front]
         self.count, self.spots = len(self.points) - 1, {}
 
     def spot(self, u):
@@ -90,9 +90,10 @@ def skin(part, low, high, step=0.5):
         part.line([(130, u), (180, u), (230, u)], PLATE_LINE)
 
 
-def limb(f, leg, kind, far, tones=(HIDE, SHADE, FAR), claws=(GOLD, HORN, HORN_SHADE)):
+def limb(f, leg, kind, far, tones=(HIDE, SHADE, FAR), claws=(GOLD, HORN, HORN_SHADE), hooks=False):
     """A leg with its foot. They grow into the body and into each other without a line. claws are the colours of its toes, of its
-    claws and of far claws."""
+    claws and of far claws, and hooks makes them long and bent.
+    It gives its lower and its upper part, for marks on them."""
     hide, shade, dim = tones
     tone, shade = (dim, None) if far else (hide, shade)
     up, heel, ball = leg["sole"]
@@ -120,7 +121,9 @@ def limb(f, leg, kind, far, tones=(HIDE, SHADE, FAR), claws=(GOLD, HORN, HORN_SH
                        shade, True)
     for x in (-5, 0, 5):
         Horn(f, [foot((toe - 5, x * 0.8, 4 - up)), foot((toe, x, 2.6 - up))], [4.6, 4.4]).paint(dim if far else claws[0])
-        Horn(f, [foot((toe, x, 2.4 - up)), foot((toe + 4.5, x * 1.15, 0.6 - up))], [3.6, 1.4]).paint(claws[2] if far else claws[1])
+        nails = ((0, 1, 2.4), (6, 1.5, 6), (11, 1.8, 3.5), (12, 1.9, 0.4)) if hooks else ((0, 1, 2.4), (4.5, 1.15, 0.6))
+        Horn(f, [foot((toe + on, x * out, high - up)) for on, out, high in nails], [4, 3.6, 2.8, 1.4] if hooks else [3.6, 1.4]).paint(claws[2] if far else claws[1])
+    return parts
 
 
 def draw_head(f, body, spine, awake):

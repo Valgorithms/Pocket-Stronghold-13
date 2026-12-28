@@ -65,6 +65,15 @@
 	TEST_ASSERT(!fort.beast_slain("Urthog", "Someone"), "a beast dies only once")
 	TEST_ASSERT(isnull(fortress_megabeast()), "a slain beast never comes again")
 
+	// A titan flings whoever it hits away from itself.
+	var/turf/near = get_step(run_loc_floor_bottom_left, EAST)
+	var/mob/living/simple_animal/hostile/cave_dragon/megabeast/titan/titan = allocate(megabeast_path("titan"), run_loc_floor_bottom_left)
+	titan.toggle_ai(AI_OFF)
+	hero.forceMove(near)
+	titan.strike_effect(hero)
+	sleep(1 SECONDS)
+	TEST_ASSERT(hero.x > near.x, "a titan flings whoever it hits")
+
 	var/list/record = fort.save_record()
 	var/datum/fortress_state/loaded = new
 	loaded.megabeast_load_record(json_decode(json_encode(record)))

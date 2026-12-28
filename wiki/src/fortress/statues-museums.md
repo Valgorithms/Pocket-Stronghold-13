@@ -30,7 +30,7 @@ Nobody can walk through a statue. Use the builder's hammer on it to take it down
 
 ## Trophies
 
-Great beasts leave a trophy: the head of a dragon, hydra, roc or bronze colossus, or the horn, fang or shell of a [forgotten beast](../defence/threats.md#forgotten-beasts-and-cave-ins). Use a sharp blade on the body to cut it off. Each body gives one. The trophy tells who killed the beast.
+Great beasts leave a trophy: the head of a dragon, hydra, roc, bronze colossus or titan, or the horn, fang or shell of a [forgotten beast](../defence/threats.md#forgotten-beasts-and-cave-ins). Use a sharp blade on the body to cut it off. Each body gives one. The trophy tells who killed the beast.
 
 ## Pedestals and display cases
 

@@ -451,7 +451,7 @@
 		var/mob/living/simple_animal/beast = seen_beast(base, path)
 		TEST_ASSERT(beast.creature_plays("look"), "[path] ([beast.icon_state]) looks around")
 		qdel(beast)
-	for(var/kind in list("dragon", "hydra", "roc", "bronze colossus"))
+	for(var/kind in list("dragon", "hydra", "roc", "bronze colossus", "titan"))
 		var/mob/living/simple_animal/hostile/beast = seen_beast(base, megabeast_path(kind))
 		for(var/act in list("attack", "idle"))
 			TEST_ASSERT(beast.creature_plays(act), "[kind] ([beast.icon_state]) has a picture for [act]")

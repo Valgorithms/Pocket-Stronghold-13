@@ -233,6 +233,7 @@
 	for(var/ending in list("", "_walk", "_attack", "_idle"))
 		TEST_ASSERT(limb_has_state('dwarfs/icons/mob/hydra.dmi', "hydra_slant[ending]"), "The hydra has a picture from between its sides for \"[ending]\"")
 		TEST_ASSERT(limb_has_state('dwarfs/icons/mob/roc.dmi', "roc_slant[ending]"), "The roc has a picture from between its sides for \"[ending]\"")
+		TEST_ASSERT(limb_has_state('dwarfs/icons/mob/titan.dmi', "titan_slant[ending]"), "The titan has a picture from between its sides for \"[ending]\"")
 		TEST_ASSERT(limb_has_state(beast.icon, "forgotten_brute_slant[ending]"), "The brute has a picture from between its sides for \"[ending]\"")
 	TEST_ASSERT(isnull(beast.slant_for(0)), "From its side it is shown as it is")
 	TEST_ASSERT(isnull(beast.slant_for(-20)), "and from near its side too")
