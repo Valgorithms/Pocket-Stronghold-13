@@ -17,8 +17,11 @@
 	allocate(/obj/structure/storey/stairs, t_top, 0, -1)
 
 	var/mob/living/carbon/human/leader = adventure_make_person(t_goal, "dwarf", MALE, "Party Leader", /datum/outfit/dwarf/swordsdwarf)
+	GLOB.dwarf_list -= leader
 	leader.set_storey(-1)
 	var/mob/living/carbon/human/comp = adventure_make_person(t_top, "dwarf", FEMALE, "Party Companion", /datum/outfit/dwarf/axedwarf, list("medicine" = SKILL_LEVEL_NOVICE))
+	GLOB.dwarf_list -= comp
+	comp.cached_multiplicative_actions_slowdown = 0.1
 	A.add_companion(comp)
 	var/datum/ai_controller/dwarf/companion/comp_ctrl = comp.ai_controller
 	comp_ctrl.set_ai_status(AI_STATUS_OFF)
@@ -41,6 +44,7 @@
 	leader.set_storey(0)
 	comp.forceMove(A.at(-3, -2))
 	comp.set_storey(0)
+	comp.drop_all_held_items()
 	A.bodies["somebody"] = leader
 	var/obj/item/stack/bandage/roll = new(comp, 3)
 	comp.put_in_hands(roll)
@@ -70,6 +74,7 @@
 	var/mob/living/carbon/human/grocer = A.spawn_resident(grocer_entry, A.at(2, 2))
 	var/mob/living/carbon/human/guard = A.spawn_resident(guard_entry, A.at(4, 2))
 	var/mob/living/carbon/human/wanderer = A.spawn_resident(wanderer_entry, A.at(6, 2))
+	GLOB.dwarf_list -= list(grocer, guard, wanderer)
 	grocer.ai_controller.set_ai_status(AI_STATUS_OFF)
 	guard.ai_controller.set_ai_status(AI_STATUS_OFF)
 	wanderer.ai_controller.set_ai_status(AI_STATUS_OFF)
