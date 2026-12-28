@@ -1,7 +1,7 @@
 /mob/living/simple_animal/hostile/cave_dragon
 	name = "cave dragon"
 	desc = "A majestic creature."
-	icon = 'dwarfs/icons/mob/112x80.dmi'
+	icon = 'dwarfs/icons/mob/dragon.dmi'
 	icon_state = "dragon"
 	icon_dead = "dragon_dead"
 	health = 1000
@@ -9,8 +9,8 @@
 	speed = 3
 	melee_damage_lower = 25
 	melee_damage_upper = 55
-	base_pixel_x = -42
-	pixel_x = -42
+	base_pixel_x = -88
+	pixel_x = -88
 	attack_vis_effect = ATTACK_EFFECT_CLAW
 	attack_verb_simple = "claw"
 	attack_verb_continuous = "claws"

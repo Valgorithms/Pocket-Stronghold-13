@@ -27,6 +27,7 @@
 		"Woodcutter" = /datum/outfit/dwarf/logger,
 		"Mason" = /datum/outfit/dwarf/mason,
 		"Farmer" = /datum/outfit/dwarf/farmer,
+		"Hunter" = /datum/outfit/dwarf/hunter,
 		"Cook" = /datum/outfit/dwarf/chef,
 		"Blacksmith" = /datum/outfit/dwarf/blacksmith,
 		"Builder" = /datum/outfit/dwarf/builder,
@@ -55,18 +56,30 @@
 		"masonry" = list("Masonry", /datum/skill/masonry),
 		"construction" = list("Building", /datum/skill/construction),
 		"farming" = list("Farming", /datum/skill/farming),
+		"fishing" = list("Fishing", /datum/skill/fishing),
+		"hunting" = list("Hunting", /datum/skill/hunting),
 		"cooking" = list("Cooking", /datum/skill/cooking),
 		"butchering" = list("Butchering", /datum/skill/butchering),
 		"skinning" = list("Skinning", /datum/skill/skinning),
 		"tailoring" = list("Tailoring", /datum/skill/tailoring),
 		"smithing" = list("Smithing", /datum/skill/smithing),
+		"pottery" = list("Pottery", /datum/skill/pottery),
+		"bone_carving" = list("Bone carving", /datum/skill/bone_carving),
+		"gem_setting" = list("Gem setting", /datum/skill/gem_setting),
+		"writing" = list("Writing", /datum/skill/writing),
 		"climbing" = list("Climbing", /datum/skill/climbing),
+		"swimming" = list("Swimming", /datum/skill/swimming),
+		"ambush" = list("Ambushing", /datum/skill/ambush),
+		"riding" = list("Riding", /datum/skill/riding),
 		"axe" = list("Axe", /datum/skill/melee/axe),
 		"sword" = list("Sword", /datum/skill/melee/sword),
 		"spear" = list("Spear", /datum/skill/melee/spear),
 		"hammer" = list("Hammer", /datum/skill/melee/hammer),
 		"shield" = list("Shield", /datum/skill/melee/shield),
+		"bow" = list("Bow", /datum/skill/ranged/bow),
 		"crossbow" = list("Crossbow", /datum/skill/ranged/crossbow),
+		"bow" = list("Bow", /datum/skill/ranged/bow),
+		"siege_engines" = list("Siege engines", /datum/skill/siege_engines),
 		"appraisal" = list("Appraisal", /datum/skill/appraisal),
 		"medicine" = list("Medicine", /datum/skill/medicine))
 	return skills
@@ -91,12 +104,18 @@
 			"tongs" = list("Tongs", "Tools", 10, /obj/item/tongs, /datum/material/copper, 0, 1),
 			"hoe" = list("Hoe", "Tools", 15, /obj/item/hoe, copper_tool, 0, 1),
 			"knife" = list("Kitchen knife", "Tools", 10, /obj/item/kitchen/knife, copper_tool, 0, 1),
+			"fishing_rod" = list("Fishing rod", "Tools", 8, /obj/item/fishing_rod, /datum/material/wood/pine/treated, 0, 0),
+			"bow" = list("Bow", "Tools", 20, /obj/item/gun/bow, list(PART_PLANKS = /datum/material/wood/treated, PART_STRING = /datum/material/cloth/pig_tail_cotton), 0, 1),
+			"arrows" = list("Quiver of arrows", "Tools", 20, /obj/item/storage/quiver/arrows/full/copper, null, 0, 0),
+			"shears" = list("Shears", "Tools", 10, /obj/item/shears, /datum/material/copper, 0, 1),
 			"log" = list("Pine log", "Materials", 3, /obj/item/log, /datum/material/wood/pine, 0, 0),
 			"planks" = list("Planks (10)", "Materials", 10, /obj/item/stack/sheet/planks, null, 10, 0),
 			"bricks" = list("Stone bricks (10)", "Materials", 5, /obj/item/stack/sheet/stone, null, 10, 0),
 			"copper" = list("Copper ingot", "Materials", 8, /obj/item/ingot, /datum/material/copper, 0, 0),
 			"iron" = list("Iron ingot", "Materials", 15, /obj/item/ingot, /datum/material/iron, 0, 0),
 			"flux" = list("Flux (5)", "Materials", 5, /obj/item/stack/sheet/flux, null, 5, 0),
+			"clay" = list("Clay (5)", "Materials", 5, /obj/item/stack/sheet/clay, null, 5, 0),
+			"wool" = list("Wool (5)", "Materials", 8, /obj/item/stack/sheet/wool, null, 5, 0),
 			"bandages" = list("Bandages (5)", "Medicine", 5, /obj/item/stack/bandage, null, 5, 0),
 			"splints" = list("Splints (2)", "Medicine", 5, /obj/item/stack/splint, null, 2, 0),
 			"crutch" = list("Crutch", "Medicine", 4, /obj/item/crutch, /datum/material/wood/pine/treated, 0, 0),
@@ -114,8 +133,51 @@
 			"seeds_carrot" = list("Carrot seeds", "Seeds", 1, /obj/item/growable/seeds/carrot, null, 0, 0),
 			"seeds_pig_tail" = list("Pig tail seeds", "Seeds", 1, /obj/item/growable/seeds/pig_tail, null, 0, 0),
 			"seeds_sweet_pod" = list("Sweet pod seeds", "Seeds", 1, /obj/item/growable/seeds/sweet_pod, null, 0, 0),
-			"seeds_cotton" = list("Cotton seeds", "Seeds", 1, /obj/item/growable/seeds/cotton, null, 0, 0))
+			"seeds_cotton" = list("Cotton seeds", "Seeds", 1, /obj/item/growable/seeds/cotton, null, 0, 0),
+			"seeds_dimple_cup" = list("Dimple cup spawn (blue dye)", "Seeds", 1, /obj/item/growable/seeds/dimple_cup, null, 0, 0),
+			"seeds_hide_root" = list("Hide root seeds (red dye)", "Seeds", 1, /obj/item/growable/seeds/hide_root, null, 0, 0),
+			"seeds_blade_weed" = list("Blade weed seeds (green dye)", "Seeds", 1, /obj/item/growable/seeds/blade_weed, null, 0, 0),
+			"seeds_sliver_barb" = list("Sliver barb seeds (black dye)", "Seeds", 1, /obj/item/growable/seeds/sliver_barb, null, 0, 0))
 	return supplies
+
+/// Animals that can walk beside the first wagon, listed like embark_supplies(). They are no goods: caravans bring a few
+/// of their own accord (economy/animal_trade.dm), and a herder in a town sells others.
+/proc/embark_animals()
+	var/static/list/animals = list(
+		"nanny_goat" = list("Nanny goat", "Animals", 35, /mob/living/simple_animal/goat/f),
+		"billy_goat" = list("Billy goat", "Animals", 25, /mob/living/simple_animal/goat/m),
+		"ewe" = list("Ewe", "Animals", 40, /mob/living/simple_animal/sheep/f),
+		"ram" = list("Ram", "Animals", 30, /mob/living/simple_animal/sheep/m),
+		"hen" = list("Hen", "Animals", 10, /mob/living/simple_animal/chicken/hen),
+		"rooster" = list("Rooster", "Animals", 8, /mob/living/simple_animal/chicken/rooster),
+		"cat" = list("Cat", "Animals", 10, /mob/living/simple_animal/pet/cat),
+		"dog_female" = list("Dog, female", "Animals", 16, /mob/living/simple_animal/hostile/dog/female),
+		"dog_male" = list("Dog, male", "Animals", 14, /mob/living/simple_animal/hostile/dog/male),
+		"war_dog" = list("War dog", "Animals", 45, /mob/living/simple_animal/hostile/dog/war),
+		"cow" = list("Cow", "Animals", 60, /mob/living/simple_animal/livestock/cattle/cow),
+		"bull" = list("Bull", "Animals", 45, /mob/living/simple_animal/livestock/cattle/bull),
+		"sow" = list("Sow", "Animals", 30, /mob/living/simple_animal/livestock/pig/sow),
+		"boar" = list("Boar", "Animals", 25, /mob/living/simple_animal/livestock/pig/boar),
+		"mare" = list("Mare", "Animals", 90, /mob/living/simple_animal/livestock/horse/mare),
+		"stallion" = list("Stallion", "Animals", 80, /mob/living/simple_animal/livestock/horse/stallion))
+	return animals
+
+/// All that an embark plan can take along.
+/proc/embark_catalogue()
+	var/static/list/catalogue
+	if(!catalogue)
+		catalogue = embark_supplies() + embark_animals()
+	return catalogue
+
+/// Puts one animal of kind id at T, belonging to the fortress. Returns it.
+/proc/embark_make_animal(id, turf/T)
+	var/list/entry = embark_animals()[id]
+	if(!entry)
+		return null
+	var/path = entry[4]
+	var/mob/living/simple_animal/animal = new path(T)
+	animal.tame = TRUE
+	return animal
 
 /// Makes one unit of supply id at loc. Returns the item.
 /proc/embark_make_supply(id, atom/loc)
@@ -184,7 +246,7 @@
 
 /datum/embark_plan/proc/supply_points()
 	. = 0
-	var/list/catalogue = embark_supplies()
+	var/list/catalogue = embark_catalogue()
 	for(var/id in supplies)
 		var/list/entry = catalogue[id]
 		if(entry)
@@ -235,7 +297,7 @@
 			if(level > SKILL_LEVEL_NONE)
 				skills[id] = level
 		new_dwarves += list(list("name" = name || "", "profession" = dwarf["profession"], "skills" = skills))
-	var/list/catalogue = embark_supplies()
+	var/list/catalogue = embark_catalogue()
 	var/list/new_supplies = list()
 	for(var/id in data["supplies"])
 		if(!(id in catalogue))
@@ -347,7 +409,7 @@
 	log_world("Embark: wagon arrived at [arrival.x],[arrival.y],[arrival.z] with [plan.supply_count()] supplies.")
 
 /// Packs the plan's supplies into wagon crates around the arrival point, one crate to a tile.
-/// Returns the wagon placed here, or null. The tiles the wagon and crates take are removed
+/// Returns the wagon placed here, or null. Animals stand beside them. The tiles all of these take are removed
 /// from spots, so no dwarf is left standing on top of them.
 /proc/embark_unload_wagon(datum/embark_plan/plan, turf/arrival, list/spots)
 	var/obj/structure/embark_wagon/wagon = embark_place_wagon(arrival)
@@ -358,6 +420,9 @@
 	var/packed = 0
 	for(var/id in plan.supplies)
 		for(var/n in 1 to plan.supplies[id])
+			if(embark_animals()[id])
+				embark_make_animal(id, fortress_take_spot(spots, arrival))
+				continue
 			if(!crate || packed >= 40)
 				crate = new(fortress_take_spot(spots, arrival))
 				crate.name = "wagon crate"

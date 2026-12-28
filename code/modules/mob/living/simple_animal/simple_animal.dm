@@ -200,7 +200,7 @@
 	if(emote_hear)
 		emote_hear = string_list(emote_hear)
 	if(emote_see)
-		emote_see = string_list(emote_hear)
+		emote_see = string_list(emote_see)
 	if(footstep_type)
 		AddElement(/datum/element/footstep, footstep_type)
 
@@ -209,6 +209,7 @@
 	if(staminaloss > 0)
 		adjustStaminaLoss(-stamina_recovery * delta_time, FALSE, TRUE)
 	creature_idle()
+	husbandry_life() // dwarfs/code/modules/fortress/husbandry.dm
 
 /mob/living/simple_animal/Destroy()
 	GLOB.simple_animals[AIStatus] -= src
@@ -279,12 +280,15 @@
 
 /mob/living/simple_animal/proc/handle_automated_movement()
 	set waitfor = FALSE
+	if(wild_sense?.think()) // wary, bolting or keeping to its herd (prey.dm)
+		return 1
 	if(!stop_automated_movement && wander)
 		if((isturf(loc) || allow_movement_on_non_turfs) && (mobility_flags & MOBILITY_MOVE))		//This is so it only moves if it's not inside a closet, gentics machine, etc.
 			turns_since_move++
 			if(turns_since_move >= turns_per_move)
 				if(!(stop_automated_movement_when_pulled && pulledby)) //Some animals don't move when pulled
 					var/anydir = pick(GLOB.cardinals)
+					walk_lag = 0 // it isn't going anywhere
 					Move(get_step(src, anydir), anydir)
 					turns_since_move = 0
 			return 1
@@ -638,7 +642,7 @@
 		return
 	if(!Adjacent(hunted))
 		stop_automated_movement = TRUE
-		walk_to(src,hunted,0,3)
+		set_off_to(hunted, 0, 3)
 		if(Adjacent(hunted))
 			hunt(hunted) // In case it gets next to the target immediately, skip the scan timer and kill it.
 		return

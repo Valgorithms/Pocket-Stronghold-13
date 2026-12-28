@@ -10,6 +10,8 @@
 //   Raises and orders squads (squads.dm).
 // - Sheriff (from hamlet): appointed by the fortress's leader. Judges crimes
 //   (justice.dm).
+// - Scholar (from hamlet): appointed by the fortress's leader. Studies questions in the
+//   library and writes down the answers (libraries.dm).
 // - Mayor (from village): elected by the living dwarves, and re-elected every
 //   hour or when the mayor dies. The mayor leads the fortress in place of the
 //   expedition leader: appoints the manager, messages every dwarf and issues
@@ -69,7 +71,7 @@
 
 /// Which title each position needs.
 /datum/fortress_state/proc/position_titles()
-	return list(FORTRESS_POSITION_BROKER = FORTRESS_TITLE_OUTPOST, FORTRESS_POSITION_COMMANDER = FORTRESS_TITLE_OUTPOST, FORTRESS_POSITION_MANAGER = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_SHERIFF = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_DOCTOR = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_MAYOR = FORTRESS_TITLE_VILLAGE)
+	return list(FORTRESS_POSITION_BROKER = FORTRESS_TITLE_OUTPOST, FORTRESS_POSITION_COMMANDER = FORTRESS_TITLE_OUTPOST, FORTRESS_POSITION_MANAGER = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_SHERIFF = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_DOCTOR = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_SCHOLAR = FORTRESS_TITLE_HAMLET, FORTRESS_POSITION_MAYOR = FORTRESS_TITLE_VILLAGE)
 
 /datum/fortress_state/proc/position_holder(id)
 	var/datum/fortress_position/P = positions[id]
@@ -161,13 +163,15 @@
 		if(FORTRESS_POSITION_MANAGER)
 			return "Post work orders on the job board and check them off when they are done."
 		if(FORTRESS_POSITION_MAYOR)
-			return "You lead the fortress: appoint its manager, sheriff, broker and chief medical dwarf, speak to every dwarf and issue mandates."
+			return "You lead the fortress: appoint its manager, sheriff, broker, chief medical dwarf and scholar, speak to every dwarf and issue mandates."
 		if(FORTRESS_POSITION_COMMANDER)
-			return "Raise squads in Squads (IC tab): pick their members, captains and uniforms, and give them orders."
+			return "Raise squads in Squads (Fortress tab): pick their members, captains and uniforms, and give them orders."
 		if(FORTRESS_POSITION_SHERIFF)
-			return "Judge the fortress's cases in Justice (IC tab): convict a suspect or dismiss the case, and see that convicts serve their time in chains."
+			return "Judge the fortress's cases in Justice (Fortress tab): convict a suspect or dismiss the case, and see that convicts serve their time in chains."
 		if(FORTRESS_POSITION_DOCTOR)
 			return "Run the hospital: put the hurt in hospital beds and tend them. You tend as if two levels better, and patients you tend feel looked after."
+		if(FORTRESS_POSITION_SCHOLAR)
+			return "Ponder (Character tab) in the library to answer the question the fortress studies, then write the answer in a blank quire. Its treatise teaches more than a manual."
 		if(FORTRESS_POSITION_BROKER)
 			return "Trade with caravans at the trade depot. The better your appraisal, the better you know what goods are worth."
 	return ""
@@ -198,7 +202,7 @@
 	if(!(id in appointable_positions()))
 		return FALSE
 	if(target)
-		if(QDELETED(target) || target.stat == DEAD || !(target in GLOB.dwarf_list))
+		if(QDELETED(target) || target.stat == DEAD || spared_as_child(target) || !(target in GLOB.dwarf_list))
 			return FALSE
 	set_position(id, target)
 	return TRUE
@@ -234,23 +238,7 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(!fort.is_leader(owner))
 		return FALSE
-	var/list/ids = fort.appointable_positions()
-	if(!ids.len)
-		to_chat(owner, span_warning("The fortress has no positions to fill yet."))
-		return FALSE
-	var/id = tgui_input_list(owner, "Which position?", "Appoint", ids)
-	if(!id || QDELETED(owner) || owner.stat != CONSCIOUS || !fort.is_leader(owner))
-		return FALSE
-	var/list/choices = list("Nobody" = null)
-	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat != DEAD)
-			var/label = fortress_position_is_npc(H) ? "[H.real_name] (AI)" : H.real_name
-			choices[label] = H
-	var/pick = tgui_input_list(owner, "Who should be the fortress's [id]?", "Appoint", choices)
-	if(!pick || QDELETED(owner) || owner.stat != CONSCIOUS || !fort.is_leader(owner))
-		return FALSE
-	var/mob/living/chosen = choices[pick]
-	return fort.appoint_position(owner, id, chosen)
+	return open_fortress_window(owner, "nobles")
 
 // ---- mayor elections ---------------------------------------------------------
 
@@ -281,10 +269,10 @@
 	election = new
 	election.ends_at = world.time + MAYOR_ELECTION_TIME
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat == DEAD)
+		if(H.stat == DEAD || H.is_child())
 			continue
 		election.candidates[fortress_member_key(H)] = WEAKREF(H)
-		if(H.client)
+		if(H.client || ps13_discord_mob_played(H))
 			var/datum/action/fortress_vote/A = new
 			A.Grant(H)
 			election.vote_actions += A
@@ -304,7 +292,7 @@
 /// an AI friend when no player candidate has a bond.
 /datum/fortress_state/proc/cast_ai_votes()
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H.stat != CONSCIOUS || H.client || !istype(H.ai_controller, /datum/ai_controller/dwarf) || election.votes[fortress_member_key(H)])
+		if(H.stat != CONSCIOUS || H.client || H.is_child() || !istype(H.ai_controller, /datum/ai_controller/dwarf) || election.votes[fortress_member_key(H)])
 			continue
 		var/mob/living/fav_player
 		var/most_player = 0
@@ -373,18 +361,20 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(!fort.election)
 		return FALSE
-	var/list/choices = list()
-	for(var/key in fort.election.candidates)
-		var/datum/weakref/ref = fort.election.candidates[key]
+	return open_fortress_window(owner, "nobles")
+
+/// The election as the Nobles page shows it to user, or null.
+/datum/fortress_state/proc/election_data(mob/user)
+	if(!election)
+		return null
+	var/list/candidates = list()
+	for(var/key in election.candidates)
+		var/datum/weakref/ref = election.candidates[key]
 		var/mob/living/M = ref?.resolve()
 		if(M && M.stat != DEAD)
-			choices[M.real_name] = M
-	var/pick = tgui_input_list(owner, "Who should be mayor?", "Mayor election", choices)
-	if(!pick || QDELETED(owner) || owner.stat != CONSCIOUS)
-		return FALSE
-	if(fort.cast_vote(owner, choices[pick]))
-		to_chat(owner, span_notice("You vote for [pick]."))
-	return TRUE
+			candidates += list(list("key" = key, "name" = M.real_name, "is_npc" = fortress_position_is_npc(M)))
+	return list("candidates" = candidates, "mine" = election.votes[fortress_member_key(user)],
+		"time_left" = DisplayTimeText(max(election.ends_at - world.time, 0), 1))
 
 // ---- mandates ----------------------------------------------------------------
 
@@ -396,7 +386,7 @@
 		for(var/datum/crafter_recipe/R as anything in subtypesof(/datum/crafter_recipe))
 			var/result = initial(R.result)
 			var/recipe_name = initial(R.name)
-			if(result && recipe_name && !choices[recipe_name])
+			if(result && recipe_name && !choices[recipe_name] && !initial(R.out_of_scraps))
 				choices[recipe_name] = result
 		sortTim(choices, GLOBAL_PROC_REF(cmp_text_asc))
 	return choices
@@ -471,20 +461,26 @@
 	. = ..()
 	if(!.)
 		return FALSE
-	var/datum/fortress_state/fort = GLOB.fortress
-	if(!fort.holds_position(owner, FORTRESS_POSITION_MAYOR))
-		return FALSE
-	if(fort.mandates.len >= MANDATE_MAX_ACTIVE)
-		to_chat(owner, span_warning("There are already [MANDATE_MAX_ACTIVE] mandates in force."))
-		return FALSE
-	var/list/choices = fort.mandate_choices()
-	var/item_name = tgui_input_list(owner, "What must the fortress make?", "Mandate", choices)
-	if(!item_name || QDELETED(owner) || owner.stat != CONSCIOUS || !fort.holds_position(owner, FORTRESS_POSITION_MAYOR))
-		return FALSE
-	var/needed = tgui_input_number(owner, "How many?", "Mandate", 3, 10, 1)
-	if(!needed || QDELETED(owner) || owner.stat != CONSCIOUS || !fort.holds_position(owner, FORTRESS_POSITION_MAYOR))
-		return FALSE
-	return !!fort.issue_mandate(owner, item_name, choices[item_name], needed)
+	return !!GLOB.fortress.ask_mandate(owner)
+
+/// Asks the mayor what the fortress must make, and how many of it.
+/datum/fortress_state/proc/ask_mandate(mob/mayor)
+	if(!holds_position(mayor, FORTRESS_POSITION_MAYOR))
+		return null
+	if(mandates.len >= MANDATE_MAX_ACTIVE)
+		to_chat(mayor, span_warning("There are already [MANDATE_MAX_ACTIVE] mandates in force."))
+		return null
+	var/list/choices = mandate_choices()
+	var/list/lines = list()
+	for(var/name in choices)
+		lines += list(pick_line(name, name, picture = thing_picture(choices[name])))
+	var/item_name = pick_one(mayor, "Mandate", "What must the fortress make?", lines)
+	if(!item_name || QDELETED(mayor) || mayor.stat != CONSCIOUS || !holds_position(mayor, FORTRESS_POSITION_MAYOR))
+		return null
+	var/needed = tgui_input_number(mayor, "How many?", "Mandate", 3, 10, 1)
+	if(!needed || QDELETED(mayor) || mayor.stat != CONSCIOUS || !holds_position(mayor, FORTRESS_POSITION_MAYOR))
+		return null
+	return issue_mandate(mayor, item_name, choices[item_name], needed)
 
 /// Lines about positions and mandates, for the Appraise action.
 /datum/fortress_state/proc/positions_words()

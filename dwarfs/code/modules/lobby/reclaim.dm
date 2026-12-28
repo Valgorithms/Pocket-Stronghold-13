@@ -11,7 +11,7 @@
 //   the old fortress (whose ghosts may well rise).
 //
 // In the lobby:
-// - The Fortress board marks fallen fortresses and lets anyone read a fortress's
+// - The Fortresses page marks fallen fortresses and lets anyone read a fortress's
 //   chronicle from its last save.
 // - Any player (or party leader) may reclaim a fallen fortress. They become its
 //   owner, their party its members, and it is queued like a new embark with the
@@ -27,13 +27,15 @@
 	/// How many times the lobby has had this fortress reclaimed.
 	var/reclaim = 0
 
-/// Every half minute: a fortress with no living dwarf left has fallen.
+/// Every half minute: a fortress with no living dwarf left, or only children, has fallen.
 /datum/fortress_state/proc/check_fallen()
-	if(fallen || !embarked)
+	if(fallen || !embarked || dwarves_away())
 		return
 	var/dead = 0
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(H.stat != DEAD)
+			if(H.is_child())
+				continue
 			return
 		dead++
 	if(!dead)
@@ -81,66 +83,22 @@
 	var/seen = (islist(data) && isnum(data["reclaims"])) ? data["reclaims"] : 0
 	return reclaim <= seen
 
-/// Shows a fortress's chronicle.
-/mob/dead/new_player/proc/fortress_read_chronicle(datum/fortress_record/record)
-	var/list/state = GLOB.fortress_store.saved_state(record)
-	var/list/chronicle = state["chronicle"]
-	var/list/lines = list("<h2>[html_encode(record.name)]</h2>")
-	if(state["fallen"])
-		lines += "<p><i>This fortress has fallen.</i></p>"
-	if(!length(chronicle))
-		lines += "<p>Nothing has been written yet.</p>"
-	for(var/list/entry in chronicle)
-		lines += "<p><b>[html_encode(entry["time"])]:</b> [html_encode(entry["text"])]</p>"
-	var/datum/browser/popup = new(src, "fortress_chronicle", "Chronicle of [html_encode(record.name)]", 480, 560)
-	popup.set_content(jointext(lines, ""))
-	popup.open()
+/// Why this player can't set out to reclaim record, or null.
+/mob/dead/new_player/proc/reclaim_refusal(datum/fortress_record/record)
+	if(!GLOB.fortress_store.is_fallen(record))
+		return "[record.name] has not fallen."
+	if(record.state == FORTRESS_STATE_RUNNING || record.state == FORTRESS_STATE_LOADING)
+		return "[record.name] is still running. Try again once it has been put away."
+	return embark_refusal()
 
-/// The party (or a lone player) sets out to reclaim a fallen fortress.
+/// The party (or a lone player) sets out to reclaim a fallen fortress. Returns null, or why not.
 /mob/dead/new_player/proc/fortress_reclaim(datum/fortress_record/record)
-	var/datum/fortress_store/store = GLOB.fortress_store
-	if(!record || record.deleted)
-		return FALSE
-	var/datum/fortress_party/party = fortress_party_of(ckey)
-	if(party && party.leader != ckey)
-		to_chat(src, span_warning("Only the party leader can set out to reclaim a fortress."))
-		return FALSE
-	if(!store.is_fallen(record))
-		to_chat(src, span_warning("[html_encode(record.name)] has not fallen."))
-		return FALSE
-	if(record.state == FORTRESS_STATE_RUNNING || record.state == FORTRESS_STATE_LOADING)
-		to_chat(src, span_warning("[html_encode(record.name)] is still running. Try again once it has been put away."))
-		return FALSE
-	var/refusal = store.lead_refusal(ckey)
+	var/refusal = reclaim_refusal(record)
 	if(refusal)
-		to_chat(src, span_warning(refusal))
-		return FALSE
-	if(tgui_alert(src, "Set out to reclaim [record.name]? Your party becomes its new dwarves, among the ruins and the dead of the old fortress.", "Reclaim", list("Reclaim", "Cancel")) != "Reclaim")
-		return FALSE
-	if(QDELETED(src) || !ckey || record.deleted || !store.is_fallen(record))
-		return FALSE
-	if(record.state == FORTRESS_STATE_RUNNING || record.state == FORTRESS_STATE_LOADING)
-		to_chat(src, span_warning("[html_encode(record.name)] is still running. Try again once it has been put away."))
-		return FALSE
-	party = fortress_party_of(ckey)
-	if(party && party.leader != ckey)
-		to_chat(src, span_warning("Only the party leader can set out to reclaim a fortress."))
-		return FALSE
-	refusal = store.lead_refusal(ckey)
-	if(refusal)
-		to_chat(src, span_warning(refusal))
-		return FALSE
-	store.reclaim(record, ckey, party ? party.members.Copy() : list(ckey))
-	var/message = "[ckey] set out to reclaim [html_encode(record.name)]. It is [record.state_text()]; you'll be sent there when it starts."
-	if(party)
-		party.tell(message)
-		for(var/key in party.members)
-			record.waiting |= key
-		qdel(party)
-	else
-		to_chat(src, span_notice(message))
-		record.waiting |= ckey
-	return TRUE
+		return refusal
+	GLOB.fortress_store.reclaim(record, account_key(), travellers())
+	set_out_for(record, "[shown_account(account_key())] set out to reclaim [record.name]. It is [record.state_text()]. You'll be sent there when it starts.")
+	return null
 
 /// Hands a fallen fortress to new dwarves and queues it.
 /datum/fortress_store/proc/reclaim(datum/fortress_record/record, new_owner, list/new_members)
@@ -157,6 +115,7 @@
 	record.activity = list()
 	record.leader_only = FALSE
 	record.note_seen(new_owner)
+	record.fallen_until = 0
 	var/datum/embark_plan/plan = new
 	plan.play_now()
 	record.embark = plan.to_list()

@@ -10,7 +10,7 @@
 // Roles: the leader gives quests; the trader, the grocer and in a large place the outfitter
 // buy and sell; guards fight what threatens the place; a wanderer may join the party. The
 // smith, baker, innkeeper, performer, gardener, woodcutter, herder and water carrier keep
-// the place going.
+// the place going. Elves have a bowyer and a weaver and no smith (adventure_town_elves.dm).
 
 #define BB_DWARF_THREAT "dwarf_threat"
 #define BB_DWARF_TARGET "dwarf_target"
@@ -33,6 +33,9 @@
 /// The people a settlement of this size has, by role.
 /datum/adventure_state/proc/settlement_roles()
 	. = list("leader", "trader", "grocer", "smith", "baker", "innkeeper", "performer", "gardener", "woodcutter", "herder", "carrier", "guard", "guard", "wanderer")
+	if(is_elven())
+		. -= "smith"
+		. += list("bowyer", "weaver")
 	if(place["large"])
 		. += list("guard", "outfitter", "wanderer", "villager", "villager", "villager")
 
@@ -43,6 +46,9 @@
 			return "bard"
 		if("carrier")
 			return "water carrier"
+		if("woodcutter")
+			if(is_elven())
+				return "wood gatherer"
 		if("leader")
 			switch(place["race"])
 				if("dwarf")
@@ -59,7 +65,7 @@
 		return make_captives()
 	if(place["kind"] != "settlement")
 		return
-	var/race = place["race"] == "dwarf" ? "dwarf" : "human" // elves have no body of their own yet
+	var/race = (place["race"] in list("dwarf", "elf")) ? place["race"] : "human"
 	for(var/role in settlement_roles())
 		. += list(list("name" = "", "race" = race, "gender" = pick(MALE, FEMALE), "role" = role))
 
@@ -80,7 +86,7 @@
 			T = captive_spot(resident)
 			if(T)
 				return T
-		if("wanderer", "retired adventurer")
+		if("wanderer", "retired adventurer", "traveller")
 			T = captive_spot(resident) || at(rand(-2, 2), -10)
 		else
 			T = at(pick(-15, 15), pick(-11, 0, 11))
@@ -91,6 +97,8 @@
 	return T || centre
 
 /datum/adventure_state/proc/resident_outfit(role)
+	if(is_elven() && role != "captive" && role != "retired adventurer")
+		return elf_outfit(role)
 	switch(role)
 		if("guard")
 			return /datum/outfit/dwarf/speardwarf
@@ -108,6 +116,8 @@
 			return /datum/outfit/dwarf/bard
 		if("captive")
 			return /datum/outfit/captive
+		if("traveller")
+			return /datum/outfit/dwarf/traveller
 	return /datum/outfit/dwarf
 
 /// Both hands free for the hammer and the tongs, which hangs on the belt in between.
@@ -125,11 +135,25 @@
 	name = "Herder"
 	l_hand = /obj/item/reagent_containers/glass/bucket
 
+/datum/outfit/dwarf/traveller
+	name = "Traveller"
+	back = /obj/item/storage/satchel
+
 /datum/outfit/dwarf/bard
 	name = "Bard"
 	l_hand = /obj/item/lute
 
 /datum/adventure_state/proc/resident_skills(role)
+	if(is_elven())
+		switch(role)
+			if("guard")
+				return list("spear" = SKILL_LEVEL_ADEQUATE, "bow" = SKILL_LEVEL_COMPETENT)
+			if("wanderer")
+				return list("spear" = SKILL_LEVEL_ADEQUATE, "bow" = SKILL_LEVEL_ADEQUATE, "medicine" = SKILL_LEVEL_NOVICE)
+			if("bowyer")
+				return list("carpentry" = SKILL_LEVEL_COMPETENT)
+			if("weaver")
+				return list("tailoring" = SKILL_LEVEL_COMPETENT)
 	switch(role)
 		if("guard")
 			return list("spear" = SKILL_LEVEL_COMPETENT)
@@ -210,6 +234,9 @@
 /datum/adventure_state/proc/on_resident_death(mob/living/carbon/human/H)
 	SIGNAL_HANDLER
 	H.adventure_role?["dead"] = TRUE
+	var/list/quest = quest_by_id(H.adventure_role?["quest"])
+	if(quest)
+		INVOKE_ASYNC(src, PROC_REF(lose_quest), quest, H.real_name)
 
 /// H, one of the place's people, joins the party. Returns null, or why not.
 /datum/adventure_state/proc/hire(mob/living/carbon/human/H)
@@ -303,6 +330,13 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 	var/datum/ai_controller/dwarf/townsfolk/townsfolk = controller
 	var/resident = istype(townsfolk)
+	if(dwarf_ai_leave_liquid(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+	var/mob/living/carbon/human/boss = resident || H.adventure_waiting ? null : GLOB.adventure?.leader_for(H)
+	if(!resident)
+		sneak_along(H, boss)
+		if(H.may_swim && !boss?.in_deep_water() && !H.in_deep_water())
+			H.may_swim = FALSE
 	var/busy = world.time < controller.blackboard[BB_DWARF_BUSY_UNTIL]
 	if(busy && !resident)
 		return SUBTREE_RETURN_FINISH_PLANNING
@@ -314,15 +348,17 @@
 		threat = townsfolk.look_out(H)
 	else
 		threat = hurt || !GLOB.adventure ? dwarf_ai_threat(H, ADVENTURE_SIGHT) : GLOB.adventure.threat_to(H, ADVENTURE_SIGHT, controller)
+	// Whom the party looks after stays out of it.
+	var/charge = !!H.adventure_charge
 	if(threat)
-		var/fights = (!resident || townsfolk.fights) && !hurt && !controller.has_failed(threat)
+		var/fights = (!resident || townsfolk.fights) && !charge && !hurt && !controller.has_failed(threat)
 		if(fights || get_dist(H, threat) <= 6)
 			H.buckled?.unbuckle_mob(H)
 			controller.blackboard[BB_DWARF_THREAT] = threat // whatever was going on stops
 		if(fights)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight/adventurer, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
-		if(hurt && !resident && GLOB.adventure?.fall_back(H, controller, threat))
+		if((hurt || charge) && !resident && GLOB.adventure?.fall_back(H, controller, threat))
 			return SUBTREE_RETURN_FINISH_PLANNING
 		if(get_dist(H, threat) <= 6)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
@@ -332,6 +368,8 @@
 	if(busy || world.time < controller.blackboard[BB_DWARF_NEXT_THINK])
 		return SUBTREE_RETURN_FINISH_PLANNING
 	controller.blackboard[BB_DWARF_NEXT_THINK] = world.time + 1 SECONDS
+	if(adventure_takes_shelter(H, controller, resident))
+		return SUBTREE_RETURN_FINISH_PLANNING
 	var/datum/town_life/town = GLOB.adventure?.town
 	if(resident && town && H.adventure_role)
 		if(!H.buckled && town.part != TOWN_NIGHT && !length(townsfolk.steps) && dwarf_ai_basic_needs(H, controller))
@@ -345,11 +383,13 @@
 		if(get_dist(H, townsfolk.home) > ADVENTURE_HOME_RANGE && !controller.has_failed(townsfolk.home))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_march, townsfolk.home)
 		return SUBTREE_RETURN_FINISH_PLANNING
-	var/mob/living/carbon/human/boss = H.adventure_waiting ? null : GLOB.adventure?.leader_for(H)
-	if(boss && GLOB.adventure.camp_life(H, controller, boss))
+	if(boss && GLOB.adventure.ride_along(H, controller, boss))
+		return SUBTREE_RETURN_FINISH_PLANNING
+	if(boss && !H.ridden_horse() && GLOB.adventure.camp_life(H, controller, boss))
 		return SUBTREE_RETURN_FINISH_PLANNING
 	if(boss && get_dist(H, boss) > ADVENTURE_FOLLOW_RANGE && same_storey(H, boss) && H.z == boss.z)
-		H.buckled?.unbuckle_mob(H)
+		if(!H.ridden_horse())
+			H.buckled?.unbuckle_mob(H)
 		controller.queue_behavior(/datum/ai_behavior/adventure_follow, boss)
 	return SUBTREE_RETURN_FINISH_PLANNING
 
@@ -372,6 +412,13 @@
 		finish_action(controller, TRUE)
 	else if(dwarf_ai_threat(H, ADVENTURE_SIGHT))
 		finish_action(controller, TRUE) // a fight comes first
+
+/// There is no way on foot: they swim, if they are up to it (swimming.dm).
+/datum/ai_behavior/adventure_follow/finish_action(datum/ai_controller/dwarf/controller, succeeded)
+	. = ..()
+	var/mob/living/carbon/human/H = controller.pawn
+	if(!succeeded && istype(H) && H.dares_to_swim())
+		H.may_swim = TRUE
 
 #undef BB_DWARF_THREAT
 #undef BB_DWARF_TARGET

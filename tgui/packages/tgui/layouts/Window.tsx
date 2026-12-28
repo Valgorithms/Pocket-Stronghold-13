@@ -102,6 +102,8 @@ export const Window = (props: Props) => {
 
   const dispatch = globalStore.dispatch;
   const fancy = config.window?.fancy;
+  // The browser page has a title bar of its own round every window.
+  const framed = !!config.window?.framed && !buttons;
 
   // Determine when to show dimmer
   const showDimmer =
@@ -112,25 +114,33 @@ export const Window = (props: Props) => {
 
   return suspended ? null : (
     <Layout className="Window" theme={theme}>
-      <TitleBar
-        className="Window__titleBar"
-        title={title || decodeHtmlEntities(config.title)}
-        status={config.status}
-        fancy={fancy}
-        onDragStart={dragStartHandler}
-        onClose={() => {
-          logger.log('pressed close');
-          dispatch(backendSuspendStart());
-        }}
-        canClose={canClose}
+      {!framed && (
+        <TitleBar
+          className="Window__titleBar"
+          title={title || decodeHtmlEntities(config.title)}
+          status={config.status}
+          fancy={fancy}
+          onDragStart={dragStartHandler}
+          onClose={() => {
+            logger.log('pressed close');
+            dispatch(backendSuspendStart());
+          }}
+          canClose={canClose}
+        >
+          {buttons}
+        </TitleBar>
+      )}
+      <div
+        className={classes([
+          'Window__rest',
+          framed && 'Window__rest--framed',
+          debugLayout && 'debug-layout',
+        ])}
       >
-        {buttons}
-      </TitleBar>
-      <div className={classes(['Window__rest', debugLayout && 'debug-layout'])}>
         {!suspended && children}
         {showDimmer && <div className="Window__dimmer" />}
       </div>
-      {fancy && (
+      {!!fancy && (
         <>
           <div
             className="Window__resizeHandle__e"

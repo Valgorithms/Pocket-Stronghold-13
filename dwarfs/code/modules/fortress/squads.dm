@@ -12,8 +12,9 @@
 // - Patrol: walk the squad's route, up to SQUAD_MAX_PATROL spots marked out by standing on
 //   them, round and round. The squad moves on once its members have gathered at a spot.
 // - Kill: hunt down one enemy the one giving the order can see. The order ends with it.
+// The commander can also send a squad to a site on the world map (missions.dm).
 // Members get an arrow on their screen pointing at the spot until the order is
-// cleared, and the Squads window (IC tab) shows how far it is.
+// cleared, and the Squads page (Fortress tab) shows how far it is.
 //
 // A member wearing every piece of the squad's uniform with a weapon in hand counts
 // double toward the fortress's strength when a civilization weighs a tribute demand.
@@ -117,7 +118,7 @@
 	return TRUE
 
 /datum/fortress_state/proc/add_squad_member(mob/user, datum/squad/S, mob/living/M)
-	if(!S || !M || M.stat == DEAD || !is_commander(user))
+	if(!S || !M || M.stat == DEAD || spared_as_child(M) || !is_commander(user))
 		return FALSE
 	if(squad_of(M))
 		to_chat(user, span_warning("[M.real_name] is already in a squad."))
@@ -126,7 +127,7 @@
 		to_chat(user, span_warning("[S.name] is full."))
 		return FALSE
 	S.members[fortress_member_key(M)] = M.real_name
-	to_chat(M, span_boldnotice("You have joined the squad [S.name]. Open Squads (IC tab) for its orders and uniform."))
+	to_chat(M, span_boldnotice("You have joined the squad [S.name]. Open Squads (Fortress tab) for its orders and uniform."))
 	update_order_alert(M, S)
 	return TRUE
 
@@ -247,7 +248,7 @@
 				to_chat(M, span_userdanger("[user.real_name] calls [S.name] to arms! Follow the arrow."))
 				M.playsound_local(get_turf(M), 'sound/misc/notice1.ogg', 50, FALSE)
 			if(SQUAD_ORDER_TRAIN)
-				to_chat(M, span_boldnotice("[user.real_name] orders [S.name] to train. Follow the arrow to the barracks, then use Spar (IC tab), a training dummy or an archery target."))
+				to_chat(M, span_boldnotice("[user.real_name] orders [S.name] to train. Follow the arrow to the barracks, then use Spar (Character tab), a training dummy or an archery target."))
 			if(SQUAD_ORDER_PATROL)
 				to_chat(M, span_boldnotice("[user.real_name] sends [S.name] on patrol. Follow the arrow from spot to spot."))
 			if(SQUAD_ORDER_KILL)
@@ -260,7 +261,7 @@
 /// Shows or clears a member's arrow to the squad's order.
 /datum/fortress_state/proc/update_order_alert(mob/living/M, datum/squad/S)
 	var/turf/T = S.order_turf()
-	if(!T || S.order == SQUAD_ORDER_NONE)
+	if(!T || S.order == SQUAD_ORDER_NONE || (S.order == SQUAD_ORDER_MISSION && mission_stays_home(M) && !march_is_coming(M)))
 		M.clear_alert("squad_order")
 		return
 	var/atom/movable/screen/alert/kingsense/squad/A = M.throw_alert("squad_order", /atom/movable/screen/alert/kingsense/squad)
@@ -295,7 +296,7 @@
 
 /// Looks after an order that changes by itself, until the squad has another.
 /datum/fortress_state/proc/watch_order(datum/squad/S)
-	if(S.ticking || !(S.order in list(SQUAD_ORDER_TRAIN, SQUAD_ORDER_PATROL, SQUAD_ORDER_KILL)))
+	if(S.ticking || !(S.order in list(SQUAD_ORDER_TRAIN, SQUAD_ORDER_PATROL, SQUAD_ORDER_KILL, SQUAD_ORDER_MISSION)))
 		return
 	S.ticking = TRUE
 	addtimer(CALLBACK(src, PROC_REF(tick_order), S), SQUAD_ORDER_TICK)
@@ -314,6 +315,8 @@
 			tick_patrol(S)
 		if(SQUAD_ORDER_KILL)
 			tick_kill(S)
+		if(SQUAD_ORDER_MISSION)
+			tick_gathering(S)
 	watch_order(S)
 
 /// The barracks an order to train is about, or null.
@@ -409,10 +412,10 @@
 	if(my_storey != target_storey)
 		var/diff = abs(target_storey - my_storey)
 		var/vertical = "[diff] storey[diff == 1 ? "" : "s"] [target_storey > my_storey ? "up" : "down"]"
-		return distance ? "[distance] tiles [dir2text(get_dir(here, T))], [vertical]" : vertical
+		return distance ? "[distance] tile[distance == 1 ? "" : "s"] [dir2text(get_dir(here, T))], [vertical]" : vertical
 	if(!distance)
 		return "here"
-	return "[distance] tiles [dir2text(get_dir(here, T))]"
+	return "[distance] tile[distance == 1 ? "" : "s"] [dir2text(get_dir(here, T))]"
 
 /atom/movable/screen/alert/kingsense/squad
 	name = "Squad orders"
@@ -430,7 +433,7 @@
 		var/list/patrol = list()
 		for(var/list/spot in S.patrol)
 			patrol += list(spot.Copy())
-		squad_records += list(list("id" = S.id, "name" = S.name, "captain_key" = S.captain_key, "members" = S.members.Copy(), "uniform" = uniform, "order" = S.order == SQUAD_ORDER_KILL ? SQUAD_ORDER_NONE : S.order, "order_spot" = S.order_spot ? S.order_spot.Copy() : null, "order_storey" = S.order_storey, "patrol" = patrol, "patrol_at" = S.patrol_at))
+		squad_records += list(list("id" = S.id, "name" = S.name, "captain_key" = S.captain_key, "members" = S.members.Copy(), "uniform" = uniform, "order" = (S.order in list(SQUAD_ORDER_KILL, SQUAD_ORDER_MISSION)) ? SQUAD_ORDER_NONE : S.order, "order_spot" = S.order_spot ? S.order_spot.Copy() : null, "order_storey" = S.order_storey, "patrol" = patrol, "patrol_at" = S.patrol_at))
 	record["squads"] = squad_records
 	record["next_squad_id"] = next_squad_id
 	return record
@@ -476,9 +479,9 @@
 
 /mob/living/carbon/human/verb/fortress_squads()
 	set name = "Squads"
-	set category = "IC"
+	set category = "Fortress"
 	set desc = "See the fortress's squads and your orders."
-	GLOB.squads_panel.ui_interact(src)
+	open_fortress_window(src, "squads")
 
 GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 
@@ -486,13 +489,6 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 
 /datum/squads_panel/ui_state(mob/user)
 	return GLOB.conscious_state
-
-/datum/squads_panel/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "_Squads", "Squads")
-		ui.open()
-		ui.set_autoupdate(TRUE)
 
 /datum/squads_panel/ui_data(mob/user)
 	var/datum/fortress_state/fort = GLOB.fortress
@@ -520,8 +516,10 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 			"patrol" = length(S.patrol),
 			"target" = S.order == SQUAD_ORDER_KILL ? "[S.kill_target?.resolve()]" : null,
 			"mine" = S == mine,
+			"mission" = commander ? fort.squad_mission_data(S) : null,
 			"can_order" = fort.can_order_squad(user, S)))
 	data["squads"] = squad_data
+	data += fort.missions_data(user)
 	data["commander"] = commander
 	var/mob/holder = fort.position_holder(FORTRESS_POSITION_COMMANDER)
 	data["commander_name"] = holder ? holder.real_name : null
@@ -536,7 +534,7 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 	var/list/free = list()
 	if(commander)
 		for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-			if(H.stat != DEAD && !fort.squad_of(H))
+			if(H.stat != DEAD && !H.is_child() && !fort.squad_of(H))
 				free += list(list("name" = H.real_name, "ref" = REF(H)))
 	data["free"] = free
 	var/list/targets = list()
@@ -554,6 +552,19 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(action == "create")
 		return !!fort.create_squad(user, params["name"])
+	if(action == "march")
+		return fort.march_decide(fort.missions["[params["mission"]]"], user, !!params["going"])
+	if(action == "march_window" && user.marching)
+		GLOB.march_panel.ui_interact(user)
+		return TRUE
+	var/place = "[params["site"]]"
+	switch(action)
+		if("call_home")
+			return fort.call_home(user, place, "[params["key"]]")
+		if("give_up")
+			return fort.give_up_holding(user, place)
+		if("levy")
+			return fort.set_levy(user, place, "[params["what"]]")
 	var/datum/squad/S = fort.squads["[params["id"]]"]
 	if(!S)
 		return FALSE
@@ -580,6 +591,13 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 			return fort.add_patrol_spot(user, S)
 		if("patrol_clear")
 			return fort.clear_patrol(user, S)
+		if("mission")
+			var/list/others = list()
+			for(var/id in params["others"])
+				var/datum/squad/other = fort.squads["[id]"]
+				if(other)
+					others |= other
+			return !!fort.send_mission(user, S, place, "[params["kind"]]", others, params["stay"])
 
 #undef SQUAD_MAX_MEMBERS
 #undef SQUAD_MAX_NAME

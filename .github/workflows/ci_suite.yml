@@ -156,6 +156,7 @@ jobs:
           tools/bootstrap/python -m dmi.test
           tools/bootstrap/python -m mapmerge2.dmm_test
           python3 -B -m unittest tools/build/test_rigmesh_build_sync.py -v
+          tools/bootstrap/python -B tools/sprites/test_gait.py
           python3 -B tools/json_verifier.py config/rigmesh.example.json
           python3 -B core/tools/storeys/check_storey_lookups.py check --dme tgstation.dme --baseline tools/ci/storey_lookups_baseline.json
       - name: Run DreamChecker

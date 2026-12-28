@@ -99,16 +99,15 @@ export function settingsMiddleware(store) {
       return next(action);
     }
 
-    // Set client theme
-    const theme = payload?.theme;
-    if (theme) {
-      setClientTheme(theme);
-    }
-
     // Pass action to get an updated state
     next(action);
 
     const settings = selectSettings(store.getState());
+
+    // Set client theme, also for someone who has no saved settings yet
+    if (type === loadSettings.type || payload?.theme) {
+      setClientTheme(settings.theme);
+    }
 
     // Update stat panel settings
     setStatTabsStyle(settings.statTabsStyle);

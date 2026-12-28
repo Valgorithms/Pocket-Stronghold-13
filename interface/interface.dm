@@ -28,7 +28,7 @@
 
 //Please use mob or src (not usr) in these procs. This way they can be called in the same fashion as procs.
 /client/verb/wiki(query as text|null)
-	set name = "wiki"
+	set name = "Wiki"
 	set desc = "Type what you want to know about, or leave blank to open the Pocket Stronghold 13 wiki."
 	set category = "OOC"
 	var/output = ps13_wiki_url(query)
@@ -41,7 +41,7 @@
 #undef PS13_DEFAULT_WIKI_URL
 
 /client/verb/forum()
-	set name = "forum"
+	set name = "Forum"
 	set desc = "Visit the forum."
 	set category = null
 	var/forumurl = CONFIG_GET(string/forumurl)
@@ -54,7 +54,7 @@
 	return
 
 /client/verb/rules()
-	set name = "rules"
+	set name = "Rules"
 	set desc = "Show Server Rules."
 	set category = null
 	var/rulesurl = CONFIG_GET(string/rulesurl)
@@ -67,7 +67,7 @@
 	return
 
 /client/verb/github()
-	set name = "github"
+	set name = "GitHub"
 	set desc = "Visit Github"
 	set category = null
 	var/githuburl = CONFIG_GET(string/githuburl)
@@ -113,7 +113,7 @@
 	return
 
 /client/verb/changelog()
-	set name = "📘 Changelog"
+	set name = "Changelog"
 	set category = null
 	var/datum/asset/simple/namespaced/changelog = get_asset_datum(/datum/asset/simple/namespaced/changelog)
 	changelog.send(src)

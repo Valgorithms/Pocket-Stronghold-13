@@ -34,7 +34,7 @@
 	QDEL_NULL(A.town)
 	QDEL_NULL(A.den)
 	QDEL_NULL(A.camp_day)
-	for(var/mob/living/L as anything in A.foes + A.fallen + A.companions)
+	for(var/mob/living/L as anything in A.foes + A.fallen + A.companions + A.charges)
 		if(!QDELETED(L))
 			QDEL_NULL(L.ai_controller)
 			qdel(L)
@@ -81,6 +81,34 @@
 		TEST_ASSERT_EQUAL(length(plan.stalls), 3, "stalls in the market of town [seed]")
 	TEST_ASSERT(length(ways_in) > 1, "the road comes in from different sides")
 	TEST_ASSERT_EQUAL(drawing(plan_of(4711)), drawing(plan_of(4711)), "one town keeps its streets")
+
+/// A door is turned with its wall, so that nobody walks through the open leaves.
+/datum/unit_test/adventure_town_doors
+
+/datum/unit_test/adventure_town_doors/Run()
+	var/datum/adventure_state/A = adventure_level("settlement")
+	var/datum/adventure_town/town = new(A, new /datum/place_plan/town(new /datum/adventure_dice(7), 16))
+	var/n = 0
+	for(var/facing in GLOB.cardinals)
+		for(var/flip in 0 to 1)
+			var/datum/town_lot/lot = new
+			lot.w = 5
+			lot.d = 5
+			lot.facing = facing
+			lot.flip = flip
+			lot.left = (n % 4) * 8 - 14
+			lot.low = round(n / 4) * 8 - 8
+			n++
+			town.put_room(lot, 0, 0, 5, 5, list(list(2, 0), list(2, 4), list(0, 2), list(4, 2)))
+			for(var/spot in list(list(2, 0), list(2, 4), list(0, 2), list(4, 2)))
+				var/turf/T = A.at(lot.x_of(spot[1], spot[2]), lot.y_of(spot[1], spot[2]))
+				var/obj/structure/mineral_door/door = locate() in T
+				TEST_ASSERT(door, "a room facing [dir2text(facing)] has a door at [spot[1]], [spot[2]]")
+				TEST_ASSERT(isclosedturf(get_step(T, turn(door.dir, 90))) && isclosedturf(get_step(T, turn(door.dir, -90))), "the door at [spot[1]], [spot[2]] of a room facing [dir2text(facing)] stands in line with its wall, not turned [dir2text(door.dir)]")
+
+/datum/unit_test/adventure_town_doors/Destroy()
+	adventure_level_done()
+	return ..()
 
 /// People do their work with the real things: a smithy and a bakery turn out goods, people
 /// listen at the well, goods are paid for, and a hired sword takes up their weapon.

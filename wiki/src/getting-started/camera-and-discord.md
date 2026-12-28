@@ -4,9 +4,9 @@ How to tilt and rotate the camera with the 2.5D view renderer, how to play in th
 
 ## 2.5D tilted view
 
-Pocket Stronghold 13 includes the shared **2.5D tilted view** renderer. It lifts walls, mineral doors, tables, chairs, beds, closets, stairs and ladders into a raised perspective with dynamic lighting and depth-ordered moving limbs, and works across multi-storey fortresses.
+Pocket Stronghold 13 includes the shared **2.5D tilted view** renderer. It lifts walls, mineral doors, tables, chairs, beds, closets, stairs and ladders into a raised perspective with dynamic lighting and depth-ordered moving limbs, and works across multi-storey fortresses. Stairs that lead down from the surface show as an opening in the ground, with the steps going down inside it. Fences and gates turn with the map, so a row of them joins up from every side.
 
-Use these verbs in the **OOC** tab to control the camera:
+Use these commands in the **View** tab to control the camera:
 
 | Verb | What it does |
 | --- | --- |
@@ -15,27 +15,29 @@ Use these verbs in the **OOC** tab to control the camera:
 | **Turn View Right** | Rotates the camera 45 degrees clockwise. |
 | **Reset View North** | Squares the camera back to north. |
 
-Under the surface the rock round a hall stands up as walls, and those between you and the hall are cut low so that you can see in. Through a shaft or a stairwell you see the storey below, with its floor, its people and the staircase that leads down to it.
+Under the surface the rock round a hall stands up as walls, and those between you and the hall are cut low so that you can see in. Through a shaft or a stairwell you see the storey below, with its floor, its people and the staircase that leads down to it. The edge of a floor shows how thick it is where it ends at a shaft, a hole or a drop, and a big beast right under a hole shows through it.
 
 Clicks on tiles, doors, furniture and creatures are remapped automatically while the view is tilted or rotated, so you can mine, build, fight and open containers normally from any angle.
+
+People are shown at the angle you look from. So are the dragon, the hydra, the roc, the bronze colossus, the titan and the horned forgotten beast, which have pictures from their diagonals. Other animals and beasts show whichever of their four sides is nearest.
 
 > **Tip:** If a corridor or staircase feels hard to read from one angle, turn the view 45 degrees left or right to look around walls and pillars, then use **Reset View North** whenever you want standard orientation back.
 
 ## Playing in the browser
 
-The play page in Discord runs the whole of Fortress Mode without the BYOND client. It opens in the fortress lobby, where you can found a fortress, join one or form a party, and it takes you into your fortress as soon as that is running.
+The play page in Discord runs the whole of Fortress Mode without the BYOND client. It opens in the fortress lobby with the same [Fortress Menu](lobby.md) everybody has, where you can found a fortress, join one or form a party, and it takes you into your fortress as soon as that is running.
 
 - **Move** with WASD or the arrow keys, and walk onto stairs to change storeys. On a phone, use the walking buttons.
 - **Click** to use, take or mine, and **right-click** a tile for everything you can do there. Walking away breaks off work you have started.
 - **Tab** lists every command, **T** talks and **?** shows the keys. **B** sits you down on the seat you stand on, or gets you up.
 - **If your dwarf dies**, the page asks whether you want to play another dwarf, return to the lobby or stay with the body. You can also choose later under Commands. In an adventure you can return to the lobby or stay.
-- **Return to Lobby** under Commands leaves the fortress. Your dwarf rests or works while you are away, as set in the roster.
+- **Return to Lobby** under Commands leaves the fortress. Your dwarf rests or works while you are away, as set on the fortress's page.
 
 If you have not linked a BYOND account, other players see you as "Discord player" and four digits.
 
 ## Async Discord Play
 
-When your BYOND account is linked to the community Discord (see [How to Play](how-to-play.md)), you can check on your fortress from Discord even when you are not logged into the game client:
+When your BYOND account is linked to the community Discord (see [How to Play](how-to-play.md#linking-your-discord-account)), you can check on your fortress from Discord even when you are not logged into the game client:
 
 - **Fortress summary**: read live status for your stronghold, including title, population, wealth and active threats.
 - **Map snapshots**: view a storey-aware 15x15 snapshot of the area around your dwarf, rendered from the live fortress.

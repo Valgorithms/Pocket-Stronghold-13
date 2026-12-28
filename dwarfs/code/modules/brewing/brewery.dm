@@ -60,6 +60,11 @@
 		START_PROCESSING(SSprocessing, src)
 	set_light_on(working)
 	update_light()
+	if(!right)
+		var/obj/structure/brewery/r/other = storey_locate_at(/obj/structure/brewery/r, get_step(src, EAST), storey)
+		if(other && !other.left)
+			right = other
+			other.left = src
 
 /obj/structure/brewery/l/apply_material(list/_materials)
 	. = ..()
@@ -174,6 +179,15 @@
 	STOP_PROCESSING(SSprocessing, src)
 	if(left && !QDELETED(left))
 		QDEL_NULL(left)
+
+/// The two halves come back one after the other, and the later one finds the first.
+/obj/structure/brewery/r/world_save_loaded()
+	. = ..()
+	if(!left)
+		var/obj/structure/brewery/l/other = storey_locate_at(/obj/structure/brewery/l, get_step(src, WEST), storey)
+		if(other && !other.right)
+			left = other
+			other.right = src
 
 /obj/structure/brewery/r/apply_material(list/_materials)
 	. = ..()

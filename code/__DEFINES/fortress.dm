@@ -6,6 +6,18 @@
 /// Embark site temperature (0 to 100) from which winter never freezes the surface.
 #define CALENDAR_WARM_SITE 65
 
+/// Minutes of play in a day of the fortress (daylight.dm). A season is two days.
+#define FORTRESS_DAY 15
+/// Minutes into the day at which it is night, until the next day begins.
+#define FORTRESS_NIGHTFALL 11
+
+/// What falls from the sky (weather.dm).
+#define FALLING_RAIN "rain"
+#define FALLING_SNOW "snow"
+#define FALLING_FOUL "foul"
+/// A site is evil land from this much evil (0 to 100, evil_lands.dm). The map calls it sinister.
+#define EVIL_LAND 66
+
 #define FORTRESS_TITLE_OUTPOST 1
 #define FORTRESS_TITLE_HAMLET 2
 #define FORTRESS_TITLE_VILLAGE 3
@@ -23,6 +35,8 @@
 #define JOB_ORDER_KIND_HAUL "haul"
 /// A typed order: make an amount of a workshop recipe's result.
 #define JOB_ORDER_KIND_MAKE "make"
+/// The most of one thing a workshop order can ask for.
+#define WORKSHOP_ORDER_MAX_AMOUNT 20
 /// Most orders on the board that are not yet done.
 #define JOB_BOARD_MAX_OPEN 20
 
@@ -64,6 +78,7 @@
 #define FORTRESS_POSITION_SHERIFF "sheriff"
 #define FORTRESS_POSITION_COMMANDER "militia commander"
 #define FORTRESS_POSITION_DOCTOR "chief medical dwarf"
+#define FORTRESS_POSITION_SCHOLAR "scholar"
 
 /// The stockpile kind of a pasture (husbandry.dm).
 #define FORTRESS_PASTURE "pasture"
@@ -75,6 +90,28 @@
 #define FORTRESS_TOMB "tomb"
 /// The kind of zone squads train in (training.dm).
 #define FORTRESS_BARRACKS "barracks"
+/// Where dwarves show each other their crafts (guilds.dm), and where they read and study (libraries.dm).
+#define FORTRESS_GUILDHALL "guildhall"
+#define FORTRESS_LIBRARY "library"
+/// Where statues, artifacts and trophies are shown (museums.dm).
+#define FORTRESS_MUSEUM "museum"
+
+// Stockpiles and other zones (stockpiles.dm).
+/// The kind of a stockpile that takes everything.
+#define STOCKPILE_ANYTHING "anything"
+/// The most tiles a zone can be from side to side.
+#define STOCKPILE_MAX_SIDE 10
+/// The most stockpiles and other zones a fortress keeps, its rooms not counted.
+#define STOCKPILE_MAX_COUNT 20
+
+// Work marked out on the map (dwarf_labour.dm).
+#define DESIGNATE_DIG "dig"
+#define DESIGNATE_CHOP "chop"
+#define DESIGNATE_CHANNEL "channel"
+/// The most tiles marked at once.
+#define DESIGNATE_MAX 400
+/// The most tiles one box of marks can be from side to side.
+#define DESIGNATE_MAX_SIDE 20
 
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"
@@ -85,6 +122,9 @@
 /// How long a fortress slot warns its players before an admin's shut down from the lobby
 /// saves and stops it (fortress_admin.dm).
 #define FORTRESS_STOP_WARNING (10 SECONDS)
+
+/// What fortress_clean_name() takes, as players read it.
+#define FORTRESS_NAME_RULE "A name has 2 to 32 letters, digits, spaces, ' and -."
 
 // Embark preparation (dwarfs/code/modules/lobby/embark_plan.dm).
 #define EMBARK_DWARVES 7
@@ -110,14 +150,63 @@
 /// Trait source that keeps an unplayed dwarf asleep until a player takes it.
 #define FORTRESS_ASLEEP_TRAIT "fortress_asleep"
 
+// Hidden threats (hidden_threats.dm): /mob/living/var/skulking.
+/// Nobody has seen it yet.
+#define SKULK_HIDDEN 1
+/// It was seen, and runs.
+#define SKULK_SEEN 2
+/// Over the storeys' own invisibility (STOREY_INVISIBILITY), under what ghosts see.
+#define SKULK_INVISIBILITY 45
+/// Things kobold thieves have to get away with before kobolds come in bands.
+#define THEFTS_FOR_AMBUSH 4
+/// What a vampire has, and what somebody in a snatcher's sack has.
+#define VAMPIRE_TRAIT "vampire"
+#define SNATCHED_TRAIT "snatched"
+/// What a child has (children.dm).
+#define CHILD_TRAIT "child"
+/// What a temple is worth at least; less makes a shrine.
+#define TEMPLE_VALUE 500
+/// What a place is worth from which it is a guildhall and not a meeting place.
+#define GUILDHALL_VALUE 400
+
+// Standing orders of a siege engine (siege_engines.dm).
+#define SIEGE_ORDER_IDLE 0
+#define SIEGE_ORDER_LOADED 1
+#define SIEGE_ORDER_FIRE 2
+
+// What attackers can do about a way that is shut (siege_breach.dm), for siege_find_way().
+/// They have a battering ram for walls, gates and raised bridges.
+#define SIEGE_MEANS_RAM (1<<0)
+/// They have planks for water, channels and holes.
+#define SIEGE_MEANS_PLANKS (1<<1)
+/// They have earth for channels.
+#define SIEGE_MEANS_EARTH (1<<2)
+/// The way is for an engine on wheels: open, without a step up or down, and right to the goal.
+#define SIEGE_MEANS_WHEELS (1<<3)
+// What /datum/fortress_siege/var/obstacles holds of each: where it is, and the tile before it.
+#define OBSTACLE_TURF 1
+#define OBSTACLE_STOREY 2
+#define OBSTACLE_FROM 3
+#define OBSTACLE_FROM_STOREY 4
+
 // Work details (work_details.dm), after Dwarf Fortress's labors: who may do what.
 // A skill is how well a dwarf does a job; a labor is whether it may do it at all.
 #define FORTRESS_LABOR_WORKSHOP "workshop"
 #define FORTRESS_LABOR_MINE "mine"
 #define FORTRESS_LABOR_FARM "farm"
+#define FORTRESS_LABOR_FISH "fish"
+#define FORTRESS_LABOR_HUNT "hunt"
 #define FORTRESS_LABOR_HAUL "haul"
 #define FORTRESS_LABOR_TIDY "tidy"
 #define FORTRESS_LABOR_SOCIALISE "socialise"
+#define FORTRESS_LABOR_DEFENCE "defence"
+
+// When the fortress's hunters go out (hunting.dm).
+#define HUNT_NEVER "never"
+#define HUNT_SHORT "short"
+#define HUNT_ALWAYS "always"
+/// The most hunters a fortress may have out at once.
+#define HUNTERS_MOST 6
 
 /// A detail's mode, as DF assigns work details.
 #define WORK_DETAIL_ONLY "only"
@@ -136,6 +225,21 @@
 #define SQUAD_ORDER_TRAIN "train"
 #define SQUAD_ORDER_PATROL "patrol"
 #define SQUAD_ORDER_KILL "kill"
+#define SQUAD_ORDER_MISSION "mission"
+
+/// Where a mission is (missions.dm, mission_steps.dm, marching.dm).
+#define MISSION_GATHERING "gathering"
+#define MISSION_OUTBOUND "outbound"
+#define MISSION_THERE "there"
+#define MISSION_INBOUND "inbound"
+/// Minutes a mission takes beside the way.
+#define MISSION_STAY 2
+/// Wounds at which somebody away from home falls.
+#define MISSION_FALLS_AT 85
+/// Chance that whoever falls is dead.
+#define MISSION_DEATH_CHANCE 35
+/// Chance that comrades who flee carry a fallen soldier with them.
+#define MISSION_CARRY_CHANCE 40
 
 /// How many "flame1".. states icons/effects/fire.dmi has: the same flame, each at its own pace.
 #define FIRE_FLAME_STATES 5
@@ -162,3 +266,34 @@
 #define SURGERY_SET "set"
 #define SURGERY_CLEAN "clean"
 #define SURGERY_FIT "fit"
+
+// Loose water and magma (dwarfs/code/modules/liquids).
+#define LIQUID_WATER "water"
+#define LIQUID_MAGMA "lava"
+/// The most a tile holds, as in Dwarf Fortress.
+#define LIQUID_FULL 7
+/// From this depth on nobody wades through it for no reason.
+#define LIQUID_DEEP 4
+/// Over the head of somebody who stands on the floor.
+#define LIQUID_OVERHEAD 6
+/// Over the head of somebody who lies in it.
+#define LIQUID_OVERHEAD_LYING 3
+
+/// Magma moves once in this many turns.
+#define LIQUID_MAGMA_PACE 4
+
+// Power from wind and water (dwarfs/code/modules/power), in the measures of Dwarf Fortress.
+#define WIND_STILL 0
+#define WIND_LIGHT 1
+#define WIND_FRESH 2
+/// What a windmill gives for each step of the wind.
+#define POWER_WINDMILL 20
+#define POWER_WATER_WHEEL 90
+/// What each of them takes, at work or not.
+#define POWER_AXLE 1
+#define POWER_GEARS 5
+#define POWER_MACHINE 10
+
+// What a screw pump is ordered to do by dwarves nobody plays.
+#define PUMP_ORDER_IDLE "idle"
+#define PUMP_ORDER_WORK "work"

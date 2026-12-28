@@ -1,8 +1,8 @@
 // Relationships (Fortress Mode), after Dwarf Fortress.
 //
 // Two dwarves grow a bond by talking to each other (fortress_chat()): the AI
-// chats when socialising in a tavern, and a player can use Talk (IC tab) on an
-// adjacent dwarf. Standing near someone without talking does nothing. A chat is
+// chats when socialising in a tavern, and a player can talk to an adjacent dwarf
+// on the People page of the Fortress window (people_page.dm). Standing near someone without talking does nothing. A chat is
 // worth twice as much in a tavern, and chats between dwarves from the same
 // migrant wave (fortress_wave) count more: the strongest bonds are inside one
 // wave. Past each threshold the bond is a stronger relationship: acquaintance,
@@ -18,7 +18,8 @@
 // - When a dwarf dies, everyone who was their friend or more, or their spouse,
 //   grieves, and a grudge gives a smaller bad thought. A dwarf whose companion
 //   animal dies grieves too.
-// - Kindred spirits can marry (Relationships, IC tab): the other must say yes.
+// - Kindred spirits can marry (People, in the Fortress window): the other must say yes. A dwarf nobody
+//   plays always does. Families, births and children are in families.dm and children.dm.
 //
 // Bonds and grudges are kept by real name (dwarves keep their names through
 // saves) and saved with the fortress.
@@ -72,10 +73,14 @@
 	grudges[key] = TRUE
 	return TRUE
 
-/// The relationship's name, or null for strangers. A grudge comes before any friendship.
+/// What the dwarf called name_b is to the one called name_a, or null for strangers. A spouse and
+/// kin come before a grudge, and a grudge before any friendship.
 /datum/fortress_state/proc/relationship_words(name_a, name_b)
 	if(spouses[name_a] == name_b)
 		return "spouse"
+	var/kin = kin_words(name_a, name_b)
+	if(kin)
+		return kin
 	if(has_grudge(name_a, name_b))
 		return "grudge"
 	var/bond = bond_between(name_a, name_b)
@@ -191,27 +196,37 @@
 		return
 	if(!(dead in GLOB.dwarf_list) || !dead.real_name)
 		return
+	grieve_for(dead.real_name)
+
+/// Those close to the dwarf called name grieve.
+/datum/fortress_state/proc/grieve_for(name)
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-		if(H == dead || H.stat == DEAD)
+		if(H.real_name == name || H.stat == DEAD)
 			continue
-		var/words = relationship_words(H.real_name, dead.real_name)
+		var/words = relationship_words(H.real_name, name)
 		var/event_type
 		switch(words)
 			if("spouse")
 				event_type = /datum/mood_event/grief/spouse
-			if("kindred spirit", "close friend")
+			if("son", "daughter")
+				event_type = /datum/mood_event/grief/child
+			if("kindred spirit", "close friend", "mother", "father", "brother", "sister")
 				event_type = /datum/mood_event/grief/close
 			if("friend")
 				event_type = /datum/mood_event/grief
 			if("grudge")
 				event_type = /datum/mood_event/grief/grudge
 		if(event_type)
-			SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "grief_[dead.real_name]", event_type, null, null, dead.real_name, words)
+			SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "grief_[name]", event_type, null, null, name, words)
 
 /// Marries two dwarves. Returns TRUE, or a reason they cannot.
 /datum/fortress_state/proc/can_marry(mob/living/carbon/human/A, mob/living/carbon/human/B)
 	if(!relationship_dwarf(A) || !relationship_dwarf(B) || A == B)
 		return "Only two living dwarves can marry."
+	if(A.is_child() || B.is_child())
+		return "Children do not marry."
+	if(kin_words(A.real_name, B.real_name))
+		return "You are kin."
 	if(spouses[A.real_name] || spouses[B.real_name])
 		return "One of you is married already."
 	if(bond_between(A.real_name, B.real_name) < BOND_KINDRED)
@@ -224,28 +239,6 @@
 	add_chronicle("[A.real_name] and [B.real_name] were married.")
 	for(var/mob/living/carbon/human/H as anything in list(A, B))
 		SEND_SIGNAL(H, COMSIG_ADD_MOOD_EVENT, "married", /datum/mood_event/married)
-
-/// user's relationships, as HTML.
-/datum/fortress_state/proc/relationships_report(mob/living/carbon/human/user)
-	var/list/lines = list()
-	var/list/others = list()
-	for(var/key in bonds)
-		var/list/pair = splittext(key, "|")
-		if(length(pair) == 2 && (user.real_name in pair))
-			others += pair[1] == user.real_name ? pair[2] : pair[1]
-	for(var/key in grudges)
-		var/list/pair = splittext(key, "|")
-		if(length(pair) == 2 && (user.real_name in pair) && !((pair[1] == user.real_name ? pair[2] : pair[1]) in others))
-			others += pair[1] == user.real_name ? pair[2] : pair[1]
-	if(spouses[user.real_name] && !(spouses[user.real_name] in others))
-		others += spouses[user.real_name]
-	for(var/name in others)
-		var/words = relationship_words(user.real_name, name)
-		if(words)
-			lines += "<p><b>[html_encode(name)]</b>: [words]</p>"
-	if(!length(lines))
-		return "<p>You have not got to know anyone yet. Talk to the others, at work or in a tavern.</p>"
-	return jointext(lines, "")
 
 /datum/fortress_state/proc/relationships_save_record(list/record)
 	record["bonds"] = bonds.Copy()
@@ -269,60 +262,39 @@
 			if(istext(name) && istext(record["spouses"][name]))
 				spouses[name] = record["spouses"][name]
 
-/mob/living/carbon/human/verb/fortress_relationships()
-	set name = "Relationships"
-	set category = "IC"
-	set desc = "See who you know in the fortress, propose marriage to a kindred spirit, or talk to a dwarf beside you."
-	var/datum/fortress_state/fort = GLOB.fortress
-	var/choice = tgui_input_list(src, "Relationships", "Relationships", list("See my relationships", "Propose marriage", "Talk to someone"))
-	if(!choice || QDELETED(src))
+/// Has a talk with other, who must stand beside this dwarf. Returns TRUE when they talked.
+/mob/living/carbon/human/proc/talk_with(mob/living/carbon/human/other)
+	if(other == src || !relationship_dwarf(src) || !relationship_dwarf(other) || z != other.z || get_dist(src, other) > CHAT_RANGE || !same_storey(src, other))
+		return FALSE
+	to_chat(src, span_notice("You talk with [other]."))
+	visible_message(span_notice("[src] talks with [other]."), ignored_mobs = src)
+	GLOB.fortress.fortress_chat(src, other)
+	limbs_chat(other)
+	return TRUE
+
+/// TRUE when this dwarf can ask other to marry now: a kindred spirit close by, unless their player is away.
+/mob/living/carbon/human/proc/can_propose_to(mob/living/carbon/human/other)
+	if(QDELETED(src) || QDELETED(other) || stat != CONSCIOUS || (!other.client && !other.lives_own_life() && !ps13_discord_mob_played(other)))
+		return FALSE
+	return z == other.z && get_dist(src, other) <= RELATIONSHIP_RANGE && same_storey(src, other) && GLOB.fortress.can_marry(src, other) == TRUE
+
+/// Asks other to marry this dwarf, and marries them if they say yes. Waits for the answer.
+/mob/living/carbon/human/proc/propose_to(mob/living/carbon/human/other)
+	set waitfor = FALSE
+	if(!can_propose_to(other))
 		return
-	switch(choice)
-		if("See my relationships")
-			var/datum/browser/popup = new(src, "fortress_relationships", "Relationships", 400, 400)
-			popup.set_content(fort.relationships_report(src))
-			popup.open()
-		if("Talk to someone")
-			var/list/choices = list()
-			for(var/mob/living/carbon/human/H in range(CHAT_RANGE, src))
-				if(H != src && relationship_dwarf(H) && same_storey(src, H))
-					choices[H.real_name] = H
-			if(!length(choices))
-				to_chat(src, span_warning("There is nobody beside you to talk to."))
-				return
-			var/name = tgui_input_list(src, "To whom?", "Talk", choices)
-			var/mob/living/carbon/human/other = choices[name]
-			if(QDELETED(src) || QDELETED(other) || stat != CONSCIOUS || other.stat != CONSCIOUS || z != other.z || get_dist(src, other) > CHAT_RANGE || !same_storey(src, other))
-				return
-			to_chat(src, span_notice("You talk with [other]."))
-			visible_message(span_notice("[src] talks with [other]."), ignored_mobs = src)
-			fort.fortress_chat(src, other)
-			limbs_chat(other)
-		if("Propose marriage")
-			var/list/choices = list()
-			for(var/mob/living/carbon/human/H in range(RELATIONSHIP_RANGE, src))
-				if(H != src && H.client && same_storey(src, H) && fort.can_marry(src, H) == TRUE)
-					choices[H.real_name] = H
-			if(!length(choices))
-				to_chat(src, span_warning("No kindred spirit who could marry you is near."))
-				return
-			var/name = tgui_input_list(src, "To whom?", "Propose marriage", choices)
-			var/mob/living/carbon/human/other = choices[name]
-			if(QDELETED(src) || QDELETED(other) || stat != CONSCIOUS || other.stat != CONSCIOUS || z != other.z || get_dist(src, other) > RELATIONSHIP_RANGE || !same_storey(src, other))
-				return
-			to_chat(src, span_notice("You ask [other] to marry you."))
-			if(tgui_alert(other, "[real_name] asks you to marry [p_them()].", "Proposal", list("Yes", "No")) != "Yes")
-				if(!QDELETED(src) && !QDELETED(other))
-					to_chat(src, span_warning("[other] says no."))
-				return
-			if(QDELETED(src) || QDELETED(other) || stat != CONSCIOUS || other.stat != CONSCIOUS || z != other.z || get_dist(src, other) > RELATIONSHIP_RANGE || !same_storey(src, other))
-				return
-			var/result = fort.can_marry(src, other)
-			if(istext(result))
-				to_chat(src, span_warning(result))
-				return
-			fort.marry(src, other)
-			visible_message(span_notice("[src] and [other] are married!"))
+	to_chat(src, span_notice("You ask [other] to marry you."))
+	if(other.lives_own_life())
+		to_chat(src, span_notice("[other] says yes."))
+		GLOB.fortress.hold_wedding(src, other)
+		return
+	if(tgui_alert(other, "[real_name] asks you to marry [p_them()].", "Proposal", list("Yes", "No")) != "Yes")
+		if(!QDELETED(src) && !QDELETED(other))
+			to_chat(src, span_warning("[other] says no."))
+		return
+	if(!can_propose_to(other))
+		return
+	GLOB.fortress.hold_wedding(src, other)
 
 /datum/mood_event/friends_near
 	description = span_nicegreen("I was with my friends.\n")

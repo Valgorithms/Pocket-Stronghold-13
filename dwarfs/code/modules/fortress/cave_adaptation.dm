@@ -73,7 +73,7 @@
 	if(is_underground(src))
 		cave_adaptation = clamp(cave_adaptation + max(minutes, 0), 0, CAVE_ADAPTATION_MAX_MINUTES)
 		return FALSE
-	if(is_on_surface(src))
+	if(is_on_surface(src) && GLOB.outdoors.sun_is_up())
 		return apply_sun_sickness()
 	return FALSE
 

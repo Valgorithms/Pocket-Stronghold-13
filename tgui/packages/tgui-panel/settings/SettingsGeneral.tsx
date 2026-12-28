@@ -11,10 +11,9 @@ import {
   Stack,
 } from 'tgui-core/components';
 import { toFixed } from 'tgui-core/math';
-import { capitalize } from 'tgui-core/string';
 
 import { clearChat, saveChatToDisk } from '../chat/actions';
-import { THEMES } from '../themes';
+import { THEME_NAMES, THEMES } from '../themes';
 import { updateSettings } from './actions';
 import { FONTS } from './constants';
 import { selectSettings } from './selectors';
@@ -42,11 +41,11 @@ export function SettingsGeneral(props) {
                 )
               }
             >
-              {capitalize(THEME)}
+              {THEME_NAMES[THEME]}
             </Button>
           ))}
         </LabeledList.Item>
-        <LabeledList.Item label="Font style">
+        <LabeledList.Item label="Font">
           <Stack.Item>
             {!freeFont ? (
               <Collapsible
@@ -55,7 +54,6 @@ export function SettingsGeneral(props) {
                 buttons={
                   <Button
                     icon={freeFont ? 'lock-open' : 'lock'}
-                    color={freeFont ? 'good' : 'bad'}
                     onClick={() => {
                       setFreeFont(!freeFont);
                     }}
@@ -98,7 +96,6 @@ export function SettingsGeneral(props) {
                 <Button
                   ml={0.5}
                   icon={freeFont ? 'lock-open' : 'lock'}
-                  color={freeFont ? 'good' : 'bad'}
                   onClick={() => {
                     setFreeFont(!freeFont);
                   }}
@@ -152,7 +149,7 @@ export function SettingsGeneral(props) {
         <Stack.Item grow mt={0.15}>
           <Button
             icon="save"
-            tooltip="Export current tab history into HTML file"
+            tooltip="Saves what this tab shows as a web page"
             onClick={() => dispatch(saveChatToDisk())}
           >
             Save chat log
@@ -161,7 +158,7 @@ export function SettingsGeneral(props) {
         <Stack.Item mt={0.15}>
           <Button.Confirm
             icon="trash"
-            tooltip="Erase current tab history"
+            tooltip="Empties this tab"
             onClick={() => dispatch(clearChat())}
           >
             Clear chat

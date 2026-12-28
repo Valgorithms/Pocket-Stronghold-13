@@ -1,16 +1,19 @@
-import {
-  Box,
-  Button,
-  LabeledList,
-  ProgressBar,
-  Section,
-  Table,
-} from 'tgui-core/components';
+import { Button, Section } from 'tgui-core/components';
 import { BooleanLike } from 'tgui-core/react';
-import { capitalize } from 'tgui-core/string';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import {
+  amount,
+  Chip,
+  Line,
+  Meter,
+  Nothing,
+  plural,
+  sentence,
+  Tile,
+  Tiles,
+} from './common/dwarf/parts';
 
 type Data = {
   place: string;
@@ -26,29 +29,37 @@ type Data = {
     health: number;
     played: BooleanLike;
   }[];
+  animals: { name: string; owner: string | null; health: number }[];
   quests: {
     id: string;
     text: string;
     state: string;
     home: string;
     coin: number;
+    note: string | null;
   }[];
   may_lead: BooleanLike;
   set_out_refusal: string | null;
   can_retire: BooleanLike;
 };
 
+/** Where the party is, who is in it and what it has promised. */
 export const _AdventureLog = () => {
   const { act, data } = useBackend<Data>();
+  const { members = [], animals = [], quests = [] } = data;
   return (
-    <Window theme="dwarf" width={520} height={520}>
+    <Window theme="dwarf" width={560} height={600}>
       <Window.Content scrollable>
         <Section
-          title={capitalize(data.place)}
+          title={sentence(data.place)}
           buttons={
             <>
               {!!data.can_retire && (
-                <Button icon="home" onClick={() => act('retire')}>
+                <Button
+                  icon="home"
+                  tooltip="Stay in this place for good and leave the party"
+                  onClick={() => act('retire')}
+                >
                   Settle down
                 </Button>
               )}
@@ -69,67 +80,69 @@ export const _AdventureLog = () => {
             </>
           }
         >
-          <LabeledList>
-            <LabeledList.Item label="Here">
-              {capitalize(data.about)}
-            </LabeledList.Item>
-            <LabeledList.Item label="Date">{data.date}</LabeledList.Item>
-            <LabeledList.Item label="Purse">{data.coin} coins</LabeledList.Item>
-            <LabeledList.Item label="Renown">{data.renown}</LabeledList.Item>
-            {data.foes > 0 && (
-              <LabeledList.Item label="Foes about">
-                {data.foes}
-              </LabeledList.Item>
-            )}
-          </LabeledList>
+          <Line
+            icon="map-marker-alt"
+            name={sentence(data.about)}
+            text={data.date}
+            buttons={
+              data.foes > 0 && (
+                <Chip tone="bad">{plural(data.foes, 'foe')} about</Chip>
+              )
+            }
+          />
         </Section>
+        <Tiles>
+          <Tile value={amount(data.coin)} label="coins in the purse" />
+          <Tile value={amount(data.renown)} label="renown" />
+        </Tiles>
         <Section title="The party">
-          <Table>
-            {data.members.map((member) => (
-              <Table.Row key={member.name} className="candystripe">
-                <Table.Cell>
-                  {member.name}, {member.trade}
-                </Table.Cell>
-                <Table.Cell color="label">
-                  {member.player
-                    ? member.played
-                      ? member.player
-                      : `${member.player} (away)`
-                    : ''}
-                </Table.Cell>
-                <Table.Cell width="120px">
-                  <ProgressBar
-                    value={member.health}
-                    minValue={0}
-                    maxValue={100}
-                    ranges={{
-                      good: [70, Infinity],
-                      average: [35, 70],
-                      bad: [-Infinity, 35],
-                    }}
-                  >
-                    {member.health}%
-                  </ProgressBar>
-                </Table.Cell>
-              </Table.Row>
-            ))}
-          </Table>
+          {members.map((member) => (
+            <Line
+              key={member.name}
+              icon="user"
+              name={`${member.name}, ${member.trade}`}
+              text={
+                member.player
+                  ? `Played by ${member.player}${member.played ? '' : ', who is away'}`
+                  : undefined
+              }
+            >
+              <Meter label="Health" value={member.health} goal={100} />
+            </Line>
+          ))}
         </Section>
+        {animals.length > 0 && (
+          <Section title="Animals">
+            {animals.map((animal, i) => (
+              <Line
+                key={i}
+                icon="paw"
+                name={sentence(animal.name)}
+                text={animal.owner ? `Follows ${animal.owner}` : undefined}
+              >
+                <Meter label="Health" value={animal.health} goal={100} />
+              </Line>
+            ))}
+          </Section>
+        )}
         <Section title="Quests">
-          {data.quests.length === 0 && (
-            <Box color="label">
+          {!quests.length && (
+            <Nothing>
               None yet. The leader of a settlement knows who needs help.
-            </Box>
+            </Nothing>
           )}
-          {data.quests.map((quest) => (
-            <Box key={quest.id} mb={1}>
-              {quest.text}
-              <Box color={quest.state === 'done' ? 'good' : 'label'}>
-                {quest.state === 'done'
-                  ? `Done. ${quest.home} owes you ${quest.coin} coins.`
-                  : `Pays ${quest.coin} coins.`}
-              </Box>
-            </Box>
+          {quests.map((quest) => (
+            <Line
+              key={quest.id}
+              icon="scroll"
+              name={quest.text}
+              text={
+                quest.state === 'done'
+                  ? `${quest.home} owes you ${plural(quest.coin, 'coin')}.`
+                  : `Pays ${plural(quest.coin, 'coin')}.${quest.note ? ` ${quest.note}` : ''}`
+              }
+              buttons={quest.state === 'done' && <Chip tone="good">done</Chip>}
+            />
           ))}
         </Section>
       </Window.Content>

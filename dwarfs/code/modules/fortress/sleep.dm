@@ -4,7 +4,7 @@
 // and in the end exhausted. Being tired is only a bad thought, for every dwarf: it never
 // puts a player's dwarf to sleep, and Dwarf Fortress's collapsing soldiers are left out.
 //
-// Sleep (IC tab) rests a dwarf, in a bed half again as fast as on the ground. A sleeper that
+// Sleep (Character tab) rests a dwarf, in a bed half again as fast as on the ground. A sleeper that
 // is hurt wakes up. Where it slept gives the thought on waking: its own bedroom, by how
 // rich it is (rooms.dm), somebody's bed, or the bare ground. Smoothed and laid floors are
 // neither good nor bad, as in Dwarf Fortress.
@@ -93,7 +93,7 @@ GLOBAL_LIST_EMPTY(sleeping_beds)
 		H.awake_minutes = min(H.awake_minutes + 0.5, SLEEP_MAX)
 		H.update_tiredness()
 		if(H.client && H.sleep_words() != before)
-			to_chat(H, span_warning("You are [H.sleep_words()]. Lie down in a bed and use Sleep (IC tab)."))
+			to_chat(H, span_warning("You are [H.sleep_words()]. Lie down in a bed and use Sleep (Character tab)."))
 
 /// Goes to sleep of its own will for time.
 /mob/living/proc/fall_asleep(time)
@@ -128,10 +128,12 @@ GLOBAL_LIST_EMPTY(sleeping_beds)
 	asleep_since = 0
 	asleep_held = null
 	UnregisterSignal(src, COMSIG_MOB_APPLY_DAMAGE)
-	if(QDELETED(src) || stat == DEAD)
+	if(QDELETED(src) || stat == DEAD || snatched)
 		return
 	if(needs_sleep())
 		rest_from_sleep(slept, buckled)
+	if(fang_marks_until > world.time && !fang_marks_felt)
+		wake_from_bite()
 	if(!client && istype(ai_controller, /datum/ai_controller/dwarf) && istype(buckled, /obj/structure/bed))
 		buckled.unbuckle_mob(src)
 	for(var/datum/weakref/ref as anything in held)

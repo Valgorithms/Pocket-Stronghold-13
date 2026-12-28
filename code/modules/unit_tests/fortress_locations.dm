@@ -27,7 +27,7 @@
 	fort.check_locations()
 	if(mood)
 		TEST_ASSERT(mood.mood_events["tavern"], "Dwarves in company at the tavern have a good time")
-	TEST_ASSERT(findtext(fort.stocks_report(), "Mead Hall"), "The stocks report names the tavern")
+	TEST_ASSERT(findtext(json_encode(fort.zones_ui_data()), "Mead Hall"), "The Stocks page names the tavern")
 	TEST_ASSERT_EQUAL(fort.post_hauling_orders(first, list("food" = 50)), 0, "A tavern gets no hauling orders")
 	fort.remove_stockpile(tavern)
 

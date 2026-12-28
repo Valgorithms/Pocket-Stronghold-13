@@ -56,7 +56,7 @@
 
 	fort.add_bond("Urist Test", "Bomrek Test", 50)
 	TEST_ASSERT_EQUAL(fort.relationship_words("Bomrek Test", "Urist Test"), "friend", "A stronger bond is a friendship")
-	TEST_ASSERT(findtext(fort.relationships_report(urist), "Bomrek Test"), "The report names the friend")
+	TEST_ASSERT(findtext(json_encode(fort.others_known_ui_data(urist, list())), "{\"name\":\"Bomrek Test\",\"bond\":\"friend\"}"), "The People page names the friend")
 	TEST_ASSERT(istext(fort.can_marry(urist, bomrek)), "Friends are not close enough to marry")
 	fort.add_bond("Urist Test", "Bomrek Test", 200)
 	TEST_ASSERT_EQUAL(fort.relationship_words("Urist Test", "Bomrek Test"), "kindred spirit", "Then kindred spirits")
@@ -103,7 +103,7 @@
 	TEST_ASSERT_EQUAL(fort.fortress_chat(clash_a, clash_b), 0, "A grudge clash adds no bond")
 	TEST_ASSERT(fort.has_grudge("Clash A", "Clash B"), "A grudge-forming >60/<40 clash forms a grudge")
 	TEST_ASSERT_EQUAL(fort.relationship_words("Clash A", "Clash B"), "grudge", "The pair are a grudge")
-	TEST_ASSERT(findtext(fort.relationships_report(clash_a), "Clash B"), "The report names the grudge")
+	TEST_ASSERT(findtext(json_encode(fort.others_known_ui_data(clash_a, list())), "Clash B"), "The People page names the grudge")
 
 	// Equal facets (the same profile) do not form a grudge.
 	var/mob/living/carbon/human/same_a = allocate(/mob/living/carbon/human, locate(base.x + 4, base.y, base.z))

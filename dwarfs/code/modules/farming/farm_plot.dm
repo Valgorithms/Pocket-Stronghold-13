@@ -4,12 +4,12 @@
 /obj/structure/farm_plot/muddy
 	name = "muddy plot"
 	desc = "A pile of mud collected together to grow cave plants in."
-	allowed_species = list("cave_wheat", "pig_tail", "plump_helmet", "sweet_pod")
+	allowed_species = list("cave_wheat", "pig_tail", "plump_helmet", "sweet_pod", "dimple_cup")
 
 /obj/structure/farm_plot/soil
 	name = "soil plot"
 	desc = "A pile of dirt collected together to grow surface plants in."
-	allowed_species = list("barley", "cotton", "turnip", "carrot", "potato", "onion")
+	allowed_species = list("barley", "cotton", "turnip", "carrot", "potato", "onion", "hide_root", "blade_weed", "sliver_barb")
 
 /obj/structure/farm_plot
 	name = "plot"
@@ -40,6 +40,7 @@
 /obj/structure/farm_plot/proc/take_plant(obj/structure/plant/P)
 	myplant = P
 	P.plot = src
+	clear_stubble(loc, storey)
 	// A save keeps no timers, so weeds are back when the place is.
 	if(weed_timerid)
 		deltimer(weed_timerid)
@@ -81,7 +82,7 @@
 		to_chat(user, span_warning("There is no floor to spread [dirt] on."))
 		return FALSE
 	var/obj/structure/storey/dug/cell = storey_piece_at(T, storey, /obj/structure/storey/dug)
-	if(cell?.fluid || T.is_blocked_turf(TRUE, storey = storey) || storey_locate_at(/obj/structure/farm_plot, T, storey) || storey_locate_at(/obj/structure/plant, T, storey))
+	if(cell?.fluid || cell?.channel || liquid_covers(T, storey, 1) || T.is_blocked_turf(TRUE, storey = storey) || storey_locate_at(/obj/structure/farm_plot, T, storey) || storey_locate_at(/obj/structure/plant, T, storey))
 		to_chat(user, span_warning("There is no room for a farm plot here."))
 		return FALSE
 	return TRUE

@@ -201,10 +201,7 @@
 		var/obj/item/ingot/ingot = exposed_obj
 		if(ingot.progress_current == ingot.progress_need + 1)
 			for(var/i in 1 to rand(ingot.recipe.min_resulting, ingot.recipe.max_resulting))
-				if(ingot.grade >= 5)
-					ingot.grade = prob((ingot.grade - 5) * 10) ? 6 : 5
-				if(ingot.recipe.result_grade)
-					ingot.grade = ingot.recipe.result_grade
+				var/grade = ingot.recipe.result_grade || (prob(masterwork_chance(ingot.grade)) ? 6 : min(ingot.grade, 5))
 				var/obj/item/O = new ingot.recipe.result(get_turf(holder.my_atom))
 				if(storey_of(holder.my_atom))
 					O.set_storey(storey_of(holder.my_atom))
@@ -212,7 +209,7 @@
 					O.apply_material(ingot.recipe.result_material)
 				else
 					O.apply_material(ingot.materials)
-				O.update_stats(ingot.grade)
+				O.update_stats(grade)
 				record_created_wealth(O)
 			var/obj/item/tongs/T = ingot.loc
 			qdel(ingot)
@@ -240,6 +237,7 @@
 	. = ..()
 	if(methods & TOUCH)
 		exposed_mob.extinguish_mob() // extinguish removes all fire stacks
+		exposed_mob.wash_off_filth()
 
 
 /datum/reagent/water/on_mob_life(mob/living/carbon/M, delta_time, times_fired)

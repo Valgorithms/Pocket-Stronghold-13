@@ -2,7 +2,7 @@
 
 from flat_draw import Sketch, curve
 
-from . import EYE, EYE_LOW, GROUND, wave
+from . import EYE, EYE_LOW, GROUND, blow, swell, wave
 
 BASE, SHADE, FAR, LINE = (116, 88, 146), (84, 62, 112), (60, 46, 84), (34, 26, 50)
 RED, RED_SHADE = (206, 70, 62), (150, 46, 54)
@@ -26,9 +26,31 @@ NEAR = (BASE, SHADE, RED)
 AWAY = (FAR, None, RED_SHADE)
 
 
-def stepping(t, i, walking, stride=5.0, lift=6.0):
-    """Every other leg moves together."""
-    if not walking:
+def heave(t, doing):
+    """How far the body is up."""
+    if doing == "attack":
+        back, hit = blow(t)
+        return 7 * back - 5 * hit
+    return 1.5 * abs(wave(t, 0.1)) if doing == "walk" else 1.6 * wave(t)
+
+
+def gape(t, doing):
+    """How far its fangs are apart."""
+    if doing == "attack":
+        back, hit = blow(t)
+        return 1 + 6 * back - hit
+    return 1 + (2.5 * swell(t) * wave(4 * t) if doing == "idle" else 1.3 * wave(t, 0.2))
+
+
+def stepping(t, i, doing, first=False, stride=5.0, lift=6.0):
+    """Every other leg moves together. The first ones are raised before it strikes with them, and feel their way about
+    when it has nothing to do."""
+    if doing == "attack":
+        back, hit = blow(t)
+        return (-4 * back + 5 * hit, 26 * back) if first else (0.0, 0.0)
+    if doing == "idle":
+        return (4 * swell(t) * wave(2 * t, i / 2), 12 * swell(t) * max(0.0, wave(2 * t, 0.5 * (i % 2)))) if first else (0.0, 0.0)
+    if doing != "walk":
         return 0.0, 0.0
     shift = 0.5 * (i % 2)
     return stride * wave(t, shift + 0.25), lift * max(0.0, wave(t, shift))
@@ -43,14 +65,14 @@ def fangs(s, x, y, open_by):
     s.both_sides(fang)
 
 
-def spider_south(t, walking):
+def spider_south(t, doing):
     s = Sketch()
-    bob = 1.5 * abs(wave(t, 0.1)) if walking else wave(t)
+    bob = heave(t, doing)
     abdomen = [(36, 48), (42, 26), (58, 14), (72, 11), (86, 14), (102, 26), (108, 48), (100, 66), (84, 76), (60, 76), (44, 66)]
 
     def legs(half, side):
         for i, (knee, foot) in enumerate((((38, 44), (24, 92)), ((29, 52), (12, 100)), ((33, 62), (18, 108)), ((44, 68), (36, 111)))):
-            _, lift = stepping(t, i + side, walking)
+            _, lift = stepping(t, i + side, doing, i == 3)
             leg(half, [(62, 72 - bob + i), (knee[0], knee[1] - bob), foot], AWAY if i == 0 else NEAR, (foot[0], foot[1]), lift)
 
     mask = s.shape([(x, y - bob * 0.5) for x, y in abdomen])
@@ -58,7 +80,7 @@ def spider_south(t, walking):
     stripe(s, mask, [(72, y - bob * 0.5) for y in (13, 24, 36, 48)])
     s.both_sides(legs)
     front = s.shape([(56, 70 - bob), (62, 60 - bob), (72, 57 - bob), (82, 60 - bob), (88, 70 - bob), (86, 82 - bob), (79, 90 - bob), (65, 90 - bob), (58, 82 - bob)])
-    fangs(s, 72, round(86 - bob), 1 + wave(t, 0.2))
+    fangs(s, 72, round(86 - bob), gape(t, doing))
     s.part(front, BASE, LINE, SHADE, (0, 3))
 
     def eyes(half, side):
@@ -83,14 +105,14 @@ def stripe(s, mask, points, wide=5):
         s.part(s.shape([(x - half, y - 1), (x, y - 4), (x + half, y - 1), (x + half - 2, y + 5), (x, y + 6), (x - half + 2, y + 5)]) & s.inside(mask), RED, RED_SHADE)
 
 
-def spider_north(t, walking):
+def spider_north(t, doing):
     s = Sketch()
-    bob = 1.5 * abs(wave(t, 0.1)) if walking else wave(t)
+    bob = heave(t, doing)
     s.part(s.shape([(58, 42 - bob), (64, 34 - bob), (72, 32 - bob), (80, 34 - bob), (86, 42 - bob), (84, 56 - bob), (60, 56 - bob)]), SHADE, LINE)
 
     def legs(half, side):
         for i, (knee, foot) in enumerate((((44, 28), (32, 74)), ((32, 34), (14, 88)), ((28, 46), (12, 102)), ((36, 58), (24, 111)))):
-            _, lift = stepping(t, i + side, walking)
+            _, lift = stepping(t, i + side, doing, i == 0)
             leg(half, [(62, 46 - bob + i * 2), (knee[0], knee[1] - bob), foot], AWAY if i < 2 else NEAR, foot, lift)
 
     s.both_sides(legs)
@@ -108,15 +130,15 @@ def spider_north(t, walking):
     return s
 
 
-def spider_east(t, walking):
+def spider_east(t, doing):
     s = Sketch()
-    bob = 1.5 * abs(wave(t, 0.1)) if walking else wave(t)
+    bob = heave(t, doing)
 
     def up(points, part=1.0):
         return [(x, y - bob * part) for x, y in points]
 
     for i, (knee, foot) in enumerate((((56, 36), (44, 108)), ((74, 30), (66, 108)), ((96, 30), (96, 108)), ((116, 34), (136, 108)))):
-        along, lift = stepping(t, i, walking)
+        along, lift = stepping(t, i, doing, i == 3)
         leg(s, [(72 + i * 7, 72 - bob), (knee[0], knee[1] - bob), foot], AWAY, (foot[0] + along * 0.8, foot[1]), lift)
     abdomen = s.shape(up([(5, 62), (8, 44), (22, 30), (40, 26), (58, 34), (70, 50), (72, 66), (62, 78), (42, 86), (22, 84), (9, 76)], 0.5))
     s.part(abdomen, BASE, LINE, SHADE, (0, 6))
@@ -125,7 +147,7 @@ def spider_east(t, walking):
     for points in ([(20, 52), (18, 64), (23, 75)], [(34, 48), (32, 62), (37, 77)], [(49, 51), (49, 63), (53, 74)]):
         s.stroke(up(curve(points), 0.5), SHADE)
     s.part(s.shape(up([(6, 60), (2, 64), (6, 69), (11, 69)], 0.5)), SHADE, LINE)
-    open_by = 1 + wave(t, 0.2)
+    open_by = gape(t, doing)
     s.part(s.tube(up([(118, 82), (126 + open_by, 89), (122 + open_by, 99)]), [8, 7, 2]), RED_SHADE, LINE)
     front = s.shape(up([(64, 68), (72, 58), (88, 55), (104, 58), (117, 62), (126, 71), (124, 82), (112, 88), (92, 86), (72, 80)]))
     s.part(front, BASE, LINE, SHADE, (0, 3))
@@ -141,13 +163,13 @@ def spider_east(t, walking):
         s.dot(117, y + low, LINE)
     s.stroke([(113, y - 2), (119, y)], LINE)
     for i, (knee, foot) in enumerate((((46, 44), (30, 110)), ((64, 38), (54, 110)), ((83, 38), (80, 110)), ((99, 40), (100, 110)))):
-        along, lift = stepping(t, i + 1, walking)
+        along, lift = stepping(t, i + 1, doing, i == 3)
         leg(s, [(70 + i * 7, 78 - bob), (knee[0], knee[1] - bob), foot], NEAR, (foot[0] + along * 0.8, foot[1]), lift)
     return s
 
 
-def spider(facing, t, walking):
-    return {"south": spider_south, "north": spider_north, "east": spider_east}[facing](t, walking)
+def spider(facing, t, doing):
+    return {"south": spider_south, "north": spider_north, "east": spider_east}[facing](t, doing)
 
 
 def spider_dead():

@@ -56,6 +56,8 @@
 	if((clothing_flags & VOICEBOX_TOGGLABLE))
 		actions_types += /datum/action/item_action/toggle_voice_box
 	. = ..()
+	if(wears_as)
+		GLOB.clothes_that_wear += src
 	if(ispath(pocket_storage_component_path))
 		LoadComponent(pocket_storage_component_path)
 	if(can_be_bloody && ((body_parts_covered & FEET) || (flags_inv & HIDESHOES)))
@@ -73,6 +75,9 @@
 			add_fingerprint(usr)
 
 /obj/item/clothing/attackby(obj/item/W, mob/user, params)
+	if(user.a_intent != INTENT_HARM && wear_stage() && mends_with(W))
+		mend(user, W)
+		return TRUE
 	if(!istype(W, repairable_by))
 		return ..()
 
@@ -178,6 +183,8 @@
 	update_clothes_damaged_state(CLOTHING_DAMAGED)
 
 /obj/item/clothing/Destroy()
+	if(wears_as)
+		GLOB.clothes_that_wear -= src
 	user_vars_remembered = null //Oh god somebody put REFERENCES in here? not to worry, we'll clean it up
 	return ..()
 
@@ -201,6 +208,9 @@
 	if (!istype(user))
 		return
 	if(slot_flags & slot) //Was equipped to a valid slot for this item?
+		var/mob/living/carbon/human/dresser = user
+		if(istype(dresser) && (dresser.clothes_complaint || dresser.feet_complaint))
+			dresser.clothes_thoughts()
 		if(iscarbon(user) && LAZYLEN(zones_disabled))
 			RegisterSignal(user, COMSIG_MOVABLE_MOVED, PROC_REF(bristle), override = TRUE)
 		for(var/trait in clothing_traits)
@@ -215,6 +225,7 @@
 	. = ..()
 
 	. += "<hr>"
+	. += wear_words()
 
 	if(damaged_clothes == CLOTHING_SHREDDED)
 		. += span_warning("<b>Is completely shredded and required fixing!</b>")
@@ -332,8 +343,15 @@
 /obj/item/clothing/proc/update_clothes_damaged_state(damaged_state = CLOTHING_DAMAGED)
 	damaged_clothes = damaged_state
 
+/obj/item/clothing/get_examine_name(mob/user)
+	. = ..()
+	if(wear_word())
+		. += " ([wear_word()])"
+
 /obj/item/clothing/update_overlays()
 	. = ..()
+	if(wear_stage())
+		. += wear_mark()
 	if(damaged_clothes)
 		var/index = "[REF(icon)]-[icon_state]"
 		var/static/list/damaged_clothes_icons = list()

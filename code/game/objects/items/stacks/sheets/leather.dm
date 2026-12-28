@@ -46,6 +46,20 @@
 	leather_amount = 2
 	singular_name = "torn goat hide piece"
 
+/obj/item/stack/sheet/animalhide/sheep
+	name = "sheepskin"
+	desc = "The skin of a sheep, still with some wool on it."
+	singular_name = "sheepskin piece"
+	icon = 'dwarfs/icons/items/fishing.dmi'
+	icon_state = "hide_sheep"
+	leather_amount = 4
+	damaged_type = /obj/item/stack/sheet/animalhide/sheep/damaged
+
+/obj/item/stack/sheet/animalhide/sheep/damaged
+	name = "torn sheepskin"
+	leather_amount = 2
+	singular_name = "torn sheepskin piece"
+
 /obj/item/stack/sheet/animalhide/troll
 	name = "troll hide"
 	icon_state = "hide_troll"

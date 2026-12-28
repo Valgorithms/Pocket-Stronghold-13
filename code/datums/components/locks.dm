@@ -10,7 +10,7 @@ If you want to implement a lock, you need a few things.
 /datum/component/lock
 	var/lock_id
 	var/locked = FALSE
-	var/static/list/attachable_to = typecacheof(list(/obj/structure/mineral_door,/obj/structure/closet))
+	var/static/list/attachable_to = typecacheof(list(/obj/structure/mineral_door,/obj/structure/closet,/obj/structure/showpiece/display/case))
 
 /datum/component/lock/Initialize(lock_id)
 	if(attachable_to && !(src.parent.type in attachable_to))
@@ -49,7 +49,7 @@ returns TRUE if its locked(this is because if comp doesnt exist it will return f
 
 /obj/item/lock
 	name = "lock"
-	desc = "a lock you can attach to a door"
+	desc = "a lock you can attach to a door or a display case"
 	icon = 'dwarfs/icons/items/misc_items.dmi'
 	lefthand_file = 'dwarfs/icons/mob/inhand/lefthand.dmi'
 	righthand_file = 'dwarfs/icons/mob/inhand/righthand.dmi'

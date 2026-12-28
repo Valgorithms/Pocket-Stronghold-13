@@ -8,6 +8,7 @@
 // - Then it walks to the order's spot and stands there until the order is cleared,
 //   leaving only to fight, eat or drink. On patrol the spot moves on (squads.dm).
 // - Ordered to kill, it follows the enemy wherever it goes and fights it before any other.
+// - Sent on a mission, it goes to the map edge and leaves with the others (missions.dm).
 // - Ordered to train, it practises in the barracks (dwarf_training.dm).
 // With no order the squad's dwarves go about their usual work.
 
@@ -25,10 +26,13 @@
 
 /// H's squad when it has an order and H is fit to follow it, else null.
 /proc/dwarf_ai_on_duty(mob/living/carbon/human/H)
+	RETURN_TYPE(/datum/squad)
 	var/datum/squad/S = GLOB.fortress?.squad_of(H)
 	if(!S || S.order == SQUAD_ORDER_NONE || !S.order_turf())
 		return null
 	if(H.health < H.maxHealth * DWARF_SOLDIER_HURT)
+		return null
+	if(S.order == SQUAD_ORDER_MISSION && GLOB.fortress.mission_stays_home(H))
 		return null
 	return S
 
@@ -129,21 +133,34 @@
 		return FALSE
 	return TRUE
 
-/// Loads if needed, wields, and fires ranged weapon G at target.
+/// Loads ranged weapon G the way a player's click would, which takes H as long. Returns TRUE when H is at it. Call it
+/// again until G is loaded: a step would break it off, so H stands still for a moment after each call.
+/proc/dwarf_ai_load_ranged(mob/living/carbon/human/H, obj/item/gun/G)
+	if(LAZYACCESS(H.do_afters, G))
+		var/datum/ai_controller/controller = H.ai_controller
+		if(controller)
+			COOLDOWN_START(controller, movement_cooldown, 1 SECONDS)
+		return TRUE
+	var/obj/item/ammo_casing/AC = dwarf_ai_ammo_for(H, G)
+	if(!AC)
+		return FALSE
+	if(HAS_TRAIT(G, TRAIT_WIELDED))
+		G.attack_self(H)
+	if(!(AC in H.held_items) && !H.put_in_inactive_hand(AC))
+		if(!dwarf_ai_free_hand(H, G, H.ai_controller) || !H.put_in_inactive_hand(AC))
+			return FALSE
+	INVOKE_ASYNC(G, TYPE_PROC_REF(/atom, attackby), AC, H)
+	return LAZYACCESS(H.do_afters, G) ? dwarf_ai_load_ranged(H, G) : FALSE
+
+/// Loads if needed, wields, and fires ranged weapon G at target. Returns TRUE when H is busy with that.
 /proc/dwarf_ai_fire_ranged(mob/living/carbon/human/H, atom/target, obj/item/gun/G)
 	if(H.next_move > world.time || !dwarf_ai_can_fire_ranged(H, target, G))
 		return FALSE
 	if(!dwarf_ai_wield(H, G))
 		return FALSE
 	if(!G.chambered)
-		var/obj/item/ammo_casing/AC = dwarf_ai_ammo_for(H, G)
-		if(!AC)
-			return FALSE
-		if(AC in H.held_items)
-			H.temporarilyRemoveItemFromInventory(AC, force = TRUE)
-		AC.forceMove(G)
-		G.chambered = AC
-		G.update_appearance()
+		H.face_atom(target)
+		return dwarf_ai_load_ranged(H, G)
 	var/datum/component/two_handed/two_handed = G.GetComponent(/datum/component/two_handed)
 	if(two_handed && !HAS_TRAIT(G, TRAIT_WIELDED))
 		if(!H.get_inactive_held_item())
@@ -198,12 +215,12 @@
 			return TRUE
 	return FALSE
 
-/// One blow at target, the way a player's click would land it.
-/proc/dwarf_ai_strike(mob/living/carbon/human/H, mob/living/target)
+/// One blow at target, the way a player's click would land it, with weapon or the best H carries.
+/proc/dwarf_ai_strike(mob/living/carbon/human/H, mob/living/target, obj/item/weapon)
 	if(H.next_move > world.time)
 		return FALSE
 	// The best weapon carried; else whatever is in hand (a pick hits too); else fists.
-	var/obj/item/weapon = dwarf_ai_weapon(H)
+	weapon ||= dwarf_ai_weapon(H)
 	if(weapon && !dwarf_ai_wield(H, weapon))
 		weapon = null
 	weapon ||= H.get_active_held_item()
@@ -273,6 +290,10 @@
 /datum/ai_behavior/dwarf_fight/proc/may_fight(mob/living/carbon/human/H)
 	return !!dwarf_ai_on_duty(H)
 
+/// FALSE while H should hold their arrows, whatever stands in the way.
+/datum/ai_behavior/dwarf_fight/proc/may_shoot(mob/living/carbon/human/H, mob/living/target)
+	return TRUE
+
 /datum/ai_behavior/dwarf_fight/perform(delta_time, datum/ai_controller/dwarf/controller, mob/living/target)
 	. = ..()
 	var/mob/living/carbon/human/H = controller.pawn
@@ -286,7 +307,7 @@
 		dwarf_ai_strike(H, target)
 		return
 	var/obj/item/gun/ranged = dwarf_ai_ranged_weapon(H)
-	if(ranged && dwarf_ai_can_fire_ranged(H, target, ranged))
+	if(ranged && may_shoot(H, target) && dwarf_ai_can_fire_ranged(H, target, ranged))
 		dwarf_ai_fire_ranged(H, target, ranged)
 
 /datum/ai_behavior/dwarf_fight/finish_action(datum/ai_controller/dwarf/controller, succeeded)

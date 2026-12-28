@@ -82,7 +82,7 @@ module.exports = (env = {}, argv) => {
           ],
         },
         {
-          test: /\.(png|jpg|svg)$/,
+          test: /\.(png|jpg|svg|woff)$/,
           use: [
             {
               loader: require.resolve('url-loader'),

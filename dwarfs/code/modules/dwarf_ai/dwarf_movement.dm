@@ -32,6 +32,13 @@
 		dest_storey = has_storeys ? storey_step_from(storey, cur, T) : storey
 	if(!storey_floor_at(T, dest_storey))
 		return FALSE
+	// Out of a flood the way leads through it, whatever it is.
+	if(liquid_shunned(T, dest_storey) && !liquid_shunned(cur, storey))
+		var/mob/living/carbon/human/swimmer = mover
+		if(!istype(swimmer) || !swimmer.may_swim || !deep_water(T, dest_storey))
+			return FALSE
+	if(dwarf_ai_stays_in(mover, cur, storey, T, dest_storey))
+		return FALSE
 	var/list/doors
 	var/check_astar = (!dest_storey && !storey)
 	var/reverse_dir = check_astar ? get_dir(T, cur) : 0
@@ -287,7 +294,8 @@
 		if(!isturf(movable_pawn.loc))
 			continue
 		var/mob/living/L = movable_pawn
-		if(istype(L) && (L.buckled || L.incapacitated(ignore_restraints = TRUE)))
+		var/mob/living/simple_animal/livestock/horse/mount = istype(L) ? L.ridden_horse() : null
+		if(istype(L) && ((L.buckled && !mount) || L.incapacitated(ignore_restraints = TRUE)))
 			continue
 		var/atom/target = controller.current_movement_target
 		if(!target)
@@ -300,6 +308,7 @@
 		if(storey_of(movable_pawn) == target_storey && get_dist(movable_pawn, target) <= minimum_distance)
 			continue
 
+		dwarf_ai_rejoin_way(controller)
 		if(length(controller.movement_path))
 			var/next_entry = controller.movement_path[1]
 			if(islist(next_entry))
@@ -307,9 +316,12 @@
 				var/dest_storey = next_entry[2]
 				var/obj/structure/storey/ladder/ladder = storey_piece_at(ladder_turf, storey_of(movable_pawn), /obj/structure/storey/ladder)
 				if(get_turf(movable_pawn) == ladder_turf && ladder && (ladder.from_storey == dest_storey || ladder.storey == dest_storey) && !dwarf_ai_ladder_blocked(ladder_turf, dest_storey))
+					mount?.dismount(L) // no horse climbs a ladder
 					if(istype(L))
 						L.limb_work_as("climb")
 					movable_pawn.set_storey(dest_storey)
+					if(istype(L) && L.pulling)
+						dwarf_ai_lug_along(L)
 					controller.movement_path.Cut(1, 2)
 					if(TICK_CHECK)
 						return
@@ -327,12 +339,17 @@
 						continue // the way round may begin with a ladder
 				dwarf_ai_open_doors(movable_pawn, next_step, step_storey)
 				var/turf/left = movable_pawn.loc
-				movable_pawn.Move(next_step, get_dir(movable_pawn, next_step), DELAY_TO_GLIDE_SIZE(controller.movement_delay))
+				if(mount)
+					COOLDOWN_START(controller, movement_cooldown, mount.carry_to(next_step, L))
+				else
+					movable_pawn.Move(next_step, get_dir(movable_pawn, next_step), DELAY_TO_GLIDE_SIZE(SSai_movement.step_time(controller.movement_delay)))
 				if(get_turf(movable_pawn) == next_step)
 					controller.movement_path.Cut(1, 2)
 					dwarf_ai_shut_gate(controller, left)
 					if(length(GLOB.memorial_slabs))
 						dwarf_ai_pass_memorial(controller) // ghosts.dm
+					if(length(GLOB.showpieces))
+						dwarf_ai_pass_showpiece(controller) // dwarf_showpieces.dm
 					if(TICK_CHECK)
 						return
 					continue
@@ -355,6 +372,28 @@
 			controller.CancelActions()
 		if(TICK_CHECK)
 			return
+
+/// Up or down a ladder with whatever L pulls.
+/proc/dwarf_ai_lug_along(mob/living/L)
+	var/atom/movable/burden = L.pulling
+	burden.forceMove(L.loc)
+	burden.set_storey(storey_of(L))
+	if(L.pulling != burden)
+		L.start_pulling(burden, supress_message = TRUE)
+
+/// Whoever was pushed, or swapped places with somebody, goes on from the tile they are on now, or looks for a new way
+/// at once when they are no longer beside theirs.
+/proc/dwarf_ai_rejoin_way(datum/ai_controller/controller)
+	var/list/way = controller.movement_path
+	if(!length(way) || islist(way[1]))
+		return
+	var/turf/here = get_turf(controller.pawn)
+	if(way[1] == here)
+		way.Cut(1, 2)
+	else if(get_dist(here, way[1]) > 1)
+		controller.movement_path = null
+		controller.pathing_attempts = max(0, controller.pathing_attempts - 1)
+		controller.repath_cooldown = 0
 
 /// TRUE when somebody stands on T, on storey, whom mover should walk round: they are at work
 /// there, or they won't swap places.

@@ -4,7 +4,7 @@
 	icon = 'dwarfs/icons/items/kitchen.dmi'
 	icon_state = "bag"
 	volume = 80
-	allowed_reagents = list(/datum/reagent/grain, /datum/reagent/flour)
+	allowed_reagents = list(/datum/reagent/grain, /datum/reagent/flour, /datum/reagent/dye)
 
 /obj/item/reagent_containers/glass/sack/update_icon(updates)
 	. = ..()
@@ -12,6 +12,8 @@
 		icon_state = "bag_grain"
 	else if(reagents.has_reagent_subtype(/datum/reagent/flour))
 		icon_state = "bag_flour"
+	else if(main_dye(reagents))
+		icon_state = "bag_dye_[main_dye(reagents).dye]"
 	else
 		icon_state = "bag"
 

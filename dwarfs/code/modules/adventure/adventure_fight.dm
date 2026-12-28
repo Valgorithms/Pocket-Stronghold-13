@@ -81,6 +81,8 @@
 		duel.chosen = world.time
 		engaged[ref] = duel
 	duel.renewed = world.time
+	if(fighter.adventure_foe)
+		note_alarm()
 	return duel
 
 /// The one of choices fighter goes for, or null.
@@ -229,6 +231,14 @@
 /datum/ai_behavior/dwarf_fight/adventurer/may_fight(mob/living/carbon/human/H)
 	return !adventure_badly_hurt(H)
 
+/// Archers of the party and of a town don't shoot through their own people.
+/datum/ai_behavior/dwarf_fight/adventurer/may_shoot(mob/living/carbon/human/H, mob/living/target)
+	for(var/turf/T as anything in get_line(H, target))
+		for(var/mob/living/carbon/human/other in storey_contents(T, H))
+			if(other != H && other != target && other.stat != DEAD && (other.adventurer || other.adventure_role))
+				return FALSE
+	return TRUE
+
 /datum/ai_behavior/dwarf_fight/adventurer/perform(delta_time, datum/ai_controller/dwarf/controller, mob/living/target)
 	. = ..()
 	var/datum/adventure_state/A = GLOB.adventure
@@ -287,7 +297,7 @@
 		return FALSE
 	if(!controller.blackboard["adventure_hurt"])
 		controller.blackboard["adventure_hurt"] = TRUE
-		H.say(pick("I'm hurt. Hold them off!", "I can't take much more. Cover me!", "I'm bleeding badly. Keep them away!"))
+		H.say(H.adventure_charge ? pick("They're coming! Don't let them near me!", "I'm staying behind you!", "Keep them off me!") : pick("I'm hurt. Hold them off!", "I can't take much more. Cover me!", "I'm bleeding badly. Keep them away!"))
 	if(get_dist(H, rear) <= 1)
 		H.face_atom(threat)
 		return get_dist(H, threat) > 1
@@ -325,8 +335,12 @@
 
 /datum/ai_behavior/goblin_attack_mob/home/perform(delta_time, datum/ai_controller/goblin/home/controller, ...)
 	var/datum/adventure_state/A = GLOB.adventure
-	if(A?.looks_again(controller.pawn))
-		controller.choose_foe()
+	if(A?.looks_again(controller.pawn) && !controller.choose_foe())
+		var/mob/living/lost = controller.blackboard[BB_GOBLIN_ATTACK_TARGET]
+		if(lost?.unnoticed_by(controller.pawn))
+			controller.blackboard[BB_GOBLIN_ATTACK_TARGET] = null
+			finish_action(controller, FALSE)
+			return
 	. = ..()
 	var/mob/living/target = controller.blackboard[BB_GOBLIN_ATTACK_TARGET]
 	if(A && target && (src in controller.current_behaviors))
@@ -338,7 +352,7 @@
 	var/mob/living/goblin = pawn
 	var/list/enemies = blackboard[BB_GOBLIN_ENEMIES]
 	for(var/mob/living/other in view(hidden || sight, goblin))
-		if(other != goblin && !other.stat && (enemies[other] || !(ally_faction in other.faction)) && same_storey(goblin, other))
+		if(other != goblin && !other.stat && (enemies[other] || !(ally_faction in other.faction)) && same_storey(goblin, other) && !other.unnoticed_by(goblin))
 			. += other
 
 /// Sets its mind on the one that suits it best. Returns FALSE when it sees nobody.
@@ -376,7 +390,7 @@
 	if(coming)
 		return
 	coming = TRUE
-	walk(src, 0)
+	stop_walking()
 	while(!QDELETED(src) && stat != DEAD && !client && AIStatus != AI_OFF && isturf(loc) && isliving(target) && fights_in_band())
 		var/mob/living/prey = target
 		if(prey.stat > stat_attack || prey.z != z || get_dist(src, prey) > aggro_vision_range + 4)
@@ -392,19 +406,20 @@
 				GiveTarget(better)
 				continue
 		var/datum/adventure_duel/duel = A.take_side(src, prey)
+		var/wait = max(move_to_delay, 1)
 		if(!duel.side)
-			step_to(src, prey, 1)
+			step_nearer(prey, 1, wait)
 		else if(loc == duel.side)
 			face_atom(prey)
 		else
 			var/turf/next = length(duel.way) ? duel.way[1] : null
 			if(next && get_dist(src, next) == 1)
-				Move(next, get_dir(src, next))
+				Move(next, get_dir(src, next), DELAY_TO_GLIDE_SIZE(wait))
 				if(loc == next)
 					duel.way.Cut(1, 2)
 			else
-				step_to(src, duel.side, 0)
-		sleep(max(move_to_delay, 1))
+				step_nearer(duel.side, 0, wait)
+		sleep(wait)
 	coming = FALSE
 
 #undef FIGHT_CROWD

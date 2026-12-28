@@ -12,7 +12,8 @@
 //   release it, which gives back TRIBUTE_RELEASE_GIFT of relations.
 // - Weaker: it refuses and is insulted, costing TRIBUTE_REFUSED_COST of relations.
 //
-// No squads march for it yet: the demand goes with a messenger.
+// From the depot the demand goes with a messenger. A squad can carry it instead (missions.dm), and
+// then its soldiers at the gates count.
 
 #define TRIBUTE_PER_ARMED 10
 #define TRIBUTE_PER_TITLE 10
@@ -75,21 +76,27 @@
 	if(refusal)
 		to_chat(user, span_warning("[civ] [refusal]."))
 		return FALSE
+	answer_tribute(trader, user.real_name, fortress_strength())
+	log_game("Tribute demand by [key_name(user)] of [civ]: [(civ in civ_tribute) ? "agreed" : "refused"].")
+	return TRUE
+
+/// trader weighs a demand made by whoever is called demander against strength. Returns TRUE when it gives in.
+/datum/fortress_state/proc/answer_tribute(list/trader, demander, strength)
+	var/civ = trader["civ"]
 	tribute_demands[civ] = caravan_minutes
 	var/text
-	if(fortress_strength() >= tribute_needed(trader))
+	if(strength >= tribute_needed(trader))
 		civ_tribute |= civ
 		change_civ_relations(civ, -TRIBUTE_AGREED_COST)
-		text = "[civ] gave in to [user.real_name]'s demand and will send tribute every year."
+		text = "[civ] gave in to [demander]'s demand and will send tribute every year."
 		add_chronicle(text)
 		tell_dwarves(span_boldnotice(text))
 	else
 		change_civ_relations(civ, -TRIBUTE_REFUSED_COST)
-		text = "[civ] laughed at [user.real_name]'s demand for tribute and was insulted."
+		text = "[civ] laughed at [demander]'s demand for tribute and was insulted."
 		add_chronicle(text)
 		tell_dwarves(span_warning(text))
-	log_game("Tribute demand by [key_name(user)] of [civ]: [(civ in civ_tribute) ? "agreed" : "refused"].")
-	return TRUE
+	return (civ in civ_tribute)
 
 /// The leader releases a tributary.
 /datum/fortress_state/proc/release_tribute(mob/user, civ)

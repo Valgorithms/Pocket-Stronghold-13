@@ -217,6 +217,13 @@
 				var/mob/living/carbon/human/newmob = M.change_mob_type( /mob/living/carbon/human/species/human , null, null, delmob )
 				if(posttransformoutfit && istype(newmob))
 					newmob.equipOutfit(posttransformoutfit)
+			if("elf")
+				var/posttransformoutfit = usr.client.robust_dress_shop()
+				if (!posttransformoutfit)
+					return
+				var/mob/living/carbon/human/newmob = M.change_mob_type( /mob/living/carbon/human/species/elf , null, null, delmob )
+				if(posttransformoutfit && istype(newmob))
+					newmob.equipOutfit(posttransformoutfit)
 			if("cat")
 				M.change_mob_type( /mob/living/simple_animal/pet/cat , null, null, delmob )
 

@@ -25,6 +25,9 @@ GLOBAL_LIST_EMPTY(station_turfs)
 
 	var/changing_turf = FALSE
 
+	/// Under a roof that no storey stands for: the rooms of a town in Adventure Mode. No rain falls here (weather.dm).
+	var/roofed = FALSE
+
 	var/bullet_bounce_sound = 'sound/weapons/gun/general/mag_bullet_remove.ogg' //sound played when a shell casing is ejected ontop of the turf.
 	var/bullet_sizzle = FALSE //used by ammo_casing/bounce_away() to determine if the shell casing should make a sizzle sound when it's ejected over the turf
 							//IE if the turf is supposed to be water, set TRUE.

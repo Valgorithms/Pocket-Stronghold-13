@@ -7,7 +7,6 @@ import {
   NoticeBox,
   NumberInput,
   Section,
-  Stack,
   Tabs,
   TextArea,
 } from 'tgui-core/components';
@@ -15,6 +14,7 @@ import { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
+import { Chip, Line, Nothing, plural } from './common/dwarf/parts';
 import {
   LayerButtons,
   Legends,
@@ -53,7 +53,6 @@ type Data = {
   refusal: string | null;
   presets: string[];
   report: string[];
-  working: BooleanLike;
   busy: BooleanLike;
   stage: string | null;
   exported: string | null;
@@ -76,53 +75,64 @@ const LEVELS = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
 const MINERALS = ['Very rare', 'Rare', 'Sparse', 'Frequent', 'Everywhere'];
 
 const BASICS: [string, string, string[]][] = [
-  ['civilizations', 'Civilizations', LEVELS],
-  ['sites', 'Most sites', LEVELS],
+  ['civilizations', 'Peoples', LEVELS],
+  ['sites', 'Settlements', LEVELS],
   ['beasts', 'Beasts', LEVELS],
   ['savagery', 'Savagery', LEVELS],
   ['minerals', 'Minerals', MINERALS],
 ];
 
-const BasicPage = () => {
+/** One of a few, side by side. */
+function OneOf<T>(props: {
+  options: [T, string][];
+  chosen: T | null;
+  onPick: (option: T) => void;
+}) {
+  return (
+    <Box className="Choices">
+      {props.options.map(([option, name]) => (
+        <Button
+          key={name}
+          selected={option === props.chosen}
+          onClick={() => props.onPick(option)}
+        >
+          {name}
+        </Button>
+      ))}
+    </Box>
+  );
+}
+
+const SimplePage = () => {
   const { act, data } = useBackend<Data>();
   const { values, levels } = data;
   return (
-    <Section title="Basic">
+    <Section>
       <LabeledList>
-        <LabeledList.Item label="World size">
-          {SIZES.map(([tiles, label]) => (
-            <Button
-              key={tiles}
-              selected={values.width === tiles && values.height === tiles}
-              tooltip={`${tiles}x${tiles} tiles. Also resets civilizations, sites and beasts to suit.`}
-              onClick={() => act('basic', { what: 'size', level: tiles })}
-            >
-              {label}
-            </Button>
-          ))}
+        <LabeledList.Item
+          label="Size"
+          tooltip="Also sets the peoples, settlements and beasts to suit"
+        >
+          <OneOf
+            options={SIZES}
+            chosen={values.width === values.height ? values.width : null}
+            onPick={(tiles) => act('basic', { what: 'size', level: tiles })}
+          />
         </LabeledList.Item>
-        <LabeledList.Item label="History">
-          {YEARS.map((years) => (
-            <Button
-              key={years}
-              selected={values.end_year === years}
-              onClick={() => act('set', { id: 'end_year', value: years })}
-            >
-              {years} years
-            </Button>
-          ))}
+        <LabeledList.Item label="Years of history">
+          <OneOf
+            options={YEARS.map((years) => [years, `${years}`])}
+            chosen={values.end_year}
+            onPick={(years) => act('set', { id: 'end_year', value: years })}
+          />
         </LabeledList.Item>
         {BASICS.map(([what, label, names]) => (
           <LabeledList.Item key={what} label={label}>
-            {names.map((name, i) => (
-              <Button
-                key={name}
-                selected={levels[what] === i + 1}
-                onClick={() => act('basic', { what, level: i + 1 })}
-              >
-                {name}
-              </Button>
-            ))}
+            <OneOf
+              options={names.map((name, i) => [i + 1, name])}
+              chosen={levels[what]}
+              onPick={(level) => act('basic', { what, level })}
+            />
           </LabeledList.Item>
         ))}
       </LabeledList>
@@ -130,65 +140,89 @@ const BasicPage = () => {
   );
 };
 
-const SettingRow = (props: { setting: Setting }) => {
+const SettingLine = (props: { setting: Setting; showGroup: boolean }) => {
   const { act, data } = useBackend<Data>();
-  const { setting } = props;
+  const { setting, showGroup } = props;
+  const { choices, min, max } = setting;
   const value = data.values[setting.id];
   const set = (to: number) => act('set', { id: setting.id, value: to });
-  const { choices } = setting;
   return (
-    <LabeledList.Item label={setting.label} tooltip={setting.help}>
-      {!choices && (
-        <NumberInput
-          value={value}
-          minValue={setting.min}
-          maxValue={setting.max}
-          step={1}
-          width="70px"
-          onChange={set}
-        />
-      )}
-      {!!choices &&
-        choices.map(
-          (choice, i) =>
-            i >= setting.min && (
-              <Button
-                key={choice}
-                selected={value === i}
-                onClick={() => set(i)}
-              >
-                {choice}
-              </Button>
-            ),
-        )}
-    </LabeledList.Item>
+    <Line
+      name={
+        <>
+          {setting.label}
+          {!!showGroup && <Chip tone="quiet">{setting.group}</Chip>}
+        </>
+      }
+      text={setting.help}
+      buttons={
+        choices ? (
+          choices.map(
+            (choice, i) =>
+              i >= min && (
+                <Button
+                  key={choice}
+                  selected={value === i}
+                  onClick={() => set(i)}
+                >
+                  {choice}
+                </Button>
+              ),
+          )
+        ) : (
+          <>
+            <Box className="Designer__range">
+              {min} to {max}
+            </Box>
+            <NumberInput
+              value={value}
+              minValue={min}
+              maxValue={max}
+              step={1}
+              width="5rem"
+              onChange={set}
+            />
+          </>
+        )
+      }
+    />
   );
 };
 
-const AdvancedPage = () => {
+const EverythingPage = () => {
   const { data } = useBackend<Data>();
-  const groups = Array.from(new Set(data.settings.map((s) => s.group)));
+  const { settings } = data;
+  const groups = Array.from(new Set(settings.map((one) => one.group)));
   const [group, setGroup] = useState(groups[0]);
+  const [search, setSearch] = useState('');
+  const wanted = search.trim().toLowerCase();
+  const shown = settings.filter((one) =>
+    wanted
+      ? `${one.label} ${one.help}`.toLowerCase().includes(wanted)
+      : one.group === group,
+  );
   return (
-    <Section title="Advanced">
-      <Box mb={1}>
-        {groups.map((name) => (
-          <Button
-            key={name}
-            selected={group === name}
-            onClick={() => setGroup(name)}
-          >
-            {name}
-          </Button>
-        ))}
-      </Box>
-      <LabeledList>
-        {data.settings
-          .filter((s) => s.group === group)
-          .map((s) => (
-            <SettingRow key={s.id} setting={s} />
-          ))}
-      </LabeledList>
+    <Section>
+      <Input
+        fluid
+        mb={1}
+        placeholder="Search every setting"
+        value={search}
+        onChange={setSearch}
+      />
+      {!wanted && (
+        <Box mb={1}>
+          <OneOf
+            options={groups.map((name) => [name, name])}
+            chosen={group}
+            onPick={setGroup}
+          />
+        </Box>
+      )}
+      {shown.map((one) => (
+        <SettingLine key={one.id} setting={one} showGroup={!!wanted} />
+      ))}
+      {!shown.length && <Nothing>No setting by that name.</Nothing>}
     </Section>
   );
 };
@@ -198,55 +232,60 @@ const PresetPage = () => {
   const [name, setName] = useState('');
   return (
     <>
-      <Section title="Built in">
-        {data.builtin.map((preset) => (
-          <Button
-            key={preset}
-            selected={data.title === preset}
-            onClick={() => act('load', { preset })}
-          >
-            {preset}
-          </Button>
-        ))}
-      </Section>
-      <Section title="Your presets">
-        {data.presets.length === 0 && (
-          <Box color="label" mb={1}>
-            None kept yet.
-          </Box>
-        )}
+      <Section title="Yours">
+        {!data.presets.length && <Nothing>You have kept none yet.</Nothing>}
         {data.presets.map((preset) => (
-          <Box key={preset} mb={0.5}>
+          <Line
+            key={preset}
+            icon="globe"
+            name={preset}
+            buttons={
+              <>
+                <Button
+                  selected={data.title === preset}
+                  onClick={() => act('load', { preset })}
+                >
+                  Load
+                </Button>
+                <Button.Confirm
+                  icon="trash"
+                  tooltip="Throw it away"
+                  onClick={() => act('delete', { preset })}
+                />
+              </>
+            }
+          />
+        ))}
+        <Box className="Designer__keep">
+          <Input
+            placeholder="A name for the settings as they are now"
+            value={name}
+            onChange={setName}
+          />
+          <Button
+            icon="save"
+            disabled={!name.trim()}
+            onClick={() => {
+              act('save', { preset: name });
+              setName('');
+            }}
+          >
+            Keep them
+          </Button>
+        </Box>
+      </Section>
+      <Section title="From Dwarf Fortress">
+        <Box className="Gestures Gestures--wide">
+          {data.builtin.map((preset) => (
             <Button
+              key={preset}
               selected={data.title === preset}
               onClick={() => act('load', { preset })}
             >
               {preset}
             </Button>
-            <Button.Confirm
-              icon="trash"
-              tooltip="Delete this preset"
-              onClick={() => act('delete', { preset })}
-            />
-          </Box>
-        ))}
-        <Input
-          placeholder="Name for these settings"
-          width="200px"
-          value={name}
-          onChange={setName}
-        />
-        <Button
-          icon="save"
-          ml={1}
-          disabled={!name}
-          onClick={() => {
-            act('save', { preset: name });
-            setName('');
-          }}
-        >
-          Keep as a preset
-        </Button>
+          ))}
+        </Box>
       </Section>
     </>
   );
@@ -257,165 +296,181 @@ const TextPage = () => {
   const [text, setText] = useState('');
   return (
     <>
-      <Section title="Paste from world_gen.txt">
-        <Box mb={1} color="label">
-          Copy one parameter set from Dwarf Fortress&apos;s world_gen.txt and
-          paste it here. Settings that change nothing in this game are skipped
-          and named.
-        </Box>
-        <TextArea fluid height="140px" value={text} onChange={setText} />
+      <Section title="Bring settings from Dwarf Fortress">
+        <TextArea
+          fluid
+          height="10rem"
+          placeholder="Paste one set of settings from Dwarf Fortress's world_gen.txt. What changes nothing here is left out and named."
+          value={text}
+          onChange={setText}
+        />
         <Button
           icon="paste"
           mt={1}
-          disabled={!text}
+          disabled={!text.trim()}
           onClick={() => {
             act('paste', { text });
             setText('');
           }}
         >
-          Load these settings
+          Load them
         </Button>
       </Section>
       <Section
-        title="Copy to Dwarf Fortress"
+        title="Take these settings to Dwarf Fortress"
         buttons={
           <Button icon="file-export" onClick={() => act('export')}>
-            Write out the settings
+            Write them out
           </Button>
         }
       >
-        {!!data.exported && (
-          <TextArea fluid height="180px" value={data.exported} />
+        {data.exported ? (
+          <TextArea fluid height="14rem" value={data.exported} />
+        ) : (
+          <Nothing>They can be copied into world_gen.txt.</Nothing>
         )}
       </Section>
     </>
   );
 };
 
-const PAGES: [string, string, () => React.JSX.Element][] = [
-  ['basic', 'Basic', BasicPage],
-  ['advanced', 'Advanced', AdvancedPage],
-  ['presets', 'Presets', PresetPage],
-  ['text', 'world_gen.txt', TextPage],
+const PAGES: [string, () => React.JSX.Element][] = [
+  ['Simple', SimplePage],
+  ['Every setting', EverythingPage],
+  ['Presets', PresetPage],
+  ['world_gen.txt', TextPage],
 ];
 
-const Preview = () => {
+const MadeWorld = (props: { made: Made; map: WorldData }) => {
   const { act, data } = useBackend<Data>();
-  const [view, setView] = useState('biome');
-  const { made, map } = data;
-  const legends = view === 'legends';
+  const { made, map } = props;
+  const [layer, setLayer] = useState('biome');
+  const [told, setTold] = useState(false);
   return (
     <Section
-      title={made ? made.name : 'Preview'}
+      title={made.name}
       buttons={
-        <>
-          <Button
-            icon="globe"
-            disabled={!!data.busy || !!data.refusal}
-            tooltip="Make a world from these settings. Players keep the current one until you use the new one."
-            onClick={() => act('make')}
-          >
-            Make World
-          </Button>
-          <Button
-            icon="check"
-            color="good"
-            disabled={!made || !!data.busy}
-            tooltip="Archive the current world and send new embarks to this one."
-            onClick={() => act('use')}
-          >
-            Use This World
-          </Button>
-        </>
+        <Button.Confirm
+          icon="check"
+          color="good"
+          confirmContent="Really put it in play?"
+          disabled={!!data.busy}
+          tooltip="New embarks go to this world. Fortresses already founded keep their sites."
+          onClick={() => act('use')}
+        >
+          Use this world
+        </Button.Confirm>
       }
     >
-      {!!data.refusal && (
-        <NoticeBox danger>
-          These settings can&apos;t make a world: {data.refusal}.
-        </NoticeBox>
-      )}
-      {!!data.busy && (
-        <NoticeBox info>{data.stage || 'A world is being made.'}</NoticeBox>
-      )}
-      {data.report.map((line, i) => (
-        <Box key={i} color="label">
-          {line}
-        </Box>
-      ))}
-      {!!made && !!map && (
-        <>
-          <Box my={1}>
-            {made.width}x{made.height} tiles, seed {made.seed}, {made.civs}{' '}
-            civilizations, {made.sites} sites, {made.years} years of history.
-          </Box>
-          <LayerButtons layer={view} onLayer={setView} />
-          <Button
-            mb={1}
-            icon="book"
-            selected={legends}
-            onClick={() => setView('legends')}
-          >
-            Legends
-          </Button>
-          {legends ? (
-            <Legends world={map} />
-          ) : (
-            <Box>
-              <WorldCanvas world={map} layer={view} />
-            </Box>
-          )}
-        </>
-      )}
-      {!made && !data.busy && (
-        <Box color="label">
-          Press Make World to see what these settings give.
+      <Box className="Depot__chips">
+        <Chip>
+          {made.width} by {made.height} tiles
+        </Chip>
+        <Chip>{plural(made.civs, 'people')}</Chip>
+        <Chip>{plural(made.sites, 'settlement')}</Chip>
+        <Chip>{made.years} years of history</Chip>
+        <Chip tone="quiet">seed {made.seed}</Chip>
+      </Box>
+      <Tabs>
+        <Tabs.Tab selected={!told} onClick={() => setTold(false)}>
+          Map
+        </Tabs.Tab>
+        <Tabs.Tab selected={told} onClick={() => setTold(true)}>
+          Legends
+        </Tabs.Tab>
+      </Tabs>
+      {told ? (
+        <Legends world={map} />
+      ) : (
+        <Box className="Designer__map">
+          <LayerButtons layer={layer} onLayer={setLayer} />
+          <WorldCanvas world={map} layer={layer} size={500} />
         </Box>
       )}
     </Section>
   );
 };
 
-export const _WorldDesigner = (props) => {
+const NextWorld = () => {
   const { act, data } = useBackend<Data>();
-  const [page, setPage] = useState('basic');
-  const Page = PAGES.find(([key]) => key === page)?.[2] || BasicPage;
+  const { made, map, busy, refusal, report = [] } = data;
   return (
-    <Window theme="dwarf" width={1120} height={760}>
+    <>
+      <Button
+        fluid
+        mb={1}
+        className="Button--big"
+        icon="globe"
+        disabled={!!busy || !!refusal}
+        onClick={() => act('make')}
+      >
+        {made ? 'Make another world' : 'Make a world'}
+      </Button>
+      {!!refusal && (
+        <NoticeBox danger>
+          These settings can&apos;t make a world: {refusal}.
+        </NoticeBox>
+      )}
+      {!!busy && (
+        <NoticeBox info>{data.stage || 'A world is being made.'}</NoticeBox>
+      )}
+      {report.length > 0 && (
+        <Box className="Fold Designer__report">
+          {report.map((line, i) => (
+            <Box key={i}>{line}</Box>
+          ))}
+        </Box>
+      )}
+      {!!made && !!map && <MadeWorld made={made} map={map} />}
+      {!made && !busy && (
+        <Nothing>
+          Make a world to see its map and its legends. Players stay in the
+          present one until you use the new one.
+        </Nothing>
+      )}
+    </>
+  );
+};
+
+/** Where a host designs the next world: the settings on the left, what they make on the right. */
+export const _WorldDesigner = () => {
+  const { act, data } = useBackend<Data>();
+  const [opened, setOpened] = useState(0);
+  const [, Page] = PAGES[opened];
+  return (
+    <Window theme="dwarf" width={1080} height={760}>
       <Window.Content scrollable>
-        <Stack>
-          <Stack.Item width="500px">
-            <Section title={`Settings: ${data.title}`}>
-              <LabeledList>
-                <LabeledList.Item label="World in play">
-                  {data.current || 'None'}
-                </LabeledList.Item>
-                <LabeledList.Item label="Name">
-                  <Input
-                    placeholder="Random"
-                    maxLength={32}
-                    value={data.name || ''}
-                    onBlur={(name) => act('name', { name })}
-                  />
-                </LabeledList.Item>
-              </LabeledList>
+        <Box className="Designer">
+          <Box className="Designer__settings">
+            <Section
+              title={data.title}
+              buttons={<Chip>in play: {data.current || 'no world'}</Chip>}
+            >
+              <Input
+                fluid
+                placeholder="The world's name, or nothing for one it finds itself"
+                maxLength={32}
+                value={data.name || ''}
+                onBlur={(name) => act('name', { name })}
+              />
             </Section>
             <Tabs>
-              {PAGES.map(([key, label]) => (
+              {PAGES.map(([name], i) => (
                 <Tabs.Tab
-                  key={key}
-                  selected={page === key}
-                  onClick={() => setPage(key)}
+                  key={name}
+                  selected={i === opened}
+                  onClick={() => setOpened(i)}
                 >
-                  {label}
+                  {name}
                 </Tabs.Tab>
               ))}
             </Tabs>
             <Page />
-          </Stack.Item>
-          <Stack.Item grow>
-            <Preview />
-          </Stack.Item>
-        </Stack>
+          </Box>
+          <Box className="Designer__world">
+            <NextWorld />
+          </Box>
+        </Box>
       </Window.Content>
     </Window>
   );

@@ -8,7 +8,8 @@
 // events, and retreating attackers with the map edge as their goal.
 //
 // The way is found by siege_find_way(), which knows storeys. It is walked in legs of
-// SIEGE_MARCH_LEG tiles so that a path across a whole map is never searched at once.
+// SIEGE_MARCH_LEG tiles so that a path across a whole map is never searched at once. What an army does
+// about a way that is shut is in siege_breach.dm.
 
 #define SIEGE_MARCH_LEG 50
 /// Tiles looked at for one leg before giving up.
@@ -20,6 +21,7 @@
 /// What breaking through a thing costs a way, in tiles walked.
 #define SIEGE_MARCH_BREAK 12
 #define SIEGE_MARCH_DOOR 3
+#define SIEGE_MARCH_LOCK 10
 
 /// Who an attack makes for: the nearest living dwarf on attacker's level, the awake first. Null when there is none.
 /proc/siege_march_prey(atom/attacker)
@@ -28,7 +30,7 @@
 		return null
 	var/best = INFINITY
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.stat == DEAD || H.z != here.z)
+		if(H.stat == DEAD || H.z != here.z || H.is_child())
 			continue
 		var/distance = get_dist(here, H) + (H.stat == CONSCIOUS ? 0 : world.maxx + world.maxy)
 		if(distance < best)
@@ -128,13 +130,15 @@
 	var/smashes = istype(beast) ? beast.environment_smash : 0
 	var/raider_breaches = siege_raider_can_breach(walker)
 	if(!storey)
-		if(isopenspace(T) || islava(T) || istype(T, /turf/open/water))
+		if(islava(T) || ((isopenspace(T) || istype(T, /turf/open/water)) && !siege_footing(T)))
 			return 0
 		if(T.density)
 			if(!iswallturf(T) || !(smashes & (ENVIRONMENT_SMASH_WALLS | ENVIRONMENT_SMASH_RWALLS)))
 				return 0
 			. = SIEGE_MARCH_BREAK
 	else if(!storey_walkable(T, storey))
+		return 0
+	if(liquid_shunned(T, storey))
 		return 0
 	for(var/obj/O in T)
 		if(GLOB.storey_pieces_count && !storey_shares(O, storey))
@@ -165,10 +169,13 @@
 			continue
 		if(!O.density || O.CanPass(walker, get_dir(T, walker)))
 			continue
-		if(istype(O, /obj/structure/mineral_door) && iscarbon(walker))
+		if(istype(O, /obj/structure/mineral_door) && (iscarbon(walker) || walker.picks_locks))
 			var/datum/component/lock/lock = O.GetComponent(/datum/component/lock)
 			if(lock?.locked)
-				if(raider_breaches)
+				if(walker.picks_locks)
+					. = max(., SIEGE_MARCH_LOCK)
+					. = max(., SIEGE_MARCH_DOOR)
+				else if(raider_breaches)
 					. = max(., SIEGE_MARCH_BREAK)
 				else
 					return 0
@@ -180,9 +187,9 @@
 			return 0
 
 /// The way for walker to within one step of storey of goal, as a list of list(turf, storey),
-/// or null. Sleeps when the search is long.
-/proc/siege_find_way(mob/living/walker, turf/goal, goal_storey = 0)
-	var/turf/start = get_turf(walker)
+/// or null. Sleeps when the search is long. means: what they can use on the way, SIEGE_MEANS_* (siege_breach.dm).
+/proc/siege_find_way(mob/living/walker, turf/goal, goal_storey = 0, means = 0, turf/start)
+	start ||= get_turf(walker)
 	if(!start || !goal || start.z != goal.z)
 		return null
 	var/goal_x = goal.x
@@ -218,7 +225,7 @@
 		var/list/cur_best = best[storey]
 		if(cur_best[T] < cost)
 			continue
-		if(storey == goal_storey && get_dist(T, goal) <= 1)
+		if(storey == goal_storey && get_dist(T, goal) <= ((means & SIEGE_MEANS_WHEELS) ? 0 : 1))
 			var/list/way = list()
 			while(froms[n])
 				way += list(list(turfs[n], storeys[n]))
@@ -245,6 +252,8 @@
 			if(!isnull(prev_cost) && prev_cost <= cost + 1)
 				continue
 			var/step_cost = siege_step_cost(walker, next, next_storey)
+			if(means)
+				step_cost = siege_means_cost(walker, next, next_storey, storey, step_cost, means)
 			if(!step_cost)
 				continue
 			var/total = cost + step_cost
@@ -270,7 +279,7 @@
 /// An attacker with no way to the fortress leaves by the map edge and comes in from another
 /// side. Returns TRUE if it moved. It never does so in sight of a player.
 /proc/siege_go_around(mob/living/attacker)
-	if(!length(GLOB.start_landmarks_map_edge))
+	if(!length(GLOB.start_landmarks_map_edge) || siege_breaching(attacker))
 		return FALSE
 	var/turf/arrival = get_turf(pick(GLOB.start_landmarks_map_edge))
 	if(!arrival || arrival.z != attacker.z)
@@ -287,6 +296,8 @@
 	var/turf/fixed_goal
 	var/fixed_storey = 0
 	var/walking = FALSE
+	/// Set when it is sent elsewhere, which ends the leg it is on.
+	var/sent_elsewhere = FALSE
 	/// Ways looked for in vain since the last one found.
 	var/tries = 0
 	COOLDOWN_DECLARE(rest)
@@ -302,6 +313,16 @@
 	STOP_PROCESSING(SSprocessing, src)
 	fixed_goal = null
 	return ..()
+
+/// Sends the walker to storey of goal.
+/datum/component/siege_march/proc/send_to(turf/goal, goal_storey = 0)
+	if(fixed_goal == goal && fixed_storey == goal_storey)
+		return
+	fixed_goal = goal
+	fixed_storey = goal_storey
+	sent_elsewhere = TRUE
+	tries = 0
+	COOLDOWN_RESET(src, rest)
 
 /datum/component/siege_march/process(delta_time)
 	var/mob/living/walker = parent
@@ -348,6 +369,7 @@
 	if(walker.storey == goal_storey && get_dist(walker, goal) <= 1)
 		return
 	walking = TRUE
+	sent_elsewhere = FALSE
 	var/turf/leg = siege_march_leg(walker, goal, tries)
 	var/list/way = siege_find_way(walker, leg, leg == goal ? goal_storey : 0)
 	if(length(way))
@@ -355,7 +377,10 @@
 		walk_way(way, beast)
 	else if(!way)
 		tries++
-		if(tries >= SIEGE_MARCH_TRIES && !fixed_goal && !QDELETED(walker) && siege_go_around(walker))
+		way = siege_wait_way(walker)
+		if(length(way))
+			walk_way(way, beast)
+		else if(tries >= SIEGE_MARCH_TRIES && !fixed_goal && !QDELETED(walker) && siege_go_around(walker))
 			tries = 0
 		COOLDOWN_START(src, rest, SIEGE_MARCH_REST)
 	walking = FALSE
@@ -363,13 +388,16 @@
 /datum/component/siege_march/proc/walk_way(list/way, mob/living/simple_animal/hostile/beast)
 	var/mob/living/walker = parent
 	var/blocked = 0
-	while(length(way) && !busy())
+	while(length(way) && !sent_elsewhere && !busy())
 		var/list/next = way[1]
-		// Cut a corner on one storey.
+		if(gives_way(next[1]))
+			sleep(pace(beast))
+			continue
+		// Cut a corner on one storey, where nobody is: only straight steps let people change places.
 		if(length(way) >= 2)
 			var/list/after = way[2]
-			if(after[2] == walker.storey && next[2] == walker.storey && ISDIAGONALDIR(get_dir(walker, after[1])))
-				walker.Move(after[1], get_dir(walker, after[1]))
+			if(after[2] == walker.storey && next[2] == walker.storey && get_dist(walker, after[1]) == 1 && ISDIAGONALDIR(get_dir(walker, after[1])) && siege_cuts_corner(walker, after[1]) && !taken(after[1]))
+				walker.Move(after[1], get_dir(walker, after[1]), DELAY_TO_GLIDE_SIZE(pace(beast)))
 				if(walker.loc == after[1])
 					way.Cut(1, 3)
 					sleep(pace(beast))
@@ -377,18 +405,22 @@
 		if(QDELETED(src) || QDELETED(walker))
 			return
 		if(walker.loc != next[1])
-			if(get_dist(walker, next[1]) > 1)
+			if(get_dist(walker, next[1]) > 1 || !siege_cuts_corner(walker, next[1]) || (ISDIAGONALDIR(get_dir(walker, next[1])) && taken(next[1])))
 				return // pushed off the way
 			var/heading = get_dir(walker, next[1])
-			walker.Move(next[1], heading)
+			walker.Move(next[1], heading, DELAY_TO_GLIDE_SIZE(pace(beast)))
 			if(walker.loc != next[1])
 				if(++blocked > 8)
 					return
 				if(beast?.environment_smash)
 					beast.DestroyObjectsInDirection(heading)
-				else if(iscarbon(walker))
+				else if(iscarbon(walker) || walker.picks_locks)
+					if(walker.picks_locks)
+						skulker_pick_lock(walker, next[1], next[2])
+						if(QDELETED(src) || QDELETED(walker))
+							return
 					dwarf_ai_open_doors(walker, next[1], next[2])
-					if(siege_raider_can_breach(walker))
+					if(iscarbon(walker) && siege_raider_can_breach(walker))
 						siege_batter_obstacle(walker, next[1], next[2])
 				sleep(1 SECONDS)
 				continue
@@ -396,6 +428,26 @@
 		way.Cut(1, 2)
 		sleep(pace(beast))
 
+/// TRUE when somebody else stands on T.
+/datum/component/siege_march/proc/taken(turf/T)
+	for(var/mob/living/other in T) // any storey: checked here
+		if(other != parent && other.density && same_storey(other, parent))
+			return TRUE
+	return FALSE
+
+/// TRUE when the walker lets another one who is walking over T go first. Only now and then: two who always changed
+/// places would take each other back for ever, and two who always waited would never get past each other.
+/datum/component/siege_march/proc/gives_way(turf/T)
+	var/mob/living/walker = parent
+	for(var/mob/living/other in T) // any storey: checked here
+		if(other == walker || !same_storey(other, walker))
+			continue
+		var/datum/component/siege_march/march = other.GetComponent(/datum/component/siege_march)
+		if(march?.walking)
+			return prob(50)
+	return FALSE
+
+/// How long the walker takes for a step, and rests before the next.
 /datum/component/siege_march/proc/pace(mob/living/simple_animal/hostile/beast)
 	if(beast)
 		return max(beast.move_to_delay, 1)
@@ -408,3 +460,4 @@
 #undef SIEGE_MARCH_REST
 #undef SIEGE_MARCH_BREAK
 #undef SIEGE_MARCH_DOOR
+#undef SIEGE_MARCH_LOCK

@@ -260,7 +260,7 @@
 	return FALSE
 
 /// Runs the wine brewing pipeline: load pressable crops -> juice at press -> transfer juice to demijohn.
-/proc/dwarf_ai_brew_wine(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+/proc/dwarf_ai_brew_wine(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, list/crops = list(/obj/item/growable/plump_helmet, /obj/item/growable/sweet_pod, /obj/item/growable/apple))
 	var/obj/structure/press/press = dwarf_bench_find(H, controller, /obj/structure/press)
 	var/obj/structure/demijohn/demi = dwarf_bench_find(H, controller, /obj/structure/demijohn)
 	if(!press || !demi || press.busy_juicing)
@@ -290,12 +290,12 @@
 	if(press.get_pressable())
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_press_juice, press)
 		return TRUE
-	// Otherwise load a pressable crop (plump helmet, sweet pod, apple).
-	var/obj/item/crop = dwarf_craft_find_part(H, controller, /obj/item/growable/plump_helmet)
-	if(!crop)
-		crop = dwarf_craft_find_part(H, controller, /obj/item/growable/sweet_pod)
-	if(!crop)
-		crop = dwarf_craft_find_part(H, controller, /obj/item/growable/apple)
+	// Otherwise load a pressable crop.
+	var/obj/item/crop
+	for(var/kind in crops)
+		crop = dwarf_craft_find_part(H, controller, kind)
+		if(crop)
+			break
 	if(!crop)
 		return FALSE
 	if((crop in H.held_items) || dwarf_ai_is_stowed(H, crop))
@@ -331,6 +331,8 @@
 			if(dist < best_dist)
 				best_dist = dist
 				water_src = W
+	if(length(GLOB.loose_liquids))
+		water_src = dwarf_ai_loose_water(H, controller, DWARF_BENCH_SIGHT, best_dist) || water_src
 	if(!water_src)
 		return FALSE
 	controller.blackboard["dwarf_bench_item"] = WEAKREF(vessel)
@@ -340,10 +342,14 @@
 // ---- 2. milling (quern), cooking (stove & oven), butchering ---------------------------
 
 /// Grinds cave wheat or barley at a quern into grain reagent (for brewing) or flour (for baking).
+/// A millstone that turns does it by itself (power/millstone_ai.dm).
 /proc/dwarf_ai_mill_quern(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, want_grain_only = FALSE)
-	var/obj/structure/quern/quern = dwarf_bench_find(H, controller, /obj/structure/quern)
+	var/wanted = want_grain_only ? /datum/reagent/grain : /datum/reagent/flour
+	var/obj/structure/quern/quern = dwarf_ai_find_mill(H, controller, wanted)
 	if(!quern || quern.busy_operating)
 		return FALSE
+	if(istype(quern, /obj/structure/quern/millstone))
+		return dwarf_ai_use_millstone(H, controller, quern, wanted, list(/obj/item/growable/cave_wheat, /obj/item/growable/barley))
 	// If we want grain for brewing and quern already has grain reagent, scoop it into a sack!
 	if(want_grain_only && quern.reagents?.has_reagent_subtype(/datum/reagent/grain, 10))
 		var/obj/item/reagent_containers/glass/sack/sack = dwarf_craft_find_part(H, controller, /obj/item/reagent_containers/glass/sack)
@@ -548,7 +554,7 @@
 		return TRUE
 	var/obj/item/stack/sheet/string/str_item = dwarf_craft_find_part(H, controller, /obj/item/stack/sheet/string)
 	if(!str_item || str_item.amount < 5)
-		return FALSE
+		return dwarf_ai_spin(H, controller)
 	if((str_item in H.held_items) || dwarf_ai_is_stowed(H, str_item))
 		controller.blackboard["dwarf_bench_item"] = WEAKREF(str_item)
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_load_item, loom)
@@ -809,6 +815,7 @@
 	if(cooked_count < 3)
 		var/static/list/upkeep_recipes = list(
 			/datum/cooking_recipe/oven/sheet/baked_potato,
+			/datum/cooking_recipe/oven/sheet/baked_fish,
 			/datum/cooking_recipe/oven/sheet/bread,
 			/datum/cooking_recipe/pot/veggie_stew,
 			/datum/cooking_recipe/pot/carrot_soup,
@@ -936,6 +943,7 @@
 		return FALSE
 	H.face_atom(dest)
 	H.limb_use(dest, src_item)
+	dest.show_pouring(src_item, H)
 	var/trans = src_item.reagents.trans_to(dest, min(src_item.reagents.total_volume, 40), transfered_by = H)
 	src_item.update_appearance()
 	dest.update_appearance()
@@ -966,6 +974,14 @@
 	if(istype(water_src, /turf/open/water))
 		var/turf/open/water/W = water_src
 		if(W.frozen)
+			return FALSE
+		vessel.reagents.add_reagent(/datum/reagent/water, min(space, 40))
+		vessel.update_appearance()
+		playsound(H, 'sound/effects/slosh.ogg', 25, TRUE)
+		return TRUE
+	if(istype(water_src, /obj/effect/liquid))
+		var/obj/effect/liquid/L = water_src
+		if(L.kind != LIQUID_WATER || L.is_frozen())
 			return FALSE
 		vessel.reagents.add_reagent(/datum/reagent/water, min(space, 40))
 		vessel.update_appearance()

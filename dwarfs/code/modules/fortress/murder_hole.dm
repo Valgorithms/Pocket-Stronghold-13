@@ -97,6 +97,9 @@
 	for(var/mob/living/L as anything in murder_hole_victims(below))
 		I.reagents.expose(L, TOUCH, fraction)
 		to_chat(L, span_userdanger("Something pours down on you from above!"))
+	var/obj/effect/temp_visual/pouring/stream = storey_new(/obj/effect/temp_visual/pouring, below, storey_map() ? storey - 1 : 0)
+	stream.icon_state = "fall"
+	stream.color = mix_color_from_reagents(I.reagents.reagent_list)
 	I.reagents.expose(below, TOUCH, fraction)
 	I.reagents.remove_any(amount)
 	playsound(below, 'sound/effects/slosh.ogg', 50, TRUE)
@@ -107,6 +110,7 @@
 		return
 	if(storey_map())
 		I.set_storey(storey - 1)
+	I.come_from(0, 48, 3, 0)
 	user.visible_message(span_warning("[user] drops [I] through [src]!"), span_warning("You drop [I] through [src]."))
 	var/damage = I.throwforce + I.w_class * 3
 	for(var/mob/living/L as anything in murder_hole_victims(below))

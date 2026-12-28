@@ -22,8 +22,6 @@
 	var/list/report = list()
 	/// Names of the host's own presets.
 	var/list/saved
-	/// This window's run is under way.
-	var/working = FALSE
 	/// The settings as world_gen.txt, once asked for.
 	var/exported
 
@@ -79,7 +77,6 @@
 		"levels" = params.basic_levels(),
 		"presets" = saved,
 		"report" = report,
-		"working" = working ? TRUE : FALSE,
 		"busy" = GLOB.fortress_world_generating ? TRUE : FALSE,
 		"stage" = in_making ? "Seed [in_making.seed]: [in_making.stage]" : null,
 		"exported" = exported,
@@ -162,7 +159,6 @@
 
 /datum/world_designer/proc/make_world()
 	GLOB.fortress_world_generating = TRUE
-	working = TRUE
 	made = null
 	var/list/found = list()
 	var/datum/world_params/settings = params.copy()
@@ -176,7 +172,6 @@
 	GLOB.fortress_world_generating = FALSE
 	if(QDELETED(src))
 		return
-	working = FALSE
 	made = result
 	report = found
 	if(!result && length(found) > 1)
@@ -185,8 +180,6 @@
 	SStgui.update_uis(src)
 
 /datum/world_designer/proc/use_world(datum/fortress_world/chosen)
-	if(tgui_alert(viewer, "Put [chosen.name] in play? New embarks go there. Fortresses already founded keep their sites.", "World Designer", list("Use it", "Cancel")) != "Use it")
-		return
 	if(QDELETED(src) || QDELETED(viewer) || !check_rights_for(viewer.client, R_SERVER) || made != chosen || GLOB.fortress_world_generating)
 		return
 	fortress_world_archive()

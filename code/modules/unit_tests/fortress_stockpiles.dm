@@ -24,7 +24,7 @@
 	var/list/counts = bars.count()
 	TEST_ASSERT_EQUAL(counts["metal bars"], 2, "Bars on the stockpile are counted")
 	TEST_ASSERT_EQUAL(counts["stone and wood"], 7, "A stack counts by its amount")
-	TEST_ASSERT(findtext(fort.stocks_report(), "Bars"), "The stocks report names the stockpile")
+	TEST_ASSERT(findtext(json_encode(fort.zones_ui_data()), "\"kind\":\"metal bars\",\"count\":2"), "The Stocks page counts what lies in the stockpile")
 
 	// Storeys: a stockpile in the rock below the same tiles is another stockpile.
 	var/below = fort.add_stockpile("Cellar", "food", base.x, base.y, base.z, 2, 2, -1)

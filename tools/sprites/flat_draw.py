@@ -80,6 +80,13 @@ class Sketch:
         there = other.pixels[:, :, 3] > 0
         self.pixels[there] = other.pixels[there]
 
+    def slide(self, other, dx):
+        """The same, dx to the right."""
+        there = other.pixels[:, :, 3].nonzero()
+        for y, x in zip(*there):
+            if 0 <= x + dx < self.width:
+                self.pixels[y, x + dx] = other.pixels[y, x]
+
     def both_sides(self, draw):
         """Calls draw(sketch, side) for side 0 and 1, and lays the second on the other way round,
         so a pair of limbs is described once, on the left."""
@@ -90,13 +97,28 @@ class Sketch:
                 half.pixels = half.pixels[:, ::-1].copy()
             self.over(half)
 
+    def even(self, draw):
+        """Calls draw(sketch) and lays its left half on, then the same the other way round, so that
+        what stands in the middle is the same on both sides to the pixel."""
+        whole = Sketch(self.width, self.height)
+        draw(whole)
+        middle = self.width // 2
+        whole.pixels[:, middle:] = whole.pixels[:, middle - 1::-1]
+        self.over(whole)
+
     # Masks: which pixels a shape covers.
 
     def polygon(self, points):
-        image = Image.new("L", (self.width * FINE, self.height * FINE))
-        ImageDraw.Draw(image).polygon([(x * FINE, y * FINE) for x, y in points], fill=255)
-        small = image.resize((self.width, self.height), Image.Resampling.BOX)
-        return np.array(small) >= 128
+        # Only the part of the picture it lies in is cut out fine.
+        left, top = (max(0, math.floor(min(p[k] for p in points)) - 1) for k in (0, 1))
+        right, low = (min(size, math.ceil(max(p[k] for p in points)) + 2) for k, size in ((0, self.width), (1, self.height)))
+        mask = np.zeros((self.height, self.width), bool)
+        if right <= left or low <= top:
+            return mask
+        image = Image.new("L", ((right - left) * FINE, (low - top) * FINE))
+        ImageDraw.Draw(image).polygon([((x - left) * FINE, (y - top) * FINE) for x, y in points], fill=255)
+        mask[top:low, left:right] = np.array(image.resize((right - left, low - top), Image.Resampling.BOX)) >= 128
+        return mask
 
     def shape(self, points, sharp=False):
         return self.polygon(points if sharp else curve(points, closed=True))

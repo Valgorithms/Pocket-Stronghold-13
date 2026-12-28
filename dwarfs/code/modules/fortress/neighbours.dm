@@ -34,10 +34,10 @@
 	var/datum/embark_site/site = embark_site()
 	return site.from_file ? site.neighbours : null
 
-/// The nearest neighbour of race, or null.
+/// The nearest neighbour of race that is up to an attack, or null (missions.dm keeps some quiet).
 /proc/fortress_nearest_neighbour(race)
 	for(var/list/entry in fortress_neighbours())
-		if(entry["race"] == race)
+		if(entry["race"] == race && !GLOB.fortress.mission_site_quiet(entry))
 			return entry
 	return null
 

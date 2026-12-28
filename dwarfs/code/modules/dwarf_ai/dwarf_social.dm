@@ -145,6 +145,8 @@
 		H.visible_message(span_notice("[H] bows [H.p_their()] head in prayer."))
 		H.limb_work_for("pray", 4 SECONDS)
 		return TRUE
+	if(controller.blackboard[BB_DWARF_SOCIAL_KIND] == FORTRESS_LIBRARY)
+		return !!fort.library_here(H)
 	if(!fort.location_at(T, storey_of(H), FORTRESS_TAVERN))
 		return FALSE
 	var/obj/structure/chair/chair = dwarf_ai_free_chair_at(get_turf(H), storey_of(H))

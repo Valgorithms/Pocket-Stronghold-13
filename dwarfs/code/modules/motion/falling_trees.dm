@@ -82,8 +82,17 @@ GLOBAL_LIST_INIT(tree_fall, list(list(3, 3.5), list(10, 3), list(24, 2.5), list(
 /obj/structure/plant/tree/proc/shed_leaves()
 	if(growthstage < 4)
 		return
+	var/look = species
+	if(species == "apple" && is_on_surface(src))
+		if(blighted_tree(src))
+			return
+		switch(tree_season())
+			if("autumn")
+				look = "apple_autumn"
+			if("winter")
+				return // it has none
 	var/obj/effect/temp_visual/motion/leaves/L = storey_new(/obj/effect/temp_visual/motion/leaves, get_turf(src), storey_of(src))
-	L?.icon_state = "leaves_[species]"
+	L?.icon_state = "leaves_[look]"
 
 /// Shows the tree going over, away from feller, and keeps logs out of sight until it lies.
 /obj/structure/plant/tree/proc/show_fall(mob/living/feller, list/logs)
