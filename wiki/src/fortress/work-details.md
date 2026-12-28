@@ -25,6 +25,8 @@ When a fortress-wide **Civilian Alert** is active, non-squad civilian AI dwarves
 
 ## Work details
 
+[Children](../dwarf/families.md) only carry things, tidy up and pick ripe crops, and are not listed.
+
 A skill is how well a dwarf does a job. A **labor** is whether it may do that kind of job at all. The **Labour** page of the [Fortress window](fortress-window.md) sets labors for the dwarves the AI runs, so a fortress can say "only Urist farms". Its table shows who does what.
 
 A work detail is a group with a name. It lists labors, the dwarves picked for it, and one mode:

@@ -430,7 +430,7 @@
 /// A villain tries to corrupt a resident through the social contest. On a win the
 /// resident joins the plot. Returns TRUE when the resident is corrupted.
 /datum/fortress_state/proc/corrupt_resident(datum/justice_plot/P, mob/living/carbon/human/villain, mob/living/carbon/human/target)
-	if(!P || !villain || !target || target == villain || target.stat == DEAD)
+	if(!P || !villain || !target || target == villain || target.stat == DEAD || target.is_child())
 		return FALSE
 	if(!(fortress_member_key(villain) in P.members) || (fortress_member_key(target) in P.members))
 		return FALSE

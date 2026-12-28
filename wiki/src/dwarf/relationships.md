@@ -14,4 +14,4 @@ Dwarves whose personalities clash on certain facets fall into a **grudge** inste
 
 ## Marriage and grief
 
-Kindred spirits can marry; the other must say yes. When a dwarf dies, their friends and spouse grieve, and even those with a grudge feel it a little. A dwarf whose companion animal dies grieves too.
+Kindred spirits can marry; the other must say yes, and a dwarf nobody plays always does. [Families and Children](families.md) tells what comes after. When a dwarf dies, their friends, spouse and family grieve, and even those with a grudge feel it a little. A dwarf whose companion animal dies grieves too.

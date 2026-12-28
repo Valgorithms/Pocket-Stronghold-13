@@ -27,13 +27,15 @@
 	/// How many times the lobby has had this fortress reclaimed.
 	var/reclaim = 0
 
-/// Every half minute: a fortress with no living dwarf left has fallen.
+/// Every half minute: a fortress with no living dwarf left, or only children, has fallen.
 /datum/fortress_state/proc/check_fallen()
 	if(fallen || !embarked || dwarves_away())
 		return
 	var/dead = 0
 	for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
 		if(H.stat != DEAD)
+			if(H.is_child())
+				continue
 			return
 		dead++
 	if(!dead)

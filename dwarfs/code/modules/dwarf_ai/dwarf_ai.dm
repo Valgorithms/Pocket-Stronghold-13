@@ -44,6 +44,8 @@
 /proc/dwarf_ai_allowed(mob/living/carbon/human/H)
 	if(!istype(H) || H.stat == DEAD)
 		return FALSE
+	if(H.is_child())
+		return TRUE // nobody can take it, so it lives its own life (dwarf_children.dm)
 	if(H.adventurer || H.adventure_role)
 		return TRUE // under its own AI (adventure_people.dm)
 	if(!(H in GLOB.dwarf_list))
@@ -93,7 +95,7 @@
 
 /// A dwarf nobody plays that a player may take: asleep, or run by the AI.
 /proc/fortress_dwarf_free(mob/living/carbon/human/H)
-	if(H.client || H.stat == DEAD || ps13_discord_mob_played(H))
+	if(H.client || H.stat == DEAD || H.is_child() || ps13_discord_mob_played(H))
 		return FALSE
 	return HAS_TRAIT_FROM(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT) || istype(H.ai_controller, /datum/ai_controller/dwarf)
 
@@ -225,6 +227,10 @@
 		if(safe_spot && !controller.has_failed(safe_spot))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/retreat_burrow, safe_spot)
 			return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(H.is_child())
+		dwarf_ai_child(H, controller)
+		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_rescue_or_tend(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
@@ -557,7 +563,7 @@
 
 /// TRUE when H may use thing for a need (held, stowed, loose on a turf, or inside an accessible crate).
 /proc/dwarf_ai_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/movable/thing)
-	if(QDELETED(thing) || controller.has_failed(thing))
+	if(QDELETED(thing) || controller.has_failed(thing) || (H.is_child() && child_refuses_drink(thing)))
 		return FALSE
 	if(isitem(thing))
 		if(!(thing in H.held_items) && !dwarf_ai_is_stowed(H, thing) && !dwarf_ai_item_accessible(H, controller, thing))

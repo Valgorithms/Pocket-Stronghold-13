@@ -93,7 +93,10 @@
 	made += elf
 	TEST_ASSERT(istype(elf) && !isdwarf(elf), "an elf visitor is not a dwarf")
 	visitor.visitor_info["leaves_at"] = world.time
+	var/old_rest = fort.petition_rests["residency"]
+	fort.petition_rests["residency"] = INFINITY // it doesn't ask to live here (fortress_petitions)
 	fort.check_visitors()
+	fort.petition_rests["residency"] = old_rest
 	TEST_ASSERT(QDELETED(visitor), "the visitor leaves when its stay is over")
 	TEST_ASSERT(!(visitor in fort.visitors), "and the fortress forgets it")
 

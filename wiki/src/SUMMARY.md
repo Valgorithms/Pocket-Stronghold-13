@@ -36,6 +36,7 @@
 - [Sleep and Rooms](dwarf/sleep-rooms.md)
 - [Stress and Strange Moods](dwarf/stress-moods.md)
 - [Friends, Grudges and Marriage](dwarf/relationships.md)
+- [Families and Children](dwarf/families.md)
 - [Health and Healing](dwarf/health.md)
 
 # Defence and danger

@@ -118,7 +118,7 @@
 	return TRUE
 
 /datum/fortress_state/proc/add_squad_member(mob/user, datum/squad/S, mob/living/M)
-	if(!S || !M || M.stat == DEAD || !is_commander(user))
+	if(!S || !M || M.stat == DEAD || spared_as_child(M) || !is_commander(user))
 		return FALSE
 	if(squad_of(M))
 		to_chat(user, span_warning("[M.real_name] is already in a squad."))
@@ -534,7 +534,7 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 	var/list/free = list()
 	if(commander)
 		for(var/mob/living/carbon/human/H in GLOB.dwarf_list)
-			if(H.stat != DEAD && !fort.squad_of(H))
+			if(H.stat != DEAD && !H.is_child() && !fort.squad_of(H))
 				free += list(list("name" = H.real_name, "ref" = REF(H)))
 	data["free"] = free
 	var/list/targets = list()

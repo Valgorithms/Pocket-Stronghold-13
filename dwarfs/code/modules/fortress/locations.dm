@@ -10,7 +10,6 @@
 //   a shrine, from TEMPLE_COMPLEX_VALUE a temple complex. Value is what lies and stands
 //   in it (fortress_item_value) plus its engravings.
 
-#define TEMPLE_VALUE 500
 #define TEMPLE_COMPLEX_VALUE 2500
 #define TEMPLE_PRAYER_COOLDOWN (10 MINUTES)
 #define LOCATION_ENGRAVING_VALUE 50
@@ -136,7 +135,6 @@
 /datum/mood_event/prayed/complex
 	mood_change = 6
 
-#undef TEMPLE_VALUE
 #undef TEMPLE_COMPLEX_VALUE
 #undef TEMPLE_PRAYER_COOLDOWN
 #undef LOCATION_ENGRAVING_VALUE

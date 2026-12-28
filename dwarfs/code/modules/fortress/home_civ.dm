@@ -159,11 +159,14 @@
 			H.fortress_reserved_until = world.time + HOME_MIGRANT_RESERVE
 		. += H
 	maybe_hide_vampire(.)
+	var/mob/living/carbon/human/child = maybe_settle_family(., fortress_take_spot(spots, arrival))
+	if(child)
+		. += child
 	var/arrived = length(.)
 	if(home)
 		home["population"] = max(home["population"] - arrived, 0)
 	var/from = home ? " from [home["nearest"] || home["name"]]" : ""
-	var/text = "[arrived] migrant[arrived == 1 ? "" : "s"] arrived[from]."
+	var/text = "[arrived] migrant[arrived == 1 ? "" : "s"] arrived[from][child ? ", a child among them" : ""]."
 	add_chronicle(text)
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.client && H.stat != DEAD)

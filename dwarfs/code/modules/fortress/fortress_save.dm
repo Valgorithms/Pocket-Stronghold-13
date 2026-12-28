@@ -46,7 +46,7 @@
 		return FALSE
 	// A living adventurer is saved with the party (adventure_state.dm); a dead one
 	// stays where they fell.
-	if(H.adventurer ? H.stat != DEAD : !isdwarf(H))
+	if(H.adventurer ? H.stat != DEAD : !isdwarf(H) && !H.fortress_citizen)
 		return FALSE
 	var/turf/T = get_turf(H)
 	return T && (T.z in saved_levels())
@@ -66,11 +66,17 @@
 		"nutrition" = round(H.nutrition, 0.1),
 		"hydration" = round(H.hydration, 0.1))
 	if(!isdwarf(H))
-		record["species"] = "human" // an adventurer or companion
+		record["species"] = "human" // an adventurer, a companion or a citizen
 	if(H.fortress_profession)
 		record["profession"] = H.fortress_profession
 	if(H.fortress_wave)
 		record["wave"] = H.fortress_wave
+	if(H.is_child())
+		record["child"] = H.child_born
+	if(H.performs)
+		record["performs"] = H.performs
+	if(H.fortress_citizen)
+		record["citizen"] = TRUE
 	record["uid"] = fortress_identity_key(H)
 	if(H.awake_minutes > 0)
 		record["awake"] = round(H.awake_minutes, 0.1)
@@ -132,6 +138,11 @@
 		eyes.eye_color = H.eye_color
 		eyes.old_eye_color = H.eye_color
 	H.fortress_owner = record["owner"]
+	if(record["citizen"])
+		H.fortress_citizen = TRUE
+		GLOB.dwarf_list |= H
+	if(record["performs"] in visitor_kinds())
+		H.performs = record["performs"]
 	if(istext(record["profession"]))
 		H.fortress_profession = record["profession"]
 	if(istext(record["wave"]))
@@ -185,6 +196,8 @@
 	if(islist(curse) && ispath(text2path(curse["metal"]), /datum/material))
 		H.werebeast = text2path(curse["metal"])
 		H.werebeast_since = isnum(curse["since"]) ? curse["since"] : 0
+	if(isnum(record["child"]))
+		H.become_child(record["child"])
 	H.update_body()
 	H.update_hair()
 	H.update_body_parts()
@@ -239,7 +252,7 @@
 		return null
 	var/mob/living/carbon/human/first
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
-		if(H.fortress_owner || H.key || H.vampire || H.beast_form || H.snatched || !H.fortress_profession || !fortress_dwarf_free(H))
+		if(!isdwarf(H) || H.fortress_owner || H.key || H.vampire || H.beast_form || H.snatched || !H.fortress_profession || !fortress_dwarf_free(H))
 			continue
 		if(length(H.fortress_reserved) && world.time < H.fortress_reserved_until && !(ckey in H.fortress_reserved))
 			continue
@@ -291,6 +304,8 @@
 	burrows_save_record(record)
 	work_details_save_record(record)
 	relationships_save_record(record)
+	families_save_record(record)
+	petitions_save_record(record)
 	designations_save_record(record)
 	visitors_save_record(record)
 	adventure_save_record(record)
@@ -346,6 +361,8 @@
 	burrows_load_record(record)
 	work_details_load_record(record)
 	relationships_load_record(record)
+	families_load_record(record)
+	petitions_load_record(record)
 	designations_load_record(record)
 	visitors_load_record(record)
 	adventure_load_record(record)

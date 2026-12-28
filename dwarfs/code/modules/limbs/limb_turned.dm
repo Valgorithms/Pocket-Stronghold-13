@@ -75,6 +75,11 @@
 /datum/free_view/ps13/fv_can_direct(mob/M)
 	return M && M.limbs_can_direct() && ..()
 
+// The hidden picture of a person is drawn lying or small already, like they are: turned or scaled once more, it
+// would show them upside down or far too small.
+/datum/free_view/ps13/fv_stood_person(mob/M)
+	return null
+
 // Whoever lies on the ground is one picture, turned as a whole.
 /datum/free_view/ps13/fv_person_between_view(mob/M, bearing, q, who, direct = FALSE)
 	var/mob/living/L = M

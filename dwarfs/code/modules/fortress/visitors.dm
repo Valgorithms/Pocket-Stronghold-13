@@ -4,7 +4,8 @@
 // a performer or traveller from the home civilization or a trade partner at peace
 // comes every VISITOR_INTERVAL minutes of play, unless the fortress is under attack.
 // The visitor turns up in the tavern, performs there every half minute while any
-// dwarf is in to watch, which cheers them, and leaves after VISITOR_STAY.
+// dwarf is in to watch, which cheers them, and leaves after VISITOR_STAY, or asks to stay
+// for good (petitions.dm).
 //
 // Visitors are not fortress dwarves: they never work, are not saved and leave when
 // their stay is over. Elves come in human shape until they have a body of their own.
@@ -73,7 +74,9 @@
 	for(var/mob/living/carbon/human/H as anything in visitors.Copy())
 		if(QDELETED(H) || H.stat == DEAD)
 			visitors -= H
-		else if(world.time >= H.visitor_info["leaves_at"])
+		else if(visitor_waits_for_answer(H)) // petitions.dm
+			visitor_perform(H)
+		else if(world.time >= H.visitor_info["leaves_at"] && !visitor_asks_to_stay(H))
 			visitor_leave(H)
 		else
 			visitor_perform(H)
@@ -120,22 +123,24 @@
 	tell_dwarves(span_notice(text))
 	return H
 
-/// The visitor performs for the dwarves in the tavern it stands in, if any.
-/datum/fortress_state/proc/visitor_perform(mob/living/carbon/human/H)
+/// H performs for the dwarves in the tavern it stands in, if any.
+/datum/fortress_state/proc/visitor_perform(mob/living/carbon/human/H, kind = H.visitor_info?["kind"])
 	if(H.stat != CONSCIOUS)
 		return FALSE
 	var/datum/stockpile/tavern = location_at(get_turf(H), storey_of(H), FORTRESS_TAVERN)
 	if(!tavern)
 		return FALSE
-	var/list/audience = tavern.dwarves_inside()
+	var/list/audience = tavern.dwarves_inside() - H
 	if(!length(audience))
 		return FALSE
-	var/kind = H.visitor_info["kind"]
+	if(kind == "bard" && !(locate(/obj/item/lute) in H.held_items)) // Put down somewhere, for work.
+		kind = "storyteller"
 	H.visible_message(span_notice("[H] [visitor_kinds()[kind]]."))
 	visitor_show(H, kind)
 	for(var/mob/living/carbon/human/D as anything in audience)
 		SEND_SIGNAL(D, COMSIG_ADD_MOOD_EVENT, "tavern_performance", /datum/mood_event/tavern_performance, null, null, kind, tavern.name)
-	maybe_trigger_visitor_intrigue(H, tavern)
+	if(H.visitor_info)
+		maybe_trigger_visitor_intrigue(H, tavern)
 	return TRUE
 
 /// Occasionally turns a visiting performer into a scheming villain who tries to
@@ -153,11 +158,11 @@
 	var/list/candidates = list()
 	if(tavern)
 		for(var/mob/living/carbon/human/D as anything in tavern.dwarves_inside())
-			if(D != visitor && D.stat != DEAD && (D in GLOB.dwarf_list))
+			if(D != visitor && D.stat != DEAD && !D.is_child() && (D in GLOB.dwarf_list))
 				candidates += D
 	if(!length(candidates))
 		for(var/mob/living/carbon/human/D as anything in GLOB.dwarf_list)
-			if(D != visitor && D.stat != DEAD)
+			if(D != visitor && D.stat != DEAD && !D.is_child())
 				candidates += D
 	if(!length(candidates))
 		return null

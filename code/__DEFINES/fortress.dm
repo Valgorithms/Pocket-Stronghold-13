@@ -152,6 +152,10 @@
 /// What a vampire has, and what somebody in a snatcher's sack has.
 #define VAMPIRE_TRAIT "vampire"
 #define SNATCHED_TRAIT "snatched"
+/// What a child has (children.dm).
+#define CHILD_TRAIT "child"
+/// What a temple is worth at least; less makes a shrine.
+#define TEMPLE_VALUE 500
 
 // Standing orders of a siege engine (siege_engines.dm).
 #define SIEGE_ORDER_IDLE 0
