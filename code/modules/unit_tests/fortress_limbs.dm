@@ -341,9 +341,9 @@
 	stoplag(12)
 	TEST_ASSERT(person.ground_rest_chosen("Get up"), "And get up")
 	deadline = world.time + 5 SECONDS
-	while(person.limb_rig && world.time < deadline)
+	while(person.limb_rig && !person.limb_rig.breathing && world.time < deadline)
 		stoplag(1)
-	TEST_ASSERT(!person.limb_rig && person.alpha == 255, "To stand as before")
+	TEST_ASSERT(person.limb_rig?.breathing && !person.limb_rig.low && limbs_own_alpha(person) == 255, "To stand and breathe as before")
 
 /// What people do by the way: talking, dressing, handling fires and lids, standing about.
 /datum/unit_test/fortress_limbs/habits/Run()
@@ -412,6 +412,51 @@
 			fidgets = TRUE
 			break
 	TEST_ASSERT(fidgets && moved(person), "Whoever stands about moves now and then")
+
+/// Whoever stands about breathes, until they do something, and is as solid as before to whoever asks.
+/datum/unit_test/fortress_limbs/breath/Run()
+	var/turf/base = locate(run_loc_floor_bottom_left.x + 1, run_loc_floor_bottom_left.y + 1, run_loc_floor_bottom_left.z)
+	for(var/species in list(/datum/species/dwarf, /datum/species/goblin, /datum/species/human, /datum/species/elf))
+		var/mob/living/carbon/human/person = seen_person(base, species)
+		TEST_ASSERT(person.limb_stands_about(), "[species] stands about")
+		var/deadline
+		stoplag(1) // their clothes and body come with the overlay subsystem
+		person.limbs_live()
+		var/obj/effect/limb_rig/rig = person.limb_rig
+		TEST_ASSERT(rig?.breathing && rig.mode == LIMBS_IDLE, "[species] breathes")
+		TEST_ASSERT(!person.alpha && limbs_own_alpha(person) == 255 && person.can_track(), "And is no less solid for it")
+		var/icon/flat = getFlatIcon(person)
+		TEST_ASSERT(flat.GetPixel(16, 16), "A picture taken of them shows them")
+		// A browser page that comes later is told of the breath that goes on.
+		var/obj/effect/limb_rig/person/dweller/shown = rig
+		var/datum/discord_activity/ps13/pages = discord_activity()
+		deadline = world.time + 5 SECONDS
+		while(!rig.loop_running && world.time < deadline)
+			stoplag(1)
+		var/watched_until = pages.limbs_watched_until
+		pages.limbs_watched_until = world.time + 1 MINUTES
+		shown.page_begin()
+		TEST_ASSERT_EQUAL(length(shown.page_moves["torso"]), 6, "A page is told how the chest goes round")
+		pages.limbs_watched_until = watched_until
+		person.setDir(EAST)
+		TEST_ASSERT_EQUAL(rig.facing, EAST, "They turn on the spot")
+		TEST_ASSERT(person.limb_act("wave") && !rig.breathing, "A wave takes the place of the breath")
+		deadline = world.time + 6 SECONDS
+		while(!rig.breathing && !QDELETED(rig) && world.time < deadline)
+			stoplag(1)
+		TEST_ASSERT(rig.breathing && person.limb_rig == rig, "And they breathe on after it")
+		person.limbs_step(1, 0)
+		TEST_ASSERT(!rig.breathing && rig.mode == LIMBS_GAIT, "A step ends it as well")
+		deadline = world.time + 6 SECONDS
+		while(!rig.breathing && !QDELETED(rig) && world.time < deadline)
+			stoplag(1)
+		TEST_ASSERT(rig.breathing, "They breathe again where they stop")
+		person.set_lying_angle(90)
+		person.set_body_position(LYING_DOWN)
+		stoplag(5)
+		TEST_ASSERT(!person.limb_rig && person.alpha == 255, "Whoever lies down is one picture again")
+		TEST_ASSERT(!person.limb_stands_about(), "And doesn't stand about")
+		qdel(person)
 
 /// Creatures: those on two legs walk and strike with limbs cut from their picture, the others have moving pictures.
 /datum/unit_test/fortress_limbs/creatures/Run()

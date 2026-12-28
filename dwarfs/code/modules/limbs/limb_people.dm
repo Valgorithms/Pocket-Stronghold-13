@@ -79,6 +79,11 @@
 	var/mob/living/L = owner
 	return L?.limbs_can()
 
+// limb_habits.dm
+/obj/effect/limb_rig/person/dweller/breathes()
+	var/mob/living/carbon/human/H = owner
+	return istype(H) && H.limb_stands_about()
+
 /obj/effect/limb_rig/person/dweller/held_shape(s)
 	var/mob/living/carbon/human/H = owner
 	var/obj/item/I = istype(H) ? H.limb_held(s) : null

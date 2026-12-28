@@ -948,7 +948,7 @@
 		return FALSE
 	if(user != null && src == user)
 		return FALSE
-	if(invisibility || alpha == 0)//cloaked
+	if(invisibility || limbs_own_alpha(src) == 0)//cloaked
 		return FALSE
 	return TRUE
 
