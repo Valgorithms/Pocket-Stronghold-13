@@ -202,7 +202,7 @@
 			stocks["logs"]++
 		else if(istype(I, /obj/item/ingot))
 			stocks["bars"]++
-			if(!best_bar || I.hardness > best_bar.hardness)
+			if(!best_bar || dwarf_ai_bar_hardness(I) > dwarf_ai_bar_hardness(best_bar))
 				best_bar = I
 		else if(istype(I, /obj/item/reagent_containers))
 			if(dwarf_ai_is_drink_vessel(I))
@@ -211,7 +211,7 @@
 			stocks["food"]++
 	pick_hardness = max(hardest, 1)
 	kept_ingot = null
-	if(best_bar?.hardness > pick_hardness && !dwarf_ai_pick_bites(pick_hardness, -OVERSEER_LEVELS))
+	if(best_bar && dwarf_ai_bar_hardness(best_bar) > pick_hardness && !dwarf_ai_pick_bites(pick_hardness, -OVERSEER_LEVELS))
 		kept_ingot = WEAKREF(best_bar)
 
 /// TRUE for the bar that is to become a better pick, unless somebody turned the overseer off. All the deeper levels hang on it.

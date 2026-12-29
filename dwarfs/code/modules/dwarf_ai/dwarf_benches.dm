@@ -728,14 +728,14 @@
 			var/obj/item/ingot/I = AM
 			if(!dwarf_bench_ingot_ok(I, R) || I.anchored || !isturf(I.loc) || controller.has_failed(I))
 				continue
-			var/dist = get_dist(H, I) - I.hardness * 100 // the hardest metal, then the nearest
+			var/dist = get_dist(H, I) - dwarf_ai_bar_hardness(I) * 100 // the hardest metal, then the nearest
 			if(dist < best_dist)
 				best_dist = dist
 				. = I
 			continue
 		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
 			for(var/obj/item/ingot/inner in AM.contents)
-				var/dist = get_dist(H, AM) - inner.hardness * 100
+				var/dist = get_dist(H, AM) - dwarf_ai_bar_hardness(inner) * 100
 				if(dist < best_dist && dwarf_bench_ingot_ok(inner, R) && !inner.anchored && !controller.has_failed(inner))
 					best_dist = dist
 					. = inner

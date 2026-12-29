@@ -191,7 +191,11 @@
 
 	fort.set_position(FORTRESS_POSITION_MAYOR, null)
 	var/relations = fort.home_relations
+	// An unplayed dwarf an earlier test left would speak for the fortress.
+	var/list/old_dwarves = GLOB.dwarf_list
+	GLOB.dwarf_list = list()
 	caravan = fort.caravan_arrive(list("copper" = 1))
+	GLOB.dwarf_list = old_dwarves
 	if(!fort.leader_alive())
 		TEST_ASSERT(!caravan.liaison, "With no leader the liaison should go home")
 		TEST_ASSERT_EQUAL(fort.home_relations, relations - 2, "A liaison sent home unhappy should lower relations")

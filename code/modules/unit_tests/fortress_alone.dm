@@ -155,6 +155,10 @@
 	overseer.rooms = list()
 	overseer.kept_ingot = null
 	var/obj/item/ingot/bar = allocate(/obj/item/ingot, base)
+	var/obj/item/ingot/soft = allocate(/obj/item/ingot, base)
+	soft.apply_material(/datum/material/copper)
+	TEST_ASSERT(dwarf_ai_bar_hardness(bar) > dwarf_ai_bar_hardness(soft), "an iron bar makes a harder pick than a copper one")
+	qdel(soft)
 	for(var/plan in list("smithy", "kitchen"))
 		var/datum/overseer_room/room = new
 		room.plan = plan

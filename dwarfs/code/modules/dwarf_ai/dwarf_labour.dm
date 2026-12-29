@@ -250,6 +250,10 @@
 /proc/dwarf_ai_pick_bites(hardness, storey)
 	return !STOREY_IS_ROCK(storey) || storey_rock_hardness(storey) / max(hardness, 1) < MAX_HARDNESS_QUOTIENT
 
+/// Hardness of a tool made of bar I. The bar's own is that of any thing without a grade, whatever its metal.
+/proc/dwarf_ai_bar_hardness(obj/item/ingot/I)
+	return get_material(I.materials)?.hardness || I.hardness
+
 /// The level whose rock a mark of kind on storey is cut out of: stairs and channels go down into the next.
 /proc/designation_rock_storey(kind, storey)
 	return (kind == DESIGNATE_STAIRS || kind == DESIGNATE_CHANNEL) ? storey - 1 : storey

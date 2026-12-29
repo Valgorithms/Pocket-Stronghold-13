@@ -3,8 +3,11 @@
 /datum/unit_test/fortress_overseer
 	var/datum/fortress_state/old_fort
 	var/list/made = list()
+	var/list/old_dwarves
 
 /datum/unit_test/fortress_overseer/Run()
+	old_dwarves = GLOB.dwarf_list
+	GLOB.dwarf_list = list() // its own are all it counts
 	old_fort = GLOB.fortress
 	SSfortress.can_fire = FALSE
 	var/datum/fortress_state/fort = new
@@ -109,6 +112,8 @@
 	for(var/mob/living/carbon/human/H as anything in made)
 		qdel(H)
 	made.Cut()
+	if(old_dwarves)
+		GLOB.dwarf_list = old_dwarves
 	if(old_fort)
 		GLOB.fortress = old_fort
 	SSfortress.can_fire = TRUE

@@ -228,7 +228,7 @@
 			hardest = max(hardest, I.hardness)
 		else if(istype(I, /obj/item/ingot))
 			bars++
-			hardest = max(hardest, I.hardness)
+			hardest = max(hardest, dwarf_ai_bar_hardness(I))
 		CHECK_TICK
 	var/pop = max(population(), 1)
 	if(food < pop * 3)
