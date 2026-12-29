@@ -546,6 +546,7 @@
 
 	// A companion takes a spare horse while their leader rides.
 	TEST_ASSERT(isnull(horse.mount_refusal(buyer)) || get_dist(buyer, horse) > 1, "the party's own horse can be ridden")
+	horse.forceMove(A.at(1, 0)) // where the spare one comes to stand too: the ridden one is no bar to getting on it
 	buyer.forceMove(horse.loc)
 	TEST_ASSERT(horse.mount(buyer, TRUE), "and is")
 	var/mob/living/simple_animal/livestock/horse/spare = new(A.at(1, 0))
