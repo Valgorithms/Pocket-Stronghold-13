@@ -51,3 +51,5 @@ They make stone statues and trinkets to sell, and haul them to the depot. When n
 With a barracks, they raise squads, arm them and train by turns. When raiders or a great beast come near, everybody else goes below.
 
 Against a [great beast](../defence/threats.md) three in four of them take up arms. They gather first and go for it together. With two weapon traps ready at the foot of the stairs they wait behind them. Squads that a player raised are left alone.
+
+When a troll or another beast of the caves settles in a room, several of them fetch picks and axes and drive it out together, with or without a barracks.
