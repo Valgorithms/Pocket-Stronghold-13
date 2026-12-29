@@ -1531,6 +1531,7 @@
 #include "dwarfs\code\modules\hosting\core_hooks.dm"
 #include "dwarfs\code\modules\hosting\discord_activity.dm"
 #include "dwarfs\code\modules\hosting\discord_page.dm"
+#include "dwarfs\code\modules\hosting\discord_place.dm"
 #include "dwarfs\code\modules\hosting\discord_play_agent.dm"
 #include "dwarfs\code\modules\hosting\panel_operator.dm"
 #include "dwarfs\code\modules\hosting\game_switch.dm"

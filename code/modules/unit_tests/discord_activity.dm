@@ -416,7 +416,7 @@
 		qdel(test_fort)
 		return "playsound must be captured into browser watch heard sounds"
 
-	var/trouble = check_walk_to(DA, W, embark_dwarf, T) || check_side_tabs(DA, W, embark_dwarf) || check_seat_speech_death(DA, W, embark_dwarf, T)
+	var/trouble = check_walk_to(DA, W, embark_dwarf, T) || check_side_tabs(DA, W, embark_dwarf) || check_place(DA, W, embark_dwarf, T) || check_seat_speech_death(DA, W, embark_dwarf, T)
 	if(trouble)
 		qdel(test_site)
 		qdel(test_fort)
@@ -491,6 +491,45 @@
 	if(!door.isSwitchingStates)
 		return "a player on the page should open doors by walking into them"
 	qdel(door)
+	return null
+
+/// The place in words: a zone, the ways on from it, and walking to one of them.
+/datum/unit_test/discord_activity/proc/check_place(datum/discord_activity/ps13/DA, datum/discord_watch/ps13/W, mob/living/carbon/human/dwarf, turf/T)
+	dwarf.forceMove(T)
+	dwarf.a_intent = INTENT_HELP
+	var/obj/structure/mineral_door/door = allocate(/obj/structure/mineral_door, locate(T.x + 2, T.y, T.z))
+	var/datum/stockpile/hall = GLOB.fortress.add_stockpile("Test Taproom", FORTRESS_TAVERN, T.x, T.y, T.z, 1, 1)
+	if(!istype(hall))
+		return "the test tavern could not be made: [hall]"
+	W.near = alist()
+	W.near[door] = 1
+	var/list/place = DA.page_place(W, dwarf)
+	if(place?["name"] != "Test Taproom" || !findtext(place["text"], "tavern"))
+		return "a dwarf in a tavern should be told so (told [json_encode(place)])"
+	var/list/ways = place["ways"]
+	if(length(ways) != 1 || !findtext(ways[1][2], "to the east"))
+		return "the door in sight should be the one way on (told [json_encode(ways)])"
+	if(DA.page_way(W, dwarf, "no such way"))
+		return "a way that is not there should lead nowhere"
+	dwarf.forceMove(door.loc)
+	if(DA.page_place(W, dwarf) != FALSE)
+		return "a doorway should be part of neither room beside it"
+	qdel(door)
+
+	var/turf/off = locate(T.x + 3, T.y, T.z)
+	dwarf.forceMove(off)
+	GLOB.fortress.plan_look(off, 0, 7, 7)
+	place = DA.page_place(W, dwarf)
+	ways = place["ways"]
+	if(place["name"] == "Test Taproom" || length(ways) != 1 || !findtext(ways[1][2], "3 paces west"))
+		return "a zone near by on seen ground should be a way on (told [json_encode(place)])"
+	if(!DA.page_way(W, dwarf, ways[1][1]))
+		return "choosing a way should start the walk"
+	walk_out(W)
+	if(dwarf.loc != T)
+		return "the walk should end in the tavern (ended at [dwarf.x - T.x],[dwarf.y - T.y])"
+	W.near = null
+	GLOB.fortress.remove_stockpile(hall)
 	return null
 
 /// The page with side tabs: what the tabs show, and that a choice on one is checked before it is done.

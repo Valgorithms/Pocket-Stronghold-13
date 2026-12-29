@@ -595,6 +595,9 @@
 	if(fortress_slot_world() && !want_transfer && !want_new)
 		fail("absent", "No active dwarf in this fortress right now.")
 
+	if(!Master.current_runlevel) // still loading the map: there is no ground to stand on, and the embark would follow them
+		fail("absent", "The world is still starting up. Try again in a moment.")
+
 	returned_to_lobby -= discord_id
 	H = claim_or_spawn_dwarf(discord_id, account_key)
 	if(!H)
@@ -1533,12 +1536,15 @@
 
 /// Plans the way with the dwarves' own path search, stairs and ladders included.
 /datum/discord_activity/ps13/start_walk_to(datum/discord_watch/ps13/W, mob/M, atom/A)
-	var/turf/goal = get_turf(A)
-	if(!istype(W) || !goal || goal == get_turf(M) && storey_of(A) == storey_of(M) || !walks_off(M))
+	return walk_to_place(W, M, get_turf(A), isturf(A) ? storey_of(M) : storey_of(A))
+
+/// Sends M off to goal on storey. Returns TRUE when the walk began.
+/datum/discord_activity/ps13/proc/walk_to_place(datum/discord_watch/ps13/W, mob/M, turf/goal, storey)
+	if(!istype(W) || !goal || goal == get_turf(M) && storey == storey_of(M) || !walks_off(M))
 		return FALSE
 	W.end_route(src)
 	W.route_goal = goal
-	W.route_storey = isturf(A) ? storey_of(M) : storey_of(A)
+	W.route_storey = storey
 	W.route_tries = 0
 	if(!plan_route(W, M))
 		W.push_line(span_warning("You can't get there from here."))
