@@ -42,6 +42,13 @@
 	for(var/mob/living/carbon/human/C as anything in companions)
 		C.fortress_owner = "embarkcompanionkey"
 
+	// 1b. Targets larger than the 7-entry embark plan cycle professions cleanly to reach the target.
+	var/list/extra_companions = fortress_round_crew_arrive(force = TRUE, target_override = 10)
+	made += extra_companions
+	TEST_ASSERT_EQUAL(length(extra_companions), 6, "tops up beyond 7-entry embark plan to reach target headcount of 10")
+	for(var/mob/living/carbon/human/EC as anything in extra_companions)
+		EC.fortress_owner = "embarkcompanionkey"
+
 	// 2. Migrant wave on a round server (!fort.home) with 0 waiting ghosts spawns AI migrants.
 	var/datum/round_event/ghost_role/migrant_wave/wave = new
 	wave.processing = FALSE

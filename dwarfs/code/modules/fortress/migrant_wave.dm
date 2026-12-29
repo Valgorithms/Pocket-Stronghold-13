@@ -64,7 +64,7 @@
 		to_chat(migrant, span_announce("Tales of the fortress's riches reached your home. You have set out with a band of migrants to join it."))
 		spawned_mobs += migrant
 		arrived++
-	if(spawns > 0 && embark_site().ai_work)
+	if(spawns > 0 && fortress_round_world() && embark_site().ai_work)
 		var/living_dwarves = 0
 		for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 			if(!QDELETED(H) && H.stat != DEAD)

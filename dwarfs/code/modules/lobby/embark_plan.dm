@@ -447,7 +447,7 @@
 	var/list/spots = fortress_arrival_spots(arrival)
 	if(!length(GLOB.embark_wagons))
 		embark_unload_wagon(plan, arrival, spots)
-	var/needed = clamp(target - living_count, 0, length(plan.dwarves))
+	var/needed = max(0, target - living_count)
 	if(needed <= 0)
 		return
 	var/list/ordered_entries = list()
@@ -464,8 +464,11 @@
 		else
 			deferred_entries += list(entry)
 	ordered_entries += deferred_entries
-	for(var/i in 1 to min(needed, length(ordered_entries)))
-		var/mob/living/carbon/human/companion = embark_make_dwarf(ordered_entries[i], fortress_take_spot(spots, arrival))
+	if(!length(ordered_entries))
+		return
+	for(var/i in 1 to needed)
+		var/list/chosen_entry = ordered_entries[((i - 1) % length(ordered_entries)) + 1]
+		var/mob/living/carbon/human/companion = embark_make_dwarf(chosen_entry, fortress_take_spot(spots, arrival))
 		if(dwarf_ai_allowed(companion))
 			dwarf_ai_take(companion)
 		. += companion
