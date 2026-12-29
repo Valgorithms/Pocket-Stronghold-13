@@ -64,6 +64,7 @@
 /// Every half minute: hands unplayed dwarves to the AI, or puts them to sleep when
 /// the AI may not run them.
 /datum/fortress_state/proc/check_dwarf_ai()
+	discord_activity()?.reap_idle_watches() // whose page was closed: nothing else looks while nobody else is on the page
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.stat == DEAD || H.client || H.adventurer || H.beast_form || H.snatched || H.marching || ps13_discord_mob_played(H))
 			continue

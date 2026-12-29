@@ -314,6 +314,8 @@
 	var/tmp/limb_serial = 0
 	/// Discord IDs that explicitly chose "Return to Lobby" on a fortress slot (discord_id -> TRUE).
 	var/tmp/list/returned_to_lobby = null
+	/// Discord ids whose view ended while they played, such as a page left in a hidden tab. They play on when it asks again.
+	var/tmp/list/plays_on = null
 	/// Short-lived lobby->slot transfers so waking retries re-emit elsewhere (discord_id -> list(dest, expires_at)).
 	var/tmp/list/pending_transfers = null
 	/// Scratch image reused for off-surface storey ground serialization.
@@ -329,6 +331,7 @@
 	)
 	LAZYINITLIST(watches)
 	LAZYINITLIST(returned_to_lobby)
+	LAZYINITLIST(plays_on)
 	LAZYINITLIST(pending_transfers)
 
 /datum/discord_activity/ps13/new_appearance_table()
@@ -633,7 +636,9 @@
 			if(istype(player))
 				player.fortress_lobby_login()
 		return
-	if(M && !M.client && req && (req["transfer"] || req["new"]))
+	var/on = plays_on[W.discord_id]
+	plays_on -= W.discord_id
+	if(M && !M.client && req && (on || req["transfer"] || req["new"]))
 		W.playing = TRUE
 		W.busy = TRUE
 		if(ishuman(M))
@@ -647,6 +652,8 @@
 /datum/discord_activity/ps13/on_watch_reaped(datum/discord_watch/W)
 	var/mob/M = W?.target_mob()
 	W.walk_dir = 0
+	if(W.playing && !fortress_lobby())
+		plays_on[W.discord_id] = TRUE
 	close_all_watch_uis(W)
 	if(istype(M, /mob/dead/new_player/discord) && !M.client)
 		qdel(M)
@@ -1909,7 +1916,8 @@
 	var/count = 0
 	for(var/did in DA.watches)
 		var/datum/discord_watch/W = DA.watches[did]
-		if(!W || !W.playing)
+		// A page that was closed asks for no more pictures, and nothing else ends its view.
+		if(!W || !W.playing || world.time - W.last_seen > DA.idle_timeout)
 			continue
 		var/mob/M = W.target_mob()
 		if(M && !QDELETED(M) && !M.client)
