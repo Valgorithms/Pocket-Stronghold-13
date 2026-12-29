@@ -634,8 +634,8 @@
 			if(istype(player))
 				player.fortress_lobby_login()
 		return
-	var/on = plays_on[W.discord_id]
-	plays_on -= W.discord_id
+	var/on = LAZYACCESS(plays_on, W.discord_id)
+	LAZYREMOVE(plays_on, W.discord_id)
 	if(M && !M.client && req && (on || req["transfer"] || req["new"]))
 		W.playing = TRUE
 		W.busy = TRUE
@@ -651,7 +651,7 @@
 	var/mob/M = W?.target_mob()
 	W.walk_dir = 0
 	if(W.playing && !fortress_lobby())
-		plays_on[W.discord_id] = TRUE
+		LAZYSET(plays_on, W.discord_id, TRUE)
 	close_all_watch_uis(W)
 	if(istype(M, /mob/dead/new_player/discord) && !M.client)
 		qdel(M)
