@@ -78,9 +78,16 @@
 	if(!hunter && (dwarf_ai_dress_game(H, controller) || dwarf_ai_go_hunting(H, controller)))
 		return TRUE
 
-	if(!length(fort.stockpiles))
-		return dwarf_ai_embark_upkeep(H, controller)
-	return dwarf_ai_haul_goods(H, controller) || dwarf_ai_embark_upkeep(H, controller)
+	if(length(fort.stockpiles) && dwarf_ai_haul_goods(H, controller))
+		return TRUE
+	if(!child && can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_stock_up(H, controller, times = 3))
+		return TRUE
+	if(dwarf_ai_embark_upkeep(H, controller))
+		return TRUE
+	// Whoever ended up far out finds no work from there, since nobody looks further than one walk.
+	var/datum/overseer/overseer = fort.overseer
+	var/turf/stairs = overseer?.enabled && !isnull(overseer.x0) && locate(overseer.x0, overseer.y0, overseer.z0)
+	return stairs && stairs.z == H.z && get_dist(H, stairs) > DWARF_AI_PATH_RANGE / 2 && dwarf_ai_head_for(H, controller, stairs, 0)
 
 /// Carries goods to the stockpiles, for an order of the job board or to tidy up. Returns TRUE when it queued something.
 /proc/dwarf_ai_haul_goods(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -223,7 +230,8 @@
 		var/dist = dwarf_ai_storey_dist(H, bp)
 		if(dist > DWARF_AI_PATH_RANGE || !GLOB.fortress.burrow_allows_tile(H, bp.loc, storey_of(bp)))
 			continue
-		near[bp] = dist
+		// Beds eat planks: what makes things comes first.
+		near[bp] = istype(bp, /obj/structure/blueprint/bed) ? dist + DWARF_AI_PATH_RANGE : dist
 	sortTim(near, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
 	for(var/obj/structure/blueprint/bp as anything in near)
 		if(dwarf_ai_work_on_blueprint(H, controller, bp))
@@ -245,7 +253,7 @@
 		if((mat in H.held_items) || dwarf_ai_is_stowed(H, mat))
 			controller.blackboard["dwarf_blueprint_item"] = WEAKREF(mat)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_add, bp)
-		else
+		else if(get_dist(H, mat) <= DWARF_AI_PATH_RANGE * 0.75 || !dwarf_ai_head_for(H, controller, get_turf(mat), storey_of(mat)))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, mat)
 		return TRUE
 	if(length(lacking))

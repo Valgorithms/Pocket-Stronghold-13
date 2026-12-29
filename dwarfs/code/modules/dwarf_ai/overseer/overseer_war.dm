@@ -9,10 +9,17 @@
 #define OVERSEER_TRAIN_EVERY (24 MINUTES)
 /// Too few with weapons in hand do not go out to meet anybody: they guard the stairs.
 #define OVERSEER_FEWEST 3
+/// How long the squads stay under arms when a player asks for them.
+#define OVERSEER_RALLY_TIME (6 MINUTES)
 
 /datum/overseer
 	/// The ids of the squads it had raised.
 	var/list/own_squads = list()
+	/// Until when a player wants the squads under arms, and where: list(x, y, z, storey).
+	var/tmp/rally_until = 0
+	var/tmp/list/rally_at
+	/// Weak reference to that player.
+	var/tmp/datum/weakref/rally_by
 
 /// The unplayed dwarf who commands the squads, or null when a player does.
 /datum/overseer/proc/commander()
@@ -70,10 +77,37 @@
 			best = get_dist(L, centre)
 			. = L
 
+/// A player calls the squads to where they stand, through Ada. Returns what she says.
+/datum/overseer/proc/rally(mob/living/carbon/human/speaker)
+	if(!GLOB.fortress.is_commander(speaker))
+		return "The squads listen to the commander alone."
+	var/turf/here = get_turf(speaker)
+	rally_until = world.time + OVERSEER_RALLY_TIME
+	rally_by = WEAKREF(speaker)
+	rally_at = list(here.x, here.y, here.z, storey_of(speaker))
+	muster(speaker)
+	var/count = length(soldiers())
+	return count ? "To arms! [count] [count == 1 ? "comes" : "come"] to you." : "We have nobody who could fight."
+
+/datum/overseer/proc/stand_down(mob/living/carbon/human/speaker)
+	if(!GLOB.fortress.is_commander(speaker))
+		return "The squads listen to the commander alone."
+	rally_until = 0
+	stand_all_down(speaker)
+	return "The squads go back to their work."
+
+/datum/overseer/proc/stand_all_down(mob/living/carbon/human/speaker)
+	rally_by = null
+	for(var/id in own_squads)
+		var/datum/squad/S = GLOB.fortress.squads[id]
+		if(S && S.order != SQUAD_ORDER_NONE)
+			GLOB.fortress.order_squad(speaker, S, SQUAD_ORDER_NONE)
+
 /// Every round: raises and fills the squads, and gives them their orders.
-/datum/overseer/proc/muster()
+/datum/overseer/proc/muster(mob/living/carbon/human/commander = commander())
 	var/datum/fortress_state/fort = GLOB.fortress
-	var/mob/living/carbon/human/commander = commander()
+	if(rally_by && world.time >= rally_until)
+		stand_all_down(rally_by.resolve() || commander)
 	if(!commander)
 		return
 	var/hands = 0
@@ -83,7 +117,7 @@
 	for(var/id in own_squads.Copy())
 		if(!fort.squads[id])
 			own_squads -= id
-	if(!count_rooms("barracks") && !length(own_squads))
+	if(!count_rooms("barracks") && !length(own_squads) && world.time >= rally_until)
 		return
 	var/short = round(hands / OVERSEER_SOLDIER_SHARE) - length(soldiers())
 	while(short > 0)
@@ -145,13 +179,19 @@
 		number++
 		if(S.order == SQUAD_ORDER_MISSION)
 			continue
-		if(enemy)
+		var/list/spot
+		if(world.time < rally_until)
+			spot = rally_at
+		else if(enemy)
+			// Too few, or an enemy too far off: guard the foot of the stairs.
 			var/meet = armed >= OVERSEER_FEWEST && get_dist(enemy, locate(x0, y0, z0)) <= DWARF_AI_PATH_RANGE
+			spot = meet ? list(enemy.x, enemy.y, enemy.z, storey_of(enemy)) : list(x0, y0, z0, -1)
+		if(spot)
 			if(S.order != SQUAD_ORDER_ARMS)
 				fort.order_squad(commander, S, SQUAD_ORDER_ARMS)
 			if(S.order == SQUAD_ORDER_ARMS)
-				S.order_spot = meet ? list(enemy.x, enemy.y, enemy.z) : list(x0, y0, z0)
-				S.order_storey = meet ? storey_of(enemy) : -1
+				S.order_spot = spot.Copy(1, 4)
+				S.order_storey = spot[4]
 				for(var/key in S.members)
 					var/mob/living/M = fort.dwarf_by_key(key)
 					if(M)
@@ -168,3 +208,4 @@
 #undef OVERSEER_TRAIN_TIME
 #undef OVERSEER_TRAIN_EVERY
 #undef OVERSEER_FEWEST
+#undef OVERSEER_RALLY_TIME

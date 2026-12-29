@@ -135,6 +135,21 @@
 			return fort.send_messenger(leader, civ_to_call())
 	return FALSE
 
+/// A player asks for trade through Ada. Returns what she says.
+/datum/overseer/proc/call_traders(mob/living/carbon/human/speaker)
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(!fortress_trade_depot())
+		return "We have no trade depot yet, so nobody would stop here."
+	if(fort.caravan)
+		return length(wares_at_depot()) ? "The merchants are here. We take our wares to them." : "The merchants are here, but we have nothing at the depot to sell."
+	var/civ = civ_to_call()
+	if(!civ)
+		return "Nobody would come if we asked now. We must be worth the trip first."
+	var/mob/living/carbon/human/sender = fort.is_leader(speaker) ? speaker : leader()
+	if(!sender || !fort.send_messenger(sender, civ))
+		return "Only the leader can send a messenger."
+	return "A messenger goes to [civ] to ask for a caravan."
+
 // ---- buying ----------------------------------------------------------------------------------
 
 /// The wares lying at the depot that the caravan there would take.

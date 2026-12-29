@@ -42,11 +42,11 @@
 				.[path]++
 				break
 
-/// TRUE when there is less of what ("planks" or "bricks") than the overseer likes to have ready, and something to make it of.
-/datum/overseer/proc/short_of(what)
+/// TRUE when there is less of what ("planks" or "bricks") than the overseer likes to have ready, times as often, and something to make it of.
+/datum/overseer/proc/short_of(what, times = 1)
 	if(what == "planks")
-		return stocks["planks"] < OVERSEER_PLANKS && stocks["logs"] > 0
-	return stocks["bricks"] < OVERSEER_BRICKS && stocks["rocks"] >= 3
+		return stocks["planks"] < OVERSEER_PLANKS * times && stocks["logs"] > 0
+	return stocks["bricks"] < OVERSEER_BRICKS * times && stocks["rocks"] >= 3
 
 /// The tools a fortress of so many hands wants: path = list(name, how many, its id among the caravans' goods).
 /datum/overseer/proc/tools_wanted()
@@ -150,11 +150,13 @@
 		if(order?.state == JOB_ORDER_OPEN)
 			. |= ispath(path, /obj/item/statue) ? "crafts" : "smithy"
 
-/// Makes planks or bricks before somebody waits for them, whichever H has the tool for.
-/proc/dwarf_ai_stock_up(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	var/datum/overseer/overseer = GLOB.fortress.overseer
-	var/planks = overseer.short_of("planks")
-	var/bricks = overseer.short_of("bricks")
+/// Makes planks or bricks before somebody waits for them, whichever H has the tool for. Idle hands lay in more: times as much.
+/proc/dwarf_ai_stock_up(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, times = 1)
+	var/datum/overseer/overseer = GLOB.fortress?.overseer
+	if(!overseer?.enabled)
+		return FALSE
+	var/planks = overseer.short_of("planks", times)
+	var/bricks = overseer.short_of("bricks", times)
 	if(planks && bricks && !dwarf_ai_tool(H, TOOL_AXE) && dwarf_ai_tool(H, TOOL_CHISEL))
 		return dwarf_ai_work_up(H, controller, /obj/item/stack/ore/stone, TOOL_CHISEL)
 	return (planks && dwarf_ai_work_up(H, controller, /obj/item/log, TOOL_AXE)) || (bricks && dwarf_ai_work_up(H, controller, /obj/item/stack/ore/stone, TOOL_CHISEL))

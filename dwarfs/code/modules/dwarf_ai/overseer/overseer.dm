@@ -28,6 +28,8 @@
 #define OVERSEER_PATIENCE 24
 /// It has trees felled when there are fewer planks than this about, a log counting for four.
 #define OVERSEER_WOOD 90
+/// How far from the stairs trees are felled.
+#define OVERSEER_WOODS 38
 
 /datum/fortress_state
 	/// Plans the fortress for the dwarves the AI runs.
@@ -202,7 +204,7 @@
 		return
 	var/turf/centre = locate(x0, y0, z0)
 	var/list/trees = list()
-	for(var/obj/structure/plant/tree/tree in range(24, centre)) // any storey: checked below
+	for(var/obj/structure/plant/tree/tree in range(OVERSEER_WOODS, centre)) // any storey: checked below
 		if(!storey_of(tree) && !QDELETED(tree) && fort.may_plan_at(get_turf(tree), 0))
 			trees[tree] = get_dist(centre, tree)
 	sortTim(trees, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
@@ -291,3 +293,4 @@
 #undef OVERSEER_FURNISH_AT_ONCE
 #undef OVERSEER_PATIENCE
 #undef OVERSEER_WOOD
+#undef OVERSEER_WOODS

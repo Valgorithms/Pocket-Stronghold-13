@@ -207,9 +207,9 @@
 /proc/ada_system_text()
 	return "You are Ada. You advise the dwarves of a small fortress in a game after Dwarf Fortress. They do all the work themselves; you decide what comes first.\n\
 Reply with one JSON object and nothing else:\n\
-{\"why\": \"the reason, one short sentence\", \"room\": \"one id from ROOMS, or none\", \"focus\": \"farm, build, haul, dig or none\"}\n\
+{\"why\": \"the reason, one short sentence\", \"room\": \"one id from ROOMS, or none\", \"focus\": \"farm, build, make, haul, dig or none\"}\n\
 room: the room to begin next. Only an id listed under ROOMS counts. none lets the dwarves finish what is begun first.\n\
-focus: the work more hands go to for a while. farm grows food, build turns wood and stone into furniture, haul carries goods to the stores, dig hollows out rooms.\n\
+focus: the work more hands go to for a while. farm grows food, build puts up furniture, make has the workshops turn wood, stone and metal into planks, bricks, tools, arms and wares to sell, haul carries goods to the stores, dig hollows out rooms.\n\
 How to choose:\n\
 - Dwarves who starve do nothing else. With fewer than 4 meals for each dwarf, food comes first: farm, or a farm room if there is none.\n\
 - Then a bed for everybody, then the workshops that make everything else.\n\
@@ -262,7 +262,7 @@ How to choose:\n\
 	return list("type" = "object", "required" = list("why", "room", "focus"), "properties" = list(
 		"why" = list("type" = "string"),
 		"room" = list("enum" = options + "none"),
-		"focus" = list("enum" = list("farm", "build", "haul", "dig", "none"))))
+		"focus" = list("enum" = list("farm", "build", "make", "haul", "dig", "none"))))
 
 #undef ADA_EVERY
 #undef ADA_BACK_OFF

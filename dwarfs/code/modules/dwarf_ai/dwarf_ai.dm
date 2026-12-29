@@ -920,15 +920,23 @@
 			if(dist < best_plain_dist)
 				best_plain_dist = dist
 				best_plain = W
-	else if(STOREY_IS_ROCK(my_storey))
+	else if(STOREY_IS_ROCK(my_storey) && world.time >= controller.blackboard["dwarf_cave_water_shut"])
+		var/obj/structure/storey/dug/pool
+		var/pool_dist = best_plain_dist
 		for(var/turf/T as anything in RANGE_TURFS(DWARF_AI_SIGHT, H))
 			var/obj/structure/storey/dug/D = storey_piece_at(T, my_storey, /obj/structure/storey/dug)
 			if(!D || D.fluid != "water" || controller.has_failed(D))
 				continue
 			var/dist = get_dist(H, T)
-			if(dist < best_plain_dist)
-				best_plain_dist = dist
-				best_plain = D
+			if(dist < pool_dist)
+				pool_dist = dist
+				pool = D
+		// Most caves with water have rock between them and the fortress: one look for a way is enough for all of it.
+		if(pool && isnull(dwarf_ai_path(H, pool, 1, my_storey)))
+			controller.blackboard["dwarf_cave_water_shut"] = world.time + DWARF_AI_FAIL_TIME * 5
+		else if(pool)
+			best_plain_dist = pool_dist
+			best_plain = pool
 	if(length(GLOB.loose_liquids))
 		best_plain = dwarf_ai_loose_water(H, controller, DWARF_AI_SIGHT, best_plain_dist) || best_plain
 	if(best_plain)
