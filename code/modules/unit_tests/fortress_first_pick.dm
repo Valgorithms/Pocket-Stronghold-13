@@ -29,6 +29,11 @@
 	var/obj/structure/barrel/barrel = allocate(/obj/structure/barrel, locate(base.x, base.y + 2, base.z))
 	barrel.reagents.add_reagent(/datum/reagent/water, 50)
 	var/turf/pile = locate(base.x + 1, base.y + 1, base.z)
+	TEST_ASSERT(!dwarf_ai_lacks_tongs(dwarf, controller, /obj/item/pickaxe), "a blacksmith comes with tongs")
+	for(var/obj/item/tongs/tongs in dwarf.GetAllContents() + range(10, base))
+		qdel(tongs)
+	TEST_ASSERT(dwarf_ai_lacks_tongs(dwarf, controller, /obj/item/pickaxe), "without tongs a pick is left to who has some")
+	TEST_ASSERT(!dwarf_ai_lacks_tongs(dwarf, controller, /obj/item/statue/stone), "a statue isn't")
 	for(var/path in list(/obj/item/tongs, /obj/item/smithing_hammer, /obj/item/growable/cave_wheat, /obj/item/growable/cave_wheat, /obj/item/log, /obj/item/log))
 		allocate(path, pile)
 	var/obj/item/stack/sheet/planks/planks = allocate(/obj/item/stack/sheet/planks, pile)
@@ -36,6 +41,7 @@
 	var/obj/item/ingot/bar = allocate(/obj/item/ingot, pile)
 	var/hardness = dwarf_ai_bar_hardness(bar)
 
+	TEST_ASSERT(!dwarf_ai_lacks_tongs(dwarf, controller, /obj/item/pickaxe), "with tongs at hand anybody makes one")
 	var/datum/job = new /datum/fortress_mandate
 	var/list/done = list()
 	var/obj/item/pickaxe/pick

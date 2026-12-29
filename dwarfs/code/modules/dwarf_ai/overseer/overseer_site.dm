@@ -84,18 +84,26 @@
 		return block(spot(1, -1), spot(box[1] + 3, 1))
 	return block(spot(-2, -1), spot(box[1] + 1, 1)) + spot(-1, 0)
 
-/// The nearest place to go on building, as list(storey, slot), or null when all the rock is used.
-/datum/overseer/proc/free_slot()
+/// The nearest place to go on building, as list(storey, slot), or null when all the rock is used. near: a room it should be close to.
+/datum/overseer/proc/free_slot(datum/overseer_room/near)
 	var/list/taken = list()
 	for(var/datum/overseer_room/room as anything in rooms)
 		taken["[room.storey] [room.slot]"] = TRUE
 	for(var/storey in -1 to -OVERSEER_LEVELS step -1)
 		if(!dwarf_ai_pick_bites(pick_hardness, storey) || (storey < deepest && !level_open(storey)))
 			return null
+		var/list/fits
 		for(var/key in slots_by_distance())
 			var/slot = text2num(key)
-			if(!taken["[storey] [slot]"] && slot_fits(storey, slot))
+			if(taken["[storey] [slot]"] || !slot_fits(storey, slot))
+				continue
+			if(!near)
 				return list(storey, slot)
+			var/off = abs(slot_box(slot)[1] - slot_box(near.slot)[1])
+			if(!fits || off < fits[3])
+				fits = list(storey, slot, off)
+		if(fits)
+			return fits
 		CHECK_TICK
 	return null
 

@@ -49,6 +49,13 @@
 	if(focus && world.time < focus_until)
 		.[focus] += 1 + round(hands / 4)
 
+/// TRUE while one of its orders is for something of metal.
+/datum/overseer/proc/forging_wanted()
+	for(var/path in own_orders)
+		if(!ispath(path, /obj/item/statue) && !ispath(path, /obj/item/ingot))
+			return TRUE
+	return FALSE
+
 /// The best farmer among those, or null when nobody is better at it than the rest.
 /datum/overseer/proc/best_grower(list/people)
 	RETURN_TYPE(/mob/living/carbon/human)
@@ -94,6 +101,16 @@
 			kept["build"]++
 			most--
 			free -= H
+	// Nobody else can forge anything while one of them has the tongs.
+	if(forging_wanted())
+		for(var/mob/living/carbon/human/H as anything in free.Copy())
+			if(most <= 0 || !can_work_labor(H, duties["make"][1]) || !((locate(/obj/item/tongs) in H.held_items) || (locate(/obj/item/tongs) in dwarf_ai_stowed_items(H))))
+				continue
+			H.ai_controller.blackboard["dwarf_first_work"] = "make"
+			kept["make"]++
+			most--
+			free -= H
+			break
 	// The same goes for who has the axe while planks are short, and the chisel while bricks are.
 	for(var/what in list("planks", "bricks"))
 		if(!short_of(what))

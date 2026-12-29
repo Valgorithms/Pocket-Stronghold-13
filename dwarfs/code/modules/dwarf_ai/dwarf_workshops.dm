@@ -319,7 +319,7 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/key = fortress_member_key(H)
 	var/datum/job_order/held = controller.blackboard[BB_DWARF_MAKE_ORDER]
-	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held) && (!held.standing || dwarf_ai_can_tailor(H, controller, held)))
+	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held) && (!held.standing || dwarf_ai_can_tailor(H, controller, held)) && !dwarf_ai_lacks_tongs(H, controller, held.make_path))
 		return held
 	controller.blackboard[BB_DWARF_MAKE_ORDER] = null
 	// An order held while its conditions stopped holding goes back on the board,
@@ -339,6 +339,8 @@
 		var/datum/job_order/order = fort.orders[id]
 		if(order.kind != JOB_ORDER_KIND_MAKE || controller.has_failed(order) || !order_conditions_met(order))
 			continue
+		if((order.state == JOB_ORDER_OPEN || order.claimant_key == key) && dwarf_ai_lacks_tongs(H, controller, order.make_path))
+			continue // the smith's
 		if(order.state == JOB_ORDER_OPEN && !fort.claim_order(H, order))
 			continue
 		if(order.state != JOB_ORDER_CLAIMED || order.claimant_key != key)
@@ -409,7 +411,7 @@
 		controller.note_failed(job)
 		return FALSE
 	recipe = dwarf_ai_scraps_recipe(H, controller, recipe)
-	var/obj/structure/crafter/workshop = dwarf_craft_workshop(H, controller, recipe)
+	var/obj/structure/crafter/workshop = dwarf_craft_workshop(H, controller, recipe) || dwarf_bench_far(H, controller, /obj/structure/crafter, recipe)
 	if(!workshop)
 		// It may be taken up by a part of this that is still to be made there.
 		var/list/parts = dwarf_craft_recipe_reqs(recipe)

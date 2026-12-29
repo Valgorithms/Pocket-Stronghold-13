@@ -557,10 +557,21 @@
 			continue
 		for(var/obj/item/inner in container.contents)
 			. += inner
+	for(var/slot in list(ITEM_SLOT_BELT, ITEM_SLOT_BACK, ITEM_SLOT_SUITSTORE, ITEM_SLOT_LPOCKET, ITEM_SLOT_RPOCKET))
+		var/obj/item/worn = H.get_item_by_slot(slot)
+		if(dwarf_ai_is_stowed(H, worn))
+			. += worn
 
-/// TRUE when I is stowed inside H's belt or back storage container.
+/// TRUE when I is stowed inside H's belt or back storage container, or stuck in H's belt or a pocket itself, as tongs and hammers are.
 /proc/dwarf_ai_is_stowed(mob/living/carbon/human/H, obj/item/I)
 	if(!H || QDELETED(I) || !istype(I))
+		return FALSE
+	if(I.loc == H)
+		if(isclothing(I) || SEND_SIGNAL(I, COMSIG_CONTAINS_STORAGE))
+			return FALSE
+		for(var/slot in list(ITEM_SLOT_BELT, ITEM_SLOT_BACK, ITEM_SLOT_SUITSTORE, ITEM_SLOT_LPOCKET, ITEM_SLOT_RPOCKET))
+			if(H.get_item_by_slot(slot) == I)
+				return TRUE
 		return FALSE
 	for(var/slot in list(ITEM_SLOT_BELT, ITEM_SLOT_BACK))
 		var/obj/item/container = H.get_item_by_slot(slot)
@@ -574,6 +585,8 @@
 		return FALSE
 	if(!dwarf_ai_free_hand(H, I, controller))
 		return FALSE
+	if(I.loc == H)
+		return dwarf_ai_wield(H, I)
 	var/obj/item/container = I.loc
 	var/turf/drop = get_turf(H)
 	if(!drop)

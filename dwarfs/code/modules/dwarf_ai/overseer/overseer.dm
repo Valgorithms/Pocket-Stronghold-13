@@ -150,7 +150,14 @@
 
 /// Begins a room of plan id in the first place free for it.
 /datum/overseer/proc/begin_room(id)
-	var/list/place = free_slot()
+	// The smith's work is put together at the workbench.
+	var/datum/overseer_room/near
+	if(id == "smithy")
+		for(var/datum/overseer_room/other as anything in rooms)
+			if(other.plan == "workshop")
+				near = other
+				break
+	var/list/place = free_slot(near)
 	if(!place || !overseer_plans()[id])
 		return null
 	var/datum/overseer_room/room = new
