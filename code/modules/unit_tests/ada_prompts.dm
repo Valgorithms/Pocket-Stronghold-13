@@ -43,6 +43,7 @@
 /datum/unit_test/ada_understands/Run()
 	var/list/heard = list(
 		"Ada, build a hospital" = "build hospital",
+		"Ada, no more new rooms until I say so" = "stop",
 		"Ada, we need more beds" = "build dormitory",
 		"Ada, make a dining hall please" = "build hall",
 		"ada build a barracks to defend us" = "build barracks",
@@ -66,6 +67,8 @@
 	TEST_ASSERT(ada_only_asks("Ada, what are you building?"), "A question")
 	TEST_ASSERT(ada_only_asks("Urist, what are you up to?"), "A question to somebody by name")
 	TEST_ASSERT(!ada_only_asks("Ada, is there a way to sell this? See to it."), "A question with an order after it")
+	TEST_ASSERT(ada_only_asks("Ada, I dreamt we had a great library."), "A dream is no order")
+	TEST_ASSERT(!ada_only_asks("Ada, last winter was cold, we need a hospital."), "A memory with a wish after it may be one")
 	TEST_ASSERT(!ada_only_asks("Ada, could you build us a hall?"), "An order put as a question")
 	TEST_ASSERT(ada_word_in("ada", "ADA!"), "Her name is heard in any case")
 	TEST_ASSERT(!ada_word_in("ada", "Canada is far"), "Her name inside a word is not hers")

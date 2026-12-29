@@ -168,10 +168,15 @@
 		"dig" = list("digging", "mining", "miners", "pickaxe", "pickaxes", "picks"), "make" = list("crafting", "crafts", "the workshops", "smithing"))
 	return words
 
-/// TRUE for a plain question, which is no order whatever the model makes of it.
+/// TRUE for a plain question, or a memory or a dream nobody asks anything about: no order, whatever the model makes of it.
 /proc/ada_only_asks(text)
 	var/static/regex/asks = regex("^(\\S+ )?(hey |so |ada )*(how|what|why|when|where|who|which|did|do|does|is|are|have|has)\\b")
-	return copytext(trim(text), -1) == "?" && asks.Find(ada_plain_words(text))
+	var/plain = ada_plain_words(text)
+	if(copytext(trim(text), -1) == "?" && asks.Find(plain))
+		return TRUE
+	var/static/regex/recalls = regex("\\b(dreamt|dreamed|a dream|remember|used to|back home|back then|in the old days|years ago|long ago|last (year|winter|summer|spring|autumn|night)|yesterday|when i was|died|passed away)\\b")
+	var/static/regex/wishes = regex("\\b(we need|i need|want|wish|should|ought|let's|lets|let us|please|build us|build me|build a|make us|make a|get|have them|see to|could you|can you|give us|tell them)\\b")
+	return recalls.Find(plain) && !wishes.Find(plain)
 
 /// TRUE when somebody asks whether a person or a machine speaks. That gets a true answer, not one of the model's.
 /proc/ada_asks_what_she_is(text)
@@ -187,6 +192,9 @@
 	// "I will lay out the fortress myself."
 	var/static/regex/own_plans = regex("\\b(i|we)('ll| will| want to| would rather) (plan|lay out|design|build|do|decide)\\b.*\\b(myself|ourselves|on my own|on our own)\\b")
 	if(own_plans.Find(plain))
+		return list("do" = "stop")
+	var/static/regex/no_more = regex("\\b(no more|don't build|dont build|do not build|don't dig|dont dig|do not dig|don't start|do not start)\\b.*\\b(rooms?|building|digging|new|any|anything|more|halls)\\b")
+	if(no_more.Find(plain))
 		return list("do" = "stop")
 	var/static/regex/not_so = regex("\\b(don't|dont|do not|never|no more|not)\\b")
 	var/refused = not_so.Find(plain)

@@ -298,6 +298,9 @@
 			continue
 		var/mob/living/L = movable_pawn
 		var/mob/living/simple_animal/livestock/horse/mount = istype(L) ? L.ridden_horse() : null
+		// Whoever wants to be somewhere gets up from bed or chair first.
+		if(istype(L) && L.stat == CONSCIOUS && (istype(L.buckled, /obj/structure/bed) || istype(L.buckled, /obj/structure/chair)))
+			L.buckled.unbuckle_mob(L)
 		if(istype(L) && ((L.buckled && !mount) || L.incapacitated(ignore_restraints = TRUE)))
 			continue
 		var/atom/target = controller.current_movement_target

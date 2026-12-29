@@ -74,7 +74,7 @@
 	var/count = length(soldiers())
 	if(!count)
 		return
-	.[/obj/item/battleaxe] = list("battle axe", count)
+	.[/obj/item/battleaxe] = list("battle axe", count + trap_weapons_wanted())
 	var/list/armour = overseer_armour()
 	for(var/path in armour)
 		.[path] = list(armour[path], count)
@@ -222,6 +222,9 @@
 		return FALSE
 	// It is in among them, or they are all here and it is near.
 	var/distance = get_dist(enemy, stairs)
+	// Behind their traps they let it come down to them, unless it doesn't.
+	if(!striking && traps_ready() && world.time <= enemy_since + OVERSEER_PATIENCE * 2)
+		return distance <= 2 && storey_of(enemy) == -1
 	var/comes = distance <= OVERSEER_REACH || world.time > enemy_since + OVERSEER_PATIENCE
 	return striking || (comes && gathered >= max(fit * OVERSEER_GATHERED, OVERSEER_FEWEST)) || distance <= OVERSEER_GATHER_RANGE
 
@@ -256,7 +259,8 @@
 				continue
 			spot = list(enemy.x, enemy.y, enemy.z, storey_of(enemy))
 		else if(enemy)
-			spot = list(x0, y0, z0, -1)
+			var/turf/post = spot(traps_ready() ? 3 : 0, 0)
+			spot = list(post.x, post.y, z0, -1)
 		if(spot)
 			send_squad(commander, S, spot)
 			continue

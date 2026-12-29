@@ -21,7 +21,7 @@
 			"zones" = list(list("food", 0, 0, 4, 2), list("drink", 0, 3, 1, 4), list("medical", 3, 3, 4, 4))),
 		"stores" = list("name" = "a store room", "why" = "keeps wood, stone, metal and tools near the workshops",
 			"zones" = list(list("stone and wood", 0, 0, 4, 2), list("metal bars", 0, 3, 1, 4), list("tools", 3, 3, 4, 4))),
-		"wardrobe" = list("name" = "a wardrobe and armoury", "why" = "keeps cloth, clothes, armour and weapons",
+		"wardrobe" = list("name" = "a wardrobe and armoury", "why" = "only stores cloth, clothes, armour and weapons, and makes none",
 			"zones" = list(list("clothing and armour", 0, 0, 4, 1), list("cloth and leather", 0, 2, 1, 4), list("weapons", 3, 2, 4, 3), list("shields", 3, 4, 4, 4))),
 		"dormitory" = list("name" = "a dormitory", "why" = "six beds, so that nobody sleeps on the ground",
 			"things" = list(
@@ -56,7 +56,7 @@
 		"crafts" = list("name" = "a craft workshop", "why" = "makes trinkets and pottery to sell to the caravans",
 			"things" = list(
 				list(/obj/structure/blueprint/craftsdwarf_table, 0, 0, SOUTH), list(/obj/structure/blueprint/kiln, 4, 0, SOUTH))),
-		"tailor" = list("name" = "a tailor's workshop", "why" = "weaves cloth, tans hides and makes clothes",
+		"tailor" = list("name" = "a tailor's workshop", "why" = "sews clothes, weaves cloth and tans hides",
 			"things" = list(
 				list(/obj/structure/blueprint/dryer, 4, 4, SOUTH), list(/obj/structure/blueprint/loom, 0, 0, SOUTH),
 				list(/obj/structure/blueprint/tailor_table, 4, 0, SOUTH))),

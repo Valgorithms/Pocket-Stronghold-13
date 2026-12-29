@@ -15,6 +15,7 @@
 // - overseer_work.dm: what dwarves do for it that nobody marks out: planks, bricks, farm plots.
 // - overseer_orders.dm: what the workshops are to make.
 // - overseer_trade.dm: caravans, the liaison, messengers, petitions and who holds which office.
+// - overseer_traps.dm: weapon traps at the stairs.
 // - overseer_war.dm: squads, their arms and training, and the fight against what comes for the fortress.
 //
 // Every half minute it looks after the rooms begun, and when hands are free it begins the
@@ -119,6 +120,7 @@
 			furnishing++
 		CHECK_TICK
 	surface_works()
+	build_traps()
 	if(digging < OVERSEER_DIG_AT_ONCE && furnishing < OVERSEER_FURNISH_AT_ONCE && dwarf_tool_about(TOOL_PICKAXE))
 		begin_next()
 	keep_orders()

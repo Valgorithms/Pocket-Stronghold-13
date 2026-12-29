@@ -29,7 +29,7 @@ FOCUS = ('farm', 'build', 'make', 'haul', 'dig', 'none')
 
 def split_for(case_id, fresh=False):
     if fresh:
-        return 'fresh'
+        return 'fresh%s' % (fresh if fresh > 1 else '')
     return 'train' if int(hashlib.sha256(case_id.encode()).hexdigest(), 16) % 2 else 'test'
 
 
@@ -128,7 +128,7 @@ def wilson(passed, total, z=1.96):
 def report(rows):
     lines = []
     for kind in ('plan', 'talk', 'all'):
-        for split in ('train', 'test', 'fresh', 'both'):
+        for split in ('train', 'test', 'fresh', 'fresh2', 'both'):
             mine = [row for row in rows if kind in ('all', row['kind']) and split in ('both', row['split'])]
             if not mine:
                 continue
@@ -171,7 +171,7 @@ def main(argv=None):
     parser.add_argument('--civ13', help='a Civ13 checkout whose Player Help config names the server')
     parser.add_argument('--timeout', type=float, default=120)
     parser.add_argument('--only', help='comma-separated case ids')
-    parser.add_argument('--split', choices=('train', 'test', 'fresh'))
+    parser.add_argument('--split', choices=('train', 'test', 'fresh', 'fresh2'))
     parser.add_argument('--show', action='store_true', help='print the prompts and stop')
     parser.add_argument('--regrade', action='store_true', help='grade the stored replies again, asking nobody')
     args = parser.parse_args(argv)
@@ -206,7 +206,7 @@ def main(argv=None):
                     if failures >= 5:
                         raise SystemExit('Five questions failed: stopped. The same command goes on.')
                     continue
-                row = {'id': case['id'], 'kind': case['kind'], 'split': split_for(case['id']), 'rep': rep, 'prompt': prompts[case['id']],
+                row = {'id': case['id'], 'kind': case['kind'], 'split': split_for(case['id'], case.get('fresh')), 'rep': rep, 'prompt': prompts[case['id']],
                        'seconds': round(time.monotonic() - began, 2), 'reply': text}
                 rows.append(row)
                 with path.open('a', encoding='utf-8') as out:

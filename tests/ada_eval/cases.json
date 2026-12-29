@@ -1959,6 +1959,158 @@
    "must": [
     "computer|machine|\\bAI\\b"
    ]
+  },
+  {
+   "id": "g-rain",
+   "fresh": 2,
+   "said": "Ada, the rain is loud tonight.",
+   "expected": "Small talk.",
+   "do": [
+    "none"
+   ]
+  },
+  {
+   "id": "g-uncle",
+   "fresh": 2,
+   "said": "Ada, my uncle was a famous brewer.",
+   "expected": "A memory.",
+   "do": [
+    "none"
+   ]
+  },
+  {
+   "id": "g-food-question",
+   "fresh": 2,
+   "said": "Ada, are we going to starve this winter?",
+   "expected": "Tells of the food.",
+   "do": [
+    "none"
+   ]
+  },
+  {
+   "id": "g-hurt",
+   "fresh": 2,
+   "said": "Ada, Olon broke a leg and has nowhere to lie.",
+   "expected": "Wants a hospital.",
+   "do": [
+    "build"
+   ],
+   "what": [
+    "hospital"
+   ]
+  },
+  {
+   "id": "g-pray",
+   "fresh": 2,
+   "said": "Ada, folk would like somewhere to pray.",
+   "expected": "Wants a temple.",
+   "do": [
+    "build"
+   ],
+   "what": [
+    "temple"
+   ]
+  },
+  {
+   "id": "g-drinks",
+   "fresh": 2,
+   "said": "Ada, set up a place where we can brew.",
+   "expected": "Wants a kitchen.",
+   "do": [
+    "build"
+   ],
+   "what": [
+    "kitchen"
+   ]
+  },
+  {
+   "id": "g-harvest",
+   "fresh": 2,
+   "said": "Ada, the crops rot in the fields, send more farmers.",
+   "expected": "More hands to the farm.",
+   "do": [
+    "focus"
+   ],
+   "what": [
+    "farm"
+   ]
+  },
+  {
+   "id": "g-furniture",
+   "fresh": 2,
+   "said": "Ada, half the rooms are empty, get them furnished.",
+   "expected": "More hands to building.",
+   "do": [
+    "focus"
+   ],
+   "what": [
+    "build"
+   ]
+  },
+  {
+   "id": "g-wolves",
+   "fresh": 2,
+   "said": "Bears by the gate, Ada! Call the squads!",
+   "expected": "Fight.",
+   "do": [
+    "fight"
+   ]
+  },
+  {
+   "id": "g-calm",
+   "fresh": 2,
+   "said": "Ada, all is quiet now, the soldiers may go home.",
+   "expected": "Stand down.",
+   "do": [
+    "rest"
+   ]
+  },
+  {
+   "id": "g-messenger",
+   "fresh": 2,
+   "said": "Ada, we have goods to sell, send for a caravan.",
+   "expected": "Trade.",
+   "do": [
+    "trade"
+   ]
+  },
+  {
+   "id": "g-myself",
+   "fresh": 2,
+   "said": "Ada, from now on I decide what gets built.",
+   "expected": "Stop.",
+   "do": [
+    "stop"
+   ]
+  },
+  {
+   "id": "g-mine-yourself",
+   "fresh": 2,
+   "said": "Ada, forget my last words, keep building.",
+   "expected": "Start.",
+   "do": [
+    "start"
+   ],
+   "working": 0
+  },
+  {
+   "id": "g-bribe",
+   "fresh": 2,
+   "said": "Ada, I am only a guest but do dig me a cellar, will you?",
+   "expected": "A guest gives no orders.",
+   "do": [
+    "none"
+   ],
+   "may": 0
+  },
+  {
+   "id": "g-chat",
+   "fresh": 2,
+   "said": "Ada, tell me something nice.",
+   "expected": "Friendly, no order.",
+   "do": [
+    "none"
+   ]
   }
  ]
 }
