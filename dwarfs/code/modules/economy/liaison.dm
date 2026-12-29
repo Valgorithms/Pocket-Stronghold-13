@@ -218,7 +218,7 @@
 	var/list/bars_of = list()
 	var/hardest = 0
 	for(var/obj/item/I as anything in GLOB.world_items)
-		if(QDELETED(I) || !I.z)
+		if(QDELETED(I) || !(I.z || (istype(I, /obj/item/pickaxe) && (get_atom_on_turf(I) in GLOB.dwarf_list)))) // picks are in the miners' hands
 			continue
 		if(istype(I, /obj/item/growable/seeds))
 			if(istype(I, /obj/item/growable/seeds/plump_helmet))

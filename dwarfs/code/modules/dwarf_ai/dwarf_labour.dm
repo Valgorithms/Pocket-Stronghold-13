@@ -252,7 +252,8 @@
 
 /// Hardness of a tool made of bar I. The bar's own is that of any thing without a grade, whatever its metal.
 /proc/dwarf_ai_bar_hardness(obj/item/ingot/I)
-	return get_material(I.materials)?.hardness || I.hardness
+	var/datum/material/metal = get_material(I.materials)
+	return metal?.hardness || I.hardness
 
 /// The level whose rock a mark of kind on storey is cut out of: stairs and channels go down into the next.
 /proc/designation_rock_storey(kind, storey)
