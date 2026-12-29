@@ -50,7 +50,7 @@
 		return
 	if(isliving(user))
 		var/mob/living/M = user
-		if(M.client)
+		if(M.client || ps13_discord_mob_played(M))
 			if(iscarbon(M))
 				var/mob/living/carbon/C = M
 				if(!C.handcuffed)

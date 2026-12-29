@@ -29,6 +29,7 @@ The play page in Discord runs the whole of Fortress Mode without the BYOND clien
 
 - **Move** with WASD or the arrow keys, and walk onto stairs to change storeys. On a phone, use the walking buttons.
 - **Click** to use, take or mine, and **right-click** a tile for everything you can do there. Walking away breaks off work you have started.
+- **Click far ground** to walk there. Your dwarf goes round walls, opens doors and takes stairs and ladders. **Walk here** in the right-click menu, which a phone opens when you press and hold, walks to anything you can see. Any movement key takes over.
 - **Tab** lists every command, **T** talks and **?** shows the keys. **B** sits you down on the seat you stand on, or gets you up.
 - **If your dwarf dies**, the page asks whether you want to play another dwarf, return to the lobby or stay with the body. You can also choose later under Commands. In an adventure you can return to the lobby or stay.
 - **Return to Lobby** under Commands leaves the fortress. Your dwarf rests or works while you are away, as set on the fortress's page.

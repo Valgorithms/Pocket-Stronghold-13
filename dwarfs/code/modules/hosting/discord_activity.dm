@@ -129,6 +129,14 @@
 	var/account_key = null
 	/// Destination port or region id to hand off to on the next watch poll via fail("elsewhere", ...).
 	var/transfer_to = null
+	/// The way being walked to a clicked place, as dwarf_ai_path() gives it, and the place itself.
+	var/list/route = null
+	var/turf/route_goal = null
+	var/route_storey = 0
+	/// How often the way was looked for again.
+	var/route_tries = 0
+	/// When the climb the way has come to must be over, or 0 when nobody climbs.
+	var/route_climb_until = 0
 	/// Fortress record ID this lobby watcher is waiting to start/wake.
 	var/waiting_fortress_id = null
 	/// REF of the dead body whose player was asked what to do next, so that they are asked once.
@@ -1471,6 +1479,97 @@
 	if(L && (L.stat != CONSCIOUS || L.notransform || (!L.buckled && !(L.mobility_flags & MOBILITY_MOVE))))
 		return FALSE
 	return TRUE
+
+/// Whether the dwarf in M can be sent off on foot now.
+/datum/discord_activity/ps13/proc/walks_off(mob/M)
+	var/mob/living/L = M
+	return istype(L) && !fortress_lobby() && isturf(L.loc) && !L.buckled && !L.pulledby && !L.notransform && !L.incapacitated() && (L.mobility_flags & MOBILITY_MOVE)
+
+/// Plans the way with the dwarves' own path search, stairs and ladders included.
+/datum/discord_activity/ps13/start_walk_to(datum/discord_watch/ps13/W, mob/M, atom/A)
+	var/turf/goal = get_turf(A)
+	if(!istype(W) || !goal || goal == get_turf(M) && storey_of(A) == storey_of(M) || !walks_off(M))
+		return FALSE
+	W.end_route(src)
+	W.route_goal = goal
+	W.route_storey = isturf(A) ? storey_of(M) : storey_of(A)
+	W.route_tries = 0
+	if(!plan_route(W, M))
+		W.push_line(span_warning("You can't get there from here."))
+		return FALSE
+	return W.follow_route(src)
+
+/// Looks for the way to W's goal, or to a tile beside it when nobody can stand there. Returns FALSE when there is none.
+/datum/discord_activity/ps13/proc/plan_route(datum/discord_watch/ps13/W, mob/M)
+	W.route = dwarf_ai_path(M, W.route_goal, 0, W.route_storey)
+	if(isnull(W.route))
+		W.route = dwarf_ai_path(M, W.route_goal, 1, W.route_storey)
+	return !isnull(W.route)
+
+/// Bare ground out of reach is walked to, unless what is in hand, a throw or a fight means the click for something else.
+/datum/discord_activity/ps13/click_walks(datum/discord_watch/W, mob/M, atom/A)
+	var/mob/living/L = M
+	if(!isturf(A) || A.density || !istype(L) || get_dist(L, A) < 2 || !walks_off(L))
+		return FALSE
+	if(L.a_intent != INTENT_HELP || L.throw_mode || L.click_intercept)
+		return FALSE
+	var/static/list/from_afar = typecacheof(list(
+		/obj/item/gun,
+		/obj/item/warhammer,
+		/obj/item/builder_hammer,
+		/obj/item/magicstaff,
+		/obj/item/kisser,
+	))
+	return !is_type_in_typecache(L.get_active_held_item(), from_afar)
+
+/datum/discord_activity/ps13/offers_walk_to(datum/discord_watch/W, mob/M, atom/A)
+	return A != M && (isturf(A) || isturf(A.loc)) && get_turf(A) != get_turf(M) && walks_off(M)
+
+/datum/discord_activity/ps13/walk_to_next(datum/discord_watch/ps13/W, mob/M)
+	if(!walks_off(M))
+		return 0
+	var/turf/here = get_turf(M)
+	if(length(W.route) && W.route[1] == here)
+		W.route.Cut(1, 2)
+	if(!length(W.route))
+		return 0
+	var/next = W.route[1]
+	if(islist(next))
+		return climb_on_route(W, M, next[1], next[2])
+	if(get_dist(here, next) != 1)
+		walk_to_blocked(W, M)
+		return -1
+	dwarf_ai_open_doors(M, next, GLOB.storey_pieces_count ? storey_step_target(M, here, next) : storey_of(M))
+	return get_dir(here, next)
+
+/// Climbs the ladder that comes next on M's way to the storey it leads to. Returns what walk_to_next() should.
+/datum/discord_activity/ps13/proc/climb_on_route(datum/discord_watch/ps13/W, mob/living/M, turf/T, storey)
+	if(storey_of(M) == storey)
+		W.route_climb_until = 0
+		W.route.Cut(1, 2)
+		return -1
+	if(W.route_climb_until > world.time)
+		return -1 // on the ladder
+	var/obj/structure/storey/ladder/ladder = storey_piece_at(T, storey_of(M), /obj/structure/storey/ladder)
+	if(W.route_climb_until || get_turf(M) != T || !ladder || dwarf_ai_ladder_blocked(T, storey))
+		W.route_climb_until = 0
+		walk_to_blocked(W, M)
+		return -1
+	W.route_climb_until = world.time + 3 SECONDS
+	INVOKE_ASYNC(ladder, TYPE_PROC_REF(/atom, attack_hand), M)
+	return -1
+
+/// Looks for another way when somebody or something came in between, a few times at most.
+/datum/discord_activity/ps13/walk_to_blocked(datum/discord_watch/ps13/W, mob/M, d)
+	W.next_move = max(W.next_move, world.time + 5) // a door takes a moment to open
+	if(++W.route_tries > 3 || !plan_route(W, M))
+		W.push_line(span_warning("Something is in the way."))
+		W.end_route(src)
+
+/datum/discord_activity/ps13/walk_to_end(datum/discord_watch/ps13/W, mob/M)
+	W.route = null
+	W.route_goal = null
+	W.route_climb_until = 0
 
 /datum/discord_activity/ps13/walk_step(datum/discord_watch/W, mob/M, d)
 	if(fortress_lobby() || isnewplayer(M))
