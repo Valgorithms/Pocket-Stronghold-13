@@ -198,6 +198,14 @@
 	soft.apply_material(/datum/material/copper)
 	TEST_ASSERT(dwarf_ai_bar_hardness(bar) > dwarf_ai_bar_hardness(soft), "an iron bar makes a harder pick than a copper one")
 	qdel(soft)
+	var/obj/item/tongs/tongs = allocate(/obj/item/tongs, base)
+	bar.forceMove(tongs)
+	overseer.take_stock()
+	TEST_ASSERT(overseer.forging && overseer.better_pick_begun, "the pick stays wanted while its bar is in the tongs")
+	bar.forceMove(base)
+	qdel(tongs)
+	overseer.take_stock()
+	TEST_ASSERT(!overseer.better_pick_begun, "a bar on the floor is no pick begun")
 	for(var/plan in list("smithy", "kitchen"))
 		var/datum/overseer_room/room = new
 		room.plan = plan

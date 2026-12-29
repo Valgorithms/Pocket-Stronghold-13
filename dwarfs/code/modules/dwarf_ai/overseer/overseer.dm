@@ -61,6 +61,10 @@
 	var/tmp/pick_hardness = 1
 	/// The bar it keeps for a better pick, as a weak reference, or null.
 	var/tmp/datum/weakref/kept_ingot
+	/// TRUE while a bar is in somebody's tongs or on an anvil, or a forged part lies about.
+	var/tmp/forging = FALSE
+	/// TRUE while one of those is to be a harder pick than there is.
+	var/tmp/better_pick_begun = FALSE
 	/// Metal = how many bars of it lie about, without the kept one. What is built of several takes them all of one metal.
 	var/tmp/list/bars_of = list()
 	/// What the last look at the stocks found, by name.
@@ -175,6 +179,8 @@
 	stocks = list("planks" = 0, "logs" = 0, "bricks" = 0, "rocks" = 0, "bars" = 0, "ore" = 0, "food" = 0, "drink" = 0, "cloth" = 0)
 	wares = list()
 	bars_of = list()
+	forging = FALSE
+	better_pick_begun = FALSE
 	var/hardest = 0
 	var/obj/item/ingot/best_bar
 	var/checked = 0
@@ -190,6 +196,17 @@
 			if(site?.z == z0)
 				hardest = I.hardness
 		var/atom/place = I.loc
+		// What the smith is at.
+		if((istype(I, /obj/item/ingot) && (istype(place, /obj/item/tongs) || istype(place, /obj/structure/anvil))) || istype(I, /obj/item/partial))
+			var/turf/site = get_turf(I)
+			if(site?.z != z0)
+				continue
+			forging = TRUE
+			var/obj/item/ingot/bar = I
+			if(istype(I, /obj/item/partial/pickaxe) || (istype(bar) && (!bar.recipe || istype(bar.recipe, /datum/smithing_recipe/pickaxe))))
+				var/datum/material/metal = get_material(I.materials)
+				better_pick_begun ||= metal?.hardness > pick_hardness
+			continue
 		// The bar to keep may be on its way to the store.
 		if(istype(I, /obj/item/ingot) && ismob(place) && place.z == z0 && (!best_bar || dwarf_ai_bar_hardness(I) > dwarf_ai_bar_hardness(best_bar)))
 			best_bar = I
