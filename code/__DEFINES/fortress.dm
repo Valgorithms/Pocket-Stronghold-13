@@ -297,3 +297,7 @@
 // What a screw pump is ordered to do by dwarves nobody plays.
 #define PUMP_ORDER_IDLE "idle"
 #define PUMP_ORDER_WORK "work"
+
+// Cross-storey dwarf AI pathfinding bounds (dwarf_movement.dm).
+#define DWARF_AI_PATH_RANGE 40
+#define DWARF_AI_MAX_STOREY_DELTA 4

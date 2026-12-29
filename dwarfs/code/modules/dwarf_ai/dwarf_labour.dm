@@ -177,7 +177,7 @@
 			return I
 	return null
 
-/// A loose or crated tool for behaviour lying in sight on H's storey, or null.
+/// A loose or crated tool for behaviour lying in sight on H's storey, or in a connected-storey supply area, or null.
 /proc/dwarf_ai_loose_tool(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, behaviour)
 	var/best_dist = INFINITY
 	for(var/atom/movable/AM in oview(DWARF_TOOL_SIGHT, H))
@@ -201,32 +201,68 @@
 					best_dist = dist
 					. = inner
 					break
+	if(.)
+		return
+	best_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_TOOL_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, AM)
+		if(dist >= best_dist)
+			continue
+		if(isitem(AM))
+			var/obj/item/I = AM
+			if(I.tool_behaviour == behaviour && !I.anchored && isturf(I.loc) && !controller.has_failed(I))
+				best_dist = dist
+				. = I
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
+			for(var/obj/item/inner in AM.contents)
+				if(inner.tool_behaviour == behaviour && !inner.anchored && !controller.has_failed(inner))
+					best_dist = dist
+					. = inner
+					break
 
-/// The nearest open designation on H's level and storey, as list(key, turf, storey, kind), or null.
+/// The nearest open designation on H's level (same storey preferred, connected storeys fallback), as list(key, turf, storey, kind), or null.
 /proc/dwarf_ai_designation(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/storey = storey_of(H)
-	var/best_dist = INFINITY
+	var/best_same
+	var/best_same_dist = INFINITY
+	var/best_conn
+	var/best_conn_score = INFINITY
 	for(var/key in fort.designations)
 		var/list/spot = fort.designation_spot_cached(key)
-		if(!spot || spot[2] != storey)
+		if(!spot)
+			continue
+		var/spot_storey = spot[2]
+		var/delta = abs(spot_storey - storey)
+		if(delta > DWARF_AI_MAX_STOREY_DELTA)
 			continue
 		var/turf/T = spot[1]
 		if(T.z != H.z || controller.has_failed(T))
 			continue
-		if(!fort.burrow_allows_tile(H, T, storey))
+		if(!fort.burrow_allows_tile(H, T, spot_storey))
 			continue
 		var/dist = get_dist(H, T)
-		if(dist >= best_dist || dist > 40)
+		if(dist > DWARF_AI_PATH_RANGE)
+			continue
+		if(delta == 0 && dist >= best_same_dist)
+			continue
+		var/conn_score = dist + delta * 8
+		if(delta > 0 && (best_same || conn_score >= best_conn_score))
 			continue
 		var/kind = fort.designations[key]
-		if(!designation_open(kind, T, storey))
+		if(!designation_open(kind, T, spot_storey))
 			continue
 		// Digging needs a dug or open neighbour to stand on.
-		if(kind != DESIGNATE_CHOP && !dwarf_ai_stand_beside(H, T, storey))
+		if(kind != DESIGNATE_CHOP && !dwarf_ai_stand_beside(H, T, spot_storey))
 			continue
-		best_dist = dist
-		. = list(key, T, storey, kind)
+		if(delta == 0)
+			best_same_dist = dist
+			best_same = list(key, T, spot_storey, kind)
+		else
+			best_conn_score = conn_score
+			best_conn = list(key, T, spot_storey, kind)
+	return best_same || best_conn
 
 /// TRUE when some side of T on storey can be stood on.
 /proc/dwarf_ai_stand_beside(mob/living/carbon/human/H, turf/T, storey)
@@ -305,15 +341,23 @@
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/fetch_tool/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/tool)
-	return dwarf_ai_item_accessible(H, controller, tool)
+	return dwarf_ai_item_accessible(H, controller, tool, TRUE)
 
 /datum/ai_behavior/dwarf_need/fetch_tool/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/tool)
 	return dwarf_ai_take_item(H, tool, controller)
+
+/datum/ai_behavior/dwarf_need/dig/setup(datum/ai_controller/controller, turf/T)
+	. = ..()
+	if(!.)
+		return FALSE
+	controller.blackboard["dwarf_target_storey"] = controller.blackboard[BB_DWARF_WORK_STOREY]
 
 /datum/ai_behavior/dwarf_need/dig/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T)
 	return designation_rock_at(T, controller.blackboard[BB_DWARF_WORK_STOREY])
 
 /datum/ai_behavior/dwarf_need/dig/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T)
+	if(storey_of(H) != controller.blackboard[BB_DWARF_WORK_STOREY])
+		return FALSE
 	var/obj/item/pick = dwarf_ai_tool(H, TOOL_PICKAXE)
 	if(!pick || !dwarf_ai_wield(H, pick))
 		return FALSE
@@ -325,9 +369,11 @@
 	return channel_room(T, controller.blackboard[BB_DWARF_WORK_STOREY])
 
 /datum/ai_behavior/dwarf_need/chop/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/tree/tree)
-	return !QDELETED(tree) && same_storey(H, tree)
+	return !QDELETED(tree) && dwarf_ai_storey_near(H, tree)
 
 /datum/ai_behavior/dwarf_need/chop/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/tree/tree)
+	if(!same_storey(H, tree))
+		return FALSE
 	var/obj/item/axe = dwarf_ai_tool(H, TOOL_AXE)
 	if(!axe || !dwarf_ai_wield(H, axe))
 		return FALSE

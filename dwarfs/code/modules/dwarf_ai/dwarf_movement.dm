@@ -7,11 +7,11 @@
 // connected storeys, and walks through mineral doors, opening them on the way.
 
 /// Longest horizontal search distance, in tiles from the start.
-#define DWARF_PATH_RANGE 40
+#define DWARF_PATH_RANGE DWARF_AI_PATH_RANGE
 /// Most (turf, storey) states a search looks at.
 #define DWARF_PATH_BUDGET 5000
 /// Most storeys a single path search may climb or descend from the start.
-#define DWARF_PATH_MAX_STOREY_DELTA 4
+#define DWARF_PATH_MAX_STOREY_DELTA DWARF_AI_MAX_STOREY_DELTA
 
 /// TRUE when ladder destination on other_storey at T is blocked (surface wall, undug rock, or storey wall).
 /proc/dwarf_ai_ladder_blocked(turf/T, other_storey)
@@ -40,8 +40,7 @@
 	if(dwarf_ai_stays_in(mover, cur, storey, T, dest_storey))
 		return FALSE
 	var/list/doors
-	var/check_astar = (!dest_storey && !storey)
-	var/reverse_dir = check_astar ? get_dir(T, cur) : 0
+	var/reverse_dir = get_dir(T, cur)
 	for(var/atom/movable/AM as anything in T) // any storey: checked per-atom below
 		if(istype(AM, /obj/structure/mineral_door))
 			if(!has_storeys || AM.storey == dest_storey)
@@ -56,9 +55,11 @@
 			if(L.buckled && L.density && L != mover && (!has_storeys || storey_of(L) == dest_storey))
 				return FALSE
 			continue
-		if(check_astar && isobj(AM))
+		if(isobj(AM))
 			var/obj/O = AM
-			if(has_storeys && !storey_shares(O, storey))
+			if(istype(O, /obj/structure/storey) || istype(O, /obj/structure/gate))
+				continue
+			if(has_storeys && !storey_shares(O, dest_storey))
 				continue
 			if(!O.CanAStarPass(reverse_dir, mover))
 				return FALSE
@@ -358,6 +359,11 @@
 					if(TICK_CHECK)
 						return
 					continue // wait for it to open
+				if(dwarf_ai_yield_step(movable_pawn, next_step, step_storey))
+					controller.movement_path = null
+					if(TICK_CHECK)
+						return
+					continue
 
 		// No path yet, or the step failed: search again, a few times at most.
 		if(!COOLDOWN_FINISHED(controller, repath_cooldown))
@@ -443,6 +449,47 @@
 	controller.blackboard -= "dwarf_opened_gate"
 	if(gate?.open && gate.loc == left)
 		gate.toggle_open()
+
+/// When a 1-tile stair or corridor step is blocked by another unbuckled AI mob, nudges the
+/// idle blocker aside (or steps mover aside) so opposing traffic does not deadlock.
+/proc/dwarf_ai_yield_step(atom/movable/mover, turf/blocked, step_storey)
+	var/turf/here = get_turf(mover)
+	if(!here || !blocked)
+		return FALSE
+	var/mob/living/blocker
+	for(var/mob/living/L in storey_contents_at(blocked, step_storey))
+		if(L != mover && L.density && !L.buckled && L.stat == CONSCIOUS && !L.client)
+			blocker = L
+			break
+	if(!blocker)
+		return FALSE
+	var/blocker_storey = storey_of(blocker)
+	for(var/direction in shuffle(GLOB.cardinals))
+		var/turf/side = get_step(blocked, direction)
+		if(!side || side == here)
+			continue
+		var/side_storey = GLOB.storey_pieces_count ? storey_step_from(blocker_storey, blocked, side) : blocker_storey
+		if(!dwarf_ai_can_step(blocker, blocked, side, blocker_storey, side_storey))
+			continue
+		if(GLOB.fortress && ishuman(blocker) && !GLOB.fortress.burrow_allows_tile(blocker, side, side_storey))
+			continue
+		blocker.Move(side, direction)
+		if(get_turf(blocker) == side)
+			return TRUE
+	var/my_storey = storey_of(mover)
+	for(var/direction in shuffle(GLOB.cardinals))
+		var/turf/side = get_step(here, direction)
+		if(!side || side == blocked)
+			continue
+		var/side_storey = GLOB.storey_pieces_count ? storey_step_from(my_storey, here, side) : my_storey
+		if(!dwarf_ai_can_step(mover, here, side, my_storey, side_storey))
+			continue
+		if(GLOB.fortress && ishuman(mover) && !GLOB.fortress.burrow_allows_tile(mover, side, side_storey))
+			continue
+		mover.Move(side, direction)
+		if(get_turf(mover) == side)
+			return TRUE
+	return FALSE
 
 #undef DWARF_PATH_RANGE
 #undef DWARF_PATH_BUDGET

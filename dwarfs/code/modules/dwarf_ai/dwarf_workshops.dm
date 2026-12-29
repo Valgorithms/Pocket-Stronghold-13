@@ -163,20 +163,30 @@
 		return FALSE
 	return !workshop.selected_recipe || workshop.selected_recipe.type == recipe
 
-/// The nearest free workshop on H's storey that makes recipe, or null.
+/// The nearest free workshop (same storey preferred, connected storeys fallback) that makes recipe, or null.
 /proc/dwarf_craft_workshop(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, recipe)
-	var/best_dist = INFINITY
+	var/best_same
+	var/best_same_dist = INFINITY
+	var/best_conn
+	var/best_conn_score = INFINITY
 	for(var/obj/structure/crafter/workshop in range(DWARF_CRAFT_SIGHT, H))
-		if(!same_storey(H, workshop) || controller.has_failed(workshop) || !dwarf_craft_workshop_free(workshop, recipe))
+		if(controller.has_failed(workshop) || !dwarf_craft_workshop_free(workshop, recipe) || !dwarf_ai_storey_near(H, workshop))
 			continue
 		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(workshop), storey_of(workshop)))
 			continue
 		var/dist = get_dist(H, workshop)
-		if(dist < best_dist)
-			best_dist = dist
-			. = workshop
+		if(same_storey(H, workshop))
+			if(dist < best_same_dist)
+				best_same_dist = dist
+				best_same = workshop
+		else if(!best_same)
+			var/score = dwarf_ai_storey_dist(H, workshop)
+			if(score < best_conn_score)
+				best_conn_score = score
+				best_conn = workshop
+	return best_same || best_conn
 
-/// The nearest thing of type held by H, stowed in H's belt/back storage, lying in sight on H's storey, or inside an accessible crate, or null.
+/// The nearest thing of type held by H, stowed in H's belt/back storage, lying in sight on H's storey, inside an accessible crate, or in a connected supply area, or null.
 /proc/dwarf_craft_find_part(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, type)
 	for(var/obj/item/I in H.held_items)
 		if(istype(I, type) && !controller.has_failed(I))
@@ -201,6 +211,25 @@
 			var/dist = get_dist(H, AM)
 			if(dist >= best_dist)
 				continue
+			for(var/obj/item/inner in AM.contents)
+				if(istype(inner, type) && !inner.anchored && !controller.has_failed(inner))
+					best_dist = dist
+					. = inner
+					break
+	if(.)
+		return
+	best_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_CRAFT_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, AM)
+		if(dist >= best_dist)
+			continue
+		if(isitem(AM))
+			var/obj/item/I = AM
+			if(istype(I, type) && !I.anchored && isturf(I.loc) && !controller.has_failed(I))
+				best_dist = dist
+				. = I
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
 			for(var/obj/item/inner in AM.contents)
 				if(istype(inner, type) && !inner.anchored && !controller.has_failed(inner))
 					best_dist = dist

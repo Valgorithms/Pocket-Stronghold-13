@@ -42,7 +42,7 @@
 	if(S?.order != SQUAD_ORDER_KILL)
 		return null
 	var/mob/living/target = S.kill_target?.resolve()
-	if(!target || target.stat != CONSCIOUS || target.z != H.z || !same_storey(H, target) || get_dist(H, target) > DWARF_CHASE_RANGE || controller.has_failed(target))
+	if(!target || target.stat != CONSCIOUS || target.z != H.z || !dwarf_ai_storey_near(H, target) || get_dist(H, target) > DWARF_CHASE_RANGE || controller.has_failed(target))
 		return null
 	return target
 
@@ -60,29 +60,62 @@
 			best_force = I.force
 			. = I
 
-/// A loose piece of S's uniform H lacks, or a weapon if H has none, lying in sight on
-/// H's storey, or null.
+/// A loose or crated piece of S's uniform H lacks, or a weapon if H has none, lying in sight on
+/// H's storey or in a connected supply area, or null.
 /proc/dwarf_ai_loose_gear(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/squad/S)
 	var/list/missing = GLOB.fortress.missing_uniform(H, S)
 	var/want_weapon = !dwarf_ai_weapon(H)
 	if(!length(missing) && !want_weapon)
 		return null
 	var/best_dist = INFINITY
-	for(var/obj/item/I in oview(DWARF_GEAR_SIGHT, H))
-		if(I.anchored || !isturf(I.loc) || !same_storey(H, I) || controller.has_failed(I))
+	for(var/atom/movable/AM in oview(DWARF_GEAR_SIGHT, H))
+		if(!same_storey(H, AM))
 			continue
-		var/wanted = want_weapon && trade_category(I) == "weapons"
-		if(!wanted)
-			for(var/path in missing)
-				if(istype(I, path))
-					wanted = TRUE
+		if(isitem(AM))
+			var/obj/item/I = AM
+			if(I.anchored || !isturf(I.loc) || controller.has_failed(I) || !dwarf_ai_gear_matches(I, want_weapon, missing))
+				continue
+			var/dist = get_dist(H, I)
+			if(dist < best_dist)
+				best_dist = dist
+				. = I
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
+			var/dist = get_dist(H, AM)
+			if(dist >= best_dist)
+				continue
+			for(var/obj/item/inner in AM.contents)
+				if(!inner.anchored && !controller.has_failed(inner) && dwarf_ai_gear_matches(inner, want_weapon, missing))
+					best_dist = dist
+					. = inner
 					break
-		if(!wanted)
+	if(.)
+		return
+	best_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_GEAR_SIGHT))
+		var/dist = dwarf_ai_storey_dist(H, AM)
+		if(dist >= best_dist)
 			continue
-		var/dist = get_dist(H, I)
-		if(dist < best_dist)
-			best_dist = dist
-			. = I
+		if(isitem(AM))
+			var/obj/item/I = AM
+			if(!I.anchored && isturf(I.loc) && !controller.has_failed(I) && dwarf_ai_gear_matches(I, want_weapon, missing))
+				best_dist = dist
+				. = I
+			continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
+			for(var/obj/item/inner in AM.contents)
+				if(!inner.anchored && !controller.has_failed(inner) && dwarf_ai_gear_matches(inner, want_weapon, missing))
+					best_dist = dist
+					. = inner
+					break
+
+/proc/dwarf_ai_gear_matches(obj/item/I, want_weapon, list/missing)
+	if(want_weapon && trade_category(I) == "weapons")
+		return TRUE
+	for(var/path in missing)
+		if(istype(I, path))
+			return TRUE
+	return FALSE
 
 /// The ranged weapon H carries (held first, then worn), or null.
 /proc/dwarf_ai_ranged_weapon(mob/living/carbon/human/H)
@@ -238,9 +271,20 @@
 // ---- behaviors ------------------------------------------------------------------------
 
 /datum/ai_behavior/dwarf_need/take_gear/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/I)
-	return isturf(I.loc) && !I.anchored && same_storey(H, I) && !controller.has_failed(I)
+	return dwarf_ai_item_accessible(H, controller, I, TRUE)
 
 /datum/ai_behavior/dwarf_need/take_gear/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/I)
+	if(istype(I.loc, /obj/structure/closet/crate))
+		var/obj/structure/closet/crate/C = I.loc
+		if(!dwarf_ai_crate_usable(H, controller, C) || (!C.opened && !C.open(H)))
+			return FALSE
+		if(QDELETED(I) || QDELETED(H))
+			return FALSE
+		if(I.loc == C)
+			I.forceMove(get_turf(C))
+			I.set_storey(storey_of(C))
+	else if(!same_storey(H, I))
+		return FALSE
 	if(dwarf_ai_put_on(H, I))
 		return TRUE
 	if(I.loc == H)
@@ -262,7 +306,7 @@
 
 /datum/ai_behavior/dwarf_march/perform(delta_time, datum/ai_controller/dwarf/controller, turf/spot)
 	. = ..()
-	finish_action(controller, get_dist(controller.pawn, spot) <= required_distance)
+	finish_action(controller, storey_of(controller.pawn) == dwarf_ai_target_storey(controller, spot) && get_dist(controller.pawn, spot) <= required_distance)
 
 // A walk or fight the path search gave up on is not tried again for a while.
 /datum/ai_behavior/dwarf_march/finish_action(datum/ai_controller/dwarf/controller, succeeded)
@@ -300,8 +344,10 @@
 	if(QDELETED(target) || target.stat != CONSCIOUS)
 		finish_action(controller, TRUE)
 		return
-	if(!may_fight(H) || !same_storey(H, target) || get_dist(H, target) > DWARF_CHASE_RANGE)
+	if(!may_fight(H) || !dwarf_ai_storey_near(H, target) || get_dist(H, target) > DWARF_CHASE_RANGE)
 		finish_action(controller, FALSE)
+		return
+	if(!same_storey(H, target))
 		return
 	if(get_dist(H, target) <= 1)
 		dwarf_ai_strike(H, target)

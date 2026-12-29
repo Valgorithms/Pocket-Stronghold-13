@@ -71,6 +71,7 @@
 #include "discord_bridge.dm"
 #include "discord_play_agent.dm"
 #include "dwarf_ai_benches.dm"
+#include "dwarf_ai_cross_storey.dm"
 #include "dwarf_ai_gates.dm"
 #include "dwarf_ai_smart.dm"
 #include "elves.dm"

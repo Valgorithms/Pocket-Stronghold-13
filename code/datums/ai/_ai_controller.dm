@@ -124,6 +124,10 @@ multiple modular subtrees with behaviors
 	return TRUE
 
 
+/// Returns TRUE when pawn is close enough (and on the right storey, if applicable) to engage target.
+/datum/ai_controller/proc/in_engagement_range(atom/target, required_distance)
+	return get_dist(pawn, target) <= required_distance
+
 ///Runs any actions that are currently running
 /datum/ai_controller/process(delta_time)
 	if(!able_to_run())
@@ -150,7 +154,7 @@ multiple modular subtrees with behaviors
 		var/action_delta_time = max(current_behavior.action_cooldown * 0.1, delta_time)
 
 		if(current_behavior.behavior_flags & AI_BEHAVIOR_REQUIRE_MOVEMENT && current_movement_target) //Might need to move closer
-			if(current_behavior.required_distance >= get_dist(pawn, current_movement_target)) ///Are we close enough to engage?
+			if(in_engagement_range(current_movement_target, current_behavior.required_distance)) ///Are we close enough to engage?
 				if(ai_movement.moving_controllers[src] == current_movement_target) //We are close enough, if we're moving stop.else
 					ai_movement.stop_moving_towards(src)
 				ProcessBehavior(action_delta_time, current_behavior)
