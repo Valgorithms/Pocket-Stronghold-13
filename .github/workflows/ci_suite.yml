@@ -136,16 +136,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true
-      - name: Restore SpacemanDMM cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/SpacemanDMM
-          key: ${{ runner.os }}-spacemandmm-${{ secrets.CACHE_PURGE_KEY }}
+          submodules: recursive
       - name: Install Tools
         run: |
           pip3 install setuptools
-          bash tools/ci/install_spaceman_dmm.sh dreamchecker
           tools/bootstrap/python -c ''
       - name: Run Linters
         run: |
@@ -161,7 +155,7 @@ jobs:
           python3 -B core/tools/storeys/check_storey_lookups.py check --dme tgstation.dme --baseline tools/ci/storey_lookups_baseline.json
       - name: Run DreamChecker
         shell: bash
-        run: ~/dreamchecker 2>&1 | bash tools/ci/annotate_dm.sh
+        run: python3 -B core/tools/dreamchecker/dreamchecker_lint.py lint --environment tgstation.dme --baseline tools/ci/dreamchecker_baseline.json --output .ci/lint
 
   run_tgui:
     needs: [changes, local-attestation-tgui]
