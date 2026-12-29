@@ -87,24 +87,26 @@
 			best_force = I.force
 			. = I
 
-/// What H could strike with when it comes to it: a weapon, else the heaviest thing in hand, such as a pick, or null.
+/// What H could strike with when it comes to it: a weapon, else the heaviest thing in hand or on the belt, such as a pick, or null.
 /proc/dwarf_ai_club(mob/living/carbon/human/H)
 	RETURN_TYPE(/obj/item)
 	. = dwarf_ai_weapon(H)
 	if(.)
 		return
 	var/best = DWARF_CLUB_FORCE
-	for(var/obj/item/I in H.held_items)
+	for(var/obj/item/I in H.held_items + H.get_equipped_items(TRUE) + dwarf_ai_stowed_items(H))
 		if(I.force >= best)
 			best = I.force
 			. = I
 
-/// TRUE when H and the others at hand can take on beast together, or hunger and thirst leave H, with something heavy in hand, no choice. Nobody
+/// TRUE when H and the others at hand can take on beast together, or hunger and thirst leave H, with something heavy at hand, no choice. Nobody
 /// goes for a megabeast like that, or for people under arms.
 /proc/dwarf_ai_stands_together(mob/living/carbon/human/H, mob/living/simple_animal/hostile/beast)
 	if(!istype(beast) || istype(beast, /mob/living/simple_animal/hostile/cave_dragon/megabeast) || H.is_child() || H.health < H.maxHealth * DWARF_SOLDIER_HURT)
 		return FALSE
 	if((H.nutrition < DWARF_DESPERATE || H.hydration < DWARF_DESPERATE) && dwarf_ai_club(H))
+		return TRUE
+	if(H.nutrition <= 0 || H.hydration <= 0) // better fists than to wait for the end
 		return TRUE
 	var/strength = 0
 	for(var/mob/living/carbon/human/other as anything in GLOB.dwarf_list)
@@ -346,7 +348,7 @@
 		weapon = null
 	if(!weapon)
 		weapon = dwarf_ai_club(H) || H.get_active_held_item()
-		if(weapon && !dwarf_ai_wield(H, weapon))
+		if(weapon && ((dwarf_ai_is_stowed(H, weapon) && !dwarf_ai_withdraw_stowed(H, weapon, H.ai_controller)) || !dwarf_ai_wield(H, weapon)))
 			weapon = null
 	H.face_atom(target)
 	H.a_intent = INTENT_HARM

@@ -246,7 +246,7 @@
 			return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat && dwarf_ai_faces_game(H, controller, threat)) // fierce game it was told to hunt (dwarf_hunting.dm)
 		return SUBTREE_RETURN_FINISH_PLANNING
-	else if(threat && !controller.has_failed(threat) && dwarf_ai_stands_together(H, threat)) // a wild beast in the tunnels (dwarf_military.dm)
+	else if(threat && (!controller.has_failed(threat) || (same_storey(H, threat) && get_dist(H, threat) <= 1)) && dwarf_ai_stands_together(H, threat)) // a wild beast in the tunnels (dwarf_military.dm)
 		controller.queue_behavior(/datum/ai_behavior/dwarf_fight/together, threat)
 		return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat)
