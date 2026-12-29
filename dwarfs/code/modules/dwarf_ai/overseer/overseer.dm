@@ -301,7 +301,8 @@
 /// TRUE when a bar, planks or bricks I may be the first in bp: there is enough of that metal, wood or stone for the whole of it, since it takes no other then.
 /datum/overseer/proc/kind_suffices(obj/item/I, obj/structure/blueprint/bp, req)
 	if(enabled && (istype(I, /obj/item/stack/sheet/planks) || istype(I, /obj/item/stack/sheet/stone)) && !(req in bp.req_materials))
-		return !I.materials || sheets_of[I.materials] >= bp.get_req_amount(req)
+		var/obj/item/stack/sheet/sheets = I
+		return !I.materials || max(sheets.amount, sheets_of[I.materials]) >= bp.get_req_amount(req)
 	if(!enabled || !istype(I, /obj/item/ingot) || bp.req_materials[/obj/item/ingot])
 		return TRUE
 	var/needed = bp.get_req_amount(/obj/item/ingot)

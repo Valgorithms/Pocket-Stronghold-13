@@ -237,6 +237,8 @@
 		var/fit = H.get_skill_level(/datum/skill/melee) * 2
 		if(H.fortress_profession in list("Farmer", "Blacksmith", "Cook"))
 			fit -= 3
+		if(dwarf_ai_club(H))
+			fit += 2
 		if(fit > best)
 			best = fit
 			. = H
@@ -267,10 +269,12 @@
 	var/gathered = 0
 	var/least = striking ? (enemy.health <= SQUAD_LAST_BLOWS ? SQUAD_LAST_HEALTH : OVERSEER_SPENT) : 0.6
 	var/den = is_cave_beast(enemy)
+	var/strength = 0
 	for(var/mob/living/carbon/human/H as anything in soldiers())
-		if(H.stat != CONSCIOUS || H.health < H.maxHealth * least || (!striking && !(den ? dwarf_ai_club(H) : dwarf_ai_weapon(H))))
+		if(H.stat != CONSCIOUS || H.health < H.maxHealth * least || (!striking && !den && !dwarf_ai_weapon(H)))
 			continue
 		fit++
+		strength += dwarf_ai_strength(H)
 		if((storey_of(H) in list(0, -1)) && get_dist(H, stairs) <= OVERSEER_GATHER_RANGE)
 			gathered++
 	// Few are left, but so is little of the beast: running now would lose it all.
@@ -282,9 +286,9 @@
 	if(!striking && holds_below() && !storey_of(enemy) && world.time <= enemy_since + OVERSEER_PATIENCE)
 		return FALSE
 	var/together = gathered >= max(fit * OVERSEER_GATHERED, OVERSEER_FEWEST)
-	// It sits in a room, however far along the corridor. Nobody waits for it to come.
+	// It sits in a room, however far along the corridor. Nobody waits for it to come, only for each other to fetch a pick.
 	if(den)
-		return striking || together
+		return striking || (together && (strength >= enemy.health || world.time > enemy_since + OVERSEER_PATIENCE))
 	if(world.time > enemy_since + OVERSEER_PATIENCE)
 		return striking || together
 	return distance <= (striking ? OVERSEER_REACH : together ? OVERSEER_STRIKE : OVERSEER_GATHER_RANGE)

@@ -27,6 +27,8 @@
 #define DWARF_BIG_BEAST 150
 #define DWARF_FIST_FORCE 4
 #define DWARF_CLUB_FORCE 8
+/// Somebody called to arms with nothing to strike with takes a heavy tool too.
+#define DWARF_WANTS_CLUB 2
 /// How many blows of everybody together a beast may take, for them to go for it.
 #define DWARF_BLOWS 9
 /// Somebody this hungry or thirsty runs no more.
@@ -104,6 +106,11 @@
 			best = I.force
 			. = I
 
+/// How much H takes off a beast's health in a fight at others' side, about: more with something heavy at hand.
+/proc/dwarf_ai_strength(mob/living/carbon/human/H)
+	var/obj/item/club = dwarf_ai_club(H)
+	return (club ? club.force : DWARF_FIST_FORCE) * DWARF_BLOWS
+
 /// TRUE when H and the others at hand can take on beast together, or hunger and thirst leave H, with something heavy at hand, no choice. Nobody
 /// goes for a megabeast like that, or for people under arms.
 /proc/dwarf_ai_stands_together(mob/living/carbon/human/H, mob/living/simple_animal/hostile/beast)
@@ -117,9 +124,8 @@
 	for(var/mob/living/carbon/human/other as anything in GLOB.dwarf_list)
 		if(other.stat != CONSCIOUS || other.z != beast.z || get_dist(other, beast) > DWARF_HELP_RANGE || !same_storey(other, beast) || other.is_child() || other.health < other.maxHealth * DWARF_SOLDIER_HURT)
 			continue
-		var/obj/item/club = dwarf_ai_club(other)
-		strength += club ? club.force : DWARF_FIST_FORCE
-	return strength * DWARF_BLOWS >= beast.health
+		strength += dwarf_ai_strength(other)
+	return strength >= beast.health
 
 /// A weapon lying near H, who has none in this fight, or null.
 /proc/dwarf_ai_dropped_weapon(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -139,6 +145,8 @@
 /proc/dwarf_ai_loose_gear(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/squad/S)
 	var/list/missing = GLOB.fortress.missing_uniform(H, S)
 	var/want_weapon = !dwarf_ai_weapon(H)
+	if(want_weapon && S.order != SQUAD_ORDER_TRAIN && dwarf_ai_on_duty(H) && !dwarf_ai_club(H))
+		want_weapon = DWARF_WANTS_CLUB
 	if(!length(missing) && !want_weapon)
 		return null
 	var/best_dist = INFINITY
@@ -185,6 +193,8 @@
 
 /proc/dwarf_ai_gear_matches(obj/item/I, want_weapon, list/missing)
 	if(want_weapon && trade_category(I) == "weapons")
+		return TRUE
+	if(want_weapon == DWARF_WANTS_CLUB && I.force >= DWARF_CLUB_FORCE)
 		return TRUE
 	for(var/path in missing)
 		if(istype(I, path))
@@ -327,6 +337,11 @@
 		return FALSE
 	var/datum/squad/S = GLOB.fortress.squad_of(H)
 	var/list/uniform = S?.uniform
+	// Called to arms with bare hands, a pick or an axe will do. What it was carrying goes down for it.
+	if(I.force >= DWARF_CLUB_FORCE && dwarf_ai_on_duty(H) && !dwarf_ai_club(H) && !is_type_in_list(I, uniform))
+		for(var/obj/item/stack/load in H.held_items)
+			H.dropItemToGround(load)
+		return H.put_in_hands(I)
 	for(var/slot in fortress_dress_order())
 		if(!(I.slot_flags & slot))
 			continue
@@ -480,6 +495,7 @@
 #undef DWARF_HELP_RANGE
 #undef DWARF_FIST_FORCE
 #undef DWARF_CLUB_FORCE
+#undef DWARF_WANTS_CLUB
 #undef DWARF_BLOWS
 #undef DWARF_DESPERATE
 #undef DWARF_REARM_RANGE
