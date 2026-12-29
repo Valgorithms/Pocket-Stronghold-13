@@ -61,6 +61,10 @@
 	var/tmp/pick_hardness = 1
 	/// The bar it keeps for a better pick, as a weak reference, or null.
 	var/tmp/datum/weakref/kept_ingot
+	/// How many picks bite harder rock than a common one does.
+	var/tmp/hard_picks = 0
+	/// TRUE while there is a bar for another such pick.
+	var/tmp/hard_bar = FALSE
 	/// Weak references to the tongs and smithing hammers that lie about.
 	var/tmp/list/smith_tools = list()
 	/// TRUE while a bar is in somebody's tongs or on an anvil, or a forged part lies about.
@@ -182,6 +186,7 @@
 	wares = list()
 	bars_of = list()
 	smith_tools = list()
+	hard_picks = 0
 	forging = FALSE
 	better_pick_begun = FALSE
 	var/hardest = 0
@@ -194,10 +199,11 @@
 			continue
 		if(I.for_merchants)
 			wares += WEAKREF(I)
-		if(I.tool_behaviour == TOOL_PICKAXE && I.hardness > hardest)
+		if(I.tool_behaviour == TOOL_PICKAXE)
 			var/turf/site = get_turf(I)
 			if(site?.z == z0)
-				hardest = I.hardness
+				hardest = max(hardest, I.hardness)
+				hard_picks += dwarf_ai_pick_bites(I.hardness, -2)
 		var/atom/place = I.loc
 		if(isturf(place) && place.z == z0 && (istype(I, /obj/item/tongs) || istype(I, /obj/item/smithing_hammer)))
 			smith_tools += WEAKREF(I)
@@ -249,10 +255,18 @@
 			stocks["food"]++
 	pick_hardness = max(hardest, 1)
 	kept_ingot = null
+	hard_bar = best_bar && dwarf_ai_pick_bites(dwarf_ai_bar_hardness(best_bar), -2)
 	if(best_bar && dwarf_ai_bar_hardness(best_bar) > pick_hardness && !dwarf_ai_pick_bites(pick_hardness, -OVERSEER_LEVELS))
 		kept_ingot = WEAKREF(best_bar)
 		if(!ismob(best_bar.loc))
 			bars_of[best_bar.materials]--
+
+/// How many picks for the harder rock it wants: one until there is some to dig, then more as the fortress grows.
+/datum/overseer/proc/hard_picks_wanted()
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.storey < -1)
+			return 1 + round(GLOB.fortress.population() / 8)
+	return 1
 
 /// The metal its anvil is begun with, else the one there is most of.
 /datum/overseer/proc/smithy_metal()

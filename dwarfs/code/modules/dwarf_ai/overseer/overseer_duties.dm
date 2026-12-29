@@ -68,6 +68,38 @@
 			best = rank
 			. = H
 
+/// H lays the builder's hammer down for somebody who has the time to build.
+/datum/overseer/proc/leave_hammer(mob/living/carbon/human/H)
+	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_BUILDER_HAMMER)
+	if(!hammer)
+		return
+	if(dwarf_ai_is_stowed(H, hammer))
+		dwarf_ai_withdraw_stowed(H, hammer, H.ai_controller)
+	if(hammer in H.held_items)
+		H.dropItemToGround(hammer)
+
+/// The one of people with the hardest pick, while rock is marked that a common pick doesn't bite, or null.
+/datum/overseer/proc/deep_digger(list/people)
+	RETURN_TYPE(/mob/living/carbon/human)
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/list/hard = list()
+	for(var/key in fort.designations)
+		var/kind = fort.designations[key]
+		var/list/spot = kind == DESIGNATE_CHOP ? null : fort.designation_spot_cached(key)
+		var/storey = spot ? designation_rock_storey(kind, spot[2]) : 0
+		if(spot && !dwarf_ai_pick_bites(1, storey))
+			hard |= storey
+	var/hardest = 0
+	for(var/mob/living/carbon/human/H as anything in people)
+		var/obj/item/pick = dwarf_ai_tool(H, TOOL_PICKAXE)
+		if(!pick || pick.hardness <= hardest || !can_work_labor(H, FORTRESS_LABOR_MINE))
+			continue
+		for(var/storey in hard)
+			if(dwarf_ai_pick_bites(pick.hardness, storey))
+				hardest = pick.hardness
+				. = H
+				break
+
 /datum/overseer/proc/assign_duties()
 	var/list/free = list()
 	var/list/kept = list()
@@ -88,12 +120,18 @@
 		kept["farm"]++
 		most--
 		free -= grower
-		var/obj/item/hammer = length(free) ? dwarf_ai_tool(grower, TOOL_BUILDER_HAMMER) : null
-		if(hammer && wanted["build"])
-			if(dwarf_ai_is_stowed(grower, hammer))
-				dwarf_ai_withdraw_stowed(grower, hammer, grower.ai_controller)
-			if(hammer in grower.held_items)
-				grower.dropItemToGround(hammer)
+		if(length(free) && wanted["build"])
+			leave_hammer(grower)
+	// Whoever has a pick that goes into the deeper rock digs there, whatever else they could do.
+	for(var/i in 1 to hard_picks_wanted())
+		var/mob/living/carbon/human/digger = most > 0 ? deep_digger(free) : null
+		if(!digger)
+			break
+		digger.ai_controller.blackboard["dwarf_first_work"] = "dig"
+		most--
+		free -= digger
+		if(length(free) && wanted["build"])
+			leave_hammer(digger)
 	// Only who has the builder's hammer can put things together, so they build while there is anything to.
 	for(var/mob/living/carbon/human/H as anything in free.Copy())
 		if(kept["build"] < wanted["build"] && most > 0 && dwarf_ai_tool(H, TOOL_BUILDER_HAMMER) && can_work_labor(H, duties["build"][1]))
@@ -167,7 +205,7 @@
 		if("haul")
 			return dwarf_ai_haul_goods(H, controller)
 		if("dig")
-			return dwarf_ai_labour(H, controller)
+			return dwarf_ai_labour(H, controller) || (length(GLOB.fortress.designations) && dwarf_ai_by_the_stairs(H, controller))
 	return FALSE
 
 #undef OVERSEER_FOCUS_TIME

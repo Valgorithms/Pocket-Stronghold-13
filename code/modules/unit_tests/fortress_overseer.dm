@@ -61,6 +61,27 @@
 	TEST_ASSERT(!overseer.open_blueprints() || !(hammer in farmer.held_items), "and puts the hammer down for a builder")
 	overseer.rooms -= farm
 
+	// Whoever has the only pick for harder rock digs it.
+	var/mob/living/carbon/human/digger = made[3]
+	var/obj/item/pickaxe/pick = allocate(/obj/item/pickaxe, get_turf(digger))
+	pick.hardness = 4
+	digger.put_in_hands(pick)
+	digger.ai_controller.blackboard["dwarf_first_work"] = "build"
+	TEST_ASSERT(!overseer.deep_digger(made), "nobody is set to dig while no hard rock is marked")
+	var/key = designation_key(base, -2)
+	var/datum/map_generator/kept_rock = SSmapping.storey_generators[STOREY_KEY(-2)]
+	var/datum/map_generator/rock = new(base.z)
+	rock.hardness_level = 2
+	SSmapping.storey_generators[STOREY_KEY(-2)] = rock
+	fort.designations[key] = DESIGNATE_DIG
+	overseer.assign_duties()
+	TEST_ASSERT_EQUAL(digger.ai_controller.blackboard["dwarf_first_work"], "dig", "who has the hard pick digs, though they were building")
+	fort.designations -= key
+	SSmapping.storey_generators[STOREY_KEY(-2)] = kept_rock
+	qdel(rock)
+	digger.ai_controller.blackboard["dwarf_first_work"] = null
+	qdel(pick)
+
 	// Squads: half the hands, raised for a player's call without a barracks. A great beast an earlier test left would call up more.
 	for(var/mob/living/simple_animal/hostile/cave_dragon/megabeast/left in GLOB.mob_living_list)
 		qdel(left)

@@ -239,7 +239,7 @@
 		if(QDELETED(bp) || !isturf(bp.loc) || bp.z != H.z || !dwarf_ai_storey_near(H, bp) || controller.has_failed(bp) || GLOB.fortress.work_claimed(H, bp))
 			continue
 		var/dist = dwarf_ai_storey_dist(H, bp)
-		if(dist > DWARF_AI_PATH_RANGE || !GLOB.fortress.burrow_allows_tile(H, bp.loc, storey_of(bp)))
+		if((dist > DWARF_AI_PATH_RANGE && !GLOB.fortress.overseer?.room_at(bp)) || !GLOB.fortress.burrow_allows_tile(H, bp.loc, storey_of(bp)))
 			continue
 		// Beds eat planks: what makes things comes first, and the overseer's rooms one after another.
 		near[bp] = dist + (istype(bp, /obj/structure/blueprint/bed) ? DWARF_AI_PATH_RANGE : 0) + 8 * GLOB.fortress.overseer?.rooms_before(bp)
@@ -257,6 +257,7 @@
 /// One step towards building bp; making says whether H may make what it lacks. Returns TRUE when it queued something.
 /proc/dwarf_ai_work_on_blueprint(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp, making = TRUE)
 	var/list/lacking = list()
+	var/far = get_dist(H, bp) > DWARF_AI_PATH_RANGE
 	for(var/req in bp.reqs)
 		if(bp.get_req_amount(req) - bp.get_amount(req) <= 0)
 			continue
@@ -265,6 +266,8 @@
 			lacking += list(req)
 			continue
 		if((mat in H.held_items) || dwarf_ai_is_stowed(H, mat))
+			if(far)
+				return dwarf_ai_by_the_stairs(H, controller)
 			controller.blackboard["dwarf_blueprint_item"] = WEAKREF(mat)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_add, bp)
 		else if(get_dist(H, mat) <= DWARF_AI_PATH_RANGE * 0.75 || !dwarf_ai_head_for(H, controller, get_turf(mat), storey_of(mat)))
@@ -289,6 +292,8 @@
 			return FALSE
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, hammer)
 		return TRUE
+	if(far)
+		return dwarf_ai_by_the_stairs(H, controller)
 	controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_build, bp)
 	return TRUE
 

@@ -71,6 +71,14 @@
 	var/atom/home = dwarf_ai_home(H)
 	return home && get_dist(H, home) > DWARF_AI_PATH_RANGE + HOMEWARD_THERE && dwarf_ai_head_for(H, controller, get_turf(home), storey_of(home))
 
+/// Work in a room beyond one walk: H goes back to the stairs first, from where every room of the overseer's is within one. TRUE when H is on the way.
+/proc/dwarf_ai_by_the_stairs(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/overseer/overseer = GLOB.fortress?.overseer
+	var/turf/stairs = overseer?.enabled && !isnull(overseer.x0) && locate(overseer.x0, overseer.y0, overseer.z0)
+	if(!stairs || stairs.z != H.z || get_dist(H, stairs) <= 3 || get_dist(H, stairs) > DWARF_AI_PATH_RANGE)
+		return FALSE
+	return dwarf_ai_head_for(H, controller, stairs, min(storey_of(H), -1))
+
 /// While the overseer's alarm is on, who is outside and doesn't fight goes down the stairs. TRUE when H is on the way.
 /proc/dwarf_ai_go_below(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	var/datum/overseer/overseer = GLOB.fortress?.overseer

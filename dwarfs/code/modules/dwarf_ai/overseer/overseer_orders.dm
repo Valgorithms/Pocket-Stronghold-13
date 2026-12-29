@@ -72,7 +72,7 @@
 			.[/obj/item/ingot] = list("metal ingot", OVERSEER_BATCH)
 		if(stocks["bars"] >= 1 || forging)
 			// The harder pick comes before everything else: it opens the next level.
-			if(kept_ingot || better_pick_begun)
+			if(kept_ingot || better_pick_begun || (hard_bar && hard_picks < hard_picks_wanted()))
 				.[/obj/item/pickaxe] = list("pickaxe", 1)
 			for(var/path in tools)
 				if(have[path] < tools[path][2] && !.[path])
@@ -146,7 +146,11 @@
 			if(room.plan != id || (room.stage != OVERSEER_DONE && room != overseer.crafts_table()))
 				continue
 			var/turf/T = overseer.room_spot(room, 2, 2)
-			if(controller.has_failed(T) || (storey_of(H) == room.storey && get_dist(H, T) <= OVERSEER_BENCH_NEAR) || get_dist(H, T) > DWARF_AI_PATH_RANGE)
+			if(controller.has_failed(T) || (storey_of(H) == room.storey && get_dist(H, T) <= OVERSEER_BENCH_NEAR))
+				continue
+			if(get_dist(H, T) > DWARF_AI_PATH_RANGE)
+				if(dwarf_ai_by_the_stairs(H, controller))
+					return TRUE
 				continue
 			controller.blackboard["dwarf_target_storey"] = room.storey
 			controller.queue_behavior(/datum/ai_behavior/dwarf_march, T)

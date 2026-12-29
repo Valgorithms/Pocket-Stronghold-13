@@ -144,7 +144,7 @@
 	if(initial(crop.edible))
 		return hungry ? 0 : 2
 	var/used = dwarf_farm_used_by(crop)
-	return used && overseer.count_done(used) && kept < DWARF_CROP_AHEAD ? 1 : 3
+	return used && overseer.count_rooms(used) && kept < DWARF_CROP_AHEAD ? 1 : 3
 
 /// TRUE while the fortress has too little grain for torches, both in store and growing.
 /proc/dwarf_farm_wants_torches()
