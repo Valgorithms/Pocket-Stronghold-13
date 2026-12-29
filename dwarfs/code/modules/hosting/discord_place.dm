@@ -119,6 +119,7 @@
 	var/list/visited = GLOB.adventure?.place
 	if(S)
 		told["id"] = "zone [S.name]"
+		told["known"] = 1 // somewhere to come back to by its name
 		told["name"] = S.name
 		told["text"] = discord_place_kind(S.kind)
 		if(stockpile_is_room(S.kind) && S.owner_name)

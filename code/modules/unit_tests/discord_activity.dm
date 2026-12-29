@@ -528,6 +528,24 @@
 	walk_out(W)
 	if(dwarf.loc != T)
 		return "the walk should end in the tavern (ended at [dwarf.x - T.x],[dwarf.y - T.y])"
+
+	var/obj/structure/closet/crate/crate = allocate(/obj/structure/closet/crate, locate(T.x + 1, T.y, T.z))
+	var/list/told = list()
+	W.ground_due = 0
+	DA.add_ground_news(W, dwarf, told)
+	var/list/ground = told["ground"]
+	if(!length(ground?["id"]) || !findtext(ground["seen"], "[T.x],[T.y].") || !findtext(ground["seen"], "[T.x + 1],[T.y]#"))
+		return "the map should hear of the ground in sight and of what stands in the way (told [json_encode(told)])"
+	qdel(crate)
+	told = list()
+	W.ground_due = 0
+	DA.add_ground_news(W, dwarf, told)
+	if(told["ground"]?["seen"] != "[T.x + 1],[T.y].")
+		return "the map should hear of what changed, and no more (told [json_encode(told)])"
+	DA.apply_play_input(W, dwarf, list("do" = "walkto", "x" = off.x, "y" = off.y, "storey" = 0))
+	walk_out(W)
+	if(dwarf.loc != off)
+		return "a walk over the map should end where it was sent (ended at [dwarf.x - T.x],[dwarf.y - T.y] of 3,0)"
 	W.near = null
 	GLOB.fortress.remove_stockpile(hall)
 	return null
