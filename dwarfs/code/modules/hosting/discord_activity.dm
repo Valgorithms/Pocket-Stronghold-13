@@ -314,8 +314,6 @@
 	var/tmp/limb_serial = 0
 	/// Discord IDs that explicitly chose "Return to Lobby" on a fortress slot (discord_id -> TRUE).
 	var/tmp/list/returned_to_lobby = null
-	/// Discord ids whose view ended while they played, such as a page left in a hidden tab. They play on when it asks again.
-	var/tmp/list/plays_on = null
 	/// Short-lived lobby->slot transfers so waking retries re-emit elsewhere (discord_id -> list(dest, expires_at)).
 	var/tmp/list/pending_transfers = null
 	/// Scratch image reused for off-surface storey ground serialization.

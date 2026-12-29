@@ -64,3 +64,40 @@ GLOBAL_VAR_INIT(ps13_core_hooks_set, ps13_core_hooks_choose())
 
 /datum/core_hooks/ps13/limb_tracks_watched()
 	return ps13_discord_limbs_watched()
+
+// ---- Volumetric rolling mist / fog (core/modules/env_sim/fog_view.dm) ----
+
+/datum/core_hooks/ps13/fog_view_icon()
+	return 'core/core/icons/weather_fog.dmi'
+
+/datum/core_hooks/ps13/fog_view_plane()
+	return FULLSCREEN_PLANE
+
+/datum/core_hooks/ps13/fog_view_density_at(mob/M)
+	if(!isliving(M))
+		return 0
+	var/turf/T = get_turf(M)
+	if(!T)
+		return 0
+	var/area/A = get_area(T)
+	if(!A)
+		return 0
+	if(SSweather)
+		var/datum/weather/W = SSweather.get_weather(T.z, A)
+		if(W && (W.stage == MAIN_STAGE || W.stage == STARTUP_STAGE))
+			return W.stage == MAIN_STAGE ? 0.85 : 0.45
+	return 0
+
+/datum/core_hooks/ps13/fog_view_tint(mob/M)
+	return "#6c748c"
+
+/datum/core_hooks/ps13/fog_view_light_beam(mob/M)
+	if(!isliving(M) || !M.light_range)
+		return null
+	return list(
+		"dir" = M.dir,
+		"power" = clamp(M.light_range / 5, 0.5, 1.3),
+		"range" = clamp(M.light_range + 1, 3, 10),
+		"color" = M.light_color || "#ffdfb4",
+		"directional" = FALSE,
+	)

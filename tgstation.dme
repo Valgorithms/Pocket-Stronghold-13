@@ -1275,6 +1275,7 @@
 #include "core\core\modules\free_view\climb.dm"
 #include "core\core\modules\free_view\rising.dm"
 #include "core\core\modules\free_view\filming.dm"
+#include "core\core\modules\env_sim\fog_view.dm"
 #include "dwarfs\code\area\area.dm"
 #include "dwarfs\code\items\compass.dm"
 #include "dwarfs\code\items\damaz.dm"

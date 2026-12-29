@@ -15,4 +15,5 @@
 // Included from here and not from tgstation.dme, so that the names in it are known however the includes are sorted.
 #include "..\..\core\core\__defines\limbs.dm"
 #include "..\..\core\core\__defines\free_view.dm"
+#include "..\..\core\core\__defines\fog_view.dm"
 
