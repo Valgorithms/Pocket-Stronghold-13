@@ -152,6 +152,7 @@
 /datum/agent_api/ps13/status_extra(list/out)
 	var/datum/embark_site/site = embark_site()
 	out["fortress_role"] = fortress_role()
+	out["assets"] = ps13_asset_telemetry()
 	if(site?.fortress_id)
 		out["fortress_id"] = site.fortress_id
 	if(site?.fortress_name)

@@ -195,3 +195,27 @@ SUBSYSTEM_DEF(asset_prefetch)
 		asset_streamer_instance.clear_client(C)
 	else if(asset_ui_instance)
 		asset_ui_instance.clear_client(C)
+
+/// Returns operator telemetry for asset streaming and UI offload without eagerly allocating singletons.
+/proc/ps13_asset_telemetry()
+	var/list/stream_stats = asset_streamer_instance ? asset_streamer_instance.stats() : list(
+		"clients" = 0,
+		"queued_clients" = 0,
+		"pending" = 0,
+		"total_sent" = 0,
+		"total_dedup_skipped" = 0,
+		"total_dropped" = 0,
+		"total_preload_switches" = 0,
+	)
+	var/list/ui_stats = list(
+		"browse_sent_count" = asset_ui_instance ? asset_ui_instance.browse_sent_count : 0,
+		"browse_dedup_count" = asset_ui_instance ? asset_ui_instance.browse_dedup_count : 0,
+		"webroot_resolved_count" = asset_ui_instance ? asset_ui_instance.webroot_resolved_count : 0,
+		"default_mode" = asset_ui_instance ? asset_ui_instance.default_mode : ASSET_UI_MODE_AUTO,
+	)
+	return list(
+		"active" = ps13_asset_streaming_active(),
+		"manifest_loaded" = asset_manifest_instance ? (asset_manifest_instance.loaded ? TRUE : FALSE) : FALSE,
+		"streamer" = stream_stats,
+		"ui" = ui_stats,
+	)

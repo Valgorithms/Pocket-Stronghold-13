@@ -1,10 +1,15 @@
 {
   "schema": 1,
+  "base_url": null,
   "starter_pack": "starter",
+  "pack_subdir": "packs",
+  "ui_subdir": "ui",
+  "max_pack_bytes": 52428800,
   "packs": {
     "starter": {
       "priority": 100,
       "keep_time": -1,
+      "max_bytes": 5242880,
       "include": [
         "dwarfs/icons/turf/floors.dmi",
         "dwarfs/icons/turf/walls_stone.dmi",
@@ -15,6 +20,70 @@
         "icons/hud/screen_midnight.dmi",
         "dwarfs/sounds/tools/anvil/anvil_hit.ogg",
         "dwarfs/sounds/tools/hammer/hammer_hit.ogg"
+      ]
+    },
+    "dwarfs_icons": {
+      "priority": 92,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["fortress", "lobby", "adventure"]
+      },
+      "include": [
+        "dwarfs/icons/**/*.dmi"
+      ],
+      "exclude": [
+        "dwarfs/icons/turf/floors.dmi",
+        "dwarfs/icons/turf/walls_stone.dmi",
+        "dwarfs/icons/turf/walls_wooden.dmi",
+        "dwarfs/icons/effects/fortress.dmi",
+        "dwarfs/icons/items/storage.dmi",
+        "dwarfs/icons/structures/sign.dmi",
+        "dwarfs/icons/turf/grass.dmi",
+        "dwarfs/icons/turf/water.dmi",
+        "dwarfs/icons/mob/animals.dmi",
+        "dwarfs/icons/turf/walls_cavern.dmi",
+        "dwarfs/icons/effects/rockfall.dmi",
+        "dwarfs/icons/mob/hostile.dmi",
+        "dwarfs/icons/turf/lava.dmi",
+        "dwarfs/icons/mob/megabeasts.dmi",
+        "dwarfs/icons/effects/magiceffects.dmi",
+        "dwarfs/icons/ui/minigame/bg.dmi"
+      ]
+    },
+    "dwarfs_sounds": {
+      "priority": 88,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["fortress", "lobby", "adventure"]
+      },
+      "include": [
+        "dwarfs/sounds/**/*.ogg",
+        "dwarfs/sounds/**/*.wav"
+      ],
+      "exclude": [
+        "dwarfs/sounds/tools/anvil/anvil_hit.ogg",
+        "dwarfs/sounds/tools/hammer/hammer_hit.ogg",
+        "dwarfs/sounds/tools/axe/axe_chop.ogg",
+        "dwarfs/sounds/tools/hoe/hoe_dig.ogg",
+        "dwarfs/sounds/effects/collapse.ogg",
+        "dwarfs/sounds/structures/web_hit.ogg",
+        "dwarfs/sounds/mobs/troll/troll_death.ogg",
+        "dwarfs/sounds/effects/ignite.ogg",
+        "dwarfs/sounds/weapons/shield/shield_parry.ogg",
+        "dwarfs/sounds/tools/bow/shot.wav"
+      ]
+    },
+    "world_icons": {
+      "priority": 86,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["fortress", "lobby", "adventure"]
+      },
+      "include": [
+        "icons/**/*.dmi"
+      ],
+      "exclude": [
+        "icons/hud/screen_midnight.dmi"
       ]
     },
     "surface": {
@@ -66,11 +135,65 @@
         "rulesets": ["adventure"]
       },
       "include": [
-        "dwarfs/icons/turf/grass.dmi",
-        "dwarfs/icons/mob/hostile.dmi",
         "dwarfs/icons/ui/minigame/bg.dmi",
         "dwarfs/sounds/weapons/shield/shield_parry.ogg",
         "dwarfs/sounds/tools/bow/shot.wav"
+      ]
+    },
+    "audio_effects": {
+      "priority": 60,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["fortress", "lobby", "adventure"]
+      },
+      "include": [
+        "sound/runtime/**/*.ogg",
+        "sound/emotes/**/*.ogg",
+        "sound/machines/**/*.ogg",
+        "sound/effects/**/*.ogg",
+        "sound/weather/**/*.ogg",
+        "sound/hallucinations/**/*.ogg",
+        "sound/weapons/**/*.ogg",
+        "sound/items/**/*.ogg",
+        "sound/surgery/**/*.ogg",
+        "sound/voice/**/*.ogg",
+        "sound/health/**/*.ogg",
+        "sound/magic/**/*.ogg",
+        "sound/misc/**/*.ogg",
+        "sound/creatures/**/*.ogg",
+        "sound/chemistry/**/*.ogg",
+        "sound/roundend/**/*.ogg",
+        "sound/mecha/**/*.ogg"
+      ]
+    },
+    "audio_ambience_core": {
+      "priority": 50,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["fortress", "lobby", "adventure"]
+      },
+      "include": [
+        "sound/ambience/*.ogg"
+      ]
+    },
+    "audio_ambience_white_num": {
+      "priority": 45,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["fortress", "lobby", "adventure"]
+      },
+      "include": [
+        "sound/ambience/white/ambi[0-9]*.ogg"
+      ]
+    },
+    "audio_ambience_white_named": {
+      "priority": 44,
+      "keep_time": 600,
+      "selectors": {
+        "rulesets": ["fortress", "lobby", "adventure"]
+      },
+      "include": [
+        "sound/ambience/white/ambi[a-zA-Z]*.ogg"
       ]
     }
   },
