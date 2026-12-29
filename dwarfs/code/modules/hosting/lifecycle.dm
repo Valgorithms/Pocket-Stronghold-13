@@ -68,8 +68,9 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle/ps13, host_lifecycle())
 	state["shutdown_warning"] = TRUE
 	state["assets"] = ps13_asset_telemetry()
 	var/browser_players = ps13_discord_playing_count()
-	if(browser_players)
-		state["clients"] = (isnum(state["clients"]) ? state["clients"] : length(GLOB.clients)) + browser_players
+	// Never count with for(var/client/C) here: the host's own request is a client while it is
+	// answered, so an empty world would never read as empty and the host would never pause it.
+	state["clients"] = length(GLOB.clients) + browser_players
 	state["browser_clients"] = browser_players
 	if(isnull(state["shutdown_in"]) && shutdown_at)
 		state["shutdown_in"] = max(round((shutdown_at - world.time) / 10), 0)
