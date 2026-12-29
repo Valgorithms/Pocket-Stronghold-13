@@ -63,9 +63,17 @@
 /// Answers speaker, as dwarf or as Ada, and does what they asked if they may ask it. Sleeps.
 /datum/overseer/proc/answer(mob/living/carbon/human/speaker, text, mob/living/carbon/human/dwarf)
 	var/key = fortress_member_key(speaker)
-	if(talking || world.time < (next_answer[key] || 0))
+	if(world.time < (next_answer[key] || 0))
 		return
 	next_answer[key] = world.time + ADA_TALK_WAIT
+	// One answer at a time: the next in line waits a little.
+	var/give_up = world.time + ADA_TALK_TIMEOUT
+	while(talking)
+		if(world.time > give_up)
+			return
+		sleep(5)
+	if(QDELETED(speaker))
+		return
 	talking = TRUE
 	var/list/order = ada_read_order(text)
 	var/may = GLOB.fortress.can_manage_stockpiles(speaker)
@@ -87,6 +95,8 @@
 	// The words of a plain order count for more than what the model made of them.
 	if(!order && islist(reply) && !ada_only_asks(text))
 		order = ada_checked_order(reply)
+	// She promises nothing to somebody who only asked or remembered something.
+	var/list/unasked = !order && islist(reply) ? ada_checked_order(reply) : null
 	var/what_she_is = ada_asks_what_she_is(text)
 	var/outcome
 	if(order)
@@ -96,6 +106,8 @@
 		line = ADA_WHAT_SHE_IS
 	else if(order || !length(line))
 		line = outcome || line || idle_answer(facts)
+	else if(unasked && unasked["do"] == "build")
+		line = "Do you want [overseer_plans()[unasked["what"]]["name"]]? Say so, and we build it."
 	talk += list("[speaker.real_name]: [copytext_char(text, 1, 300)]", "You: [line]")
 	if(length(talk) > ADA_REMEMBERS)
 		talk.Cut(1, length(talk) - ADA_REMEMBERS + 1)

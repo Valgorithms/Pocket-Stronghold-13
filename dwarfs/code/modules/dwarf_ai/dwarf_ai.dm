@@ -125,11 +125,12 @@
 	// Counts as just back from an outing, so a dwarf the AI takes over starts with work.
 	blackboard["dwarf_social_at"] = world.time
 	RegisterSignal(new_pawn, COMSIG_MOB_MOVESPEED_UPDATED, PROC_REF(update_movespeed))
+	RegisterSignal(new_pawn, COMSIG_LIVING_IGNITED, PROC_REF(caught_fire))
 	update_movespeed(new_pawn)
 	return ..()
 
 /datum/ai_controller/dwarf/UnpossessPawn(destroy)
-	UnregisterSignal(pawn, COMSIG_MOB_MOVESPEED_UPDATED)
+	UnregisterSignal(pawn, list(COMSIG_MOB_MOVESPEED_UPDATED, COMSIG_LIVING_IGNITED))
 	blackboard["dwarf_rescue_patient"] = null
 	dwarf_haul_release(pawn, src)
 	return ..()
@@ -157,6 +158,30 @@
 /datum/ai_controller/dwarf/proc/update_movespeed(mob/living/L)
 	SIGNAL_HANDLER
 	movement_delay = max(0.3 SECONDS, L.cached_multiplicative_slowdown + 0.2 SECONDS)
+
+/datum/ai_controller/dwarf/proc/caught_fire(datum/source)
+	SIGNAL_HANDLER
+	addtimer(CALLBACK(src, PROC_REF(put_self_out)), 1 SECONDS, TIMER_UNIQUE)
+
+/// Whoever burns gets out of the flames and rolls on the floor, once no enemy is at their throat.
+/datum/ai_controller/dwarf/proc/put_self_out()
+	var/mob/living/carbon/human/H = pawn
+	if(!istype(H) || !H.on_fire || H.stat != CONSCIOUS || !dwarf_ai_running(H))
+		return
+	addtimer(CALLBACK(src, PROC_REF(put_self_out)), 1 SECONDS, TIMER_UNIQUE)
+	// A soldier in armour fights on: rolling takes six seconds, and the others would stand alone.
+	var/fights = dwarf_ai_on_duty(H) && H.health > H.maxHealth * 0.5
+	if(H.incapacitated() || !isturf(H.loc) || length(dwarf_ai_threats(H, fights ? DWARF_AI_SOLDIER_SIGHT : 2)))
+		return
+	CancelActions()
+	blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 2 SECONDS
+	if(fortress_fire_at(H.loc, storey_of(H)))
+		for(var/direction in shuffle(GLOB.cardinals))
+			var/turf/side = get_step(H, direction)
+			if(side && !fortress_fire_at(side, storey_of(H)) && dwarf_ai_can_step(H, H.loc, side, storey_of(H)))
+				H.Move(side, direction)
+				return
+	INVOKE_ASYNC(H, TYPE_PROC_REF(/mob/living, resist_fire))
 
 /// The player left: the AI carries on for them only when allowed to.
 /datum/ai_controller/dwarf/on_sentience_lost()
@@ -208,9 +233,17 @@
 		if(istype(H.buckled, /obj/structure/chair))
 			H.buckled.unbuckle_mob(H)
 		if(!controller.has_failed(threat) || (same_storey(H, threat) && get_dist(H, threat) <= 1))
+			// Whoever was knocked down or rolled the flames out picks the weapon up again.
+			var/obj/item/dropped = dwarf_ai_dropped_weapon(H, controller)
+			if(dropped)
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/take_gear, dropped)
+				return SUBTREE_RETURN_FINISH_PLANNING
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat && dwarf_ai_faces_game(H, controller, threat)) // fierce game it was told to hunt (dwarf_hunting.dm)
+		return SUBTREE_RETURN_FINISH_PLANNING
+	else if(threat && !controller.has_failed(threat) && dwarf_ai_stands_together(H, threat)) // a wild beast in the tunnels (dwarf_military.dm)
+		controller.queue_behavior(/datum/ai_behavior/dwarf_fight/together, threat)
 		return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat)
 		H.hunting_trip?.give_up(H)

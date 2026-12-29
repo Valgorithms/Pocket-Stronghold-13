@@ -116,7 +116,7 @@
 		return FALSE
 	switch(duty)
 		if("farm")
-			return dwarf_ai_farm(H, controller) || dwarf_ai_lay_plots(H, controller, GLOB.fortress.overseer)
+			return dwarf_ai_farm(H, controller) || dwarf_ai_compost(H, controller) || dwarf_ai_lay_plots(H, controller, GLOB.fortress.overseer)
 		if("make") // The workshops' orders themselves come from dwarf_ai_craft().
 			return dwarf_ai_go_to_workshop(H, controller) || dwarf_ai_stock_up(H, controller)
 		if("build")

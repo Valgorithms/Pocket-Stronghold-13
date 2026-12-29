@@ -1,4 +1,5 @@
 /obj/item/clothing/suit/light_plate
+	resistance_flags = FIRE_PROOF
 	name = "chest plate"
 	desc = "Covers only chest area."
 	worn_icon = 'dwarfs/icons/mob/clothing/suit.dmi'
@@ -15,6 +16,7 @@
 	return apply_palettes(..(), materials)
 
 /obj/item/clothing/suit/heavy_plate
+	resistance_flags = FIRE_PROOF
 	name = "plate armor"
 	desc = "Sturdy but heavy."
 	worn_icon = 'dwarfs/icons/mob/clothing/suit.dmi'
@@ -75,6 +77,7 @@
 	return ..()
 
 /obj/item/clothing/under/chainmail
+	resistance_flags = FIRE_PROOF
 	name = "chainmail"
 	desc = "Great protection from stabs and slashes for its weight."
 	worn_icon = 'dwarfs/icons/mob/clothing/under.dmi'
@@ -89,6 +92,7 @@
 	return apply_palettes(..(), materials)
 
 /obj/item/clothing/head/heavy_plate
+	resistance_flags = FIRE_PROOF
 	name = "heavy plate helmet"
 	desc = "Protects your head from all unexpected and expected attacks."
 	worn_icon_state = "helmet_heavy"
@@ -108,6 +112,7 @@
 	return 0.5
 
 /obj/item/clothing/head/light_plate
+	resistance_flags = FIRE_PROOF
 	name = "light plate helmet"
 	desc = "Protects your head from dangers. A good compromise between protection and usability."
 	icon = 'dwarfs/icons/items/clothing/head.dmi'
@@ -124,6 +129,7 @@
 	return 0.5
 
 /obj/item/clothing/gloves/plate_gloves
+	resistance_flags = FIRE_PROOF
 	name = "plate gloves"
 	desc = "Will save your hands from unexpected losses."
 	worn_icon = 'dwarfs/icons/mob/clothing/hands.dmi'
@@ -140,6 +146,7 @@
 	return 0.34
 
 /obj/item/clothing/shoes/plate_boots
+	resistance_flags = FIRE_PROOF
 	name = "plate boots"
 	desc = "The boots."
 	worn_icon = 'dwarfs/icons/mob/clothing/feet.dmi'

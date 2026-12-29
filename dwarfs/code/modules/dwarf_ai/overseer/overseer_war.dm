@@ -4,6 +4,8 @@
 
 /// Dwarves for every soldier. Between fights and drills they work like the others.
 #define OVERSEER_SOLDIER_SHARE 2
+/// The share of them all who fight when a great beast is here.
+#define OVERSEER_LEVY 0.75
 /// A squad trains this long out of every so long.
 #define OVERSEER_TRAIN_TIME (8 MINUTES)
 #define OVERSEER_TRAIN_EVERY (24 MINUTES)
@@ -12,8 +14,15 @@
 /// They go out together once this share of those who can fight stands at the stairs, so near.
 #define OVERSEER_GATHERED 0.7
 #define OVERSEER_GATHER_RANGE 8
-/// They let an enemy come this near the stairs before they go out, but wait no longer than this.
+/// They let an enemy come this near the stairs before they all go for it at once, but wait no longer than this. One by
+/// one they would be no match for a great beast.
+#define OVERSEER_STRIKE 11
+/// While they are at it, they stay at it as long as it is no further off than this.
 #define OVERSEER_REACH 25
+/// With so many traps ready they wait below, behind them.
+#define OVERSEER_TRAPS_HOLD 2
+/// Below this share of health they leave a fight they are in.
+#define OVERSEER_SPENT 0.2
 #define OVERSEER_PATIENCE (4 MINUTES)
 /// With an enemy this near the stairs, who doesn't fight goes below and stays there.
 #define OVERSEER_ALARM_RANGE 70
@@ -89,11 +98,27 @@
 		if(beast.stat != DEAD && beast.z == z0)
 			enemies += beast
 	var/turf/centre = locate(x0, y0, z0)
+	// A beast of the caves that got into the rooms.
+	for(var/mob/living/simple_animal/hostile/beast in GLOB.mob_living_list)
+		if(beast.stat == CONSCIOUS && beast.z == z0 && storey_of(beast) < 0 && !beast.lurking && !("neutral" in beast.faction) && get_dist(beast, centre) <= OVERSEER_REACH && storey_dug(beast.loc, storey_of(beast)) && in_rooms(beast))
+			enemies |= beast
 	var/best = INFINITY
 	for(var/mob/living/L as anything in enemies)
 		if(L.z == z0 && get_dist(L, centre) < best)
 			best = get_dist(L, centre)
 			. = L
+
+/// TRUE when A is in a room of the overseer's or in a corridor between them.
+/datum/overseer/proc/in_rooms(atom/A)
+	var/along = (A.x - x0) * way
+	var/up = A.y - y0
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.storey != storey_of(A))
+			continue
+		var/list/box = slot_box(room.slot)
+		if(up >= -1 && up <= 1 ? along >= min(0, box[1]) && along <= max(0, box[2]) : along >= box[1] && along <= box[2] && up >= box[3] && up <= box[4])
+			return TRUE
+	return FALSE
 
 /// Who gives the squads the orders speaker asks for: a commander gives their own, and while no player leads or commands, the unplayed commander listens to anybody of the fortress. Null when speaker has no say.
 /datum/overseer/proc/orders_for(mob/living/carbon/human/speaker)
@@ -147,7 +172,8 @@
 			own_squads -= id
 	if(!count_rooms("barracks") && !length(own_squads) && world.time >= rally_until)
 		return
-	var/short = round(hands / OVERSEER_SOLDIER_SHARE) - length(soldiers())
+	var/great = istype(enemy_here(), /mob/living/simple_animal/hostile/cave_dragon/megabeast)
+	var/short = round(great ? hands * OVERSEER_LEVY : hands / OVERSEER_SOLDIER_SHARE) - length(soldiers())
 	while(short > 0)
 		var/datum/squad/S = squad_with_room(commander)
 		if(!S)
@@ -205,6 +231,10 @@
 
 /// Raises the alarm while an enemy is near, and ends it. A player who commands decides that for themselves.
 /datum/overseer/proc/look_out(mob/living/carbon/human/commander, mob/living/enemy = enemy_here())
+	// A cave beast in the tunnels is for whoever is there. The others would only run into it.
+	if(enemy && storey_of(enemy) < 0 && !fortress_under_attack() && !istype(enemy, /mob/living/simple_animal/hostile/cave_dragon/megabeast))
+		alarm = FALSE
+		return
 	alarm = enabled && commander && enemy && get_dist(enemy, locate(x0, y0, z0)) <= OVERSEER_ALARM_RANGE
 
 /// Whether the squads go out to enemy now: together or not at all.
@@ -212,21 +242,37 @@
 	var/turf/stairs = locate(x0, y0, z0)
 	var/fit = 0
 	var/gathered = 0
+	var/least = striking ? (enemy.health <= SQUAD_LAST_BLOWS ? SQUAD_LAST_HEALTH : OVERSEER_SPENT) : 0.6
 	for(var/mob/living/carbon/human/H as anything in soldiers())
-		if(H.stat != CONSCIOUS || H.health < H.maxHealth * 0.6 || !dwarf_ai_weapon(H))
+		if(H.stat != CONSCIOUS || H.health < H.maxHealth * least || (!dwarf_ai_weapon(H) && !striking))
 			continue
 		fit++
 		if((storey_of(H) in list(0, -1)) && get_dist(H, stairs) <= OVERSEER_GATHER_RANGE)
 			gathered++
-	if(fit < OVERSEER_FEWEST)
+	// Few are left, but so is little of the beast: running now would lose it all.
+	if(fit < (striking && enemy.health <= SQUAD_LAST_BLOWS ? 1 : OVERSEER_FEWEST))
 		return FALSE
 	// It is in among them, or they are all here and it is near.
 	var/distance = get_dist(enemy, stairs)
-	// Behind their traps they let it come down to them, unless it doesn't.
-	if(!striking && traps_ready() && world.time <= enemy_since + OVERSEER_PATIENCE * 2)
-		return distance <= 2 && storey_of(enemy) == -1
-	var/comes = distance <= OVERSEER_REACH || world.time > enemy_since + OVERSEER_PATIENCE
-	return striking || (comes && gathered >= max(fit * OVERSEER_GATHERED, OVERSEER_FEWEST)) || distance <= OVERSEER_GATHER_RANGE
+	// Behind their traps they wait for it to come down, where the grass can't burn under them.
+	if(!striking && holds_below() && !storey_of(enemy) && world.time <= enemy_since + OVERSEER_PATIENCE)
+		return FALSE
+	var/together = gathered >= max(fit * OVERSEER_GATHERED, OVERSEER_FEWEST)
+	if(world.time > enemy_since + OVERSEER_PATIENCE)
+		return striking || together
+	return distance <= (striking ? OVERSEER_REACH : together ? OVERSEER_STRIKE : OVERSEER_GATHER_RANGE)
+
+/// Whether they have traps enough at the foot of the stairs to wait behind them.
+/datum/overseer/proc/holds_below()
+	return traps_ready() >= OVERSEER_TRAPS_HOLD
+
+/// Whether enough of them can fight to wait for an enemy above, where all of them can get at it.
+/datum/overseer/proc/holds_above()
+	var/fit = 0
+	for(var/mob/living/carbon/human/H as anything in soldiers())
+		if(H.stat == CONSCIOUS && H.health >= H.maxHealth * 0.6 && dwarf_ai_weapon(H))
+			fit++
+	return fit >= OVERSEER_FEWEST
 
 /datum/overseer/proc/give_orders(mob/living/carbon/human/commander)
 	var/datum/fortress_state/fort = GLOB.fortress
@@ -256,11 +302,14 @@
 				if(!pointed && (enemy in fort.squad_targets(H)))
 					pointed = fort.order_squad(H, S, SQUAD_ORDER_KILL, enemy)
 			if(pointed)
+				drop_work(S)
 				continue
 			spot = list(enemy.x, enemy.y, enemy.z, storey_of(enemy))
 		else if(enemy)
-			var/turf/post = spot(traps_ready() ? 3 : 0, 0)
-			spot = list(post.x, post.y, z0, -1)
+			if(holds_below())
+				spot = list(x0 + 4 * way, y0, z0, -1)
+			else
+				spot = holds_above() ? list(x0 + 3 * way, y0 + 1, z0, 0) : list(x0, y0, z0, -1)
 		if(spot)
 			send_squad(commander, S, spot)
 			continue
@@ -291,14 +340,21 @@
 		var/mob/living/carbon/human/H = GLOB.fortress.dwarf_by_key(key)
 		if(H?.ai_controller && dwarf_ai_running(H) && !H.buckled)
 			H.ai_controller.blackboard["dwarf_busy_until"] = 0
+			// Who already goes for the enemy goes on.
+			if(!(locate(/datum/ai_behavior/dwarf_fight) in H.ai_controller.current_behaviors))
+				H.ai_controller.CancelActions()
 
 #undef OVERSEER_SOLDIER_SHARE
+#undef OVERSEER_LEVY
 #undef OVERSEER_TRAIN_TIME
 #undef OVERSEER_TRAIN_EVERY
 #undef OVERSEER_FEWEST
 #undef OVERSEER_REACH
+#undef OVERSEER_STRIKE
 #undef OVERSEER_ALARM_RANGE
 #undef OVERSEER_PATIENCE
+#undef OVERSEER_SPENT
+#undef OVERSEER_TRAPS_HOLD
 #undef OVERSEER_GATHERED
 #undef OVERSEER_GATHER_RANGE
 #undef OVERSEER_WAR_TICK

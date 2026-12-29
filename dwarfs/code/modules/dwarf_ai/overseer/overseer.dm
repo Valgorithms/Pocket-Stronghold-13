@@ -212,7 +212,7 @@
 	if(best_bar?.hardness > pick_hardness && !dwarf_ai_pick_bites(pick_hardness, -OVERSEER_LEVELS))
 		kept_ingot = WEAKREF(best_bar)
 
-/// TRUE for the bar that is to become a better pick, unless somebody turned the overseer off.
+/// TRUE for the bar that is to become a better pick, unless somebody turned the overseer off. All the deeper levels hang on it.
 /datum/overseer/proc/keeps_ingot(obj/item/I)
 	return enabled && kept_ingot && istype(I, /obj/item/ingot) && kept_ingot.resolve() == I
 

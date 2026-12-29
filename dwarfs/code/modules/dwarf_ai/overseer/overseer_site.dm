@@ -14,12 +14,17 @@
 //          +      +
 //        ...    ...         and the rooms on the other side
 //
+// When the rock allows it a shorter corridor runs the other way too, behind the stairs. The rock at the
+// stairs' backs stays, so one goes there between them.
+//
 // S are the stairs from the level above, s the stairs down to the next one. They swap places from
 // level to level. The dwarf who digs them stands on the corridor's side, so they climb that way.
 // Rock always stands within three tiles of everywhere, or the ceiling would come down.
 
 /// Rooms along one side of a corridor.
 #define OVERSEER_ROW 6
+/// Slots before those of the corridor behind the stairs.
+#define OVERSEER_FRONT_SLOTS (OVERSEER_ROW * 2)
 /// How far from the wagon the stairs may be.
 #define OVERSEER_SITE_RANGE 16
 #define OVERSEER_SITE_MIN 5
@@ -42,6 +47,8 @@
 /datum/overseer/proc/slot_box(slot)
 	var/column = round(slot / 2)
 	var/first = 2 + 6 * column
+	if(slot >= OVERSEER_FRONT_SLOTS)
+		first = -7 - 6 * (column - OVERSEER_ROW)
 	return slot % 2 ? list(first, first + 4, -7, -3, -2) : list(first, first + 4, 3, 7, 2)
 
 /// The tile dx, dy (each 0 to 4) of a room, counted from its back wall's first corner, so that every plan has its door at the front.
@@ -59,6 +66,24 @@
 	var/list/box = slot_box(room.slot)
 	return block(spot(box[1], box[3]), spot(box[2], box[4]))
 
+/// Every slot, the nearest to the stairs first.
+/datum/overseer/proc/slots_by_distance()
+	var/static/list/order
+	if(!order)
+		order = list()
+		for(var/slot in 0 to OVERSEER_SLOTS - 1)
+			var/list/box = slot_box(slot)
+			order["[slot]"] = min(abs(box[1]), abs(box[2]))
+		sortTim(order, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
+	return order
+
+/// The corridor from the stairs to a slot's room, without the stairs' own column.
+/datum/overseer/proc/corridor_turfs(slot)
+	var/list/box = slot_box(slot)
+	if(box[1] > 0)
+		return block(spot(1, -1), spot(box[1] + 3, 1))
+	return block(spot(-2, -1), spot(box[1] + 1, 1)) + spot(-1, 0)
+
 /// The nearest place to go on building, as list(storey, slot), or null when all the rock is used.
 /datum/overseer/proc/free_slot()
 	var/list/taken = list()
@@ -67,7 +92,8 @@
 	for(var/storey in -1 to -OVERSEER_LEVELS step -1)
 		if(!dwarf_ai_pick_bites(pick_hardness, storey) || (storey < deepest && !level_open(storey)))
 			return null
-		for(var/slot in 0 to OVERSEER_SLOTS - 1)
+		for(var/key in slots_by_distance())
+			var/slot = text2num(key)
 			if(!taken["[storey] [slot]"] && slot_fits(storey, slot))
 				return list(storey, slot)
 		CHECK_TICK
@@ -105,7 +131,7 @@
 		if(storey_dug(T, storey) || !storey_rock_layer(T, storey) || !fort.may_plan_at(T, storey))
 			return FALSE
 	// The corridor on the way there: rock to dig, or dry ground.
-	for(var/turf/T as anything in block(spot(1, -1), spot(box[1] + 3, 1)))
+	for(var/turf/T as anything in corridor_turfs(slot))
 		var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
 		if(D ? (D.fluid || D.open || D.channel) : !!storey_wall_at(T, storey))
 			return FALSE
@@ -226,8 +252,7 @@
 		fort.designate(T, storey, DESIGNATE_STAIRS)
 		return
 	var/left = 0
-	var/list/box = slot_box(room.slot)
-	var/list/tiles = block(spot(0, -1), spot(box[1] + 3, 1)) + room_door(room) + room_turfs(room)
+	var/list/tiles = block(spot(0, -1), spot(0, 1)) + corridor_turfs(room.slot) + room_door(room) + room_turfs(room)
 	for(var/turf/T as anything in tiles)
 		if(storey_dug(T, room.storey))
 			continue
@@ -240,3 +265,4 @@
 #undef OVERSEER_SITE_RANGE
 #undef OVERSEER_SITE_MIN
 #undef OVERSEER_ROW
+#undef OVERSEER_FRONT_SLOTS

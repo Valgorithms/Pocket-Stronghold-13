@@ -9,8 +9,10 @@
 #define OVERSEER_DEAL_WAIT (90 SECONDS)
 /// The merchants never refuse this much more than what they give.
 #define OVERSEER_FAIR_PRICE 1.5
+/// What they buy has to be worth this share of what they give, while there is time to wait for a better deal.
+#define OVERSEER_WORTH_IT 0.4
 /// Wares at the depot that make it worth sending for a caravan.
-#define OVERSEER_LOAD 6
+#define OVERSEER_LOAD 3
 /// So long before a caravan leaves, wares it had nothing for become a gift.
 #define OVERSEER_GIFT_TIME (4 MINUTES)
 /// How long petitions wait for a player's answer.
@@ -175,6 +177,13 @@
 	var/pop = max(GLOB.fortress.population(), 1)
 	var/list/tools = tools_wanted()
 	var/list/have = count_things(tools)
+	// A tool nobody has, then bars when they run out, then more tools.
+	for(var/path in tools)
+		if(!have[path])
+			.[tools[path][3]] = 1
+	if(stocks["bars"] < 6)
+		.["copper"] = 6
+		.["iron"] = 6
 	for(var/path in tools)
 		if(have[path] < tools[path][2])
 			.[tools[path][3]] = tools[path][2] - have[path]
@@ -188,8 +197,10 @@
 		.["planks"] = 3
 	if(stocks["cloth"] < 10)
 		.["wool"] = 3
-	.["bandages"] = 1
-	.["beer"] = 4
+	.["bandages"] = 2
+	.["beer"] = pop
+	.["flux"] = 2
+	.["bricks"] = 4
 
 /// Buys what is on the shopping list for the wares at the depot, as user. TRUE when the merchants agreed.
 /datum/overseer/proc/deal(mob/living/carbon/human/user)
@@ -222,13 +233,20 @@
 			buying[id] = count
 			spent += price * count
 	. = FALSE
+	var/list/giving = list()
+	var/given = 0
+	sortTim(goods, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
+	for(var/obj/item/I as anything in goods)
+		if(given >= spent * OVERSEER_FAIR_PRICE)
+			break
+		giving += I
+		given += goods[I]
+	// A statue for a flask of beer is no bargain: it waits for other merchants, unless these are about to go.
+	if(length(buying) && spent < given * OVERSEER_WORTH_IT && caravan.leaves_at - world.time >= OVERSEER_GIFT_TIME)
+		return FALSE
 	if(length(buying))
-		var/given = 0
-		for(var/obj/item/I as anything in goods)
-			if(given >= spent * OVERSEER_FAIR_PRICE)
-				break
+		for(var/obj/item/I as anything in giving)
 			caravan.offered[REF(I)] = WEAKREF(I)
-			given += goods[I]
 		for(var/id in buying)
 			caravan.wanted[id] = buying[id]
 		. = fort.make_trade(user)
@@ -344,6 +362,7 @@
 
 #undef OVERSEER_DEAL_WAIT
 #undef OVERSEER_FAIR_PRICE
+#undef OVERSEER_WORTH_IT
 #undef OVERSEER_LOAD
 #undef OVERSEER_GIFT_TIME
 #undef OVERSEER_PETITION_WAIT

@@ -8,6 +8,13 @@
 
 /// How far a farmer looks for plots and seeds.
 #define DWARF_FARM_SIGHT 15
+/// Seeds the fortress needs more are worth so many more steps.
+#define DWARF_SEED_RANK 1000
+/// Meals for every dwarf before anything but food is sown, and how much grain or fibre is enough.
+#define DWARF_MEALS_AHEAD 8
+#define DWARF_CROP_AHEAD 40
+/// With fewer seeds of a crop than this about, only who gets seeds out of it harvests it.
+#define DWARF_SEEDS_FEW 20
 
 /// The crop growing in plot, a farm plot or a tilled field, or null.
 /proc/dwarf_farm_crop(atom/plot)
@@ -68,7 +75,7 @@
 			if(crop.dead)
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_clear, plot)
 				return TRUE
-			if(crop.harvestable && !controller.has_failed(crop) && !dwarf_farm_plenty(crop))
+			if(crop.harvestable && !controller.has_failed(crop) && !dwarf_farm_plenty(crop) && !dwarf_farm_leaves_to_farmer(H, crop))
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_harvest, crop)
 				return TRUE
 			continue
@@ -81,42 +88,72 @@
 			empty_plot = plot
 	if(!empty_plot || harvest_only)
 		return FALSE
-	if(dwarf_farm_carried_seeds(H, empty_plot))
-		controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_sow, empty_plot)
-		return TRUE
-	for(var/atom/movable/AM in oview(DWARF_FARM_SIGHT, H))
-		if(!same_storey(H, AM))
-			continue
-		if(istype(AM, /obj/item/growable/seeds))
-			if(isturf(AM.loc) && !controller.has_failed(AM) && dwarf_farm_seeds_fit(AM, empty_plot))
-				controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, AM)
-				return TRUE
-			continue
-		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
-			for(var/obj/item/growable/seeds/seeds in AM.contents)
-				if(!controller.has_failed(seeds) && dwarf_farm_seeds_fit(seeds, empty_plot))
-					controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, seeds)
-					return TRUE
+	// What the fortress needs most is sown first, unless nobody has seeds of it.
+	var/obj/item/growable/seeds/carried = dwarf_farm_carried_seeds(H, empty_plot)
+	var/best = carried ? dwarf_farm_seed_rank(carried) * DWARF_SEED_RANK : INFINITY
 	var/obj/item/growable/seeds/best_seeds
-	var/best_seed_dist = INFINITY
-	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_FARM_SIGHT))
-		var/dist = dwarf_ai_storey_dist(H, AM)
-		if(dist >= best_seed_dist)
-			continue
-		if(istype(AM, /obj/item/growable/seeds))
-			if(isturf(AM.loc) && !controller.has_failed(AM) && dwarf_farm_seeds_fit(AM, empty_plot))
-				best_seed_dist = dist
-				best_seeds = AM
-			continue
-		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
-			for(var/obj/item/growable/seeds/seeds in AM.contents)
-				if(!controller.has_failed(seeds) && dwarf_farm_seeds_fit(seeds, empty_plot))
-					best_seed_dist = dist
+	if(best)
+		var/list/about = list()
+		for(var/atom/movable/AM in oview(DWARF_FARM_SIGHT, H))
+			if(same_storey(H, AM))
+				about += AM
+		about |= dwarf_ai_supply_candidates(H, DWARF_FARM_SIGHT)
+		for(var/atom/movable/AM as anything in about)
+			var/list/found
+			if(istype(AM, /obj/item/growable/seeds))
+				found = isturf(AM.loc) ? list(AM) : null
+			else if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
+				found = AM.contents
+			for(var/obj/item/growable/seeds/seeds in found)
+				var/score = dwarf_farm_seed_rank(seeds) * DWARF_SEED_RANK + dwarf_ai_storey_dist(H, AM)
+				if(score < best && !controller.has_failed(seeds) && dwarf_farm_seeds_fit(seeds, empty_plot))
+					best = score
 					best_seeds = seeds
-					break
 	if(best_seeds)
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, best_seeds)
 		return TRUE
+	if(carried)
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_sow, empty_plot)
+		return TRUE
+	return FALSE
+
+/// TRUE when H would spoil the seeds of crop, of which there are few, and somebody who knows more about it is about.
+/proc/dwarf_farm_leaves_to_farmer(mob/living/carbon/human/H, obj/structure/plant/crop)
+	// Overripe, it would wither before a farmer comes.
+	if(!crop.seed_type || GLOB.growables_kept[crop.seed_type] >= DWARF_SEEDS_FEW || crop.age > crop.lifespan || H.get_skill_modifier(/datum/skill/farming, SKILL_AMOUNT_MIN_MODIFIER) >= 0)
+		return FALSE
+	for(var/mob/living/carbon/human/other as anything in GLOB.dwarf_list)
+		if(other != H && other.stat == CONSCIOUS && other.z == H.z && dwarf_ai_running(other) && !other.IsSleeping() && can_work_labor(other, FORTRESS_LABOR_FARM) && other.get_skill_modifier(/datum/skill/farming, SKILL_AMOUNT_MIN_MODIFIER) >= 0)
+			return TRUE
+	return FALSE
+
+/// How little the fortress needs what seeds grow into: 0 for what it needs now. What can be eaten raw comes first
+/// while food is short. Grain waits for a kitchen, and fibre for a tailor.
+/proc/dwarf_farm_seed_rank(obj/item/growable/seeds/seeds)
+	var/obj/item/growable/crop = text2path(replacetext("[seeds.type]", "/seeds/", "/"))
+	var/datum/overseer/overseer = GLOB.fortress?.overseer
+	if(!crop || !overseer?.enabled)
+		return 0
+	var/kept = GLOB.growables_kept[crop]
+	if(initial(crop.edible))
+		return overseer.stocks["food"] < GLOB.fortress.population() * DWARF_MEALS_AHEAD ? 0 : 2
+	var/used = dwarf_farm_used_by(crop)
+	return used && overseer.count_done(used) && kept < DWARF_CROP_AHEAD ? 1 : 3
+
+/// The room where a crop that is no food by itself is worked up, or null.
+/proc/dwarf_farm_used_by(crop)
+	var/static/list/users = list(
+		/obj/item/growable/cave_wheat = "kitchen",
+		/obj/item/growable/barley = "kitchen",
+		/obj/item/growable/pig_tail = "tailor",
+		/obj/item/growable/cotton = "tailor")
+	return users[crop]
+
+/// TRUE when something crop gives can be eaten as it is.
+/proc/dwarf_farm_feeds(obj/structure/plant/crop)
+	for(var/obj/item/growable/kind as anything in crop.produced)
+		if(ispath(kind, /obj/item/growable) && initial(kind.edible))
+			return TRUE
 	return FALSE
 
 /// Finds a ripe wild edible plant nearby on H's storey for emergency or autonomous foraging.
@@ -125,6 +162,8 @@
 	var/best_dist = INFINITY
 	for(var/obj/structure/plant/garden/wild in range(DWARF_FARM_SIGHT, H))
 		if(QDELETED(wild) || wild.dead || !wild.harvestable || !same_storey(H, wild) || controller.has_failed(wild))
+			continue
+		if(!dwarf_farm_feeds(wild))
 			continue
 		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(wild), storey_of(wild)))
 			continue
@@ -174,6 +213,10 @@
 	return !!dwarf_farm_crop(plot)
 
 #undef DWARF_FARM_SIGHT
+#undef DWARF_SEED_RANK
+#undef DWARF_MEALS_AHEAD
+#undef DWARF_CROP_AHEAD
+#undef DWARF_SEEDS_FEW
 
 /// Plants that this many dwarves in a row could not get at are left alone for a while, by everybody.
 #define PLANT_TRIES 3

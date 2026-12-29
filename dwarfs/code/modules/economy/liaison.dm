@@ -14,7 +14,7 @@
 //   no agreement that year and relations fall.
 //
 // Next year's caravan also grows with the merchants' profit this year and shrinks
-// with a loss, and brings food, picks and seed the fortress has run short of.
+// with a loss, and brings food, picks, metal bars and seed the fortress has run short of.
 
 #define LIAISON_WANTS 3
 #define LIAISON_WANT_BONUS 1.5
@@ -214,6 +214,7 @@
 	var/food = 0
 	var/picks = 0
 	var/seeds = 0
+	var/bars = 0
 	for(var/obj/item/I as anything in GLOB.world_items)
 		if(QDELETED(I) || !I.z)
 			continue
@@ -223,11 +224,16 @@
 			food++
 		else if(istype(I, /obj/item/pickaxe))
 			picks++
+		else if(istype(I, /obj/item/ingot))
+			bars++
 		CHECK_TICK
 	var/pop = max(population(), 1)
 	if(food < pop * 3)
 		.["plump_helmet"] = pop * 2
 		.["sausage"] = pop
+	if(!bars)
+		.["copper"] = 6
+		.["iron"] = 2
 	if(!picks)
 		.["pickaxe"] = 2
 	if(!seeds)

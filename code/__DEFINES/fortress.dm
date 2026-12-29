@@ -118,8 +118,8 @@
 #define OVERSEER_DIGGING 1
 #define OVERSEER_FURNISHING 2
 #define OVERSEER_DONE 3
-/// The rooms along one corridor, both sides together.
-#define OVERSEER_SLOTS 12
+/// The rooms along the corridors of one level: twelve before the stairs and eight behind them.
+#define OVERSEER_SLOTS 20
 /// Levels it uses: a dwarf finds its way over no more storeys than these at once.
 #define OVERSEER_LEVELS DWARF_AI_MAX_STOREY_DELTA
 /// How long somebody who spoke to Ada waits for the model before a plain answer comes.
@@ -239,6 +239,9 @@
 #define SQUAD_ORDER_TRAIN "train"
 #define SQUAD_ORDER_PATROL "patrol"
 #define SQUAD_ORDER_KILL "kill"
+/// An enemy with this much health left is worth the last of a squad: they stay at it down to this share of their own.
+#define SQUAD_LAST_BLOWS 500
+#define SQUAD_LAST_HEALTH 0.05
 #define SQUAD_ORDER_MISSION "mission"
 
 /// Where a mission is (missions.dm, mission_steps.dm, marching.dm).

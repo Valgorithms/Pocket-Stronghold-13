@@ -48,12 +48,14 @@
 	var/d1 = in_dir&3      // eg. north   (1+8)&3 (0000 0011) = 1 (0000 0001)
 	var/d2 = in_dir&12  // eg. west   (1+8)&12 (0000 1100) = 8 (0000 1000)
 
+	var/storey = GLOB.storey_pieces_count && mover ? storey_of(mover) : 0
 	for(var/d in list(d1,d2))
 		if(!T0.ClickCross(d, TRUE, target, mover))
 			continue // could not leave T0 in that direction
 
 		var/turf/T1 = get_step(T0,d)
-		if(!T1 || T1.density)
+		// Off the surface the turf itself is that of the surface: ask for the walls and rock of the storey.
+		if(!T1 || (storey ? storey_wall_at(T1, storey) : T1.density))
 			continue
 		if(!T1.ClickCross(get_dir(T1, src), FALSE, target, mover) || !T1.ClickCross(get_dir(T1, T0), FALSE, target, mover))
 			continue // couldn't enter or couldn't leave T1

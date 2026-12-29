@@ -1416,6 +1416,7 @@
 #include "dwarfs\code\modules\dwarf_ai\overseer\overseer_wood.dm"
 #include "dwarfs\code\modules\dwarf_ai\overseer\overseer_work.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_benches.dm"
+#include "dwarfs\code\modules\dwarf_ai\dwarf_compost.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_crafts.dm"
 #include "dwarfs\code\modules\economy\animal_trade.dm"
 #include "dwarfs\code\modules\economy\caravan.dm"
