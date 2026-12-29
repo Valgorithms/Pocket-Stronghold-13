@@ -244,15 +244,18 @@
 		// Beds eat planks: what makes things comes first, and the overseer's rooms one after another.
 		near[bp] = dist + (istype(bp, /obj/structure/blueprint/bed) ? DWARF_AI_PATH_RANGE : 0) + 8 * GLOB.fortress.overseer?.rooms_before(bp)
 	sortTim(near, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
-	for(var/obj/structure/blueprint/bp as anything in near)
-		if(dwarf_ai_work_on_blueprint(H, controller, bp))
-			GLOB.fortress.claim_work(H, bp)
-			return TRUE
-		controller.note_failed(bp)
+	// What only wants carrying or hammering comes before anything whose material is still to be made.
+	for(var/making in list(FALSE, TRUE))
+		for(var/obj/structure/blueprint/bp as anything in near)
+			if(dwarf_ai_work_on_blueprint(H, controller, bp, making))
+				GLOB.fortress.claim_work(H, bp)
+				return TRUE
+			if(making)
+				controller.note_failed(bp)
 	return FALSE
 
-/// One step towards building bp. Returns TRUE when it queued something.
-/proc/dwarf_ai_work_on_blueprint(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
+/// One step towards building bp; making says whether H may make what it lacks. Returns TRUE when it queued something.
+/proc/dwarf_ai_work_on_blueprint(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp, making = TRUE)
 	var/list/lacking = list()
 	for(var/req in bp.reqs)
 		if(bp.get_req_amount(req) - bp.get_amount(req) <= 0)
@@ -268,6 +271,8 @@
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, mat)
 		return TRUE
 	if(length(lacking))
+		if(!making)
+			return FALSE
 		for(var/req in lacking)
 			if(dwarf_ai_make_material(H, controller, bp, req))
 				return TRUE

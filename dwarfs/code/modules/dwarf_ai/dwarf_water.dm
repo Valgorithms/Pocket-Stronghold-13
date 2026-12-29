@@ -29,6 +29,13 @@
 			if(barrel)
 				. += barrel
 
+/// Those of them with hardly a drop in.
+/datum/overseer/proc/dry_barrels(list/plans)
+	. = list()
+	for(var/obj/structure/barrel/B as anything in water_barrels(plans))
+		if(B.reagents.total_volume < WATER_WORTH_IT)
+			. += B
+
 /// The water they fetch from, or null when there is none, or it is frozen.
 /datum/overseer/proc/open_water()
 	RETURN_TYPE(/turf/open/water)
@@ -61,7 +68,9 @@
 		return FALSE
 	controller.blackboard["dwarf_next_water"] = world.time + WATER_LOOK
 	var/obj/structure/barrel/barrel
-	for(var/obj/structure/barrel/B as anything in overseer.water_barrels())
+	// Without a drop in the smith's no tool is ever finished: that one comes first.
+	var/list/smiths = overseer.dry_barrels(list("smithy"))
+	for(var/obj/structure/barrel/B as anything in smiths | overseer.water_barrels())
 		if(B.reagents.maximum_volume - B.reagents.total_volume >= WATER_BARREL_ROOM && dwarf_ai_only_water(B.reagents) && dwarf_ai_compost_near(H, controller, B))
 			barrel = B
 			break
@@ -76,9 +85,15 @@
 			full = C
 		else
 			vessel = C
-	var/turf/open/water/water = overseer.open_water()
+	var/atom/water = overseer.open_water()
+	// In winter the smith gets some of what there is to drink.
+	if(!water && (barrel in smiths))
+		for(var/obj/structure/barrel/B as anything in overseer.water_barrels(list("larder")))
+			if(B.reagents.total_volume >= WATER_BARREL_ROOM * 2 && dwarf_ai_only_water(B.reagents) && !controller.has_failed(B))
+				water = B
+				break
 	// A bucket holds more than one scoop: whoever stands at the water fills it up.
-	if(full && water && !storey_of(H) && get_dist(H, water) <= 1 && full.reagents.maximum_volume - full.reagents.total_volume >= WATER_WORTH_IT && !controller.has_failed(water))
+	if(full && isturf(water) && !storey_of(H) && get_dist(H, water) <= 1 && full.reagents.maximum_volume - full.reagents.total_volume >= WATER_WORTH_IT && !controller.has_failed(water))
 		vessel = full
 		full = null
 	if(full)

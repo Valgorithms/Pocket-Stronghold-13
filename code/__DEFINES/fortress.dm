@@ -319,6 +319,8 @@
 
 // Cross-storey dwarf AI pathfinding bounds (dwarf_movement.dm).
 #define DWARF_AI_PATH_RANGE 40
+/// A pocket of at most this many tiles is one that somebody is shut in.
+#define DWARF_POCKET 6
 /// The dwarf AI picks no more of a crop while the world has this many of it that aren't rotten.
 #define CROP_PLENTY 100
 /// A harvest gives no more seeds of a kind while there are this many of them, as in Dwarf Fortress.

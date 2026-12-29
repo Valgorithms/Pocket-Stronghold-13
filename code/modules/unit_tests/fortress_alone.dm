@@ -160,8 +160,34 @@
 	second = second.ChangeTurf(/turf/closed/mineral/stone)
 	TEST_ASSERT(!dwarf_ai_beside(here, there, 0, 1), "but not between two")
 	TEST_ASSERT(dwarf_ai_beside(here, there, 0, 2), "who only needs to be near is near")
-	first.ChangeTurf(first_type)
-	second.ChangeTurf(second_type)
+	first = first.ChangeTurf(first_type)
+	second = second.ChangeTurf(second_type)
+	check_crates(here, first, second, there)
+
+/// Crates all round: nobody reaches over their corner, and whoever they shut in climbs over one.
+/datum/unit_test/fortress_alone/proc/check_crates(turf/here, turf/first, turf/second, turf/there)
+	var/mob/living/carbon/human/H = made[1]
+	H.forceMove(here)
+	var/list/crates = list()
+	for(var/direction in GLOB.cardinals)
+		var/turf/T = get_step(here, direction)
+		if(!dwarf_ai_can_step(H, here, T, 0))
+			continue
+		crates[allocate(/obj/structure/closet/crate/wooden, T)] = T
+	TEST_ASSERT(!dwarf_ai_beside(here, there, 0, 1), "nobody reaches over a corner of crates")
+	var/list/spots = list(here, there)
+	embark_leave_pockets(spots)
+	TEST_ASSERT(!(here in spots), "no newcomer is put down between crates")
+	TEST_ASSERT(there in spots, "but in the open")
+	TEST_ASSERT(dwarf_ai_climb_out(H), "one who is shut in climbs over a crate")
+	var/until = world.time + 10 SECONDS
+	while(H.loc == here && world.time < until)
+		sleep(1)
+	TEST_ASSERT(H.loc != here && (locate(/obj/structure/closet/crate) in H.loc), "and stands on it soon after")
+	for(var/obj/crate as anything in crates)
+		qdel(crate)
+	H.forceMove(here)
+	TEST_ASSERT(!dwarf_ai_climb_out(H), "who can walk away does")
 
 /// The few bars of the first year go into the workshop and the smithy.
 /datum/unit_test/fortress_alone/proc/check_metal(datum/overseer/overseer, turf/base)
@@ -283,6 +309,23 @@
 	water.frozen = TRUE
 	controller.blackboard["dwarf_next_water"] = 0
 	TEST_ASSERT(!dwarf_ai_lay_in_water(H, controller), "nobody fetches ice")
+	var/datum/overseer_room/smithy = new
+	smithy.plan = "smithy"
+	smithy.stage = OVERSEER_FURNISHING
+	smithy.storey = 0
+	overseer.rooms += smithy
+	thing = overseer_plans()["smithy"]["things"][3]
+	var/obj/structure/barrel/smiths = allocate(/obj/structure/barrel, overseer.room_spot(smithy, thing[2], thing[3]))
+	TEST_ASSERT(smiths in overseer.dry_barrels(list("smithy")), "the smith's barrel is dry")
+	barrel.reagents.add_reagent(/datum/reagent/water, 200)
+	controller.note_failed(barrel, 0) // the errands above were called off
+	controller.blackboard["dwarf_next_water"] = 0
+	TEST_ASSERT(dwarf_ai_lay_in_water(H, controller), "in winter the smith gets water from the larder")
+	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_need/bench_fill_water) in controller.current_behaviors, "the bucket is filled at its barrel")
+	controller.CancelActions()
+	qdel(smiths)
+	overseer.rooms -= smithy
+	barrel.reagents.clear_reagents()
 	water.frozen = FALSE
 	overseer.next_water_look = 0
 	barrel.reagents.add_reagent(/datum/reagent/consumable/ethanol/beer, 50)

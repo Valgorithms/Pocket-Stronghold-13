@@ -88,15 +88,66 @@
 	return storey_of(target)
 
 /// TRUE when somebody on cur, on storey, is within min_dist of goal. Next to it means that they can reach it too, not
-/// round the corner of two walls.
+/// round the corner of two walls or of two crates.
 /proc/dwarf_ai_beside(turf/cur, turf/goal, storey, min_dist)
 	if(get_dist(cur, goal) > min_dist)
 		return FALSE
 	if(min_dist != 1 || cur.x == goal.x || cur.y == goal.y)
 		return TRUE
 	for(var/turf/corner as anything in list(locate(cur.x, goal.y, cur.z), locate(goal.x, cur.y, cur.z)))
-		if(storey ? !storey_wall_at(corner, storey) : !corner.density)
+		if(corner && (storey ? !storey_wall_at(corner, storey) : !corner.density) && !dwarf_ai_no_reach_over(corner, storey))
 			return TRUE
+	return FALSE
+
+/// TRUE when something on T, on storey, is too bulky to reach over, as a crate is and a table isn't.
+/proc/dwarf_ai_no_reach_over(turf/T, storey)
+	for(var/obj/O in T) // any storey: checked below
+		if(O.density && !(O.pass_flags_self & LETPASSTHROW) && !(O.flags_1 & ON_BORDER_1) && (!GLOB.storey_pieces_count || storey_shares(O, storey)))
+			return TRUE
+	return FALSE
+
+/// The tiles mover can walk to from T, on storey, itself included: no more than one over a pocket.
+/proc/dwarf_ai_pocket(atom/movable/mover, turf/T, storey)
+	. = list(T)
+	for(var/i = 1; i <= length(.) && length(.) <= DWARF_POCKET; i++)
+		var/turf/cur = .[i]
+		for(var/direction in GLOB.cardinals)
+			var/turf/next = get_step(cur, direction)
+			if(next && !(next in .) && dwarf_ai_can_step(mover, cur, next, storey))
+				. += next
+
+/// Whoever is shut in climbs over a crate or the like, as a player does, or goes to another tile of the pocket to try
+/// there. TRUE when H does.
+/proc/dwarf_ai_climb_out(mob/living/carbon/human/H)
+	if(!istype(H) || !isturf(H.loc) || H.buckled || H.ai_controller?.blackboard["dwarf_busy_until"] > world.time || H.incapacitated(ignore_restraints = TRUE))
+		return FALSE
+	var/turf/here = H.loc
+	var/storey = storey_of(H)
+	var/list/pocket = dwarf_ai_pocket(H, here, storey)
+	if(length(pocket) > DWARF_POCKET)
+		return FALSE
+	var/obj/hurdle
+	var/list/directions = shuffle(GLOB.cardinals)
+	for(var/direction in directions)
+		var/turf/T = get_step(here, direction)
+		if(!T || (T in pocket) || !storey_floor_at(T, storey))
+			continue
+		for(var/obj/O in T) // any storey: checked below
+			if(!O.density || !HAS_TRAIT(O, TRAIT_CLIMBABLE) || (GLOB.storey_pieces_count && !storey_shares(O, storey)))
+				continue
+			// One with the open beyond it is better than one that leads to the next crate.
+			if(length(dwarf_ai_pocket(H, T, storey) - pocket) > DWARF_POCKET / 2)
+				hurdle = O
+				break
+			hurdle ||= O
+	if(hurdle)
+		H.ai_controller?.blackboard["dwarf_busy_until"] = world.time + 5 SECONDS
+		SEND_SIGNAL(hurdle, COMSIG_MOUSEDROPPED_ONTO, H, H)
+		return TRUE
+	pocket -= here
+	for(var/turf/T as anything in shuffle(pocket))
+		if(get_dist(here, T) == 1 && (T.x == here.x || T.y == here.y))
+			return H.Move(T, get_dir(here, T))
 	return FALSE
 
 /// Path key for a (turf, storey) state in A*.
@@ -392,6 +443,7 @@
 		COOLDOWN_START(controller, repath_cooldown, 2 SECONDS)
 		controller.movement_path = dwarf_ai_path(movable_pawn, target, minimum_distance, target_storey)
 		if(isnull(controller.movement_path))
+			dwarf_ai_climb_out(movable_pawn)
 			controller.CancelActions()
 		if(TICK_CHECK)
 			return
