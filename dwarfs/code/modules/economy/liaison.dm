@@ -215,6 +215,7 @@
 	var/picks = 0
 	var/seeds = 0
 	var/bars = 0
+	var/list/bars_of = list()
 	var/hardest = 0
 	for(var/obj/item/I as anything in GLOB.world_items)
 		if(QDELETED(I) || !I.z)
@@ -229,17 +230,25 @@
 			hardest = max(hardest, I.hardness)
 		else if(istype(I, /obj/item/ingot))
 			bars++
+			bars_of[I.materials]++
 			hardest = max(hardest, dwarf_ai_bar_hardness(I))
 		CHECK_TICK
 	var/pop = max(population(), 1)
 	if(food < pop * 3)
 		.["plump_helmet"] = pop * 2
 		.["sausage"] = pop
-	if(bars < 6)
+	// What is built of several bars takes them of one metal, an anvil five.
+	var/most = 0
+	for(var/metal in bars_of)
+		most = max(most, bars_of[metal])
+	if(most < 6)
 		.["copper"] = 6
 	// Copper picks go no deeper than the first level.
 	if(bars < 6 || !dwarf_ai_pick_bites(hardest, -DWARF_AI_MAX_STOREY_DELTA))
 		.["iron"] = 2
+	var/iron_awaited = overseer.metals_awaited()[/datum/material/iron]
+	if(iron_awaited)
+		.["iron"] = max(.["iron"], iron_awaited + 1)
 	if(!picks)
 		.["pickaxe"] = 2
 	if(!seeds)

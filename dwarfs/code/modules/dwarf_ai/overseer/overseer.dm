@@ -31,7 +31,7 @@
 #define OVERSEER_WOOD 90
 /// How far from the stairs trees are felled.
 #define OVERSEER_WOODS 38
-/// Before the smithy stands, with no more bars than this none is spared for other rooms: an anvil takes five.
+/// Before the smithy stands, with no more bars of the anvil's metal than this none is spared for other rooms: an anvil takes five.
 #define OVERSEER_SMITHY_BARS 6
 
 /datum/fortress_state
@@ -61,6 +61,8 @@
 	var/tmp/pick_hardness = 1
 	/// The bar it keeps for a better pick, as a weak reference, or null.
 	var/tmp/datum/weakref/kept_ingot
+	/// Metal = how many bars of it lie about, without the kept one. What is built of several takes them all of one metal.
+	var/tmp/list/bars_of = list()
 	/// What the last look at the stocks found, by name.
 	var/tmp/list/stocks = list()
 
@@ -165,6 +167,7 @@
 /datum/overseer/proc/take_stock()
 	stocks = list("planks" = 0, "logs" = 0, "bricks" = 0, "rocks" = 0, "bars" = 0, "ore" = 0, "food" = 0, "drink" = 0, "cloth" = 0)
 	wares = list()
+	bars_of = list()
 	var/hardest = 0
 	var/obj/item/ingot/best_bar
 	var/checked = 0
@@ -206,6 +209,7 @@
 			stocks["logs"]++
 		else if(istype(I, /obj/item/ingot))
 			stocks["bars"]++
+			bars_of[I.materials]++
 			if(!best_bar || dwarf_ai_bar_hardness(I) > dwarf_ai_bar_hardness(best_bar))
 				best_bar = I
 		else if(istype(I, /obj/item/reagent_containers))
@@ -217,16 +221,44 @@
 	kept_ingot = null
 	if(best_bar && dwarf_ai_bar_hardness(best_bar) > pick_hardness && !dwarf_ai_pick_bites(pick_hardness, -OVERSEER_LEVELS))
 		kept_ingot = WEAKREF(best_bar)
+		if(!ismob(best_bar.loc))
+			bars_of[best_bar.materials]--
+
+/// The metal its anvil is begun with, else the one there is most of.
+/datum/overseer/proc/smithy_metal()
+	for(var/obj/structure/blueprint/anvil/anvil in GLOB.fortress_blueprints)
+		if(anvil.req_materials[/obj/item/ingot] && room_at(anvil))
+			return anvil.req_materials[/obj/item/ingot]
+	var/most = 0
+	for(var/metal in bars_of)
+		if(bars_of[metal] > most)
+			most = bars_of[metal]
+			. = metal
+
+/// The metals its half-filled blueprints wait for: metal = how many bars.
+/datum/overseer/proc/metals_awaited()
+	. = list()
+	for(var/obj/structure/blueprint/bp as anything in GLOB.fortress_blueprints)
+		var/metal = bp.req_materials[/obj/item/ingot]
+		var/lacking = metal && room_at(bp) ? bp.get_req_amount(/obj/item/ingot) - bp.get_amount(/obj/item/ingot) : 0
+		if(lacking > 0)
+			.[metal] += lacking
+
+/// TRUE when bar I may be the first in bp: there are enough of its metal for the whole of it.
+/datum/overseer/proc/metal_suffices(obj/item/I, obj/structure/blueprint/bp)
+	if(!enabled || !istype(I, /obj/item/ingot) || bp.req_materials[/obj/item/ingot])
+		return TRUE
+	var/needed = bp.get_req_amount(/obj/item/ingot)
+	return needed <= 1 || bars_of[I.materials] >= needed
 
 /// TRUE for the bar that is to become a better pick, unless somebody turned the overseer off. All the deeper levels hang on it.
 /// Until the smithy stands, the bars go into it and the workshop before any other of its rooms, for which it is bp.
 /datum/overseer/proc/keeps_ingot(obj/item/I, obj/structure/blueprint/bp)
 	if(!enabled || !istype(I, /obj/item/ingot))
 		return FALSE
-	// Without an anvil nobody can make a pick of it.
 	if(kept_ingot?.resolve() == I)
-		return !(istype(bp, /obj/structure/blueprint/anvil) && stocks["bars"] <= 5 && !count_done("smithy"))
-	if(!bp || stocks["bars"] > OVERSEER_SMITHY_BARS || count_done("smithy"))
+		return TRUE
+	if(!bp || bars_of[I.materials] > OVERSEER_SMITHY_BARS || count_done("smithy") || I.materials != smithy_metal())
 		return FALSE
 	var/datum/overseer_room/room = room_at(bp)
 	// Without goods to sell there is no more metal, and without a barrel nothing to drink in winter.

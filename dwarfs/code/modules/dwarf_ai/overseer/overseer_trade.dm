@@ -185,6 +185,14 @@
 			.[tools[path][3]] = 1
 	if(wants_iron())
 		.["iron"] = 4
+	var/list/awaited = metals_awaited()
+	if(awaited[/datum/material/iron])
+		.["iron"] += awaited[/datum/material/iron]
+	if(awaited[/datum/material/copper])
+		.["copper"] = awaited[/datum/material/copper]
+	// An anvil takes five of one metal.
+	if(!count_done("smithy") && bars_of[smithy_metal()] < 6)
+		.["copper"] = 6
 	if(stocks["bars"] < 6)
 		.["copper"] = 6
 		.["iron"] = 6

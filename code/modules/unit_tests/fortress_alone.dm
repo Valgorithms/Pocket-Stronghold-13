@@ -169,12 +169,24 @@
 	var/list/in_kitchen = overseer.slot_box(1)
 	var/obj/structure/blueprint/anvil/anvil = allocate(/obj/structure/blueprint/anvil, overseer.spot(in_smithy[1], in_smithy[3]))
 	var/turf/kitchen_spot = overseer.spot(in_kitchen[1], in_kitchen[3]) || base
-	overseer.stocks["bars"] = 3
+	var/metal = bar.materials
+	overseer.bars_of = list()
+	overseer.bars_of[metal] = 3
 	TEST_ASSERT(!overseer.keeps_ingot(bar, anvil), "the anvil gets its bars")
+	TEST_ASSERT(!dwarf_ai_matches_blueprint_req(bar, anvil, /obj/item/ingot), "but not before there are five of one metal")
+	overseer.bars_of[metal] = 5
+	TEST_ASSERT(dwarf_ai_matches_blueprint_req(bar, anvil, /obj/item/ingot), "five of one metal begin the anvil")
+	anvil.req_materials[/obj/item/ingot] = metal
+	if(overseer.room_at(anvil))
+		TEST_ASSERT_EQUAL(overseer.metals_awaited()[metal], 5, "a begun anvil waits for its own metal")
+	anvil.req_materials = list()
+	overseer.kept_ingot = WEAKREF(bar)
+	TEST_ASSERT(overseer.keeps_ingot(bar, anvil), "the bar for the better pick goes into nothing else")
+	overseer.kept_ingot = null
 	var/obj/structure/blueprint/oven/oven = allocate(/obj/structure/blueprint/oven, kitchen_spot)
 	if(overseer.room_at(oven))
 		TEST_ASSERT(overseer.keeps_ingot(bar, oven), "the oven waits for the smithy")
-		overseer.stocks["bars"] = 20
+		overseer.bars_of[metal] = 20
 		TEST_ASSERT(!overseer.keeps_ingot(bar, oven), "unless there are plenty")
 		var/obj/item/stack/sheet/planks/planks = allocate(/obj/item/stack/sheet/planks, base)
 		overseer.stocks["planks"] = 5

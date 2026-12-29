@@ -343,6 +343,8 @@
 	var/matched = bp.get_req(I)
 	if(isnull(matched) || matched != req)
 		return FALSE
+	if(GLOB.fortress?.overseer && !GLOB.fortress.overseer.metal_suffices(I, bp))
+		return FALSE
 	if((req in bp.req_materials) && I.materials != bp.req_materials[req])
 		return FALSE
 	return TRUE
