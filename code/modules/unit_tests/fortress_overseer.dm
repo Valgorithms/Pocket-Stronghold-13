@@ -76,6 +76,15 @@
 	fort.designations[key] = DESIGNATE_DIG
 	overseer.assign_duties()
 	TEST_ASSERT_EQUAL(digger.ai_controller.blackboard["dwarf_first_work"], "dig", "who has the hard pick digs, though they were building")
+	var/obj/item/tongs/tongs = allocate(/obj/item/tongs, get_turf(digger))
+	digger.drop_all_held_items()
+	digger.put_in_hands(tongs)
+	digger.put_in_hands(pick)
+	overseer.own_orders[/obj/item/battleaxe] = "no such order"
+	overseer.assign_duties()
+	TEST_ASSERT(!(pick in digger.held_items), "a smith lays the hard pick down for others while there is something to forge")
+	overseer.own_orders -= /obj/item/battleaxe
+	qdel(tongs)
 	fort.designations -= key
 	SSmapping.storey_generators[STOREY_KEY(-2)] = kept_rock
 	qdel(rock)

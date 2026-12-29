@@ -67,9 +67,10 @@
 	var/list/tools = tools_wanted()
 	var/list/arms = arms_wanted()
 	var/list/have = count_things(tools + arms + list(/obj/item/statue))
+	// The smelter comes first in a smithy: its bars go into the rest of it.
+	if(stocks["ore"] >= 1 && smelter_stands())
+		.[/obj/item/ingot] = list("metal ingot", OVERSEER_BATCH)
 	if(count_done("smithy") && count_done("workshop"))
-		if(stocks["ore"] >= 1)
-			.[/obj/item/ingot] = list("metal ingot", OVERSEER_BATCH)
 		if(stocks["bars"] >= 1 || forging)
 			// The harder pick comes before everything else: it opens the next level.
 			if(kept_ingot || better_pick_begun || (hard_bar && hard_picks < hard_picks_wanted()))
@@ -88,6 +89,14 @@
 	RETURN_TYPE(/datum/overseer_room)
 	for(var/datum/overseer_room/room as anything in rooms)
 		if(room.plan == "crafts" && (room.stage == OVERSEER_DONE || (1 in room.built)))
+			return room
+	return null
+
+/// The first of its smithies with a smelter, whether the rest of it stands or not, or null.
+/datum/overseer/proc/smelter_stands()
+	RETURN_TYPE(/datum/overseer_room)
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.plan == "smithy" && (room.stage == OVERSEER_DONE || (1 in room.built)))
 			return room
 	return null
 
@@ -114,9 +123,13 @@
 		order.kind = JOB_ORDER_KIND_MAKE
 		order.make_path = path
 		order.amount = min(want[2], OVERSEER_BATCH)
-		order.text = "Make [order.amount] [want[1]][order.amount == 1 ? "" : "s"]."
+		order.text = "Make [order.amount] [order.amount == 1 ? want[1] : many_of(want[1])]."
 		fort.orders[order.id] = order
 		own_orders[path] = order.id
+
+/// "axe" becomes "axes", and "pair of boots" "pairs of boots".
+/datum/overseer/proc/many_of(name)
+	return findtext(name, "pair of ") == 1 ? "pairs of [copytext(name, 9)]" : "[name]s"
 
 /datum/overseer/proc/orders_to_list()
 	. = list()
@@ -143,7 +156,7 @@
 	var/list/wanted = length(overseer?.own_orders) ? overseer.busy_rooms(H) : null
 	for(var/id in wanted)
 		for(var/datum/overseer_room/room as anything in overseer.rooms)
-			if(room.plan != id || (room.stage != OVERSEER_DONE && room != overseer.crafts_table()))
+			if(room.plan != id || (room.stage != OVERSEER_DONE && room != overseer.crafts_table() && room != overseer.smelter_stands()))
 				continue
 			var/turf/T = overseer.room_spot(room, 2, 2)
 			if(controller.has_failed(T) || (storey_of(H) == room.storey && get_dist(H, T) <= OVERSEER_BENCH_NEAR))

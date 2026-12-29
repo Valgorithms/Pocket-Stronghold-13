@@ -68,15 +68,18 @@
 			best = rank
 			. = H
 
-/// H lays the builder's hammer down for somebody who has the time to build.
-/datum/overseer/proc/leave_hammer(mob/living/carbon/human/H)
-	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_BUILDER_HAMMER)
-	if(!hammer)
+/// H lays tool down for somebody who has the time to use it.
+/datum/overseer/proc/leave_tool(mob/living/carbon/human/H, obj/item/tool)
+	if(!tool)
 		return
-	if(dwarf_ai_is_stowed(H, hammer))
-		dwarf_ai_withdraw_stowed(H, hammer, H.ai_controller)
-	if(hammer in H.held_items)
-		H.dropItemToGround(hammer)
+	if(dwarf_ai_is_stowed(H, tool))
+		dwarf_ai_withdraw_stowed(H, tool, H.ai_controller)
+	if(tool in H.held_items)
+		H.dropItemToGround(tool)
+
+/// TRUE for who carries the tongs.
+/proc/dwarf_ai_has_tongs(mob/living/carbon/human/H)
+	return (locate(/obj/item/tongs) in H.held_items) || (locate(/obj/item/tongs) in dwarf_ai_stowed_items(H))
 
 /// The one of people with the hardest pick, while rock is marked that a common pick doesn't bite, or null.
 /datum/overseer/proc/deep_digger(list/people)
@@ -121,17 +124,21 @@
 		most--
 		free -= grower
 		if(length(free) && wanted["build"])
-			leave_hammer(grower)
+			leave_tool(grower, dwarf_ai_tool(grower, TOOL_BUILDER_HAMMER))
 	// Whoever has a pick that goes into the deeper rock digs there, whatever else they could do.
 	for(var/i in 1 to hard_picks_wanted())
 		var/mob/living/carbon/human/digger = most > 0 ? deep_digger(free) : null
 		if(!digger)
 			break
+		// The smith who made it leaves it to somebody else and goes on forging.
+		if(length(free) > 2 && forging_wanted() && dwarf_ai_has_tongs(digger))
+			leave_tool(digger, dwarf_ai_tool(digger, TOOL_PICKAXE))
+			break
 		digger.ai_controller.blackboard["dwarf_first_work"] = "dig"
 		most--
 		free -= digger
 		if(length(free) && wanted["build"])
-			leave_hammer(digger)
+			leave_tool(digger, dwarf_ai_tool(digger, TOOL_BUILDER_HAMMER))
 	// Only who has the builder's hammer can put things together, so they build while there is anything to.
 	for(var/mob/living/carbon/human/H as anything in free.Copy())
 		if(kept["build"] < wanted["build"] && most > 0 && dwarf_ai_tool(H, TOOL_BUILDER_HAMMER) && can_work_labor(H, duties["build"][1]))
@@ -142,7 +149,7 @@
 	// Nobody else can forge anything while one of them has the tongs.
 	if(forging_wanted())
 		for(var/mob/living/carbon/human/H as anything in free.Copy())
-			if(most <= 0 || !can_work_labor(H, duties["make"][1]) || !((locate(/obj/item/tongs) in H.held_items) || (locate(/obj/item/tongs) in dwarf_ai_stowed_items(H))))
+			if(most <= 0 || !can_work_labor(H, duties["make"][1]) || !dwarf_ai_has_tongs(H))
 				continue
 			H.ai_controller.blackboard["dwarf_first_work"] = "make"
 			kept["make"]++

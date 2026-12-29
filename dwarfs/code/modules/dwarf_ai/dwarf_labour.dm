@@ -384,6 +384,9 @@
 	var/obj/item/mine = dwarf_ai_tool(H, behaviour)
 	var/soft = mine && behaviour == TOOL_PICKAXE && !dwarf_ai_pick_bites(mine.hardness, designation_rock_storey(job[4], job[3]))
 	if(!mine || soft)
+		// A harder pick is for somebody who has no other work waiting.
+		if(soft && controller.blackboard["dwarf_first_work"] == "make" && dwarf_ai_has_tongs(H))
+			return FALSE
 		var/obj/item/tool = dwarf_ai_loose_tool(H, controller, behaviour, soft ? mine.hardness + 1 : 0)
 		if(!tool)
 			controller.blackboard -= "dwarf_loose_pick"
