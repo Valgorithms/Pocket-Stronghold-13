@@ -33,11 +33,11 @@
 				best_conn = S
 	return best_same || best_conn
 
-/// TRUE when I is safe, expendable fuel for a furnace/stove/brewery (coal, logs, planks, sticks).
+/// TRUE when I is safe, expendable fuel for a furnace/stove/brewery (coal, logs, planks). Sticks are for handles and torches.
 /proc/dwarf_bench_is_fuel(obj/item/I)
 	if(!isitem(I) || I.get_fuel() <= 0)
 		return FALSE
-	return istype(I, /obj/item/stack/ore/coal) || istype(I, /obj/item/log) || istype(I, /obj/item/stack/sheet/planks) || istype(I, /obj/item/stick)
+	return istype(I, /obj/item/stack/ore/coal) || istype(I, /obj/item/log) || istype(I, /obj/item/stack/sheet/planks)
 
 /// Nearest usable fuel item (held, stowed, loose, or crated) on H's storey.
 /proc/dwarf_bench_find_fuel(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -119,6 +119,18 @@
 					best_dist = dist
 					. = inner
 					break
+	if(.)
+		return
+	// One that burns elsewhere in the fortress, such as in the stores.
+	best_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_BENCH_SIGHT))
+		var/obj/item/I = AM
+		if(!istype(I) || I.get_temperature() <= 0 || I.anchored || !isturf(I.loc) || controller.has_failed(I))
+			continue
+		var/dist = dwarf_ai_storey_dist(H, I)
+		if(dist < best_dist)
+			best_dist = dist
+			. = I
 
 /// Nearest lit wall sconce on H's storey holding a burning torch.
 /proc/dwarf_bench_find_lit_sconce(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -238,8 +250,37 @@
 		if(sconce)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_take_torch, sconce)
 			return TRUE
-		return FALSE
+		return dwarf_bench_make_fire(H, controller, machine)
 	return FALSE
+
+/// Where nothing burns, a torch is lit for machine, bound of a stick and grain when there is none.
+/// Returns TRUE if a step was queued.
+/proc/dwarf_bench_make_fire(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/machine)
+	var/obj/item/flashlight/fueled/torch/torch = dwarf_craft_find_part(H, controller, /obj/item/flashlight/fueled/torch)
+	if(torch && !torch.fuel) // burned down
+		controller.note_failed(torch)
+		torch = null
+	if(torch)
+		if((torch in H.held_items) || dwarf_ai_is_stowed(H, torch))
+			controller.blackboard["dwarf_bench_item"] = WEAKREF(torch)
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_light_torch, machine)
+		else
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, torch)
+		return TRUE
+	var/obj/item/grain = dwarf_craft_find_part(H, controller, /obj/item/growable/cave_wheat) || dwarf_craft_find_part(H, controller, /obj/item/growable/barley)
+	if(!grain)
+		return FALSE
+	var/obj/item/stick/stick = dwarf_craft_find_part(H, controller, /obj/item/stick)
+	if(!stick)
+		return dwarf_ai_make(H, controller, /obj/item/stick, machine)
+	if(!(grain in H.held_items) && !dwarf_ai_is_stowed(H, grain))
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, grain)
+		return TRUE
+	var/carried = (stick in H.held_items) || dwarf_ai_is_stowed(H, stick)
+	controller.blackboard["dwarf_bench_item"] = WEAKREF(grain)
+	controller.blackboard["dwarf_bench_dest"] = WEAKREF(stick)
+	controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_bind_torch, carried ? machine : stick)
+	return TRUE
 
 // ---- 1. brewing (brewery, press, demijohn) --------------------------------------------
 
@@ -779,6 +820,9 @@
 	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_SMITHING_HAMMER) || dwarf_ai_loose_tool(H, controller, TOOL_SMITHING_HAMMER)
 	if(!tongs || !hammer)
 		return FALSE
+	// The forge is lit first: afterwards both hands are needed for the bar.
+	if(!forge.working && !anvil.current_ingot && !length(tongs.contents) && dwarf_bench_find_ingot(H, controller, R))
+		return dwarf_bench_fuel_and_light(H, controller, forge, forge.fuel <= 0, forge.working)
 	if(!(tongs in H.held_items) && !dwarf_ai_is_stowed(H, tongs))
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, tongs)
 		return TRUE
@@ -950,6 +994,33 @@
 	H.limb_use(machine, igniter)
 	machine.attackby(igniter, H)
 	return TRUE
+
+/datum/ai_behavior/dwarf_need/bench_light_torch/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/machine)
+	return !QDELETED(machine) && same_storey(H, machine)
+
+/datum/ai_behavior/dwarf_need/bench_light_torch/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/machine)
+	var/obj/item/flashlight/fueled/torch/torch = dwarf_bench_take_bb_item(H, controller)
+	if(!istype(torch))
+		return FALSE
+	if(!torch.on)
+		torch.attack_self(H)
+	return torch.on
+
+/datum/ai_behavior/dwarf_need/bench_bind_torch/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/target)
+	return !QDELETED(target) && dwarf_ai_storey_near(H, target)
+
+/datum/ai_behavior/dwarf_need/bench_bind_torch/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/target)
+	var/datum/weakref/stick_ref = controller.blackboard["dwarf_bench_dest"]
+	controller.blackboard["dwarf_bench_dest"] = null
+	var/obj/item/stick/stick = stick_ref?.resolve()
+	var/obj/item/grain = dwarf_bench_take_bb_item(H, controller)
+	if(QDELETED(stick) || !istype(stick) || !grain)
+		return FALSE
+	if(stick != target && !(stick in H.GetAllContents()))
+		return FALSE
+	H.a_intent = INTENT_HELP
+	stick.attackby(grain, H)
+	return QDELETED(stick)
 
 /datum/ai_behavior/dwarf_need/bench_take_torch/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/sconce/sconce)
 	return !QDELETED(sconce) && same_storey(H, sconce) && sconce.torch?.on

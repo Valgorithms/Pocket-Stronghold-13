@@ -104,6 +104,7 @@
 #include "fortress_engraving.dm"
 #include "fortress_evil_lands.dm"
 #include "fortress_fire.dm"
+#include "fortress_first_pick.dm"
 #include "fortress_fishing.dm"
 #include "fortress_hunting.dm"
 #include "fortress_food_decay.dm"

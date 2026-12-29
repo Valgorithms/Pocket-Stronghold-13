@@ -61,6 +61,9 @@
 	overseer.stocks = list("food" = 0)
 	TEST_ASSERT(dwarf_farm_seed_rank(helmet) < dwarf_farm_seed_rank(wheat), "hungry dwarves sow what they can eat")
 	overseer.stocks = list("food" = 500)
+	TEST_ASSERT(dwarf_farm_seed_rank(wheat) < dwarf_farm_seed_rank(helmet), "a little grain is sown for torches")
+	var/grain_kept = GLOB.growables_kept[/obj/item/growable/cave_wheat]
+	GLOB.growables_kept[/obj/item/growable/cave_wheat] = 10
 	TEST_ASSERT(dwarf_farm_seed_rank(helmet) < dwarf_farm_seed_rank(wheat), "and no grain while there is no kitchen")
 	var/datum/overseer_room/kitchen = new
 	kitchen.plan = "kitchen"
@@ -68,6 +71,7 @@
 	overseer.rooms += kitchen
 	TEST_ASSERT(dwarf_farm_seed_rank(wheat) < dwarf_farm_seed_rank(helmet), "with a kitchen and full stores grain comes first")
 	overseer.rooms -= kitchen
+	GLOB.growables_kept[/obj/item/growable/cave_wheat] = grain_kept
 
 	var/obj/structure/plant/garden/crop/plump_helmet/food = allocate(/obj/structure/plant/garden/crop/plump_helmet, base)
 	TEST_ASSERT(dwarf_farm_feeds(food), "plump helmets feed somebody")

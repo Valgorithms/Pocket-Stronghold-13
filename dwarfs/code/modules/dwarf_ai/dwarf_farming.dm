@@ -15,6 +15,9 @@
 #define DWARF_CROP_AHEAD 40
 /// With fewer seeds of a crop than this about, only who gets seeds out of it harvests it.
 #define DWARF_SEEDS_FEW 20
+/// So much grain there is to be for torches, without which nothing is lit, and so many plots of it are sown for that.
+#define DWARF_TORCH_GRAIN 4
+#define DWARF_TORCH_PLOTS 3
 
 /// The crop growing in plot, a farm plot or a tilled field, or null.
 /proc/dwarf_farm_crop(atom/plot)
@@ -128,17 +131,34 @@
 	return FALSE
 
 /// How little the fortress needs what seeds grow into: 0 for what it needs now. What can be eaten raw comes first
-/// while food is short. Grain waits for a kitchen, and fibre for a tailor.
+/// while food is short, then a little grain for torches. More grain waits for a kitchen, and fibre for a tailor.
 /proc/dwarf_farm_seed_rank(obj/item/growable/seeds/seeds)
 	var/obj/item/growable/crop = text2path(replacetext("[seeds.type]", "/seeds/", "/"))
 	var/datum/overseer/overseer = GLOB.fortress?.overseer
 	if(!crop || !overseer?.enabled)
 		return 0
 	var/kept = GLOB.growables_kept[crop]
+	var/hungry = overseer.stocks["food"] < GLOB.fortress.population() * DWARF_MEALS_AHEAD
+	if(dwarf_farm_used_by(crop) == "kitchen" && dwarf_farm_wants_torches())
+		return hungry ? 1 : 0
 	if(initial(crop.edible))
-		return overseer.stocks["food"] < GLOB.fortress.population() * DWARF_MEALS_AHEAD ? 0 : 2
+		return hungry ? 0 : 2
 	var/used = dwarf_farm_used_by(crop)
 	return used && overseer.count_done(used) && kept < DWARF_CROP_AHEAD ? 1 : 3
+
+/// TRUE while the fortress has too little grain for torches, both in store and growing.
+/proc/dwarf_farm_wants_torches()
+	if(GLOB.growables_kept[/obj/item/growable/cave_wheat] + GLOB.growables_kept[/obj/item/growable/barley] >= DWARF_TORCH_GRAIN)
+		return FALSE
+	var/growing = 0
+	for(var/datum/overseer_room/room as anything in GLOB.fortress.overseer.rooms)
+		if(room.plan != "farm" || room.stage == OVERSEER_DIGGING)
+			continue
+		for(var/obj/structure/farm_plot/plot as anything in GLOB.fortress.overseer.farm_plots(room))
+			for(var/kind in plot.myplant?.produced)
+				if(dwarf_farm_used_by(kind) == "kitchen" && ++growing >= DWARF_TORCH_PLOTS)
+					return FALSE
+	return TRUE
 
 /// The room where a crop that is no food by itself is worked up, or null.
 /proc/dwarf_farm_used_by(crop)
@@ -217,6 +237,8 @@
 #undef DWARF_MEALS_AHEAD
 #undef DWARF_CROP_AHEAD
 #undef DWARF_SEEDS_FEW
+#undef DWARF_TORCH_GRAIN
+#undef DWARF_TORCH_PLOTS
 
 /// Plants that this many dwarves in a row could not get at are left alone for a while, by everybody.
 #define PLANT_TRIES 3
