@@ -8,7 +8,8 @@
 // Raw meat, fish and eggs keep FOOD_FRESH_MEAT minutes, dough FOOD_FRESH_DOUGH, crops
 // FOOD_FRESH_CROP, cooked food FOOD_FRESH_COOKED. Seeds, burned food and anything
 // marked preserved never rot. Rotten food looks it, and a dwarf who eats it may throw
-// up and feels sick at heart.
+// up and feels sick at heart. Rotten crops fall to dust after another CROP_CRUMBLES minutes,
+// or they would lie in heaps for ever.
 //
 // Freshness is not saved: food reloaded from a save starts fresh again.
 
@@ -20,6 +21,8 @@
 #define FOOD_ROTTEN_COLOR "#8a9a5a"
 
 GLOBAL_LIST_EMPTY(perishable_food)
+/// Rotten crop = minutes until it falls to dust.
+GLOBAL_LIST_INIT(crumbling_crops, alist())
 
 /obj/item
 	/// Minutes of play before this food rots, or null when it never does.
@@ -118,6 +121,16 @@ GLOBAL_LIST_EMPTY(perishable_food)
 			GLOB.perishable_food -= I
 			continue
 		I.age_food(minutes)
+		CHECK_TICK
+	var/list/dust = list()
+	for(var/obj/item/growable/crop as anything in GLOB.crumbling_crops)
+		if(ismob(crop.loc))
+			continue // not out of somebody's hands
+		GLOB.crumbling_crops[crop] -= minutes * crop.spoil_rate()
+		if(GLOB.crumbling_crops[crop] <= 0)
+			dust += crop
+	for(var/obj/item/growable/crop as anything in dust)
+		qdel(crop)
 		CHECK_TICK
 
 #undef FOOD_FRESH_MEAT

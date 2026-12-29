@@ -43,7 +43,9 @@ On evil land [foul rain](../defence/evil-lands.md#foul-rain) falls as well.
 - Click a ripe crop with an empty hand to harvest it. It leaves stubble for a minute, and you can sow there at once. Fertilizer makes crops grow faster.
 - A compost bin turns plants and dead bodies into fertilizer, and steams while it does. Water makes it faster. Turn the fertilizer over with a shovel and it becomes dirt.
 - Use a hoe on a growing crop to clear the weeds round it. It grows faster for five minutes, until the weeds are back.
-- Dwarves the AI runs sow, harvest and clear the plots and watered fields they can see, when seeds are at hand.
+- Dwarves the AI runs sow, harvest and clear the plots and watered fields they can see, when seeds are at hand. They leave a crop to wither while the fortress has 100 of it.
+- A fortress has room for 500 of one crop and 200 seeds of one kind. A harvest brings no more than that.
+- With 10,000 things in the fortress, dwarves the AI runs only farm and tidy up until there are fewer.
 
 ## Food decay
 
@@ -56,4 +58,4 @@ Raw food rots unless it is stored. Freshness runs down with play time:
 | Crops | 90 minutes |
 | Cooked food | 150 minutes |
 
-Food keeps four times as long in a crate or other closed store, and does not rot at all outdoors in winter. Seeds, burned food and preserved food never rot. Rotten food looks it, and a dwarf who eats it may throw up and feels sick at heart.
+Food keeps four times as long in a crate or other closed store, and does not rot at all outdoors in winter. Seeds, burned food and preserved food never rot. Rotten food looks it, and a dwarf who eats it may throw up and feels sick at heart. Rotten crops fall to dust after another hour.

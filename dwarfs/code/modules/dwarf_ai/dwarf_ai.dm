@@ -39,6 +39,8 @@
 #define DWARF_AI_FAIL_TIME (1 MINUTES)
 #define DWARF_AI_FIRE_SIGHT 14
 #define DWARF_AI_HUB_RANGE 8
+/// Of the same crop on one tile a dwarf that looks for supplies considers no more than this.
+#define DWARF_AI_HEAP_LOOK 5
 
 /// May the AI run H now? (Ignores whether a player is in it.)
 /proc/dwarf_ai_allowed(mob/living/carbon/human/H)
@@ -386,33 +388,52 @@
 	return get_dist(A, B) + abs(storey_of(A) - storey_of(B)) * 8
 
 /// Movable supply candidates from fortress stockpiles/zones (including behind closed doors) and
-/// nearby connected storeys within sight_range, respecting H's active burrow.
+/// nearby connected storeys within sight_range, respecting H's active burrow. Of a heap of the same
+/// crop or seeds on one tile only the first few are among them.
 /proc/dwarf_ai_supply_candidates(mob/living/carbon/human/H, sight_range = DWARF_AI_SIGHT)
 	. = list()
 	if(!H || !isturf(H.loc))
 		return
 	var/datum/fortress_state/fort = GLOB.fortress
+	var/datum/burrow/burrow = fort?.active_burrow_for(H)
 	var/list/seen = alist()
+	var/list/heaps = alist()
 	if(fort)
 		for(var/datum/stockpile/S as anything in fort.stockpiles)
 			if(S.z != H.z || (GLOB.storey_pieces_count && abs(S.storey - storey_of(H)) > DWARF_AI_MAX_STOREY_DELTA))
 				continue
 			for(var/turf/T as anything in S.turfs())
-				if(get_dist(H, T) > DWARF_AI_PATH_RANGE || !fort.burrow_allows_tile(H, T, S.storey))
+				if(get_dist(H, T) > DWARF_AI_PATH_RANGE || (burrow && !burrow.contains(T, S.storey)))
 					continue
 				for(var/atom/movable/AM as anything in storey_contents_at(T, S.storey))
 					if(QDELETED(AM) || istype(AM, /obj/structure/storey) || seen[AM])
 						continue
+					if(istype(AM, /obj/item/growable) && dwarf_ai_enough_of_heap(heaps, AM))
+						continue
 					seen[AM] = TRUE
 					. += AM
 	for(var/atom/movable/AM in range(sight_range, H))
-		if(QDELETED(AM) || istype(AM, /obj/structure/storey) || seen[AM] || !dwarf_ai_storey_near(H, AM))
+		if(QDELETED(AM) || istype(AM, /obj/structure/storey) || seen[AM])
+			continue
+		if(istype(AM, /obj/item/growable) && dwarf_ai_enough_of_heap(heaps, AM))
+			continue
+		if(!dwarf_ai_storey_near(H, AM))
 			continue
 		var/turf/T = get_turf(AM)
-		if(!T || (fort && !fort.burrow_allows_tile(H, T, storey_of(AM))))
+		if(!T || (burrow && !burrow.contains(T, storey_of(AM))))
 			continue
 		seen[AM] = TRUE
 		. += AM
+
+/// Counts crop into heaps, and returns TRUE when enough fresh ones like it on its tile and storey are there already.
+/proc/dwarf_ai_enough_of_heap(list/heaps, obj/item/growable/crop)
+	if(!isturf(crop.loc))
+		return FALSE
+	var/list/here = heaps[crop.loc]
+	if(!here)
+		here = heaps[crop.loc] = alist()
+	var/kind = "[crop.type] [crop.storey] [crop.rotten]"
+	return ++here[kind] > DWARF_AI_HEAP_LOOK
 
 /// TRUE when crate C is an unlocked crate on H's storey (or a connected storey when allow_connected) that H may draw supplies from.
 /proc/dwarf_ai_crate_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/closet/crate/C, allow_connected = FALSE)
