@@ -470,6 +470,12 @@
         },
         {
           "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 228,
+          "label": "Goblin siege barrier breaching, archer spacing and wildlife hazard avoidance",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
           "number": 232,
           "label": "Weapon traps, gates, ballistas and catapults",
           "state": "merged"
@@ -656,6 +662,24 @@
         },
         {
           "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 226,
+          "label": "Cross-storey dwarf work, hauling, patrols and stair yielding",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 227,
+          "label": "Autonomous companion crew and migrants on single-round servers",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 228,
+          "label": "Tavern chair seating, visitor mingling and caravan calls",
+          "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
           "number": 268,
           "label": "Hunting",
           "state": "merged"
@@ -684,6 +708,7 @@
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 187, "label": "Living towns, lairs with a sleeping beast, and kobold caves", "state": "merged"},
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 188, "label": "Ruins, camps, road ambushes, and fights where everybody takes a foe of their own", "state": "merged"},
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 189, "label": "Necromancers' towers and goblin fortresses with prisoners to free", "state": "merged"},
+        {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 229, "label": "Companion first aid and fire warming, town workshops and nights indoors, and beast-den watches", "state": "merged"},
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 249, "label": "Goblin adventurers", "state": "merged"},
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 272, "label": "Elves with their own look and towns", "state": "merged"},
         {"repository": "Valgorithms/Pocket-Stronghold-13", "number": 273, "label": "Sneaking, swimming, and quests to steal, rescue and escort", "state": "merged"},
