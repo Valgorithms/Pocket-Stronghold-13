@@ -8,6 +8,7 @@
 // 3. thirst: drink from open water or a drink lying nearby;
 // 4. hunger: eat food lying nearby (rotten food is left alone);
 // 5. squad duty: put on the uniform, then go where the squad is ordered (dwarf_military.dm).
+//    Whoever is free after that helps the hurt and feeds the starving (dwarf_feeding.dm).
 //    Training (dwarf_training.dm) waits for sleep, company and prayer, but not for work;
 // 6. work: moods, mandates and workshop orders, digging and felling, farming,
 //    hauling and tidying (dwarf_hauling.dm, dwarf_workshops.dm, dwarf_labour.dm,
@@ -227,6 +228,9 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 	controller.blackboard[BB_DWARF_NEXT_THINK] = world.time + 2 SECONDS
 
+	if(dwarf_ai_waits_for_food(H)) // Somebody is bringing it food or drink (dwarf_feeding.dm).
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	if(GLOB.fortress?.in_breakdown(H))
 		var/kind = GLOB.fortress.get_breakdown_kind(H)
 		if(kind == STRESS_BREAKDOWN_TANTRUM || kind == STRESS_BREAKDOWN_BERSERK)
@@ -260,6 +264,9 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_extinguish_fire(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(dwarf_ai_feed_others(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(!duty && (dwarf_ai_wash(H, controller) || dwarf_ai_bury(H, controller)))
@@ -693,7 +700,7 @@
 
 /// TRUE when H may use thing for a need (held, stowed, loose on a turf, or inside an accessible crate on a reachable storey).
 /proc/dwarf_ai_usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, atom/movable/thing)
-	if(QDELETED(thing) || controller.has_failed(thing) || (H.is_child() && child_refuses_drink(thing)))
+	if(QDELETED(thing) || controller.has_failed(thing) || ((H.is_child() || controller.blackboard["dwarf_for_child"]) && child_refuses_drink(thing)))
 		return FALSE
 	if(isitem(thing))
 		if(!(thing in H.held_items) && !dwarf_ai_is_stowed(H, thing) && !dwarf_ai_item_accessible(H, controller, thing, TRUE))
