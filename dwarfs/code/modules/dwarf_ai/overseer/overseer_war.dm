@@ -101,13 +101,17 @@
 			enemies += beast
 	// A beast of the caves that got into the rooms.
 	for(var/mob/living/simple_animal/hostile/beast in GLOB.mob_living_list)
-		if(beast.stat == CONSCIOUS && beast.z == z0 && storey_of(beast) < 0 && !beast.lurking && !("neutral" in beast.faction) && get_dist(beast, centre) <= OVERSEER_REACH && storey_dug(beast.loc, storey_of(beast)) && in_rooms(beast))
+		if(beast.stat == CONSCIOUS && beast.z == z0 && storey_of(beast) < 0 && !beast.lurking && !("neutral" in beast.faction) && storey_dug(beast.loc, storey_of(beast)) && in_rooms(beast))
 			enemies |= beast
 	var/best = INFINITY
 	for(var/mob/living/L as anything in enemies)
 		if(L.z == z0 && get_dist(L, centre) < best)
 			best = get_dist(L, centre)
 			. = L
+
+/// TRUE for a beast of the caves, other than the great ones: picks and hammers do against it.
+/datum/overseer/proc/is_cave_beast(mob/living/enemy)
+	return istype(enemy, /mob/living/simple_animal/hostile) && storey_of(enemy) < 0 && !istype(enemy, /mob/living/simple_animal/hostile/cave_dragon/megabeast)
 
 /// The room of the overseer's that A is in, or null.
 /datum/overseer/proc/room_at(atom/A)
@@ -184,9 +188,12 @@
 	for(var/id in own_squads.Copy())
 		if(!fort.squads[id])
 			own_squads -= id
-	if(!count_rooms("barracks") && !length(own_squads) && world.time >= rally_until)
+	var/mob/living/enemy = enemy_here()
+	// A troll among the rooms is everybody's business, with a barracks or without: people would flee from it until they starve.
+	var/den = is_cave_beast(enemy)
+	if(!count_rooms("barracks") && !length(own_squads) && world.time >= rally_until && !den)
 		return
-	var/great = istype(enemy_here(), /mob/living/simple_animal/hostile/cave_dragon/megabeast)
+	var/great = den || istype(enemy, /mob/living/simple_animal/hostile/cave_dragon/megabeast)
 	var/short = round(great ? hands * OVERSEER_LEVY : hands / OVERSEER_SOLDIER_SHARE) - length(soldiers())
 	while(short > 0)
 		var/datum/squad/S = squad_with_room(commander)
@@ -259,8 +266,9 @@
 	var/fit = 0
 	var/gathered = 0
 	var/least = striking ? (enemy.health <= SQUAD_LAST_BLOWS ? SQUAD_LAST_HEALTH : OVERSEER_SPENT) : 0.6
+	var/den = is_cave_beast(enemy)
 	for(var/mob/living/carbon/human/H as anything in soldiers())
-		if(H.stat != CONSCIOUS || H.health < H.maxHealth * least || (!dwarf_ai_weapon(H) && !striking))
+		if(H.stat != CONSCIOUS || H.health < H.maxHealth * least || (!striking && !(den ? dwarf_ai_club(H) : dwarf_ai_weapon(H))))
 			continue
 		fit++
 		if((storey_of(H) in list(0, -1)) && get_dist(H, stairs) <= OVERSEER_GATHER_RANGE)
@@ -274,6 +282,9 @@
 	if(!striking && holds_below() && !storey_of(enemy) && world.time <= enemy_since + OVERSEER_PATIENCE)
 		return FALSE
 	var/together = gathered >= max(fit * OVERSEER_GATHERED, OVERSEER_FEWEST)
+	// It sits in a room, however far along the corridor. Nobody waits for it to come.
+	if(den)
+		return striking || together
 	if(world.time > enemy_since + OVERSEER_PATIENCE)
 		return striking || together
 	return distance <= (striking ? OVERSEER_REACH : together ? OVERSEER_STRIKE : OVERSEER_GATHER_RANGE)
@@ -322,7 +333,9 @@
 				continue
 			spot = list(enemy.x, enemy.y, enemy.z, storey_of(enemy))
 		else if(enemy)
-			if(holds_below())
+			if(is_cave_beast(enemy)) // it is down there: they gather above
+				spot = list(x0 + 3 * way, y0 + 1, z0, 0)
+			else if(holds_below())
 				spot = list(x0 + 4 * way, y0, z0, -1)
 			else
 				spot = holds_above() ? list(x0 + 3 * way, y0 + 1, z0, 0) : list(x0, y0, z0, -1)

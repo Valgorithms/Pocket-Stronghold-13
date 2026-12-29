@@ -139,6 +139,8 @@
 	TEST_ASSERT(!overseer.alarm, "the alarm ends with the beast")
 	TEST_ASSERT(!dwarf_ai_stays_in(civilian, here, -1, here, 0), "and everybody goes out again")
 
+	check_den(overseer, base)
+
 	// A plant three dwarves could not get at is left alone by the fourth.
 	var/obj/structure/plant/garden/crop/plump_helmet/plant = allocate(/obj/structure/plant/garden/crop/plump_helmet, lair)
 	for(var/i in 1 to 3)
@@ -152,6 +154,47 @@
 	// Stairs are cut into the rock of the level below, which may be too hard for the pick that dug this one.
 	TEST_ASSERT_EQUAL(designation_rock_storey(DESIGNATE_STAIRS, -1), -2, "stairs go into the next level")
 	TEST_ASSERT_EQUAL(designation_rock_storey(DESIGNATE_DIG, -1), -1, "digging stays on its own")
+
+/// A troll that settles in a room is driven out by several of them together, with picks if need be and without any barracks.
+/datum/unit_test/fortress_overseer/proc/check_den(datum/overseer/overseer, turf/base)
+	var/datum/fortress_state/fort = GLOB.fortress
+	for(var/id in overseer.own_squads.Copy())
+		fort.disband_squad(overseer.commander(), fort.squads[id])
+	overseer.own_squads.Cut()
+	TEST_ASSERT(!length(overseer.soldiers()), "nobody is under arms")
+	overseer.muster()
+	TEST_ASSERT(!length(overseer.soldiers()), "and without a barracks nobody is called up in peace")
+	var/datum/overseer_room/room = new
+	room.plan = "hall"
+	room.storey = -1
+	overseer.rooms += room
+	var/list/box = overseer.slot_box(room.slot)
+	var/turf/den = overseer.spot(box[1], box[3])
+	allocate(/obj/structure/storey/dug, den, -1)
+	var/mob/living/simple_animal/hostile/troll/troll = allocate(/mob/living/simple_animal/hostile/troll, den)
+	troll.toggle_ai(AI_OFF)
+	troll.set_storey(-1)
+	TEST_ASSERT_EQUAL(overseer.enemy_here(), troll, "the overseer minds a troll in a room")
+	overseer.muster()
+	var/list/soldiers = overseer.soldiers()
+	TEST_ASSERT(length(soldiers) >= 3, "it calls up [length(soldiers)] against the troll")
+	TEST_ASSERT(!overseer.alarm, "the others go on with their work")
+	for(var/mob/living/carbon/human/H as anything in soldiers)
+		H.drop_all_held_items()
+		H.put_in_hands(allocate(/obj/item/pickaxe, get_turf(H)))
+	TEST_ASSERT(overseer.goes_out(troll), "picks will do against it")
+	var/datum/squad/S = fort.squad_of(soldiers[1])
+	S.order = SQUAD_ORDER_ARMS
+	S.order_spot = list(base.x, base.y, base.z)
+	S.order_storey = 1 // away from where they stand
+	var/mob/living/carbon/human/guard = soldiers[1]
+	if(get_dist(guard, troll) <= 1)
+		guard.forceMove(overseer.spot(box[1] + 3, box[3]))
+	TEST_ASSERT(dwarf_ai_gathers_first(guard, troll, S), "nobody goes for it alone")
+	qdel(troll)
+	overseer.muster()
+	TEST_ASSERT_EQUAL(S.order, SQUAD_ORDER_NONE, "with the troll gone they go back to work")
+	overseer.rooms -= room
 
 /datum/unit_test/fortress_overseer/Destroy()
 	for(var/mob/living/carbon/human/H as anything in made)

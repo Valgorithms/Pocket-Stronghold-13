@@ -23,6 +23,8 @@
 #define DWARF_REARM_RANGE 6
 /// How far off another dwarf still counts as standing by, and how hard fists and the lightest club hit.
 #define DWARF_HELP_RANGE 8
+/// The health from which a beast of the caves is too much for one dwarf.
+#define DWARF_BIG_BEAST 150
 #define DWARF_FIST_FORCE 4
 #define DWARF_CLUB_FORCE 8
 /// How many blows of everybody together a beast may take, for them to go for it.
@@ -59,7 +61,10 @@
 
 /// TRUE when H, called to arms at a place on another storey or further off, should go there and not at threat, a great beast.
 /proc/dwarf_ai_gathers_first(mob/living/carbon/human/H, mob/living/threat, datum/squad/S)
-	if(S?.order != SQUAD_ORDER_ARMS || !istype(threat, /mob/living/simple_animal/hostile/cave_dragon/megabeast) || get_dist(H, threat) <= 1)
+	if(S?.order != SQUAD_ORDER_ARMS || get_dist(H, threat) <= 1)
+		return FALSE
+	// The overseer's squads go for a troll in the rooms together too. Lesser vermin each of them deals with.
+	if(!istype(threat, /mob/living/simple_animal/hostile/cave_dragon/megabeast) && !((S.id in GLOB.fortress?.overseer?.own_squads) && istype(threat, /mob/living/simple_animal/hostile) && threat.maxHealth >= DWARF_BIG_BEAST))
 		return FALSE
 	return storey_of(H) != S.order_storey || get_dist(H, S.order_turf()) > DWARF_HELP_RANGE
 
