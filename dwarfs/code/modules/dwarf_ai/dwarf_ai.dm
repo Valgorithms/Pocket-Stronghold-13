@@ -708,6 +708,8 @@
 /// Everything H sees within range that threatens it.
 /proc/dwarf_ai_threats(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	. = list()
+	var/storey = storey_of(H)
+	var/list/clear = list()
 	for(var/mob/living/M in oview(range, H))
 		if(M.stat != CONSCIOUS || M.lurking || M.skulking == SKULK_HIDDEN || !same_storey(H, M) || sneak_holds_back(H, M))
 			continue
@@ -721,6 +723,13 @@
 			if(raider.ally_faction in H.faction)
 				continue
 		else if(!istype(M, /mob/living/simple_animal/hostile) || H.faction_check_mob(M))
+			continue
+		// A crab or bat that nobody has harmed does nothing.
+		var/mob/living/simple_animal/hostile/retaliate/peaceful = M
+		if(istype(peaceful) && !length(peaceful.enemies))
+			continue
+		// oview() looks through the rock of the lower levels.
+		if(STOREY_IS_ROCK(storey) && !storey_line_clear(get_turf(H), get_turf(M), storey, clear))
 			continue
 		. += M
 

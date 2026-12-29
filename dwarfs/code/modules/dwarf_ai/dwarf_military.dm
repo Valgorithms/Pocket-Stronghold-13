@@ -342,12 +342,12 @@
 /proc/dwarf_ai_strike(mob/living/carbon/human/H, mob/living/target, obj/item/weapon)
 	if(H.next_move > world.time)
 		return FALSE
-	// The best weapon carried; else whatever is in hand (a pick hits too); else fists.
+	// The best weapon carried; else what is heavy enough (a pick hits too); else fists.
 	weapon ||= dwarf_ai_weapon(H)
 	if(weapon && !dwarf_ai_wield(H, weapon))
 		weapon = null
 	if(!weapon)
-		weapon = dwarf_ai_club(H) || H.get_active_held_item()
+		weapon = dwarf_ai_club(H)
 		if(weapon && ((dwarf_ai_is_stowed(H, weapon) && !dwarf_ai_withdraw_stowed(H, weapon, H.ai_controller)) || !dwarf_ai_wield(H, weapon)))
 			weapon = null
 	H.face_atom(target)

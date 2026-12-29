@@ -28,6 +28,7 @@
 	check_rooms(overseer)
 	check_seeds(overseer, base)
 	check_together(base)
+	check_threats(base)
 	check_bargain(fort, overseer, base)
 	check_corner(base)
 	check_metal(overseer, base)
@@ -115,6 +116,46 @@
 	qdel(troll)
 	for(var/obj/item/battleaxe/axe in range(5, base))
 		qdel(axe)
+
+/// They mind what can get at them, and strike with more than what they happen to hold.
+/datum/unit_test/fortress_alone/proc/check_threats(turf/base)
+	var/mob/living/carbon/human/H = made[1]
+	var/turf/home = H.loc
+	var/list/line = list()
+	for(var/i in 0 to 3)
+		var/turf/T = locate(base.x + i, base.y + 4, base.z)
+		line += T
+		if(i != 2)
+			allocate(/obj/structure/storey/dug, T, -1)
+	H.forceMove(line[1])
+	H.set_storey(-1)
+	var/mob/living/simple_animal/hostile/troll/troll = allocate(/mob/living/simple_animal/hostile/troll, line[4])
+	troll.toggle_ai(AI_OFF)
+	troll.set_storey(-1)
+	TEST_ASSERT(!(troll in dwarf_ai_threats(H)), "a troll behind solid rock frightens nobody")
+	TEST_ASSERT(!length(troll.FindTarget(list(H), TRUE)) && troll.target != H, "and doesn't notice them either")
+	allocate(/obj/structure/storey/dug, line[3], -1)
+	TEST_ASSERT(troll in dwarf_ai_threats(H), "one down the tunnel does")
+	qdel(troll)
+	var/mob/living/simple_animal/hostile/retaliate/caverncrab/crab = allocate(/mob/living/simple_animal/hostile/retaliate/caverncrab, line[2])
+	crab.toggle_ai(AI_OFF)
+	crab.set_storey(-1)
+	TEST_ASSERT(!(crab in dwarf_ai_threats(H)), "a crab at peace is no threat")
+	crab.enemies |= WEAKREF(H)
+	TEST_ASSERT(crab in dwarf_ai_threats(H), "an angry one is")
+	H.put_in_hands(allocate(/obj/item/growable/seeds/plump_helmet, line[1]))
+	var/health = crab.health
+	for(var/i in 1 to 20)
+		if(crab.health < health)
+			break
+		H.next_move = 0
+		dwarf_ai_strike(H, crab)
+		sleep(1)
+	TEST_ASSERT(crab.health < health, "fists hurt it more than a handful of seeds")
+	qdel(crab)
+	H.drop_all_held_items()
+	H.set_storey(0)
+	H.forceMove(home)
 
 /datum/unit_test/fortress_alone/proc/check_bargain(datum/fortress_state/fort, datum/overseer/overseer, turf/base)
 	var/obj/structure/trade_depot/depot = allocate(/obj/structure/trade_depot, base)
