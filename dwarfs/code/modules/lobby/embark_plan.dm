@@ -512,7 +512,17 @@
 				packed = 0
 			embark_make_supply(id, crate)
 			packed++
+	embark_leave_pockets(spots)
 	return wagon
+
+/// Takes the tiles out of spots that crates, the wagon and rock shut in, unless there are no others.
+/proc/embark_leave_pockets(list/spots)
+	var/list/shut_in = list()
+	for(var/turf/T as anything in spots)
+		if(length(dwarf_ai_pocket(null, T, 0)) <= DWARF_POCKET)
+			shut_in += T
+	if(length(shut_in) < length(spots))
+		spots -= shut_in
 
 // ---- the embark wagon --------------------------------------------------------
 //

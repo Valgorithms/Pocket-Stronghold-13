@@ -107,9 +107,10 @@
 			S.amount = amount
 			S.update_appearance()
 			mined = amount
-	if(layer != "s" && prob(40))
+	if(prob(40))
+		var/rock = layer == "s" ? /obj/item/stack/ore/stone/sand : /obj/item/stack/ore/stone/stone
 		for(var/i in 1 to rand(1, 4))
-			storey_new(/obj/item/stack/ore/stone/stone, T, storey)
+			storey_new(rock, T, storey)
 	if(LAZYACCESS(G?.buried_trolls, key))
 		LAZYREMOVE(G.buried_trolls, key)
 		if(user)

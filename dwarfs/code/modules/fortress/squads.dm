@@ -21,7 +21,6 @@
 // Squads, members, uniforms, routes and orders are saved with the fortress, except an order to
 // kill, whose target is not.
 
-#define SQUAD_MAX_MEMBERS 10
 #define SQUAD_MAX_NAME 32
 #define SQUAD_MAX_PATROL 8
 /// How often a squad's order is looked at.
@@ -599,7 +598,6 @@ GLOBAL_DATUM_INIT(squads_panel, /datum/squads_panel, new)
 					others |= other
 			return !!fort.send_mission(user, S, place, "[params["kind"]]", others, params["stay"])
 
-#undef SQUAD_MAX_MEMBERS
 #undef SQUAD_MAX_NAME
 #undef SQUAD_MAX_PATROL
 #undef SQUAD_ORDER_TICK

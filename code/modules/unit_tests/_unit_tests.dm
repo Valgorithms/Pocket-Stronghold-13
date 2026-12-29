@@ -43,6 +43,7 @@
 /// A trait source when adding traits through unit tests
 #define TRAIT_SOURCE_UNIT_TESTS "unit_tests"
 
+#include "ada_prompts.dm"
 #include "adventure_camp.dm"
 #include "adventure_den.dm"
 #include "adventure_errands.dm"
@@ -82,6 +83,7 @@
 #include "embark_site.dm"
 #include "embark_plan.dm"
 #include "fortress_admin.dm"
+#include "fortress_alone.dm"
 #include "fortress_audit_fixes.dm"
 #include "fortress_calendar.dm"
 #include "fortress_cave_adaptation.dm"
@@ -102,6 +104,7 @@
 #include "fortress_engraving.dm"
 #include "fortress_evil_lands.dm"
 #include "fortress_fire.dm"
+#include "fortress_first_pick.dm"
 #include "fortress_fishing.dm"
 #include "fortress_hunting.dm"
 #include "fortress_food_decay.dm"
@@ -125,6 +128,7 @@
 #include "fortress_mode_audit.dm"
 #include "fortress_needs.dm"
 #include "fortress_neighbours.dm"
+#include "fortress_overseer.dm"
 #include "fortress_perf_compaction.dm"
 #include "fortress_personality.dm"
 #include "fortress_power.dm"

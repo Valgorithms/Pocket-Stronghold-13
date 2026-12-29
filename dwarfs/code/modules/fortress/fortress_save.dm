@@ -369,6 +369,7 @@
 	weather_save_record(record)
 	wind_save_record(record)
 	clothes_save_record(record)
+	overseer_save_record(record)
 	var/list/order_records = list()
 	for(var/id in orders)
 		var/datum/job_order/order = orders[id]
@@ -432,6 +433,7 @@
 	weather_load_record(record)
 	wind_load_record(record)
 	clothes_load_record(record)
+	overseer_load_record(record)
 	if(isnum(record["title"]))
 		title = clamp(record["title"], FORTRESS_TITLE_OUTPOST, FORTRESS_TITLE_METROPOLIS)
 	for(var/list/entry in record["chronicle"])

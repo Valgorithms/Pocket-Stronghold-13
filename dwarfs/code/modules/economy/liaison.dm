@@ -14,7 +14,7 @@
 //   no agreement that year and relations fall.
 //
 // Next year's caravan also grows with the merchants' profit this year and shrinks
-// with a loss, and brings food, picks and seed the fortress has run short of.
+// with a loss, and brings food, picks, metal bars and seed the fortress has run short of.
 
 #define LIAISON_WANTS 3
 #define LIAISON_WANT_BONUS 1.5
@@ -118,7 +118,7 @@
 	if(!caravan)
 		return
 	caravan.wants = pick_n(trade_categories(), LIAISON_WANTS)
-	if(!leader_alive())
+	if(!leader_alive() && !(overseer?.enabled && overseer.leader()))
 		home_relations = clamp(home_relations - 2, 0, 100)
 		var/text = "The liaison of [home["name"]] found nobody leading the fortress and went home unhappy. There will be no trade agreement this year."
 		add_chronicle(text)
@@ -214,24 +214,45 @@
 	var/food = 0
 	var/picks = 0
 	var/seeds = 0
+	var/bars = 0
+	var/list/bars_of = list()
+	var/hardest = 0
 	for(var/obj/item/I as anything in GLOB.world_items)
-		if(QDELETED(I) || !I.z)
+		if(QDELETED(I) || !(I.z || (istype(I, /obj/item/pickaxe) && (get_atom_on_turf(I) in GLOB.dwarf_list)))) // picks are in the miners' hands
 			continue
 		if(istype(I, /obj/item/growable/seeds))
-			seeds++
+			if(istype(I, /obj/item/growable/seeds/plump_helmet))
+				seeds++ // the only ones that grow below ground into what can be eaten raw
 		else if(istype(I, /obj/item/food) || istype(I, /obj/item/growable))
 			food++
 		else if(istype(I, /obj/item/pickaxe))
 			picks++
+			hardest = max(hardest, I.hardness)
+		else if(istype(I, /obj/item/ingot))
+			bars++
+			bars_of[I.materials]++
+			hardest = max(hardest, dwarf_ai_bar_hardness(I))
 		CHECK_TICK
 	var/pop = max(population(), 1)
 	if(food < pop * 3)
 		.["plump_helmet"] = pop * 2
 		.["sausage"] = pop
+	// What is built of several bars takes them of one metal, an anvil five.
+	var/most = 0
+	for(var/metal in bars_of)
+		most = max(most, bars_of[metal])
+	if(most < 6)
+		.["copper"] = 6
+	// Copper picks go no deeper than the first level.
+	if(bars < 6 || !dwarf_ai_pick_bites(hardest, -DWARF_AI_MAX_STOREY_DELTA))
+		.["iron"] = 2
+	var/iron_awaited = overseer.metals_awaited()[/datum/material/iron]
+	if(iron_awaited)
+		.["iron"] = max(.["iron"], iron_awaited + 1)
 	if(!picks)
 		.["pickaxe"] = 2
 	if(!seeds)
-		.["seeds_plump_helmet"] = 5
+		.["seeds_plump_helmet"] = 10
 
 /datum/fortress_state/proc/liaison_save_record(list/record)
 	record["requests"] = requests.Copy()

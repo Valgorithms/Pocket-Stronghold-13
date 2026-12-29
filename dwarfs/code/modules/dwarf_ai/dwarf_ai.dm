@@ -125,11 +125,12 @@
 	// Counts as just back from an outing, so a dwarf the AI takes over starts with work.
 	blackboard["dwarf_social_at"] = world.time
 	RegisterSignal(new_pawn, COMSIG_MOB_MOVESPEED_UPDATED, PROC_REF(update_movespeed))
+	RegisterSignal(new_pawn, COMSIG_LIVING_IGNITED, PROC_REF(caught_fire))
 	update_movespeed(new_pawn)
 	return ..()
 
 /datum/ai_controller/dwarf/UnpossessPawn(destroy)
-	UnregisterSignal(pawn, COMSIG_MOB_MOVESPEED_UPDATED)
+	UnregisterSignal(pawn, list(COMSIG_MOB_MOVESPEED_UPDATED, COMSIG_LIVING_IGNITED))
 	blackboard["dwarf_rescue_patient"] = null
 	dwarf_haul_release(pawn, src)
 	return ..()
@@ -152,11 +153,36 @@
 /datum/ai_controller/dwarf/in_engagement_range(atom/target, required_distance)
 	if(!pawn || !target)
 		return FALSE
-	return storey_of(pawn) == dwarf_ai_target_storey(src, target) && get_dist(pawn, target) <= required_distance
+	var/turf/there = get_turf(target)
+	return there && storey_of(pawn) == dwarf_ai_target_storey(src, target) && dwarf_ai_beside(get_turf(pawn), there, storey_of(pawn), required_distance)
 
 /datum/ai_controller/dwarf/proc/update_movespeed(mob/living/L)
 	SIGNAL_HANDLER
 	movement_delay = max(0.3 SECONDS, L.cached_multiplicative_slowdown + 0.2 SECONDS)
+
+/datum/ai_controller/dwarf/proc/caught_fire(datum/source)
+	SIGNAL_HANDLER
+	addtimer(CALLBACK(src, PROC_REF(put_self_out)), 1 SECONDS, TIMER_UNIQUE)
+
+/// Whoever burns gets out of the flames and rolls on the floor, once no enemy is at their throat.
+/datum/ai_controller/dwarf/proc/put_self_out()
+	var/mob/living/carbon/human/H = pawn
+	if(!istype(H) || !H.on_fire || H.stat != CONSCIOUS || !dwarf_ai_running(H))
+		return
+	addtimer(CALLBACK(src, PROC_REF(put_self_out)), 1 SECONDS, TIMER_UNIQUE)
+	// A soldier in armour fights on: rolling takes six seconds, and the others would stand alone.
+	var/fights = dwarf_ai_on_duty(H) && H.health > H.maxHealth * 0.5
+	if(H.incapacitated() || !isturf(H.loc) || length(dwarf_ai_threats(H, fights ? DWARF_AI_SOLDIER_SIGHT : 2)))
+		return
+	CancelActions()
+	blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 2 SECONDS
+	if(fortress_fire_at(H.loc, storey_of(H)))
+		for(var/direction in shuffle(GLOB.cardinals))
+			var/turf/side = get_step(H, direction)
+			if(side && !fortress_fire_at(side, storey_of(H)) && dwarf_ai_can_step(H, H.loc, side, storey_of(H)))
+				H.Move(side, direction)
+				return
+	INVOKE_ASYNC(H, TYPE_PROC_REF(/mob/living, resist_fire))
 
 /// The player left: the AI carries on for them only when allowed to.
 /datum/ai_controller/dwarf/on_sentience_lost()
@@ -166,17 +192,21 @@
 	RegisterSignal(pawn, COMSIG_MOB_LOGIN, PROC_REF(on_sentience_gained))
 
 /// Remembers target as out of reach for a while.
-/datum/ai_controller/dwarf/proc/note_failed(atom/target)
+/datum/ai_controller/dwarf/proc/note_failed(atom/target, time = DWARF_AI_FAIL_TIME)
 	if(!target)
 		return
 	var/list/failed = blackboard[BB_DWARF_FAILED]
-	failed[WEAKREF(target)] = world.time + DWARF_AI_FAIL_TIME
+	failed[WEAKREF(target)] = world.time + time
+	if(istype(target, /obj/structure/plant))
+		var/obj/structure/plant/plant = target
+		plant.out_of_reach()
 
 /datum/ai_controller/dwarf/proc/has_failed(atom/target)
 	var/list/failed = blackboard[BB_DWARF_FAILED]
 	var/datum/weakref/ref = WEAKREF(target)
 	if(!(ref in failed))
-		return FALSE
+		var/obj/structure/plant/plant = target
+		return istype(plant) && world.time < plant.unreached_until
 	if(world.time < failed[ref])
 		return TRUE
 	failed -= ref
@@ -200,13 +230,24 @@
 	var/training = duty?.order == SQUAD_ORDER_TRAIN
 	if(H.spar_partner && (threat || !training))
 		H.stop_sparring()
+	// Called to arms against a great beast, they gather first: one by one it would eat them.
+	if(threat && dwarf_ai_gathers_first(H, threat, duty) && dwarf_ai_duty(H, controller, duty))
+		return SUBTREE_RETURN_FINISH_PLANNING
 	if(threat && duty)
 		if(istype(H.buckled, /obj/structure/chair))
 			H.buckled.unbuckle_mob(H)
-		if(!controller.has_failed(threat))
+		if(!controller.has_failed(threat) || (same_storey(H, threat) && get_dist(H, threat) <= 1))
+			// Whoever was knocked down or rolled the flames out picks the weapon up again.
+			var/obj/item/dropped = dwarf_ai_dropped_weapon(H, controller)
+			if(dropped)
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/take_gear, dropped)
+				return SUBTREE_RETURN_FINISH_PLANNING
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat && dwarf_ai_faces_game(H, controller, threat)) // fierce game it was told to hunt (dwarf_hunting.dm)
+		return SUBTREE_RETURN_FINISH_PLANNING
+	else if(threat && (!controller.has_failed(threat) || (same_storey(H, threat) && get_dist(H, threat) <= 1)) && dwarf_ai_stands_together(H, threat)) // a wild beast in the tunnels (dwarf_military.dm)
+		controller.queue_behavior(/datum/ai_behavior/dwarf_fight/together, threat)
 		return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat)
 		H.hunting_trip?.give_up(H)
@@ -216,7 +257,7 @@
 		controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	if(!duty && dwarf_ai_shelter(H, controller))
+	if(!duty && (dwarf_ai_shelter(H, controller) || dwarf_ai_go_below(H, controller)))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_resting(H))
@@ -246,6 +287,9 @@
 	if(duty && !training && dwarf_ai_duty(H, controller, duty))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
+	if(!duty && dwarf_ai_dress_for_squad(H, controller))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
 	// Civilian alert / burrow restriction pulls non-squad civilians into their safe burrow.
 	var/datum/burrow/shelter = !duty ? GLOB.fortress?.active_burrow_for(H) : null
 	if(shelter && !shelter.contains(get_turf(H), storey_of(H)))
@@ -270,7 +314,7 @@
 	if(dwarf_ai_feed_others(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	if(!duty && (dwarf_ai_wash(H, controller) || dwarf_ai_bury(H, controller)))
+	if(!duty && (dwarf_ai_wash(H, controller) || dwarf_ai_tools_of_dead(H, controller) || dwarf_ai_bury(H, controller)))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(!duty && dwarf_ai_siege_engines(H, controller))
@@ -513,10 +557,21 @@
 			continue
 		for(var/obj/item/inner in container.contents)
 			. += inner
+	for(var/slot in list(ITEM_SLOT_BELT, ITEM_SLOT_BACK, ITEM_SLOT_SUITSTORE, ITEM_SLOT_LPOCKET, ITEM_SLOT_RPOCKET))
+		var/obj/item/worn = H.get_item_by_slot(slot)
+		if(dwarf_ai_is_stowed(H, worn))
+			. += worn
 
-/// TRUE when I is stowed inside H's belt or back storage container.
+/// TRUE when I is stowed inside H's belt or back storage container, or stuck in H's belt or a pocket itself, as tongs and hammers are.
 /proc/dwarf_ai_is_stowed(mob/living/carbon/human/H, obj/item/I)
 	if(!H || QDELETED(I) || !istype(I))
+		return FALSE
+	if(I.loc == H)
+		if(isclothing(I) || SEND_SIGNAL(I, COMSIG_CONTAINS_STORAGE))
+			return FALSE
+		for(var/slot in list(ITEM_SLOT_BELT, ITEM_SLOT_BACK, ITEM_SLOT_SUITSTORE, ITEM_SLOT_LPOCKET, ITEM_SLOT_RPOCKET))
+			if(H.get_item_by_slot(slot) == I)
+				return TRUE
 		return FALSE
 	for(var/slot in list(ITEM_SLOT_BELT, ITEM_SLOT_BACK))
 		var/obj/item/container = H.get_item_by_slot(slot)
@@ -530,6 +585,8 @@
 		return FALSE
 	if(!dwarf_ai_free_hand(H, I, controller))
 		return FALSE
+	if(I.loc == H)
+		return dwarf_ai_wield(H, I)
 	var/obj/item/container = I.loc
 	var/turf/drop = get_turf(H)
 	if(!drop)
@@ -651,6 +708,8 @@
 /// Everything H sees within range that threatens it.
 /proc/dwarf_ai_threats(mob/living/carbon/human/H, range = DWARF_AI_FLEE_RANGE)
 	. = list()
+	var/storey = storey_of(H)
+	var/list/clear = list()
 	for(var/mob/living/M in oview(range, H))
 		if(M.stat != CONSCIOUS || M.lurking || M.skulking == SKULK_HIDDEN || !same_storey(H, M) || sneak_holds_back(H, M))
 			continue
@@ -664,6 +723,13 @@
 			if(raider.ally_faction in H.faction)
 				continue
 		else if(!istype(M, /mob/living/simple_animal/hostile) || H.faction_check_mob(M))
+			continue
+		// A crab or bat that nobody has harmed does nothing.
+		var/mob/living/simple_animal/hostile/retaliate/peaceful = M
+		if(istype(peaceful) && !length(peaceful.enemies))
+			continue
+		// oview() looks through the rock of the lower levels.
+		if(STOREY_IS_ROCK(storey) && !storey_line_clear(get_turf(H), get_turf(M), storey, clear))
 			continue
 		. += M
 
@@ -920,15 +986,23 @@
 			if(dist < best_plain_dist)
 				best_plain_dist = dist
 				best_plain = W
-	else if(STOREY_IS_ROCK(my_storey))
+	else if(STOREY_IS_ROCK(my_storey) && world.time >= controller.blackboard["dwarf_cave_water_shut"])
+		var/obj/structure/storey/dug/pool
+		var/pool_dist = best_plain_dist
 		for(var/turf/T as anything in RANGE_TURFS(DWARF_AI_SIGHT, H))
 			var/obj/structure/storey/dug/D = storey_piece_at(T, my_storey, /obj/structure/storey/dug)
 			if(!D || D.fluid != "water" || controller.has_failed(D))
 				continue
 			var/dist = get_dist(H, T)
-			if(dist < best_plain_dist)
-				best_plain_dist = dist
-				best_plain = D
+			if(dist < pool_dist)
+				pool_dist = dist
+				pool = D
+		// Most caves with water have rock between them and the fortress: one look for a way is enough for all of it.
+		if(pool && isnull(dwarf_ai_path(H, pool, 1, my_storey)))
+			controller.blackboard["dwarf_cave_water_shut"] = world.time + DWARF_AI_FAIL_TIME * 5
+		else if(pool)
+			best_plain_dist = pool_dist
+			best_plain = pool
 	if(length(GLOB.loose_liquids))
 		best_plain = dwarf_ai_loose_water(H, controller, DWARF_AI_SIGHT, best_plain_dist) || best_plain
 	if(best_plain)

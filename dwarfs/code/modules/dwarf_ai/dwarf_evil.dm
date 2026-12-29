@@ -32,6 +32,9 @@
 
 /// TRUE when mover, run by the dwarf AI, won't step onto T on dest_storey because of the weather of evil land.
 /proc/dwarf_ai_stays_in(atom/movable/mover, turf/cur, storey, turf/T, dest_storey)
+	if(dest_storey >= 0 && storey < 0 && GLOB.fortress?.overseer?.alarm && GLOB.fortress.overseer.enabled)
+		var/mob/living/carbon/human/H = mover
+		return istype(H) && dwarf_ai_running(H) && !dwarf_ai_on_duty(H) && !H.adventurer
 	if(!evil_weather_at(T, dest_storey) || evil_weather_at(cur, storey))
 		return FALSE
 	var/mob/living/carbon/human/H = mover
@@ -140,6 +143,50 @@
 	return TRUE
 
 // ---- burying ------------------------------------------------------------------------------------------
+
+/// The tools and weapons body still has on it.
+/proc/dwarf_ai_left_on(mob/living/carbon/human/body)
+	. = list()
+	for(var/obj/item/I as anything in body.held_items + body.get_equipped_items(TRUE) + dwarf_ai_stowed_items(body))
+		if(I && (I.tool_behaviour || istype(I, /obj/item/tongs) || trade_category(I) == "weapons"))
+			. |= I
+
+/// Has H take the tools off one of the fortress's dead, before they are lost with them. Returns TRUE when it queued something.
+/proc/dwarf_ai_tools_of_dead(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	if(!can_work_labor(H, FORTRESS_LABOR_HAUL))
+		return FALSE
+	for(var/mob/living/carbon/human/body in GLOB.dead_mob_list)
+		if(!(body in GLOB.dwarf_list) || !isturf(body.loc) || body.z != H.z || body.pulledby || get_dist(H, body) > DWARF_AI_PATH_RANGE || controller.has_failed(body) || GLOB.fortress.work_claimed(H, "tools of [REF(body)]"))
+			continue
+		if(!dwarf_ai_storey_near(H, body) || !GLOB.fortress.burrow_allows_tile(H, body.loc, storey_of(body)) || !length(dwarf_ai_left_on(body)))
+			continue
+		GLOB.fortress.claim_work(H, "tools of [REF(body)]")
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/tools_of_dead, body)
+		return TRUE
+	return FALSE
+
+/datum/ai_behavior/dwarf_need/tools_of_dead/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/body)
+	return !QDELETED(body) && body.stat == DEAD && isturf(body.loc) && same_storey(H, body)
+
+/datum/ai_behavior/dwarf_need/tools_of_dead/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/body)
+	H.face_atom(body)
+	controller.blackboard["dwarf_busy_until"] = world.time + 5 SECONDS
+	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(dwarf_ai_strip_tools), H, controller, body)
+	return TRUE
+
+/// Lays the tools of body on the ground beside it, for whoever needs them or tidies up.
+/proc/dwarf_ai_strip_tools(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/carbon/human/body)
+	H.limb_work_as("search")
+	if(do_after(H, 3 SECONDS, body) && !QDELETED(body) && body.stat == DEAD && isturf(body.loc) && H.Adjacent(body) && same_storey(H, body))
+		for(var/obj/item/I as anything in dwarf_ai_left_on(body))
+			if(I.loc == body)
+				body.dropItemToGround(I)
+			else
+				SEND_SIGNAL(I.loc, COMSIG_TRY_STORAGE_TAKE, I, body.loc)
+			if(isturf(I.loc))
+				I.set_storey(storey_of(body))
+	if(!QDELETED(controller))
+		controller.blackboard["dwarf_busy_until"] = 0
 
 /// Has H bury somebody. Returns TRUE when it queued something.
 /proc/dwarf_ai_bury(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)

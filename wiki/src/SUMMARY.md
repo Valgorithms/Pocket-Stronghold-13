@@ -20,6 +20,7 @@
 - [Burrows and Alerts](fortress/burrows-alerts.md)
 - [Job Board and Work Orders](fortress/job-board.md)
 - [Work Details and the Dwarf AI](fortress/work-details.md)
+- [Ada and the Dwarves Nobody Plays](fortress/ada.md)
 - [Making Things](fortress/making-things.md)
 - [Crafts](fortress/crafts.md)
 - [Clothes](fortress/clothes.md)

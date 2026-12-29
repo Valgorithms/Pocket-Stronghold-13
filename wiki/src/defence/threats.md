@@ -90,9 +90,11 @@ A slain beast stays dead: the chronicle names who killed it, every dwarf takes h
 
 Once dwarves dig on the deepest storey and the fortress is rich, an ancient forgotten beast wakes there and heads for the breach. No two need look alike: it may be a giant spider, a one-eyed blob in a spiral shell, or an eyeless horned brute with its ribs on the outside. Mining out wide spaces under solid rock can bring the ceiling down (see [Storeys](../fortress/storeys.md)).
 
+Trolls and other cave beasts wake where you dig. They notice you only when no solid rock is between you.
+
 ## Fire
 
-Fire burns wood, cloth, leather, plants and anything flammable on its tile, sets people on fire, burns grass to dirt and spreads to neighbouring tiles with something to burn. A splashed bucket of water puts it out, and rain and snow put out fires outdoors. Dragon breath and burning objects start fires.
+Iron, steel and other metal armour doesn't burn. Fire burns wood, cloth, leather, plants and anything flammable on its tile, sets people on fire, burns grass to dirt and spreads to neighbouring tiles with something to burn. A splashed bucket of water puts it out, and rain and snow put out fires outdoors. Dragon breath and burning objects start fires.
 
 ## Ghosts
 

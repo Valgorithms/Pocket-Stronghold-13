@@ -7,6 +7,8 @@
 
 #define BB_DWARF_BUSY_UNTIL "dwarf_busy_until"
 #define DWARF_BENCH_SIGHT 18
+/// Fuel a smith lights the forge with: it burns half of one a second.
+#define DWARF_FORGE_FUEL 200
 
 // ---- bench & supply lookups -----------------------------------------------------------
 
@@ -33,11 +35,34 @@
 				best_conn = S
 	return best_same || best_conn
 
-/// TRUE when I is safe, expendable fuel for a furnace/stove/brewery (coal, logs, planks, sticks).
+/// The nearest bench of type in one of the overseer's rooms, for work that is worth walking to from another room, or null.
+/// With a recipe, one that is free for it.
+/proc/dwarf_bench_far(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, type, recipe)
+	RETURN_TYPE(/obj/structure)
+	var/datum/overseer/overseer = GLOB.fortress?.overseer
+	if(!overseer?.enabled)
+		return null
+	var/best_dist = DWARF_AI_PATH_RANGE
+	for(var/datum/overseer_room/room as anything in overseer.rooms)
+		if(room.stage == OVERSEER_DIGGING)
+			continue
+		for(var/list/thing in overseer_plans()[room.plan]["things"])
+			var/turf/T = overseer.room_spot(room, thing[2], thing[3])
+			var/obj/structure/S = T && storey_locate_at(type, T, room.storey)
+			if(!S || S.z != H.z || controller.has_failed(S) || !dwarf_ai_storey_near(H, S) || !GLOB.fortress.burrow_allows_tile(H, T, room.storey))
+				continue
+			if(recipe && !dwarf_craft_workshop_free(S, recipe))
+				continue
+			var/dist = dwarf_ai_storey_dist(H, S)
+			if(dist < best_dist)
+				best_dist = dist
+				. = S
+
+/// TRUE when I is safe, expendable fuel for a furnace/stove/brewery (coal, logs, planks). Sticks are for handles and torches.
 /proc/dwarf_bench_is_fuel(obj/item/I)
 	if(!isitem(I) || I.get_fuel() <= 0)
 		return FALSE
-	return istype(I, /obj/item/stack/ore/coal) || istype(I, /obj/item/log) || istype(I, /obj/item/stack/sheet/planks) || istype(I, /obj/item/stick)
+	return istype(I, /obj/item/stack/ore/coal) || istype(I, /obj/item/log) || istype(I, /obj/item/stack/sheet/planks)
 
 /// Nearest usable fuel item (held, stowed, loose, or crated) on H's storey.
 /proc/dwarf_bench_find_fuel(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -119,6 +144,18 @@
 					best_dist = dist
 					. = inner
 					break
+	if(.)
+		return
+	// One that burns elsewhere in the fortress, such as in the stores.
+	best_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_BENCH_SIGHT))
+		var/obj/item/I = AM
+		if(!istype(I) || I.get_temperature() <= 0 || I.anchored || !isturf(I.loc) || controller.has_failed(I))
+			continue
+		var/dist = dwarf_ai_storey_dist(H, I)
+		if(dist < best_dist)
+			best_dist = dist
+			. = I
 
 /// Nearest lit wall sconce on H's storey holding a burning torch.
 /proc/dwarf_bench_find_lit_sconce(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -238,8 +275,37 @@
 		if(sconce)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_take_torch, sconce)
 			return TRUE
-		return FALSE
+		return dwarf_bench_make_fire(H, controller, machine)
 	return FALSE
+
+/// Where nothing burns, a torch is lit for machine, bound of a stick and grain when there is none.
+/// Returns TRUE if a step was queued.
+/proc/dwarf_bench_make_fire(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/machine)
+	var/obj/item/flashlight/fueled/torch/torch = dwarf_craft_find_part(H, controller, /obj/item/flashlight/fueled/torch)
+	if(torch && !torch.fuel) // burned down
+		controller.note_failed(torch)
+		torch = null
+	if(torch)
+		if((torch in H.held_items) || dwarf_ai_is_stowed(H, torch))
+			controller.blackboard["dwarf_bench_item"] = WEAKREF(torch)
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_light_torch, machine)
+		else
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, torch)
+		return TRUE
+	var/obj/item/grain = dwarf_craft_find_part(H, controller, /obj/item/growable/cave_wheat) || dwarf_craft_find_part(H, controller, /obj/item/growable/barley)
+	if(!grain)
+		return FALSE
+	var/obj/item/stick/stick = dwarf_craft_find_part(H, controller, /obj/item/stick)
+	if(!stick)
+		return dwarf_ai_make(H, controller, /obj/item/stick, machine)
+	if(!(grain in H.held_items) && !dwarf_ai_is_stowed(H, grain))
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, grain)
+		return TRUE
+	var/carried = (stick in H.held_items) || dwarf_ai_is_stowed(H, stick)
+	controller.blackboard["dwarf_bench_item"] = WEAKREF(grain)
+	controller.blackboard["dwarf_bench_dest"] = WEAKREF(stick)
+	controller.queue_behavior(/datum/ai_behavior/dwarf_need/bench_bind_torch, carried ? machine : stick)
+	return TRUE
 
 // ---- 1. brewing (brewery, press, demijohn) --------------------------------------------
 
@@ -594,7 +660,7 @@
 
 /// Loads string onto a loom and weaves it into cloth.
 /proc/dwarf_ai_weave_loom(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	var/obj/structure/loom/loom = dwarf_bench_find(H, controller, /obj/structure/loom)
+	var/obj/structure/loom/loom = dwarf_bench_find(H, controller, /obj/structure/loom) || dwarf_bench_far(H, controller, /obj/structure/loom)
 	if(!loom || loom.working)
 		return FALSE
 	if(loom.ready)
@@ -685,10 +751,22 @@
 						best_dist = dist
 						. = O
 						break
+	if(.)
+		return
+	// None in sight: what lies in the stores.
+	best_dist = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_BENCH_SIGHT))
+		var/obj/item/stack/ore/O = AM
+		if(!istype(O) || !O.is_smeltable() || !O.can_smelt() || !ispath(O.get_smelted_type(), /obj/item/ingot) || O.anchored || !isturf(O.loc) || controller.has_failed(O))
+			continue
+		var/dist = dwarf_ai_storey_dist(H, O)
+		if(dist < best_dist)
+			best_dist = dist
+			. = O
 
 /// Loads ore into a smelter and fuels & lights it.
 /proc/dwarf_ai_smelt(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	var/obj/structure/smelter/smelter = dwarf_bench_find(H, controller, /obj/structure/smelter)
+	var/obj/structure/smelter/smelter = dwarf_bench_find(H, controller, /obj/structure/smelter) || dwarf_bench_far(H, controller, /obj/structure/smelter)
 	if(!smelter)
 		return FALSE
 	if(length(smelter.contents) && !smelter.working)
@@ -715,6 +793,35 @@
 			return R
 	return null
 
+/// TRUE when a thing at path still wants something forged for it and H has no tongs, nor sees any.
+/proc/dwarf_ai_lacks_tongs(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, path)
+	if(ispath(path, /obj/item/ingot)) // out of the smelter
+		return FALSE
+	var/recipe = dwarf_craft_recipe_for(path)
+	var/forging = !recipe && dwarf_smithing_recipe_for(path)
+	if(recipe)
+		for(var/type in dwarf_craft_recipe_reqs(recipe))
+			if(ispath(type, /obj/item/partial) && dwarf_smithing_recipe_for(type) && !dwarf_craft_find_part(H, controller, type))
+				forging = TRUE
+				break
+	return forging && !dwarf_ai_smith_tool(H, controller, /obj/item/tongs)
+
+/// The tongs or smithing hammer H has or sees, else one lying anywhere about the fortress, or null.
+/proc/dwarf_ai_smith_tool(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, type)
+	RETURN_TYPE(/obj/item)
+	. = dwarf_craft_find_part(H, controller, type)
+	if(.)
+		return
+	var/best_dist = DWARF_AI_PATH_RANGE
+	for(var/datum/weakref/ref as anything in GLOB.fortress?.overseer?.smith_tools)
+		var/obj/item/tool = ref.resolve()
+		if(!istype(tool, type) || !isturf(tool.loc) || tool.z != H.z || !dwarf_ai_item_accessible(H, controller, tool, TRUE))
+			continue
+		var/dist = dwarf_ai_storey_dist(H, tool)
+		if(dist < best_dist)
+			best_dist = dist
+			. = tool
+
 /// Finds an ingot compatible with smithing recipe R.
 /proc/dwarf_bench_find_ingot(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/smithing_recipe/R)
 	for(var/obj/item/ingot/I in H.held_items)
@@ -728,25 +835,32 @@
 			var/obj/item/ingot/I = AM
 			if(!dwarf_bench_ingot_ok(I, R) || I.anchored || !isturf(I.loc) || controller.has_failed(I))
 				continue
-			var/dist = get_dist(H, I)
+			var/dist = get_dist(H, I) - dwarf_ai_bar_hardness(I) * 100 // the hardest metal, then the nearest
 			if(dist < best_dist)
 				best_dist = dist
 				. = I
 			continue
 		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
-			var/dist = get_dist(H, AM)
-			if(dist >= best_dist)
-				continue
-			for(var/obj/item/inner in AM.contents)
-				if(istype(inner, /obj/item/ingot) && dwarf_bench_ingot_ok(inner, R) && !inner.anchored && !controller.has_failed(inner))
+			for(var/obj/item/ingot/inner in AM.contents)
+				var/dist = get_dist(H, AM) - dwarf_ai_bar_hardness(inner) * 100
+				if(dist < best_dist && dwarf_bench_ingot_ok(inner, R) && !inner.anchored && !controller.has_failed(inner))
 					best_dist = dist
 					. = inner
-					break
+	// The stores may hold a harder one.
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_BENCH_SIGHT))
+		var/crated = istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE)
+		for(var/obj/item/ingot/I in crated ? AM.contents : list(AM))
+			var/dist = dwarf_ai_storey_dist(H, AM) - dwarf_ai_bar_hardness(I) * 100
+			if(dist < best_dist && dwarf_bench_ingot_ok(I, R) && !I.anchored && (crated || isturf(I.loc)) && !controller.has_failed(I))
+				best_dist = dist
+				. = I
 
 /proc/dwarf_bench_ingot_ok(obj/item/ingot/I, datum/smithing_recipe/R)
 	if(!istype(I) || !R)
 		return FALSE
 	if(I.recipe && I.recipe.type != R.type)
+		return FALSE
+	if(!ispath(R.result, /obj/item/partial/pickaxe) && GLOB.fortress?.overseer?.keeps_ingot(I))
 		return FALSE
 	if(R.whitelisted_materials && !(I.materials in R.whitelisted_materials))
 		return FALSE
@@ -758,28 +872,35 @@
 /proc/dwarf_ai_smith(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/smithing_recipe/R)
 	if(!R)
 		return FALSE
-	var/obj/structure/forge/forge = dwarf_bench_find(H, controller, /obj/structure/forge)
-	var/obj/structure/anvil/anvil = dwarf_bench_find(H, controller, /obj/structure/anvil)
+	var/obj/structure/forge/forge = dwarf_bench_find(H, controller, /obj/structure/forge) || dwarf_bench_far(H, controller, /obj/structure/forge)
+	var/obj/structure/anvil/anvil = dwarf_bench_find(H, controller, /obj/structure/anvil) || dwarf_bench_far(H, controller, /obj/structure/anvil)
 	if(!forge || !anvil)
 		return FALSE
 
 	// Find a water barrel for quenching.
 	var/obj/structure/barrel/quench_barrel
 	var/best_dist = INFINITY
-	for(var/obj/structure/barrel/B in range(DWARF_BENCH_SIGHT, H))
-		if(!same_storey(H, B) || controller.has_failed(B) || !B.reagents?.has_reagent(/datum/reagent/water, 12))
+	for(var/obj/structure/barrel/B in range(DWARF_BENCH_SIGHT, anvil))
+		if(!same_storey(anvil, B) || controller.has_failed(B) || !B.reagents?.has_reagent(/datum/reagent/water, 12))
 			continue
-		var/dist = get_dist(H, B)
+		var/dist = get_dist(anvil, B)
 		if(dist < best_dist)
 			best_dist = dist
 			quench_barrel = B
 	if(!quench_barrel)
 		return FALSE
 
-	var/obj/item/tongs/tongs = dwarf_craft_find_part(H, controller, /obj/item/tongs)
-	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_SMITHING_HAMMER) || dwarf_ai_loose_tool(H, controller, TOOL_SMITHING_HAMMER)
+	var/obj/item/tongs/tongs = dwarf_ai_smith_tool(H, controller, /obj/item/tongs)
+	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_SMITHING_HAMMER) || dwarf_ai_loose_tool(H, controller, TOOL_SMITHING_HAMMER) || dwarf_ai_smith_tool(H, controller, /obj/item/smithing_hammer)
 	if(!tongs || !hammer)
 		return FALSE
+	// The forge is lit first: afterwards both hands are needed for the bar. It is stoked for the walk to the stores and back.
+	if(!forge.working && !anvil.current_ingot && !length(tongs.contents) && dwarf_bench_find_ingot(H, controller, R))
+		var/more = !forge.fuel
+		if(!more && forge.fuel < DWARF_FORGE_FUEL)
+			var/obj/item/fuel = dwarf_bench_find_fuel(H, controller)
+			more = fuel && !istype(fuel, /obj/item/stack/sheet/planks) // those are for building
+		return dwarf_bench_fuel_and_light(H, controller, forge, more, forge.working)
 	if(!(tongs in H.held_items) && !dwarf_ai_is_stowed(H, tongs))
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, tongs)
 		return TRUE
@@ -951,6 +1072,33 @@
 	H.limb_use(machine, igniter)
 	machine.attackby(igniter, H)
 	return TRUE
+
+/datum/ai_behavior/dwarf_need/bench_light_torch/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/machine)
+	return !QDELETED(machine) && same_storey(H, machine)
+
+/datum/ai_behavior/dwarf_need/bench_light_torch/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/machine)
+	var/obj/item/flashlight/fueled/torch/torch = dwarf_bench_take_bb_item(H, controller)
+	if(!istype(torch))
+		return FALSE
+	if(!torch.on)
+		torch.attack_self(H)
+	return torch.on
+
+/datum/ai_behavior/dwarf_need/bench_bind_torch/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/target)
+	return !QDELETED(target) && dwarf_ai_storey_near(H, target)
+
+/datum/ai_behavior/dwarf_need/bench_bind_torch/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/target)
+	var/datum/weakref/stick_ref = controller.blackboard["dwarf_bench_dest"]
+	controller.blackboard["dwarf_bench_dest"] = null
+	var/obj/item/stick/stick = stick_ref?.resolve()
+	var/obj/item/grain = dwarf_bench_take_bb_item(H, controller)
+	if(QDELETED(stick) || !istype(stick) || !grain)
+		return FALSE
+	if(stick != target && !(stick in H.GetAllContents()))
+		return FALSE
+	H.a_intent = INTENT_HELP
+	stick.attackby(grain, H)
+	return QDELETED(stick)
 
 /datum/ai_behavior/dwarf_need/bench_take_torch/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/sconce/sconce)
 	return !QDELETED(sconce) && same_storey(H, sconce) && sconce.torch?.on
@@ -1292,3 +1440,4 @@
 
 #undef BB_DWARF_BUSY_UNTIL
 #undef DWARF_BENCH_SIGHT
+#undef DWARF_FORGE_FUEL

@@ -17,10 +17,30 @@
 #define DWARF_STATION_RANGE 1
 /// How far a soldier looks for loose uniform pieces and weapons.
 #define DWARF_GEAR_SIGHT 12
+/// How often somebody in a squad looks for gear off duty.
+#define DWARF_DRESS_LOOK (20 SECONDS)
+/// How far a soldier who lost their weapon in a fight goes to pick one up.
+#define DWARF_REARM_RANGE 6
+/// How far off another dwarf still counts as standing by, and how hard fists and the lightest club hit.
+#define DWARF_HELP_RANGE 8
+/// The health from which a beast of the caves is too much for one dwarf.
+#define DWARF_BIG_BEAST 150
+#define DWARF_FIST_FORCE 4
+#define DWARF_CLUB_FORCE 8
+/// Somebody called to arms with nothing to strike with takes a heavy tool too.
+#define DWARF_WANTS_CLUB 2
+/// How many blows of everybody together a beast may take, for them to go for it.
+#define DWARF_BLOWS 9
+/// Somebody this hungry or thirsty runs no more.
+#define DWARF_DESPERATE 60
 /// How far an enemy may get before a soldier stops chasing it.
 #define DWARF_CHASE_RANGE 14
+/// How long a soldier leaves an enemy alone that they could not get at.
+#define DWARF_FIGHT_RETRY (2 SECONDS)
 /// Below this share of health a soldier leaves the fight.
 #define DWARF_SOLDIER_HURT 0.6
+/// The same with orders to kill: they see it through longer.
+#define DWARF_SOLDIER_SPENT 0.2
 /// Maximum range at which a ranged squad soldier fires before closing to melee.
 #define DWARF_RANGED_RANGE 8
 
@@ -30,11 +50,25 @@
 	var/datum/squad/S = GLOB.fortress?.squad_of(H)
 	if(!S || S.order == SQUAD_ORDER_NONE || !S.order_turf())
 		return null
-	if(H.health < H.maxHealth * DWARF_SOLDIER_HURT)
+	var/least = S.order == SQUAD_ORDER_KILL ? DWARF_SOLDIER_SPENT : DWARF_SOLDIER_HURT
+	if(S.order == SQUAD_ORDER_KILL)
+		var/mob/living/prey = S.kill_target?.resolve()
+		if(prey && prey.health <= SQUAD_LAST_BLOWS)
+			least = SQUAD_LAST_HEALTH
+	if(H.health < H.maxHealth * least)
 		return null
 	if(S.order == SQUAD_ORDER_MISSION && GLOB.fortress.mission_stays_home(H))
 		return null
 	return S
+
+/// TRUE when H, called to arms at a place on another storey or further off, should go there and not at threat, a great beast.
+/proc/dwarf_ai_gathers_first(mob/living/carbon/human/H, mob/living/threat, datum/squad/S)
+	if(S?.order != SQUAD_ORDER_ARMS || get_dist(H, threat) <= 1)
+		return FALSE
+	// The overseer's squads go for a troll in the rooms together too. Lesser vermin each of them deals with.
+	if(!istype(threat, /mob/living/simple_animal/hostile/cave_dragon/megabeast) && !((S.id in GLOB.fortress?.overseer?.own_squads) && istype(threat, /mob/living/simple_animal/hostile) && threat.maxHealth >= DWARF_BIG_BEAST))
+		return FALSE
+	return storey_of(H) != S.order_storey || get_dist(H, S.order_turf()) > DWARF_HELP_RANGE
 
 /// The enemy H's squad is ordered to kill, when H is near enough to go for it, else null.
 /proc/dwarf_ai_quarry(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/squad/S)
@@ -60,11 +94,59 @@
 			best_force = I.force
 			. = I
 
+/// What H could strike with when it comes to it: a weapon, else the heaviest thing in hand or on the belt, such as a pick, or null.
+/proc/dwarf_ai_club(mob/living/carbon/human/H)
+	RETURN_TYPE(/obj/item)
+	. = dwarf_ai_weapon(H)
+	if(.)
+		return
+	var/best = DWARF_CLUB_FORCE
+	for(var/obj/item/I in H.held_items + H.get_equipped_items(TRUE) + dwarf_ai_stowed_items(H))
+		if(I.force >= best)
+			best = I.force
+			. = I
+
+/// How much H takes off a beast's health in a fight at others' side, about: more with something heavy at hand.
+/proc/dwarf_ai_strength(mob/living/carbon/human/H)
+	var/obj/item/club = dwarf_ai_club(H)
+	return (club ? club.force : DWARF_FIST_FORCE) * DWARF_BLOWS
+
+/// TRUE when H and the others at hand can take on beast together, or hunger and thirst leave H, with something heavy at hand, no choice. Nobody
+/// goes for a megabeast like that, or for people under arms.
+/proc/dwarf_ai_stands_together(mob/living/carbon/human/H, mob/living/simple_animal/hostile/beast)
+	if(!istype(beast) || istype(beast, /mob/living/simple_animal/hostile/cave_dragon/megabeast) || H.is_child() || H.health < H.maxHealth * DWARF_SOLDIER_HURT)
+		return FALSE
+	if((H.nutrition < DWARF_DESPERATE || H.hydration < DWARF_DESPERATE) && dwarf_ai_club(H))
+		return TRUE
+	if(H.nutrition <= 0 || H.hydration <= 0) // better fists than to wait for the end
+		return TRUE
+	var/strength = 0
+	for(var/mob/living/carbon/human/other as anything in GLOB.dwarf_list)
+		if(other.stat != CONSCIOUS || other.z != beast.z || get_dist(other, beast) > DWARF_HELP_RANGE || !same_storey(other, beast) || other.is_child() || other.health < other.maxHealth * DWARF_SOLDIER_HURT)
+			continue
+		strength += dwarf_ai_strength(other)
+	return strength >= beast.health
+
+/// A weapon lying near H, who has none in this fight, or null.
+/proc/dwarf_ai_dropped_weapon(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	RETURN_TYPE(/obj/item)
+	if(dwarf_ai_weapon(H))
+		return null
+	var/best_dist = INFINITY
+	for(var/obj/item/I in oview(DWARF_REARM_RANGE, H))
+		if(I.anchored || !isturf(I.loc) || I.for_merchants || !same_storey(H, I) || trade_category(I) != "weapons" || controller.has_failed(I))
+			continue
+		if(get_dist(H, I) < best_dist)
+			best_dist = get_dist(H, I)
+			. = I
+
 /// A loose or crated piece of S's uniform H lacks, or a weapon if H has none, lying in sight on
 /// H's storey or in a connected supply area, or null.
 /proc/dwarf_ai_loose_gear(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/squad/S)
 	var/list/missing = GLOB.fortress.missing_uniform(H, S)
 	var/want_weapon = !dwarf_ai_weapon(H)
+	if(want_weapon && S.order != SQUAD_ORDER_TRAIN && dwarf_ai_on_duty(H) && !dwarf_ai_club(H))
+		want_weapon = DWARF_WANTS_CLUB
 	if(!length(missing) && !want_weapon)
 		return null
 	var/best_dist = INFINITY
@@ -111,6 +193,8 @@
 
 /proc/dwarf_ai_gear_matches(obj/item/I, want_weapon, list/missing)
 	if(want_weapon && trade_category(I) == "weapons")
+		return TRUE
+	if(want_weapon == DWARF_WANTS_CLUB && I.force >= DWARF_CLUB_FORCE)
 		return TRUE
 	for(var/path in missing)
 		if(istype(I, path))
@@ -222,16 +306,42 @@
 		return TRUE
 	if(controller.has_failed(spot))
 		return FALSE
+	if(get_dist(H, spot) > DWARF_AI_PATH_RANGE * 0.75) // too far for one walk
+		return dwarf_ai_head_for(H, controller, spot, S.order_storey)
 	controller.blackboard["dwarf_target_storey"] = S.order_storey
 	controller.queue_behavior(/datum/ai_behavior/dwarf_march, spot)
+	return TRUE
+
+/// Whoever is in a squad wears its uniform and carries a weapon off duty too, so that a call to arms finds them ready.
+/// Returns TRUE when H went for a piece of it.
+/proc/dwarf_ai_dress_for_squad(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/squad/S = GLOB.fortress?.squad_of(H)
+	if(!S || world.time < controller.blackboard["dwarf_next_dress"])
+		return FALSE
+	var/obj/item/gear = dwarf_ai_loose_gear(H, controller, S)
+	if(!gear)
+		controller.blackboard["dwarf_next_dress"] = world.time + DWARF_DRESS_LOOK
+		return FALSE
+	controller.queue_behavior(/datum/ai_behavior/dwarf_need/take_gear, gear)
 	return TRUE
 
 /// Puts on a uniform piece, or takes a weapon in hand. Returns TRUE when it worked.
 /proc/dwarf_ai_put_on(mob/living/carbon/human/H, obj/item/I)
 	if(trade_category(I) == "weapons")
-		return H.put_in_hands(I)
+		if(dwarf_ai_on_duty(H))
+			return H.put_in_hands(I)
+		// Off duty it hangs on the armour, on the back or on the belt, out of the way of work.
+		for(var/slot in list(ITEM_SLOT_SUITSTORE, ITEM_SLOT_BACK, ITEM_SLOT_BELT))
+			if((I.slot_flags & slot) && !H.get_item_by_slot(slot) && H.equip_to_slot_if_possible(I, slot, disable_warning = TRUE, bypass_equip_delay_self = TRUE))
+				return TRUE
+		return FALSE
 	var/datum/squad/S = GLOB.fortress.squad_of(H)
 	var/list/uniform = S?.uniform
+	// Called to arms with bare hands, a pick or an axe will do. What it was carrying goes down for it.
+	if(I.force >= DWARF_CLUB_FORCE && dwarf_ai_on_duty(H) && !dwarf_ai_club(H) && !is_type_in_list(I, uniform))
+		for(var/obj/item/stack/load in H.held_items)
+			H.dropItemToGround(load)
+		return H.put_in_hands(I)
 	for(var/slot in fortress_dress_order())
 		if(!(I.slot_flags & slot))
 			continue
@@ -252,11 +362,14 @@
 /proc/dwarf_ai_strike(mob/living/carbon/human/H, mob/living/target, obj/item/weapon)
 	if(H.next_move > world.time)
 		return FALSE
-	// The best weapon carried; else whatever is in hand (a pick hits too); else fists.
+	// The best weapon carried; else what is heavy enough (a pick hits too); else fists.
 	weapon ||= dwarf_ai_weapon(H)
 	if(weapon && !dwarf_ai_wield(H, weapon))
 		weapon = null
-	weapon ||= H.get_active_held_item()
+	if(!weapon)
+		weapon = dwarf_ai_club(H)
+		if(weapon && ((dwarf_ai_is_stowed(H, weapon) && !dwarf_ai_withdraw_stowed(H, weapon, H.ai_controller)) || !dwarf_ai_wield(H, weapon)))
+			weapon = null
 	H.face_atom(target)
 	H.a_intent = INTENT_HARM
 	H.changeNext_move(weapon ? weapon.melee_cd : CLICK_CD_MELEE)
@@ -322,6 +435,8 @@
 	behavior_flags = AI_BEHAVIOR_REQUIRE_MOVEMENT | AI_BEHAVIOR_MOVE_AND_PERFORM
 	required_distance = 1
 	action_cooldown = 0.2 SECONDS
+	/// How long an enemy that could not be got at is left alone.
+	var/retry = DWARF_FIGHT_RETRY
 
 /datum/ai_behavior/dwarf_fight/setup(datum/ai_controller/controller, mob/living/target)
 	. = ..()
@@ -362,13 +477,28 @@
 		H.a_intent = INTENT_HELP
 	var/atom/target = controller.blackboard[BB_DWARF_TARGET]
 	controller.blackboard[BB_DWARF_TARGET] = null
+	// An enemy moves, and so do those crowding round it: a soldier who can't get at it tries again soon.
 	if(!succeeded && istype(controller))
-		controller.note_failed(target)
+		controller.note_failed(target, retry)
 	return ..()
 
+/// Dwarves of no squad who go for a wild beast in the tunnels together.
+/datum/ai_behavior/dwarf_fight/together/may_fight(mob/living/carbon/human/H)
+	return dwarf_ai_stands_together(H, H.ai_controller?.blackboard[BB_DWARF_TARGET])
+
 #undef BB_DWARF_TARGET
+#undef DWARF_FIGHT_RETRY
 #undef DWARF_STATION_RANGE
 #undef DWARF_GEAR_SIGHT
+#undef DWARF_DRESS_LOOK
 #undef DWARF_CHASE_RANGE
+#undef DWARF_HELP_RANGE
+#undef DWARF_FIST_FORCE
+#undef DWARF_CLUB_FORCE
+#undef DWARF_WANTS_CLUB
+#undef DWARF_BLOWS
+#undef DWARF_DESPERATE
+#undef DWARF_REARM_RANGE
 #undef DWARF_SOLDIER_HURT
+#undef DWARF_SOLDIER_SPENT
 #undef DWARF_RANGED_RANGE

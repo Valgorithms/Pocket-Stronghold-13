@@ -64,6 +64,28 @@
 			best = dist
 			. = place
 
+/// Whoever strayed further from home than one walk, after food or as a newcomer, goes back before looking for work.
+/proc/dwarf_ai_come_home(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	if(H.adventurer || !isturf(H.loc) || !(H in GLOB.dwarf_list) || controller.blackboard["dwarf_wood_trip"] || GLOB.fortress?.active_burrow_for(H))
+		return FALSE
+	var/atom/home = dwarf_ai_home(H)
+	return home && get_dist(H, home) > DWARF_AI_PATH_RANGE + HOMEWARD_THERE && dwarf_ai_head_for(H, controller, get_turf(home), storey_of(home))
+
+/// Work in a room beyond one walk: H goes back to the stairs first, from where every room of the overseer's is within one. TRUE when H is on the way.
+/proc/dwarf_ai_by_the_stairs(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/overseer/overseer = GLOB.fortress?.overseer
+	var/turf/stairs = overseer?.enabled && !isnull(overseer.x0) && locate(overseer.x0, overseer.y0, overseer.z0)
+	if(!stairs || stairs.z != H.z || get_dist(H, stairs) <= 3 || get_dist(H, stairs) > DWARF_AI_PATH_RANGE)
+		return FALSE
+	return dwarf_ai_head_for(H, controller, stairs, min(storey_of(H), -1))
+
+/// While the overseer's alarm is on, who is outside and doesn't fight goes down the stairs. TRUE when H is on the way.
+/proc/dwarf_ai_go_below(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/overseer/overseer = GLOB.fortress?.overseer
+	if(!overseer?.alarm || !overseer.enabled || storey_of(H) < 0 || !isturf(H.loc) || H.adventurer || !(H in GLOB.dwarf_list))
+		return FALSE
+	return dwarf_ai_head_for(H, controller, locate(overseer.x0, overseer.y0, overseer.z0), -1)
+
 /// Up to HOMEWARD_WATER_PLACES tiles of open water around home, nearest first.
 /datum/fortress_state/proc/water_near(turf/home)
 	if(home == home_water_around && world.time < home_water_until)
@@ -81,11 +103,11 @@
 
 /// Walks H to goal, on goal_storey, or a leg of the way there. FALSE when it found no way lately.
 /proc/dwarf_ai_head_for(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/goal, goal_storey)
-	if(controller.has_failed(goal))
+	var/distance = get_dist(H, goal)
+	if(distance <= HOMEWARD_WALK && controller.has_failed(goal))
 		return FALSE
 	var/turf/spot = goal
 	var/storey = goal_storey
-	var/distance = get_dist(H, goal)
 	if(distance > HOMEWARD_WALK)
 		spot = null
 		storey = storey_of(H)

@@ -48,7 +48,18 @@ type Hunting = {
   lacks: string | null;
 };
 
+type Ada = {
+  on: boolean;
+  score: number;
+  weakest: string;
+  begun: string[];
+  finished: number;
+  advice: string;
+  why: string;
+};
+
 type Data = {
+  ada?: Ada;
   hunting?: Hunting;
   can_manage: boolean;
   max_details: number;
@@ -367,8 +378,54 @@ const HuntingOrders = () => {
   );
 };
 
+const AdaBuilds = () => {
+  const { act, data } = useBackend<Data>();
+  const { ada, can_manage } = data;
+  if (!ada) {
+    return null;
+  }
+  const { on, score, weakest, begun, finished, advice, why } = ada;
+  return (
+    <Section
+      title="Ada, who plans the building"
+      buttons={
+        <Button
+          icon={on ? 'pause' : 'play'}
+          disabled={!can_manage}
+          onClick={() => act('ada_builds')}
+        >
+          {on ? 'Stop building' : 'Go on building'}
+        </Button>
+      }
+    >
+      <Box>
+        {on
+          ? begun.length > 0
+            ? `At work on ${begun.join(', ')}. `
+            : 'Looking for the next thing to build. '
+          : 'The dwarves build only what players mark. '}
+        Rooms finished: {finished}.
+      </Box>
+      <Box mt={0.5}>
+        Fortress score: {score} of 100. Weakest: {weakest}.
+      </Box>
+      {!!advice && (
+        <Box mt={0.5}>
+          Ada&apos;s last advice: {advice}. {why}
+        </Box>
+      )}
+      <Box color="label" mt={1}>
+        Say &quot;Ada&quot; and what you want, such as &quot;Ada, build a
+        kitchen&quot; or &quot;Ada, stop building&quot;. A dwarf nobody plays
+        also answers when you say their name beside them.
+      </Box>
+    </Section>
+  );
+};
+
 export const LabourPage = () => (
   <>
+    <AdaBuilds />
     <WhoDoesWhat />
     <Groups />
     <HuntingOrders />

@@ -319,7 +319,7 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/key = fortress_member_key(H)
 	var/datum/job_order/held = controller.blackboard[BB_DWARF_MAKE_ORDER]
-	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held) && (!held.standing || dwarf_ai_can_tailor(H, controller, held)))
+	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held) && !dwarf_ai_too_busy_for(H, held) && (!held.standing || dwarf_ai_can_tailor(H, controller, held)) && !dwarf_ai_lacks_tongs(H, controller, held.make_path))
 		return held
 	controller.blackboard[BB_DWARF_MAKE_ORDER] = null
 	// An order held while its conditions stopped holding goes back on the board,
@@ -337,8 +337,10 @@
 			ids += id
 	for(var/id in ids)
 		var/datum/job_order/order = fort.orders[id]
-		if(order.kind != JOB_ORDER_KIND_MAKE || controller.has_failed(order) || !order_conditions_met(order))
+		if(order.kind != JOB_ORDER_KIND_MAKE || controller.has_failed(order) || dwarf_ai_too_busy_for(H, order) || !order_conditions_met(order))
 			continue
+		if((order.state == JOB_ORDER_OPEN || order.claimant_key == key) && dwarf_ai_lacks_tongs(H, controller, order.make_path))
+			continue // the smith's
 		if(order.state == JOB_ORDER_OPEN && !fort.claim_order(H, order))
 			continue
 		if(order.state != JOB_ORDER_CLAIMED || order.claimant_key != key)
@@ -409,13 +411,16 @@
 		controller.note_failed(job)
 		return FALSE
 	recipe = dwarf_ai_scraps_recipe(H, controller, recipe)
-	var/obj/structure/crafter/workshop = dwarf_craft_workshop(H, controller, recipe)
+	var/obj/structure/crafter/workshop = dwarf_craft_workshop(H, controller, recipe) || dwarf_bench_far(H, controller, /obj/structure/crafter, recipe)
 	if(!workshop)
 		// It may be taken up by a part of this that is still to be made there.
 		var/list/parts = dwarf_craft_recipe_reqs(recipe)
 		for(var/type in parts)
 			if(dwarf_ai_makes_part(type) && !dwarf_craft_find_part(H, controller, type))
 				return dwarf_ai_make(H, controller, type, job)
+		if(dwarf_ai_go_to_workshop(H, controller))
+			return TRUE
+		controller.note_failed(job) // somebody nearer a workshop may do it
 		return FALSE
 	if(workshop.selected_recipe && workshop.check_ready())
 		var/fuelled = dwarf_ai_fuel_kiln(H, controller, workshop)
@@ -538,7 +543,7 @@
 	return workshop.ready && !workshop.busy
 
 /datum/ai_behavior/dwarf_need/craft_assemble/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
-	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 1 MINUTES
+	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 4 MINUTES // a clumsy pair of hands takes three times as long, and is free again when it is done
 	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(dwarf_ai_assemble), H, controller, workshop)
 	return TRUE
 

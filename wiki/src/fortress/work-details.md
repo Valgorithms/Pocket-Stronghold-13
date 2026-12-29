@@ -6,7 +6,7 @@ What dwarves do when nobody is playing them, and how work details decide which d
 
 Dwarves nobody is playing look after themselves with a scripted AI. In order, a dwarf the AI runs will:
 
-1. run from a hostile creature it can see on its storey (a soldier on orders fights instead);
+1. run from a hostile creature it can see on its storey (a soldier on orders fights instead, and so do dwarves who are strong enough together for a wild beast);
 2. lie in a free hospital bed when badly hurt (broken bones, infections and surgery wait until it has eaten and its squad needs nothing, see [Health and Healing](../dwarf/health.md));
 3. drink from flasks, cups, barrels or open water (preferring alcohol), then eat cooked food or edible crops (leaving rotten food alone);
 4. put on its squad uniform and go to its station, when its squad has orders;
@@ -16,6 +16,8 @@ Dwarves nobody is playing look after themselves with a scripted AI. In order, a 
 8. change out of threadbare [clothes](clothes.md), or patch them;
 9. work: resetting [traps](mechanisms.md#traps) after an attack, its strange mood, mandates and workshop orders (including workbench, carpenter, stonecutter, tailor, brewery, press, demijohn, quern, stove, oven, loom, tanning rack, smelter, forge, anvil and butchering), mending old clothes, low-reserve brewing and cooking upkeep, [fishing](fishing.md) when food is short, [hunting](hunting.md) when meat or hides are, designated digging and felling, farming, looking after the [animals](animals.md#keeping-them), shearing [sheep](animals.md#wool), turning [screw pumps](water.md#screw-pumps) that are to be kept going and feeding [millstones](power.md#millstones) that are to be kept fed, then hauling orders and tidying goods into stockpiles;
 10. otherwise go out: pray in a temple, sit in a tavern, or potter about. A dwarf that has worked too long goes out before working again.
+
+What they build, sell and fight as a fortress, and how to tell them what you want, is on the page about [Ada](ada.md).
 
 The AI runs unclaimed dwarves (unless the leader turns that off in the fortress's settings) and players' dwarves while their players are away (unless the player set their dwarf to rest). A dwarf the AI may not run sleeps where it stands. When its player comes back, or a new player claims it, the AI steps aside at once.
 

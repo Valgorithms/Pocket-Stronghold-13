@@ -400,6 +400,7 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 		))
 	data["dwarves"] = dwarves
 	data["hunting"] = fort.hunting_data()
+	data["ada"] = fort.overseer?.page_data()
 	return data
 
 /datum/work_details_panel/ui_act(action, params)
@@ -482,6 +483,11 @@ GLOBAL_DATUM_INIT(work_details_panel, /datum/work_details_panel, new)
 				if(H.stat != DEAD && fortress_member_key(H) == key)
 					return fort.set_work_override(H, labor, allowed)
 			return FALSE
+		if("ada_builds")
+			if(!fort.overseer)
+				return FALSE
+			fort.overseer.enabled = !fort.overseer.enabled
+			return TRUE
 		if("hunting_mode")
 			return fort.set_hunting_mode(params["mode"])
 		if("hunting_spare")

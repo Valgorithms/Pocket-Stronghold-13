@@ -342,6 +342,26 @@
 	TEST_ASSERT_EQUAL(coal.invisibility, STOREY_INVISIBILITY, "dropped ore is hidden from the surface")
 	TEST_ASSERT(!LAZYACCESS(G.buried_ore, "[B.x],[B.y]"), "ore is taken once")
 
+	// A mountain over the tunnels is no wall in them: what lies diagonally is within reach there, and not on the surface.
+	var/turf/N = get_step(A, NORTH)
+	var/turf/corner = get_step(B, NORTH)
+	storey_dig_rock(N, -1, null)
+	storey_dig_rock(corner, -1, null)
+	var/obj/item/far = allocate(/obj/item/stack/ore/stone, corner)
+	far.set_storey(-1)
+	var/was = list(B.density, N.density)
+	B.density = TRUE
+	N.density = TRUE
+	var/below = miner.Adjacent(far)
+	miner.set_storey(0)
+	far.set_storey(0)
+	var/above = miner.Adjacent(far)
+	B.density = was[1]
+	N.density = was[2]
+	miner.set_storey(-1)
+	TEST_ASSERT(below, "something round a corner of the tunnels is within reach under a mountain")
+	TEST_ASSERT(!above, "but nothing is through the rock of the surface")
+
 	// Stairs down from A towards the miner on B; stairs up out of C climbing east onto the surface at D.
 	miner.forceMove(B)
 	var/obj/structure/storey/stairs/down = storey_dig_stairs_down(A, -1, miner)

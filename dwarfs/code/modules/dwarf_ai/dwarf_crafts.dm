@@ -69,7 +69,7 @@
 
 /// TRUE for a part that a dwarf makes itself when it finds none.
 /proc/dwarf_ai_makes_part(path)
-	if(dwarf_ai_is_bench_craft(path))
+	if(dwarf_ai_is_bench_craft(path) || ispath(path, /obj/item/stick) || ispath(path, /obj/item/weapon_hilt))
 		return TRUE
 	var/recipe = dwarf_craft_recipe_for(path)
 	return ispath(recipe, /datum/crafter_recipe/kiln_recipe) || ispath(recipe, /datum/crafter_recipe/scribe_recipe)

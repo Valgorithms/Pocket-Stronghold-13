@@ -151,12 +151,15 @@
 	. = list()
 	if(!HasTargetsList)
 		possible_targets = ListTargets()
+	var/storey = storey_of(src)
+	var/list/clear = list()
 	for(var/pos_targ in possible_targets)
 		var/atom/A = pos_targ
 		if(Found(A))//Just in case people want to override targetting
 			. = list(A)
 			break
-		if(CanAttack(A))//Can we attack it?
+		// oview() looks through the rock of the lower levels: whoever is behind it isn't noticed.
+		if(CanAttack(A) && (A == target || !STOREY_IS_ROCK(storey) || storey_line_clear(get_turf(src), get_turf(A), storey, clear)))
 			. += A
 			continue
 	var/Target = PickTarget(.)

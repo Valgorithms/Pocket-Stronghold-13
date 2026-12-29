@@ -108,10 +108,24 @@
 #define DESIGNATE_DIG "dig"
 #define DESIGNATE_CHOP "chop"
 #define DESIGNATE_CHANNEL "channel"
+#define DESIGNATE_STAIRS "stairs"
 /// The most tiles marked at once.
 #define DESIGNATE_MAX 400
 /// The most tiles one box of marks can be from side to side.
 #define DESIGNATE_MAX_SIDE 20
+
+// How far along a room of the overseer's is (dwarf_ai/overseer).
+#define OVERSEER_DIGGING 1
+#define OVERSEER_FURNISHING 2
+#define OVERSEER_DONE 3
+/// The rooms along the corridors of one level: twelve before the stairs and eight behind them.
+#define OVERSEER_SLOTS 20
+/// Levels it uses: a dwarf finds its way over no more storeys than these at once.
+#define OVERSEER_LEVELS DWARF_AI_MAX_STOREY_DELTA
+/// With no more planks than this about, they go into the first workshop before any other room.
+#define OVERSEER_WORKSHOP_PLANKS 24
+/// How long somebody who spoke to Ada waits for the model before a plain answer comes.
+#define ADA_TALK_TIMEOUT (40 SECONDS)
 
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"
@@ -219,12 +233,17 @@
 #define WORK_DETAIL_MAX 16
 
 // Squad orders (dwarfs/code/modules/fortress/squads.dm), read by the dwarf AI too.
+/// The most dwarves in a squad.
+#define SQUAD_MAX_MEMBERS 10
 #define SQUAD_ORDER_NONE "none"
 #define SQUAD_ORDER_STATION "station"
 #define SQUAD_ORDER_ARMS "call to arms"
 #define SQUAD_ORDER_TRAIN "train"
 #define SQUAD_ORDER_PATROL "patrol"
 #define SQUAD_ORDER_KILL "kill"
+/// An enemy with this much health left is worth the last of a squad: they stay at it down to this share of their own.
+#define SQUAD_LAST_BLOWS 500
+#define SQUAD_LAST_HEALTH 0.05
 #define SQUAD_ORDER_MISSION "mission"
 
 /// Where a mission is (missions.dm, mission_steps.dm, marching.dm).
@@ -300,6 +319,8 @@
 
 // Cross-storey dwarf AI pathfinding bounds (dwarf_movement.dm).
 #define DWARF_AI_PATH_RANGE 40
+/// A pocket of at most this many tiles is one that somebody is shut in.
+#define DWARF_POCKET 6
 /// The dwarf AI picks no more of a crop while the world has this many of it that aren't rotten.
 #define CROP_PLENTY 100
 /// A harvest gives no more seeds of a kind while there are this many of them, as in Dwarf Fortress.
