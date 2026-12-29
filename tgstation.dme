@@ -1599,6 +1599,7 @@
 #include "dwarfs\code\modules\storeys\storey_pieces.dm"
 #include "dwarfs\code\modules\storeys\storey_rock.dm"
 #include "dwarfs\code\modules\storeys\storey_sight.dm"
+#include "dwarfs\code\modules\storeys\storey_sinking.dm"
 #include "dwarfs\code\modules\storeys\storey_steps.dm"
 #include "dwarfs\code\modules\storeys\storey_surface.dm"
 #include "dwarfs\code\modules\storeys\storey_tilt.dm"

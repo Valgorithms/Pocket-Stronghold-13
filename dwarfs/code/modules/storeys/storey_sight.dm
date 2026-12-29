@@ -77,9 +77,9 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 		invisibility = storey_base_invisibility
 	storey_base_invisibility = null
 
-/// Hides this thing, which is off the surface, from it, unless it stands on stairs from there.
+/// Hides this thing, which is off the surface, from it, unless it stands on stairs from there or is just coming off them.
 /atom/movable/proc/storey_hide_from_surface()
-	if(storey_on_way_to(src, 0))
+	if(storey_on_way_to(src, 0) || storey_coming_off(src, 0))
 		if(!isnull(storey_base_invisibility) && invisibility == STOREY_INVISIBILITY)
 			invisibility = storey_base_invisibility
 			storey_base_invisibility = null
@@ -723,9 +723,11 @@ GLOBAL_LIST_EMPTY(storey_light_maps)
 	var/shown = info[4]
 	var/hidden
 	if(below && AM.storey < storey && !storey_shares(AM, storey))
-		hidden = AM.invisibility <= STOREY_INVISIBILITY && AM.plane != LIGHTING_PLANE && !tilt_shows(AM)
+		hidden = AM.invisibility <= STOREY_INVISIBILITY && AM.plane != LIGHTING_PLANE && !tilt_shows(AM) && !storey_on_way_to(AM, storey)
 	else
 		hidden = storey_hidden_from(AM, storey, isnull(shown) || below ? storey : shown, !isnull(shown) || info[1] != "h")
+	if(hidden && tilted && storey_coming_off(AM, storey))
+		hidden = FALSE // still seen on the last of the steps
 	if(lowers && !storey_shares(AM, storey) && storey_outgrows_tile(AM))
 		var/list/under = storey_picture_turfs(AM)
 		if(!hidden || storey_peeks_out(AM, storey, tiles, under))

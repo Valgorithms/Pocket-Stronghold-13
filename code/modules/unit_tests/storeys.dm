@@ -1048,6 +1048,172 @@
 	view.owner = null
 	TEST_ASSERT(!length(faults), jointext(faults, "; "))
 
+/// Whoever goes down stairs stays in the sight of a tilted view from their top until they are off them, whatever shows of the floor below.
+/datum/unit_test/storey_stairs_seen
+
+/datum/unit_test/storey_stairs_seen/Run()
+	var/turf/A = run_loc_floor_bottom_left // the foot of the stairs, under the viewer's floor
+	var/turf/B = get_step(A, EAST)
+	var/turf/top = get_step(B, EAST)
+	var/turf/by = get_step(A, NORTH)
+	for(var/turf/T as anything in list(A, B, top, by))
+		allocate(/obj/structure/storey/dug, T, -2)
+		var/obj/structure/storey/dug/floor = allocate(/obj/structure/storey/dug, T, -1)
+		if(T == B)
+			floor.open = TRUE
+			floor.floor = FALSE
+	var/obj/structure/storey/stairs/S = allocate(/obj/structure/storey/stairs, B, -1, -2)
+	S.setDir(EAST)
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human, by)
+	viewer.set_storey(-1)
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, top)
+	walker.set_storey(-1)
+	walker.set_glide_size(8)
+
+	var/datum/storey_test_client/C = new
+	allocated += C
+	C.eye = viewer
+	C.mob = viewer
+	var/datum/free_view/ps13/view = core_hooks().free_view_new_view(null)
+	allocated += view
+	C.free_view = view
+	view.owner = C
+	var/datum/storey_view/V = new(null)
+	allocated += V
+	V.owner = C
+	V.eye = viewer
+	V.see = STOREY_INVISIBILITY
+	SSstorey_views.views[C] = V
+	var/list/views = free_view_straights
+	free_view_straights = list()
+
+	var/list/faults = list()
+	for(var/bearing in list(0, 45, 135, 180, 225, 315))
+		view.turn_to = bearing
+		walker.forceMove(top)
+		walker.set_storey(-1)
+		V.draw(storey_view_tiles(by, -1, 5, 5, list()), -1)
+		if(V.blanks[walker])
+			faults += "[bearing]: hidden at the top"
+		walker.Move(B, WEST)
+		if(walker.storey != -2 || V.blanks[walker])
+			faults += "[bearing]: hidden on the stairs"
+		V.draw(storey_view_tiles(by, -1, 5, 5, list()), -1)
+		if(V.blanks[walker])
+			faults += "[bearing]: hidden on the stairs when the view is drawn again"
+		walker.Move(A, WEST)
+		if(V.blanks[walker])
+			faults += "[bearing]: hidden before they are off the stairs"
+		walker.storey_step.started -= walker.storey_step.time
+		walker.storey_off_seen()
+		if(!V.blanks[walker] != V.tilt_shows(walker))
+			faults += "[bearing]: seen through the floor, or not seen through the hole, at the foot"
+	free_view_straights = views
+	SSstorey_views.views -= C
+	C.free_view = null
+	view.owner = null
+	V.owner = null
+	TEST_ASSERT(!length(faults), jointext(faults, "; "))
+
+/// Seen from the surface in a tilted view, the ground covers whoever goes down through it from the feet up.
+/datum/unit_test/storey_sinking
+
+/datum/unit_test/storey_sinking/Run()
+	var/turf/A = run_loc_floor_bottom_left
+	var/turf/B = get_step(A, EAST)
+	var/turf/top = get_step(B, EAST)
+	allocate(/obj/structure/storey/dug, A, -1)
+	allocate(/obj/structure/storey/dug, B, -1)
+	var/obj/structure/storey/stairs/S = allocate(/obj/structure/storey/stairs, B, 0, -1)
+	S.setDir(EAST)
+	var/list/rows = storey_hole_rows(0, 0.625, NONE)
+	TEST_ASSERT(!rows[64] && rows[65] && rows[96] && !rows[97], "a hole is as wide as a tile")
+	TEST_ASSERT(rows[80][1] == 71 && rows[80][2] == 90, "and as high as the ground looks from the side ([json_encode(rows[80])])")
+	rows = storey_hole_rows(0, 0.625, EAST)
+	TEST_ASSERT(!rows[64] && rows[97] && rows[128], "two shafts that join are one hole")
+	rows = storey_hole_rows(45, 0.625, NONE)
+	TEST_ASSERT(rows[80][1] < 68 && rows[80][2] > 93 && rows[60][1] > rows[70][1], "a turned one stands on its corner")
+
+	var/mob/living/carbon/human/viewer = allocate(/mob/living/carbon/human, get_step(top, NORTH))
+	var/mob/living/carbon/human/walker = allocate(/mob/living/carbon/human, top)
+	walker.set_glide_size(8)
+	var/datum/storey_test_client/C = new
+	allocated += C
+	C.eye = viewer
+	C.mob = viewer
+	var/datum/free_view/ps13/view = core_hooks().free_view_new_view(null)
+	allocated += view
+	C.free_view = view
+	view.owner = C
+	var/list/views = free_view_straights
+	free_view_straights = list()
+
+	var/list/faults = list()
+	var/image/I = image(null, walker)
+	view.sink_picture(I, walker)
+	if(length(I.filters))
+		faults += "somebody on the ground is masked"
+	walker.Move(B, WEST)
+	var/datum/storey_step/down = walker.storey_step_now()
+	var/list/run = view.sink_picture(I, walker)
+	if(length(I.filters) != 1 || !(I.appearance_flags & KEEP_TOGETHER) || length(run) != 3)
+		faults += "the mask is not on somebody who goes down, or doesn't move with them"
+	if(view.sink_picture(I, walker))
+		faults += "a mask that is on its way starts again"
+	for(var/bearing in list(0, 45, 90, 135, 180, 225, 315))
+		// Up to the edge of the hole nothing is cut off: the mask lies under the feet, wherever they are.
+		var/list/hole = storey_hole_rows(bearing, 0.625, NONE)
+		for(var/part in list(0, 0.25, 0.5))
+			var/list/place = view.sink_place(walker, down, B, down.time * part, "cover", bearing, 0.625, NONE)
+			for(var/column in 71 to 90)
+				var/at = column - place[1]
+				var/list/row = at >= 1 && at <= 160 ? hole[round(at)] : null
+				if((row ? row[1] - 1 : 80) - 80 + place[2] > -14)
+					faults += "[bearing]: feet are cut off at [part] of the first step"
+					break
+	var/list/ends = view.sink_place(walker, down, B, down.time, "cover", 45, 0.625, NONE)
+	down.started -= down.time
+	var/list/stands = view.sink_place(walker, null, B, 0, "cover", 45, 0.625, NONE)
+	if(abs(ends[1] - stands[1]) > 0.1 || abs(ends[2] - stands[2]) > 0.1 || abs(stands[2] - (TILT_STOREY / 2 - TILT_FOOT)) > 0.1)
+		faults += "the mask ends at [json_encode(ends)] and lies at [json_encode(stands)] on somebody who stands on the stairs"
+	if(view.sink_picture(I, walker) || length(I.filters) != 1)
+		faults += "somebody who stands on the stairs is not masked"
+	walker.Move(A, WEST)
+	var/datum/storey_step/off = walker.storey_step_now()
+	var/list/goes_on = view.sink_place(walker, off, B, 0, "hole", 45, 0.625, NONE)
+	if(abs(goes_on[1] - stands[1]) > 0.1 || abs(goes_on[2] - stands[2]) > 0.1)
+		faults += "the last step begins at [json_encode(goes_on)], not where the one before ended"
+	if(length(view.sink_picture(I, walker)) != 3 || view.shaft_of(walker) != B)
+		faults += "somebody who comes off the stairs is not masked by their hole"
+	off.started -= off.time
+	view.sink_picture(I, walker)
+	if(length(I.filters) || (I.appearance_flags & KEEP_TOGETHER))
+		faults += "the mask stays when they are down"
+
+	// Seen from below there is no ceiling: they fade in on the way down, and out on the way up.
+	if(view.rise_fades(walker, down))
+		faults += "somebody who goes down fades for a view from over the ground"
+	viewer.set_storey(-1)
+	if(view.rise_fades(walker, down) != 1 || view.rise_fades(walker, off))
+		faults += "somebody who comes down doesn't fade in for a view from below, on the first step only"
+	down.started = world.time
+	if(view.rise_alpha(down, 1) || view.rise_alpha(down, -1) != 255)
+		faults += "a fade doesn't begin at the first moment"
+	down.started = world.time - down.time * 0.75
+	if(view.rise_alpha(down, 1) != 255 || abs(view.rise_alpha(down, -1) - 127.5) > 1)
+		faults += "a fade is not over halfway on the way in, or not under way on the way out"
+	walker.Move(B, EAST)
+	walker.Move(top, EAST)
+	var/datum/storey_step/up = walker.storey_step_now()
+	if(walker.storey || view.rise_fades(walker, up) != -1)
+		faults += "somebody who goes up doesn't fade out for a view from below"
+	if(view.fv_climb_order_ends(up, -1, 0, 0)[1] >= view.fv_climb_order_ends(up, 0, 0, 0)[1])
+		faults += "somebody who comes up behind the stairs is drawn before them"
+	free_view_straights = views
+	C.free_view = null
+	view.owner = null
+	TEST_ASSERT(!length(faults), jointext(faults, "; "))
+
 /// Tilted views draw a step from one tile to the next as long as it takes, and the way up or down stairs with it.
 /datum/unit_test/storey_steps
 
@@ -1085,6 +1251,11 @@
 	var/datum/storey_step/down = walker.storey_step_now()
 	walker.Move(A, WEST)
 	var/datum/storey_step/off = walker.storey_step_now()
+	var/seen_off = storey_coming_off(walker, 0) && walker.invisibility < STOREY_INVISIBILITY
+	off.started -= off.time
+	walker.storey_off_seen()
+	var/seen_below = storey_coming_off(walker, 0) || walker.invisibility < STOREY_INVISIBILITY
+	off.started += off.time
 	allocate(/obj/structure/storey/dug, get_step(A, NORTH), -1)
 	walker.Move(get_step(A, NORTH), NORTH)
 	var/list/slide = walker.straight_slide
@@ -1111,6 +1282,9 @@
 	TEST_ASSERT_EQUAL(down.height_left(), TILT_STOREY / 2, "and down again")
 	TEST_ASSERT_EQUAL(down.to_storey, -1, "to the storey of their foot")
 	TEST_ASSERT_EQUAL(off.height_left(off.time / 2), 0, "level from there on")
+	TEST_ASSERT(!up.off && top.off == S && !down.off && off.off == S, "a step off the stairs knows them")
+	TEST_ASSERT(seen_off, "whoever comes off the stairs at their foot is still seen from the surface")
+	TEST_ASSERT(!seen_below, "until they are all the way down")
 	TEST_ASSERT(crate_up && crate_up.first == up.first && crate_up.bend == up.bend, "a crate goes up as a person does")
 	TEST_ASSERT(!left, "a step on level ground is no climb")
 	TEST_ASSERT(put && put[1] == 0 && put[2] == world.icon_size, "whoever is put on the next tile slides there")
