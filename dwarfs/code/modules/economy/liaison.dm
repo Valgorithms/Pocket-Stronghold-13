@@ -231,7 +231,7 @@
 	if(food < pop * 3)
 		.["plump_helmet"] = pop * 2
 		.["sausage"] = pop
-	if(!bars)
+	if(bars < 6)
 		.["copper"] = 6
 		.["iron"] = 2
 	if(!picks)

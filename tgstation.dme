@@ -1401,6 +1401,7 @@
 #include "dwarfs\code\modules\dwarf_ai\dwarf_showpieces.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_social.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_training.dm"
+#include "dwarfs\code\modules\dwarf_ai\dwarf_water.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_workshops.dm"
 #include "dwarfs\code\modules\dwarf_ai\overseer\overseer.dm"
 #include "dwarfs\code\modules\dwarf_ai\overseer\overseer_duties.dm"

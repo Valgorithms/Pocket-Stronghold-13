@@ -153,7 +153,8 @@
 /datum/ai_controller/dwarf/in_engagement_range(atom/target, required_distance)
 	if(!pawn || !target)
 		return FALSE
-	return storey_of(pawn) == dwarf_ai_target_storey(src, target) && get_dist(pawn, target) <= required_distance
+	var/turf/there = get_turf(target)
+	return there && storey_of(pawn) == dwarf_ai_target_storey(src, target) && dwarf_ai_beside(get_turf(pawn), there, storey_of(pawn), required_distance)
 
 /datum/ai_controller/dwarf/proc/update_movespeed(mob/living/L)
 	SIGNAL_HANDLER
@@ -229,6 +230,9 @@
 	var/training = duty?.order == SQUAD_ORDER_TRAIN
 	if(H.spar_partner && (threat || !training))
 		H.stop_sparring()
+	// Called to arms against a great beast, they gather first: one by one it would eat them.
+	if(threat && dwarf_ai_gathers_first(H, threat, duty) && dwarf_ai_duty(H, controller, duty))
+		return SUBTREE_RETURN_FINISH_PLANNING
 	if(threat && duty)
 		if(istype(H.buckled, /obj/structure/chair))
 			H.buckled.unbuckle_mob(H)

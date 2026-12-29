@@ -92,12 +92,13 @@
 /datum/overseer/proc/enemy_here()
 	RETURN_TYPE(/mob/living)
 	var/list/enemies = list()
+	var/turf/centre = locate(x0, y0, z0)
 	if(fortress_under_attack())
 		enemies += GLOB.fortress.siege.living()
 	for(var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast in GLOB.mob_living_list)
-		if(beast.stat != DEAD && beast.z == z0)
+		// One that roams the far side of the land is left alone until it comes near.
+		if(beast.stat != DEAD && beast.z == z0 && get_dist(beast, centre) <= OVERSEER_ALARM_RANGE)
 			enemies += beast
-	var/turf/centre = locate(x0, y0, z0)
 	// A beast of the caves that got into the rooms.
 	for(var/mob/living/simple_animal/hostile/beast in GLOB.mob_living_list)
 		if(beast.stat == CONSCIOUS && beast.z == z0 && storey_of(beast) < 0 && !beast.lurking && !("neutral" in beast.faction) && get_dist(beast, centre) <= OVERSEER_REACH && storey_dug(beast.loc, storey_of(beast)) && in_rooms(beast))
@@ -107,6 +108,19 @@
 		if(L.z == z0 && get_dist(L, centre) < best)
 			best = get_dist(L, centre)
 			. = L
+
+/// The room of the overseer's that A is in, or null.
+/datum/overseer/proc/room_at(atom/A)
+	RETURN_TYPE(/datum/overseer_room)
+	var/along = (A.x - x0) * way
+	var/up = A.y - y0
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.storey != storey_of(A))
+			continue
+		var/list/box = slot_box(room.slot)
+		if(along >= box[1] && along <= box[2] && up >= box[3] && up <= box[4])
+			return room
+	return null
 
 /// TRUE when A is in a room of the overseer's or in a corridor between them.
 /datum/overseer/proc/in_rooms(atom/A)

@@ -57,6 +57,12 @@
 		return null
 	return S
 
+/// TRUE when H, called to arms at a place on another storey or further off, should go there and not at threat, a great beast.
+/proc/dwarf_ai_gathers_first(mob/living/carbon/human/H, mob/living/threat, datum/squad/S)
+	if(S?.order != SQUAD_ORDER_ARMS || !istype(threat, /mob/living/simple_animal/hostile/cave_dragon/megabeast) || get_dist(H, threat) <= 1)
+		return FALSE
+	return storey_of(H) != S.order_storey || get_dist(H, S.order_turf()) > DWARF_HELP_RANGE
+
 /// The enemy H's squad is ordered to kill, when H is near enough to go for it, else null.
 /proc/dwarf_ai_quarry(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/squad/S)
 	RETURN_TYPE(/mob/living)

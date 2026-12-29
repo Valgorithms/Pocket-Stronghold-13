@@ -615,7 +615,7 @@
     {
       "id": "dwarf-ai",
       "title": "Dwarves that work while nobody plays them",
-      "summary": "Unclaimed dwarves, and players' dwarves while they are away, look after their needs, haul, dig, fell, farm, hunt, work the workshops, follow squad orders and spend their evenings in the tavern. The AI is scripted, never a language model.",
+      "summary": "Unclaimed dwarves, and players' dwarves while they are away, look after their needs, haul, dig, fell, farm, hunt, work the workshops, follow squad orders and spend their evenings in the tavern. Together they dig and furnish a fortress, trade, and fight great beasts. Scripts do the work, and Ada, a language model, advises what comes next and answers players who speak to the dwarves.",
       "status": "completed",
       "evidence": [
         {

@@ -29,6 +29,11 @@
 	check_seeds(overseer, base)
 	check_together(base)
 	check_bargain(fort, overseer, base)
+	check_corner(base)
+	check_metal(overseer, base)
+	check_harvest(base)
+	check_gathering(fort, base)
+	check_water(overseer, base)
 
 /// Two corridors of rooms, one on each side of the stairs, that never overlap.
 /datum/unit_test/fortress_alone/proc/check_rooms(datum/overseer/overseer)
@@ -117,6 +122,125 @@
 	QDEL_NULL(fort.caravan)
 	for(var/obj/item/I in range(5, base))
 		qdel(I)
+
+/// Nobody reaches round the corner of two walls, so nobody stops there either.
+/datum/unit_test/fortress_alone/proc/check_corner(turf/base)
+	var/turf/here = locate(base.x + 1, base.y + 1, base.z)
+	var/turf/there = locate(base.x + 2, base.y + 2, base.z)
+	TEST_ASSERT(dwarf_ai_beside(here, there, 0, 1), "in the open a thing across the corner is at hand")
+	var/turf/first = locate(here.x, there.y, base.z)
+	var/turf/second = locate(there.x, here.y, base.z)
+	var/first_type = first.type
+	var/second_type = second.type
+	first = first.ChangeTurf(/turf/closed/mineral/stone)
+	TEST_ASSERT(dwarf_ai_beside(here, there, 0, 1), "with one wall too")
+	second = second.ChangeTurf(/turf/closed/mineral/stone)
+	TEST_ASSERT(!dwarf_ai_beside(here, there, 0, 1), "but not between two")
+	TEST_ASSERT(dwarf_ai_beside(here, there, 0, 2), "who only needs to be near is near")
+	first.ChangeTurf(first_type)
+	second.ChangeTurf(second_type)
+
+/// The few bars of the first year go into the workshop and the smithy.
+/datum/unit_test/fortress_alone/proc/check_metal(datum/overseer/overseer, turf/base)
+	overseer.rooms = list()
+	overseer.kept_ingot = null
+	var/obj/item/ingot/bar = allocate(/obj/item/ingot, base)
+	for(var/plan in list("smithy", "kitchen"))
+		var/datum/overseer_room/room = new
+		room.plan = plan
+		room.slot = length(overseer.rooms)
+		room.storey = 0
+		overseer.rooms += room
+	var/list/in_smithy = overseer.slot_box(0)
+	var/list/in_kitchen = overseer.slot_box(1)
+	var/obj/structure/blueprint/anvil/anvil = allocate(/obj/structure/blueprint/anvil, overseer.spot(in_smithy[1], in_smithy[3]))
+	var/turf/kitchen_spot = overseer.spot(in_kitchen[1], in_kitchen[3]) || base
+	overseer.stocks["bars"] = 3
+	TEST_ASSERT(!overseer.keeps_ingot(bar, anvil), "the anvil gets its bars")
+	var/obj/structure/blueprint/oven/oven = allocate(/obj/structure/blueprint/oven, kitchen_spot)
+	if(overseer.room_at(oven))
+		TEST_ASSERT(overseer.keeps_ingot(bar, oven), "the oven waits for the smithy")
+		overseer.stocks["bars"] = 20
+		TEST_ASSERT(!overseer.keeps_ingot(bar, oven), "unless there are plenty")
+	overseer.stocks["bars"] = 3
+	var/datum/overseer_room/smithy = overseer.rooms[1]
+	smithy.stage = OVERSEER_DONE
+	TEST_ASSERT(!overseer.keeps_ingot(bar, oven), "with a smithy the kitchen gets them")
+	overseer.rooms = list()
+
+/// Those who know nothing of farming leave rare crops to a farmer.
+/datum/unit_test/fortress_alone/proc/check_harvest(turf/base)
+	var/mob/living/carbon/human/clumsy = made[1]
+	var/mob/living/carbon/human/farmer = made[2]
+	var/obj/structure/plant/garden/crop/plump_helmet/crop = allocate(/obj/structure/plant/garden/crop/plump_helmet, base)
+	farmer.adjust_experience(/datum/skill/farming, 5000)
+	if(clumsy.get_skill_modifier(/datum/skill/farming, SKILL_AMOUNT_MIN_MODIFIER) >= 0)
+		return
+	TEST_ASSERT(dwarf_farm_leaves_to_farmer(clumsy, crop), "the clumsy one waits for the farmer")
+	TEST_ASSERT(!dwarf_farm_leaves_to_farmer(farmer, crop), "the farmer harvests")
+	crop.age = crop.lifespan + 1
+	TEST_ASSERT(!dwarf_farm_leaves_to_farmer(clumsy, crop), "nobody waits until it withers")
+
+/// Called to arms against a great beast, soldiers gather before they fight.
+/datum/unit_test/fortress_alone/proc/check_gathering(datum/fortress_state/fort, turf/base)
+	var/mob/living/carbon/human/H = made[1]
+	var/mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon/beast = allocate(/mob/living/simple_animal/hostile/cave_dragon/megabeast/dragon, locate(H.x + 2, H.y, H.z))
+	beast.toggle_ai(AI_OFF)
+	var/datum/squad/S = new
+	S.order = SQUAD_ORDER_ARMS
+	S.order_spot = list(H.x, H.y, H.z)
+	S.order_storey = storey_of(H) - 1
+	TEST_ASSERT(dwarf_ai_gathers_first(H, beast, S), "they go below first")
+	S.order_storey = storey_of(H)
+	TEST_ASSERT(!dwarf_ai_gathers_first(H, beast, S), "at their place they fight")
+	S.order_storey--
+	beast.forceMove(locate(H.x + 1, H.y, H.z))
+	TEST_ASSERT(!dwarf_ai_gathers_first(H, beast, S), "and so they do when it stands right before them")
+	S.order = SQUAD_ORDER_KILL
+	TEST_ASSERT(!dwarf_ai_gathers_first(H, beast, S), "told to kill, nobody waits")
+	qdel(beast)
+
+/// The barrels in the larder are filled from open water, but not once it is frozen.
+/datum/unit_test/fortress_alone/proc/check_water(datum/overseer/overseer, turf/base)
+	var/mob/living/carbon/human/H = made[3]
+	var/datum/ai_controller/dwarf/controller = H.ai_controller
+	var/datum/overseer_room/larder = new
+	larder.plan = "larder"
+	larder.stage = OVERSEER_FURNISHING
+	larder.storey = 0
+	overseer.rooms = list(larder)
+	var/list/thing = overseer_plans()["larder"]["things"][1]
+	var/obj/structure/barrel/barrel = allocate(/obj/structure/barrel, overseer.room_spot(larder, thing[2], thing[3]))
+	TEST_ASSERT(barrel in overseer.water_barrels(), "the larder's barrel is for water")
+	var/turf/shore = locate(base.x + 1, base.y, base.z)
+	var/old_type = shore.type
+	var/turf/open/water/water = shore.ChangeTurf(/turf/open/water)
+	H.drop_all_held_items()
+	var/obj/item/reagent_containers/glass/bucket/bucket = allocate(/obj/item/reagent_containers/glass/bucket, get_turf(H))
+	H.put_in_hands(bucket)
+	overseer.next_water_look = 0
+	controller.blackboard["dwarf_next_water"] = 0
+	TEST_ASSERT(dwarf_ai_lay_in_water(H, controller), "an empty barrel is work")
+	TEST_ASSERT(controller.current_movement_target == water || (locate(/datum/ai_behavior/dwarf_need/bench_fill_water) in controller.current_behaviors), "the bucket is filled first")
+	controller.CancelActions()
+	bucket.reagents.add_reagent(/datum/reagent/water, 100)
+	controller.blackboard["dwarf_next_water"] = 0
+	TEST_ASSERT(dwarf_ai_lay_in_water(H, controller), "a full bucket is carried to the barrel")
+	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_need/bench_pour_in) in controller.current_behaviors, "and emptied into it")
+	controller.CancelActions()
+	bucket.reagents.clear_reagents()
+	water.frozen = TRUE
+	controller.blackboard["dwarf_next_water"] = 0
+	TEST_ASSERT(!dwarf_ai_lay_in_water(H, controller), "nobody fetches ice")
+	water.frozen = FALSE
+	overseer.next_water_look = 0
+	barrel.reagents.add_reagent(/datum/reagent/consumable/ethanol/beer, 50)
+	controller.blackboard["dwarf_next_water"] = 0
+	TEST_ASSERT(!dwarf_ai_lay_in_water(H, controller), "nobody waters the beer")
+	H.drop_all_held_items()
+	water.ChangeTurf(old_type)
+	overseer.water_near = null
+	overseer.rooms = list()
 
 /datum/unit_test/fortress_alone/Destroy()
 	for(var/mob/living/carbon/human/H as anything in made)

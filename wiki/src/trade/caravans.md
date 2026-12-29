@@ -23,7 +23,7 @@ The line above the wagons' bar says what the merchants think of the deal: they w
 
 ## Caravans
 
-- The **home caravan** comes once a year of play. Its **liaison** reports your wealth home (which draws migrants and noble ranks), names goods the civilization wants this year (valued higher), and meets the leader to sign a trade agreement for next year's goods, on the window's **Next year** page.
+- The **home caravan** comes once a year of play. Its **liaison** reports your wealth home (which draws migrants and noble ranks), names goods the civilization wants this year (valued higher), and meets the leader to sign a trade agreement for next year's goods, on the window's **Next year** page. It brings copper and iron bars to a fortress with fewer than six bars.
 - **Other civilizations** within reach come once a year in their race's season (elves in spring, humans in summer, other dwarves in winter), once the fortress is worth the trip. The leader can call one out of season with **Ask for a caravan** on the window's **Other peoples** page.
 - Most caravans bring a few **animals**: dogs, cattle, pigs and horses from home and from other dwarves, horses, cattle and dogs from humans, none from elves. One you buy is led to the depot and takes no room in the wagon. Merchants buy no animals.
 - Races have **taboos**: elves will not touch wood or animal goods, and offering them sends the caravan away offended. Every race refuses goods seized from it.

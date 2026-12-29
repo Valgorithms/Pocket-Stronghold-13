@@ -87,6 +87,18 @@
 		return controller.blackboard["dwarf_target_storey"]
 	return storey_of(target)
 
+/// TRUE when somebody on cur, on storey, is within min_dist of goal. Next to it means that they can reach it too, not
+/// round the corner of two walls.
+/proc/dwarf_ai_beside(turf/cur, turf/goal, storey, min_dist)
+	if(get_dist(cur, goal) > min_dist)
+		return FALSE
+	if(min_dist != 1 || cur.x == goal.x || cur.y == goal.y)
+		return TRUE
+	for(var/turf/corner as anything in list(locate(cur.x, goal.y, cur.z), locate(goal.x, cur.y, cur.z)))
+		if(storey ? !storey_wall_at(corner, storey) : !corner.density)
+			return TRUE
+	return FALSE
+
 /// Path key for a (turf, storey) state in A*.
 #define DWARF_STATE_KEY(T, S) "[T.x],[T.y],[T.z],[S]"
 
@@ -106,7 +118,7 @@
 	var/goal_storey = isnull(target_storey) ? storey_of(target) : target_storey
 	if(!GLOB.storey_pieces_count && start_storey != goal_storey)
 		return null
-	if(start_storey == goal_storey && get_dist(start, goal) <= min_dist)
+	if(start_storey == goal_storey && dwarf_ai_beside(start, goal, start_storey, min_dist))
 		return list()
 	var/goal_x = goal.x
 	var/goal_y = goal.y
@@ -165,7 +177,7 @@
 			heap_key[i] = last_key
 		if(cur_g > g_score[cur_key])
 			continue
-		if(cur_storey == goal_storey && get_dist(cur, goal) <= min_dist)
+		if(cur_storey == goal_storey && dwarf_ai_beside(cur, goal, cur_storey, min_dist))
 			var/list/path = list()
 			var/back_key = cur_key
 			while(back_key != start_key)
@@ -311,7 +323,7 @@
 		var/minimum_distance = controller.max_target_distance
 		for(var/datum/ai_behavior/behavior as anything in controller.current_behaviors)
 			minimum_distance = min(minimum_distance, behavior.required_distance)
-		if(storey_of(movable_pawn) == target_storey && get_dist(movable_pawn, target) <= minimum_distance)
+		if(storey_of(movable_pawn) == target_storey && dwarf_ai_beside(get_turf(movable_pawn), get_turf(target), target_storey, minimum_distance))
 			continue
 
 		dwarf_ai_rejoin_way(controller)

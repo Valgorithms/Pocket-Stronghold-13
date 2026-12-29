@@ -60,6 +60,8 @@
 		return TRUE
 	if(!child && dwarf_ai_sell(H, controller))
 		return TRUE
+	if(!child && can_work_labor(H, FORTRESS_LABOR_HAUL) && dwarf_ai_lay_in_water(H, controller))
+		return TRUE
 	// Whoever was given one kind of work does that before the workshops, unless a mood has them.
 	var/first = controller.blackboard["dwarf_first_work"]
 	var/in_mood = fort.mood && fort.mood.dwarf?.resolve() == H
@@ -328,7 +330,7 @@
 					break
 
 /proc/dwarf_ai_matches_blueprint_req(obj/item/I, obj/structure/blueprint/bp, req)
-	if(QDELETED(I) || !istype(I) || GLOB.fortress?.overseer?.keeps_ingot(I))
+	if(QDELETED(I) || !istype(I) || GLOB.fortress?.overseer?.keeps_ingot(I, bp))
 		return FALSE
 	var/matched = bp.get_req(I)
 	if(isnull(matched) || matched != req)

@@ -31,6 +31,8 @@
 #define OVERSEER_WOOD 90
 /// How far from the stairs trees are felled.
 #define OVERSEER_WOODS 38
+/// Before the smithy stands, with no more bars than this none is spared for other rooms: an anvil takes five.
+#define OVERSEER_SMITHY_BARS 6
 
 /datum/fortress_state
 	/// Plans the fortress for the dwarves the AI runs.
@@ -213,8 +215,17 @@
 		kept_ingot = WEAKREF(best_bar)
 
 /// TRUE for the bar that is to become a better pick, unless somebody turned the overseer off. All the deeper levels hang on it.
-/datum/overseer/proc/keeps_ingot(obj/item/I)
-	return enabled && kept_ingot && istype(I, /obj/item/ingot) && kept_ingot.resolve() == I
+/// Until the smithy stands, the bars go into it and the workshop before any other of its rooms, for which it is bp.
+/datum/overseer/proc/keeps_ingot(obj/item/I, obj/structure/blueprint/bp)
+	if(!enabled || !istype(I, /obj/item/ingot))
+		return FALSE
+	if(kept_ingot?.resolve() == I)
+		return TRUE
+	if(!bp || stocks["bars"] > OVERSEER_SMITHY_BARS || count_done("smithy"))
+		return FALSE
+	var/datum/overseer_room/room = room_at(bp)
+	// Without goods to sell there is no more metal, and without a barrel nothing to drink in winter.
+	return room && !(room.plan in list("workshop", "crafts", "smithy")) && !(room.plan == "larder" && !length(water_barrels(list("larder"))))
 
 /// Marks trees near the stairs for felling while wood is short.
 /datum/overseer/proc/fell_trees()
@@ -318,3 +329,4 @@
 #undef OVERSEER_PATIENCE
 #undef OVERSEER_WOOD
 #undef OVERSEER_WOODS
+#undef OVERSEER_SMITHY_BARS

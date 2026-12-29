@@ -79,8 +79,16 @@
 			for(var/path in arms)
 				if(have[path] < arms[path][2])
 					.[path] = list(arms[path][1], arms[path][2] - have[path])
-	if(count_done("crafts") && have[/obj/item/statue] < OVERSEER_WARES && (stocks["bricks"] >= 6 || stocks["rocks"] >= 6))
+	if(crafts_table() && have[/obj/item/statue] < OVERSEER_WARES && (stocks["bricks"] >= 6 || stocks["rocks"] >= 6))
 		.[/obj/item/statue/stone] = list("stone statue", OVERSEER_WARES - have[/obj/item/statue])
+
+/// The first of its craft workshops with a craftsdwarf's table, whether the rest of it stands or not, or null.
+/datum/overseer/proc/crafts_table()
+	RETURN_TYPE(/datum/overseer_room)
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.plan == "crafts" && (room.stage == OVERSEER_DONE || (1 in room.built)))
+			return room
+	return null
 
 /// Puts what is wanted on the job board, and takes down what no longer is.
 /datum/overseer/proc/keep_orders()
@@ -134,7 +142,7 @@
 	var/list/wanted = length(overseer?.own_orders) ? overseer.busy_rooms(H) : null
 	for(var/id in wanted)
 		for(var/datum/overseer_room/room as anything in overseer.rooms)
-			if(room.plan != id || room.stage != OVERSEER_DONE)
+			if(room.plan != id || (room.stage != OVERSEER_DONE && room != overseer.crafts_table()))
 				continue
 			var/turf/T = overseer.room_spot(room, 2, 2)
 			if(controller.has_failed(T) || (storey_of(H) == room.storey && get_dist(H, T) <= OVERSEER_BENCH_NEAR) || get_dist(H, T) > DWARF_AI_PATH_RANGE)
