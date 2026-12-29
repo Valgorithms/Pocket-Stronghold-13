@@ -95,11 +95,11 @@
 
 /// Walks H to goal, on goal_storey, or a leg of the way there. FALSE when it found no way lately.
 /proc/dwarf_ai_head_for(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/goal, goal_storey)
-	if(controller.has_failed(goal))
+	var/distance = get_dist(H, goal)
+	if(distance <= HOMEWARD_WALK && controller.has_failed(goal))
 		return FALSE
 	var/turf/spot = goal
 	var/storey = goal_storey
-	var/distance = get_dist(H, goal)
 	if(distance > HOMEWARD_WALK)
 		spot = null
 		storey = storey_of(H)

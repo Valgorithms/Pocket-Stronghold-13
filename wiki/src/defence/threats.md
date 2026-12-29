@@ -92,7 +92,7 @@ Once dwarves dig on the deepest storey and the fortress is rich, an ancient forg
 
 ## Fire
 
-Fire burns wood, cloth, leather, plants and anything flammable on its tile, sets people on fire, burns grass to dirt and spreads to neighbouring tiles with something to burn. A splashed bucket of water puts it out, and rain and snow put out fires outdoors. Dragon breath and burning objects start fires.
+Iron, steel and other metal armour doesn't burn. Fire burns wood, cloth, leather, plants and anything flammable on its tile, sets people on fire, burns grass to dirt and spreads to neighbouring tiles with something to burn. A splashed bucket of water puts it out, and rain and snow put out fires outdoors. Dragon breath and burning objects start fires.
 
 ## Ghosts
 

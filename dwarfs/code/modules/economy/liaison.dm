@@ -215,6 +215,7 @@
 	var/picks = 0
 	var/seeds = 0
 	var/bars = 0
+	var/hardest = 0
 	for(var/obj/item/I as anything in GLOB.world_items)
 		if(QDELETED(I) || !I.z)
 			continue
@@ -224,8 +225,10 @@
 			food++
 		else if(istype(I, /obj/item/pickaxe))
 			picks++
+			hardest = max(hardest, I.hardness)
 		else if(istype(I, /obj/item/ingot))
 			bars++
+			hardest = max(hardest, I.hardness)
 		CHECK_TICK
 	var/pop = max(population(), 1)
 	if(food < pop * 3)
@@ -233,6 +236,8 @@
 		.["sausage"] = pop
 	if(bars < 6)
 		.["copper"] = 6
+	// Copper picks go no deeper than the first level.
+	if(bars < 6 || !dwarf_ai_pick_bites(hardest, -DWARF_AI_MAX_STOREY_DELTA))
 		.["iron"] = 2
 	if(!picks)
 		.["pickaxe"] = 2

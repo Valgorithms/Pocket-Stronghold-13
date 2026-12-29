@@ -35,6 +35,10 @@
 	check_gathering(fort, base)
 	check_water(overseer, base)
 
+/// One whose picks are too soft for the rock below: that of the test room is soft.
+/datum/overseer/hard_rock/wants_iron()
+	return TRUE
+
 /// Two corridors of rooms, one on each side of the stairs, that never overlap.
 /datum/unit_test/fortress_alone/proc/check_rooms(datum/overseer/overseer)
 	var/list/used = list()
@@ -105,6 +109,12 @@
 	TEST_ASSERT(overseer.shopping_list()[1] != "copper", "a fortress without a tool buys that first")
 	for(var/path in overseer.tools_wanted())
 		allocate(path, get_turf(made[3]))
+	var/datum/overseer/hard_rock/deep = new
+	deep.stocks = overseer.stocks
+	deep.x0 = base.x
+	deep.y0 = base.y
+	deep.z0 = base.z
+	TEST_ASSERT_EQUAL(deep.shopping_list()[1], "iron", "then iron, or it never gets below the first level")
 	TEST_ASSERT_EQUAL(overseer.shopping_list()[1], "copper", "then metal")
 	var/mob/living/carbon/human/trader = made[2]
 	trader.forceMove(locate(base.x + 1, base.y, base.z))

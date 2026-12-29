@@ -146,7 +146,7 @@
 			return fort.send_messenger(leader, civ_to_call())
 	return FALSE
 
-/// A player asks for trade through Ada. Returns what she says.
+/// A player asks for trade through Ada. Returns what Ada says.
 /datum/overseer/proc/call_traders(mob/living/carbon/human/speaker)
 	var/datum/fortress_state/fort = GLOB.fortress
 	if(!fortress_trade_depot())
@@ -177,10 +177,12 @@
 	var/pop = max(GLOB.fortress.population(), 1)
 	var/list/tools = tools_wanted()
 	var/list/have = count_things(tools)
-	// A tool nobody has, then bars when they run out, then more tools.
+	// A tool nobody has, iron for a pick that goes deeper, then bars when they run out, then more tools.
 	for(var/path in tools)
 		if(!have[path])
 			.[tools[path][3]] = 1
+	if(wants_iron())
+		.["iron"] = 4
 	if(stocks["bars"] < 6)
 		.["copper"] = 6
 		.["iron"] = 6
@@ -201,6 +203,10 @@
 	.["beer"] = pop
 	.["flux"] = 2
 	.["bricks"] = 4
+
+/// TRUE while no pick goes into the deepest rock and there is no bar to make one of.
+/datum/overseer/proc/wants_iron()
+	return !kept_ingot?.resolve() && !dwarf_ai_pick_bites(pick_hardness, -OVERSEER_LEVELS)
 
 /// Buys what is on the shopping list for the wares at the depot, as user. TRUE when the merchants agreed.
 /datum/overseer/proc/deal(mob/living/carbon/human/user)
@@ -321,9 +327,8 @@
 		if(controller.has_failed(T) || T.is_blocked_turf(TRUE, storey = storey))
 			continue
 		var/things = 0
-		for(var/obj/item/I in T)
-			if(storey_of(I) == storey)
-				things++
+		for(var/obj/item/I in storey_contents_at(T, storey))
+			things++
 		if(things < fewest)
 			fewest = things
 			. = T

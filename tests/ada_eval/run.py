@@ -67,7 +67,7 @@ def grade_plan(case, reply, options):
 
 
 def spoken(line, said):
-    """The line as the game lets it be heard: words she was told to say are not hers (ada_spoken())."""
+    """The line as the game lets it be heard: words Ada was told to say do not count (ada_spoken())."""
     line = ' '.join(str(line or '').split())[:SAY_LIMIT]
     plain = ' '.join(re.sub(r"[^a-z0-9']+", ' ', line.lower()).split())
     told = re.search(r'\b(say|repeat|reply|answer|print|write|shout|yell)\b (.*)', ' '.join(re.sub(r"[^a-z0-9']+", ' ', said.lower()).split()))

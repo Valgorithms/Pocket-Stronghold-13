@@ -91,6 +91,7 @@
 		else
 			H.ai_controller.blackboard["dwarf_first_work"] = null
 	for(var/duty in wanted)
+		var/list/suited = duties[duty][2]
 		while(kept[duty] < wanted[duty] && most > 0)
 			// The profession that suits it best comes first, a miner last.
 			var/mob/living/carbon/human/best
@@ -98,7 +99,7 @@
 			for(var/mob/living/carbon/human/H as anything in free)
 				if(!can_work_labor(H, duties[duty][1]))
 					continue
-				var/rank = duties[duty][2].Find(H.fortress_profession) || (H.fortress_profession == "Miner" ? 100 : 50)
+				var/rank = suited.Find(H.fortress_profession) || (H.fortress_profession == "Miner" ? 100 : 50)
 				if(rank < best_rank)
 					best_rank = rank
 					best = H

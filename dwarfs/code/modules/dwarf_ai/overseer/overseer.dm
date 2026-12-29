@@ -219,8 +219,9 @@
 /datum/overseer/proc/keeps_ingot(obj/item/I, obj/structure/blueprint/bp)
 	if(!enabled || !istype(I, /obj/item/ingot))
 		return FALSE
+	// Without an anvil nobody can make a pick of it.
 	if(kept_ingot?.resolve() == I)
-		return TRUE
+		return !(istype(bp, /obj/structure/blueprint/anvil) && stocks["bars"] <= 5 && !count_done("smithy"))
 	if(!bp || stocks["bars"] > OVERSEER_SMITHY_BARS || count_done("smithy"))
 		return FALSE
 	var/datum/overseer_room/room = room_at(bp)

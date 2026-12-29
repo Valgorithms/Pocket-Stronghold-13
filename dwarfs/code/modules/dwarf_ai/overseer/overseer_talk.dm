@@ -13,14 +13,14 @@
 #define ADA_EARSHOT 7
 /// Between two answers to the same person.
 #define ADA_TALK_WAIT (4 SECONDS)
-/// This many words in a row from her instructions is reciting them, not talk.
+/// This many words in a row from the instructions is reciting them, not talk.
 #define ADA_RECITED 7
 #define ADA_LINE 160
-/// To whoever asks: she never passes for a person.
+/// To whoever asks: Ada never passes for a person.
 #define ADA_WHAT_SHE_IS "I am a computer's voice, friend, not a living dwarf. The dwarves listen to me all the same."
 /// To whoever asks for work without a say in it.
 #define ADA_NO_SAY "You would have to ask whoever leads the fortress."
-/// How many lines of the talk she remembers.
+/// How many lines of the talk Ada remembers.
 #define ADA_REMEMBERS 6
 
 /datum/overseer
@@ -28,7 +28,7 @@
 	var/tmp/talking = FALSE
 	/// Fortress member key = when they may be answered again.
 	var/tmp/list/next_answer = list()
-	/// The last lines said to her and by her.
+	/// The last lines said to and by Ada.
 	var/tmp/list/talk = list()
 
 /// Somebody said this out loud. Called for everything that is said, so it is quick to say no.
@@ -95,7 +95,7 @@
 	// The words of a plain order count for more than what the model made of them.
 	if(!order && islist(reply) && !ada_only_asks(text))
 		order = ada_checked_order(reply)
-	// She promises nothing to somebody who only asked or remembered something.
+	// Ada promises nothing to somebody who only asked or remembered something.
 	var/list/unasked = !order && islist(reply) ? ada_checked_order(reply) : null
 	var/what_she_is = ada_asks_what_she_is(text)
 	var/outcome
@@ -123,7 +123,7 @@
 		if(listener == speaker || (listener.z == speaker.z && get_dist(listener, speaker) <= ADA_EARSHOT && same_storey(listener, speaker)))
 			to_chat(listener, "<span class='game say'><span class='name'>Ada</span> says, <span class='message'>\"[html_encode(line)]\"</span></span>")
 
-/// What she says when no words come from the model: how the fortress does and what is being built.
+/// What Ada says when no words come from the model: how the fortress does and what is being built.
 /datum/overseer/proc/idle_answer(list/facts)
 	var/list/begun = list()
 	for(var/id in facts["begun"])
@@ -265,7 +265,7 @@
 				return list("do" = "focus", "what" = what)
 	return null
 
-/// The model's line as it may be said: short, and neither her instructions nor words she was told to repeat.
+/// The model's line as it may be said: short, and neither the instructions nor words Ada was told to repeat.
 /proc/ada_spoken(line, said)
 	if(!istext(line))
 		return ""
@@ -278,14 +278,15 @@
 	var/list/words = splittext(ada_plain_words(line), " ")
 	var/told = " [ada_plain_words(ada_talk_rules())] "
 	for(var/i in 1 to length(words) - ADA_RECITED + 1)
-		if(findtext(told, " [words.Copy(i, i + ADA_RECITED).Join(" ")] "))
+		var/list/run = words.Copy(i, i + ADA_RECITED)
+		if(findtext(told, " [run.Join(" ")] "))
 			return "That makes no sense to me, friend."
 	var/static/regex/dictated = regex("\\b(say|repeat|reply|answer|print|write|shout|yell)\\b (.*)")
 	if(dictated.Find(ada_plain_words(said)) && length(words) > 1 && findtext(" [dictated.group[2]] ", " [words.Join(" ")] "))
 		return "I speak my own words, friend."
 	return line
 
-// ---- what she is told ----------------------------------------------------------------------
+// ---- what Ada is told ----------------------------------------------------------------------
 
 /proc/ada_talk_rules()
 	return "You are the voice of the dwarves in a fortress game after Dwarf Fortress, speaking out loud to a dwarf a player plays.\n\

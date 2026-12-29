@@ -34,11 +34,16 @@
 			dwarf_haul_drop_where_standing(H, controller)
 		else
 			var/turf/spot = dwarf_haul_spot(H, pile)
-			if(spot)
+			if(spot && !controller.has_failed(spot))
 				controller.blackboard["dwarf_target_storey"] = pile.storey
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_drop, spot)
 				return TRUE
-			// The stockpile is full: put it down here and stop.
+			if(spot)
+				// Water or woods lie in the way: go round them in several walks.
+				if(dwarf_ai_head_for(H, controller, spot, pile.storey))
+					return TRUE
+				controller.note_failed(carried)
+			// The stockpile is full or out of reach: put it down here and stop.
 			dwarf_haul_drop_where_standing(H, controller)
 			return FALSE
 

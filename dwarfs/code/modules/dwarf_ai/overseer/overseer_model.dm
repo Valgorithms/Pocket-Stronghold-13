@@ -46,7 +46,7 @@
 	var/tmp/next_look = 0
 	/// Failed questions in a row.
 	var/tmp/failures = 0
-	/// What Ada last decided, for her next look and the Labour page.
+	/// What Ada last decided, for the next look and the Labour page.
 	var/last_advice = ""
 	/// Why.
 	var/tmp/last_reason = ""
@@ -153,7 +153,7 @@
 	line = replacetext(replacetext(line, "\n", " "), "\t", " ")
 	return html_encode(trim(copytext_char(line, 1, longest + 1)))
 
-// ---- what she is told ----------------------------------------------------------------------
+// ---- what Ada is told ----------------------------------------------------------------------
 
 /// The state of the fortress in the few facts that decide what comes next.
 /datum/overseer/proc/gather_facts()
@@ -225,7 +225,7 @@ How to choose:\n\
 - With no trouble, begin a room that helps the lowest side of the SCORE. Choose none only when no room listed helps it; then focus on the work that does.\n"
 
 /// What cannot wait, as list(what is wrong, the room to begin or "none", the work to lean on), or null. It goes by numbers, which a script
-/// reads better than a model: she only gets to put it into words.
+/// reads better than a model: Ada only gets to put it into words.
 /proc/ada_first(list/facts)
 	var/heads = max(facts["dwarves"], 1)
 	var/list/stocks = facts["stocks"]
@@ -244,7 +244,7 @@ How to choose:\n\
 		return list("[heads - facts["beds"]] dwarves have no bed.", "dormitory", "build")
 	return null
 
-/// The rooms on offer that answer what is wrong now: all of them when nothing is, or nothing on offer does. She chooses among these.
+/// The rooms on offer that answer what is wrong now: all of them when nothing is, or nothing on offer does. Ada chooses among these.
 /proc/ada_sound_rooms(list/facts)
 	var/static/list/answers = list("wounded" = list("hospital"), "ghosts" = list("tomb"), "attack" = list("barracks"), "megabeast" = list("barracks", "smithy"), "unhappy" = list("hall", "temple"))
 	var/list/options = facts["options"]

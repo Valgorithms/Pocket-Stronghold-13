@@ -2,13 +2,13 @@
 
 What dwarves build, buy and fight by themselves, and how to talk with them through Ada.
 
-**Ada** plans the fortress for the dwarves nobody plays. She picks what they build next, and she answers when you speak to her in the game. Ada is a computer's voice and says so when you ask.
+**Ada** plans the fortress for the dwarves nobody plays. Ada picks what they build next, and answers when you speak to them in the game. Ada is a computer's voice and says so when you ask.
 
 ## Talking with Ada
 
-Say something with "Ada" in it, such as "Ada, how are we doing?". She answers out loud, and those near you hear it too. A dwarf nobody plays also answers when you say their first name within seven tiles of them.
+Say something with "Ada" in it, such as "Ada, how are we doing?". Ada answers out loud, and those near you hear it too. A dwarf nobody plays also answers when you say their first name within seven tiles of them.
 
-She does what you ask when you are the leader or the manager, or while the fortress has no living leader. Without a leader the squads listen to every member too. Otherwise they listen to the militia commander alone.
+Ada does what you ask when you are the leader or the manager, or while the fortress has no living leader. Without a leader the squads listen to every member too. Otherwise they listen to the militia commander alone.
 
 | Say something like | What happens |
 | --- | --- |
@@ -20,7 +20,7 @@ She does what you ask when you are the leader or the manager, or while the fortr
 | "Ada, stop building" | The dwarves build only what players mark |
 | "Ada, go on building" | They plan for themselves again |
 
-The **Labour** page of the [Fortress window](fortress-window.md) shows what she is building, her last advice, and a score for the fortress with its weakest side. The same **Stop building** button is there.
+The **Labour** page of the [Fortress window](fortress-window.md) shows what Ada is building, their last advice, and a score for the fortress with its weakest side. The same **Stop building** button is there.
 
 ## What they build
 
@@ -38,11 +38,13 @@ The dwarves dig stairs near the wagon, and rooms along a corridor on both sides 
 
 Until the smithy stands, their first metal bars go into the workshop and the smithy.
 
+Lakes and rivers freeze in winter, so in the larder stand two barrels that the dwarves fill with water before.
+
 What players mark is always done too, and they keep out of what you have built or planned. When you want to lay out the fortress yourself, tell Ada to stop building.
 
 ## Trade
 
-They make stone statues and trinkets to sell, and haul them to the depot. When no player is the broker, one of them trades: first for tools nobody has, then for metal bars, then for food, wood and cloth. They also call on other peoples for a caravan. See [Caravans and Trade](../trade/caravans.md).
+They make stone statues and trinkets to sell, and haul them to the depot. When no player is the broker, one of them trades: first for tools nobody has, then for iron while no pick goes deeper than the first level, then for other metal bars, then for food, wood and cloth. They also call on other peoples for a caravan. See [Caravans and Trade](../trade/caravans.md).
 
 ## War
 

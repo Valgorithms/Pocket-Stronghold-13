@@ -43,7 +43,9 @@
 	overseer.assign_duties()
 	TEST_ASSERT_EQUAL(woodcutter.ai_controller.blackboard["dwarf_first_work"], "make", "who holds the axe makes planks while there are none")
 
-	// Squads: half the hands, raised for a player's call without a barracks.
+	// Squads: half the hands, raised for a player's call without a barracks. A great beast an earlier test left would call up more.
+	for(var/mob/living/simple_animal/hostile/cave_dragon/megabeast/left in GLOB.mob_living_list)
+		qdel(left)
 	overseer.rally_until = world.time + 1 MINUTES
 	overseer.rally_at = list(base.x, base.y, base.z, 0)
 	overseer.muster()

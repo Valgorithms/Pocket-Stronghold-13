@@ -97,7 +97,7 @@
 		enemies += GLOB.fortress.siege.living()
 	for(var/mob/living/simple_animal/hostile/cave_dragon/megabeast/beast in GLOB.mob_living_list)
 		// One that roams the far side of the land is left alone until it comes near.
-		if(beast.stat != DEAD && beast.z == z0 && get_dist(beast, centre) <= OVERSEER_ALARM_RANGE)
+		if(!QDELETED(beast) && beast.stat != DEAD && beast.z == z0 && get_dist(beast, centre) <= OVERSEER_ALARM_RANGE)
 			enemies += beast
 	// A beast of the caves that got into the rooms.
 	for(var/mob/living/simple_animal/hostile/beast in GLOB.mob_living_list)
@@ -141,7 +141,7 @@
 		return speaker
 	return GLOB.fortress.leader_alive() ? null : commander()
 
-/// A player calls the squads to where they stand, through Ada. Returns what she says.
+/// A player calls the squads to where they stand, through Ada. Returns what Ada says.
 /datum/overseer/proc/rally(mob/living/carbon/human/speaker)
 	var/mob/living/carbon/human/orders = orders_for(speaker)
 	if(!orders)
@@ -237,6 +237,8 @@
 /// Looks at the fight again every few seconds while there is one.
 /datum/overseer/proc/watch_fight()
 	war_ticking = FALSE
+	if(GLOB.fortress?.overseer != src)
+		return
 	var/mob/living/carbon/human/commander = commander()
 	if(enabled && commander && length(own_squads))
 		give_orders(commander)
@@ -301,7 +303,7 @@
 	for(var/id in own_squads)
 		var/datum/squad/S = fort.squads[id]
 		number++
-		if(S.order == SQUAD_ORDER_MISSION)
+		if(!S || S.order == SQUAD_ORDER_MISSION)
 			continue
 		var/list/spot
 		if(world.time < rally_until)
