@@ -51,6 +51,8 @@
 	var/datum/world_map_view/map
 	/// The wagon being packed, once a site is chosen.
 	var/datum/embark_prep/prep
+	/// A site is being looked for (quick_start()).
+	var/starting = FALSE
 	/// The Adventure page's adventurer and map.
 	var/datum/adventurer_draft/adventurer
 	var/datum/adventure_map/journey
@@ -240,11 +242,39 @@
 		"found_refusal" = user.embark_refusal(),
 	)
 
+/// Founds a fortress on a good site with the balanced wagon, for whoever wants to play at once.
+/// Returns null, or why not.
+/datum/fortress_menu/proc/quick_start(mob/dead/new_player/user)
+	var/refusal = user.embark_refusal()
+	if(refusal)
+		return refusal
+	var/datum/fortress_world/world_now = fortress_world()
+	if(!world_now)
+		fortress_world_ensure()
+		return "The world is still being made. Try again in a moment."
+	if(starting)
+		return "Your fortress is on its way."
+	starting = TRUE
+	var/site = world_now.easy_site(GLOB.fortress_store.occupied(world_now))
+	starting = FALSE
+	if(QDELETED(src) || QDELETED(user))
+		return null
+	if(!site)
+		return "No free site is left in [world_now.name]. Join a fortress instead."
+	var/datum/embark_plan/plan = new
+	plan.budget = world_now.embark_points()
+	plan.play_now()
+	. = user.fortress_found(world_now, (site - 1) % world_now.width + 1, round((site - 1) / world_now.width) + 1, world_now.site_name(), TRUE, plan)
+	if(!.)
+		prep = null
+
 /datum/fortress_menu_page/start/page_act(datum/fortress_menu/window, mob/dead/new_player/user, action, list/params)
 	var/key = "[params["key"]]"
 	var/error
 	window.note = null // it may be the invite or the wish to join that is answered now
 	switch(action)
+		if("quick_start")
+			error = window.quick_start(user)
 		if("party_invite")
 			error = user.party_invite(key)
 			if(!error)

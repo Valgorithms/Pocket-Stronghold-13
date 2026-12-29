@@ -13,6 +13,7 @@ import {
 import { useBackend } from '../../backend';
 import { Line, Nothing, sentence } from '../common/dwarf/parts';
 import { SkillData, Skills, skillText } from '../common/dwarf/Skills';
+import { Steps } from './Steps';
 
 type Dwarf = {
   name: string;
@@ -46,6 +47,7 @@ type Data = SkillData & {
 const DwarvesTab = () => {
   const { act, data } = useBackend<Data>();
   const [chosen, setChosen] = useState(0);
+  const [all, setAll] = useState(false);
   const dwarf = data.dwarves[chosen] || data.dwarves[0];
   if (!dwarf) {
     return null;
@@ -53,7 +55,11 @@ const DwarvesTab = () => {
   const index = data.dwarves.indexOf(dwarf) + 1;
   return (
     <Box className="Halves">
-      <Section title="The seven">
+      <Section title="Your seven dwarves">
+        <Box mb={1}>
+          All seven come along. You play one of them, players who join take
+          others, and the rest work on their own.
+        </Box>
         {data.dwarves.map((entry, i) => (
           <button
             key={i}
@@ -62,26 +68,24 @@ const DwarvesTab = () => {
             onClick={() => setChosen(i)}
           >
             <span className="Pick__name">
-              {entry.name || 'A dwarf of any name'}, {entry.profession}
+              {entry.name
+                ? `${entry.name}, ${entry.profession}`
+                : entry.profession}
             </span>
             <span className="Pick__text">
               {skillText(data, entry.skills) || 'No skills yet'}
             </span>
           </button>
         ))}
-        <Nothing>
-          All seven come along. You play one of them, players who join take
-          others, and the rest work on their own.
-        </Nothing>
       </Section>
-      <Section title={dwarf.name || 'A dwarf of any name'}>
+      <Section title={dwarf.name || dwarf.profession}>
         <LabeledList>
           <LabeledList.Item label="Name">
             <Input
               key={index}
               fluid
               maxLength={32}
-              placeholder="Any name"
+              placeholder="Gets a name on arrival"
               value={dwarf.name}
               onBlur={(name) =>
                 name !== dwarf.name && act('rename', { dwarf: index, name })
@@ -101,13 +105,29 @@ const DwarvesTab = () => {
         </LabeledList>
         <Box mt={1}>
           <Skills
-            data={data}
+            data={
+              all
+                ? data
+                : {
+                    ...data,
+                    skills: data.skills.filter(
+                      ({ id }) => dwarf.skills[id] > 1,
+                    ),
+                  }
+            }
             known={dwarf.skills}
             left={data.left}
             onLevel={(skill, level) =>
               act('skill', { dwarf: index, skill, level })
             }
           />
+          <Button
+            mt={1}
+            icon={all ? 'chevron-up' : 'plus'}
+            onClick={() => setAll(!all)}
+          >
+            {all ? 'Only the skills this dwarf has' : 'Teach another skill'}
+          </Button>
         </Box>
       </Section>
     </Box>
@@ -213,6 +233,7 @@ export const EmbarkPage = () => {
   const [tab, setTab] = useState('dwarves');
   return (
     <>
+      <Steps now={1} />
       <Section
         title={data.fortress}
         buttons={
@@ -220,29 +241,23 @@ export const EmbarkPage = () => {
             <Button icon="map" onClick={() => act('another_site')}>
               Another site
             </Button>
-            <Button.Confirm
-              icon="play"
-              tooltip="Leave at once with the balanced plan, whatever you changed"
-              onClick={() => act('play_now')}
-            >
-              Play now
-            </Button.Confirm>
             <Button
               icon="check"
               color="good"
               disabled={data.left < 0}
               onClick={() => act('embark')}
             >
-              Embark
+              Set out
             </Button>
           </>
         }
       >
         {sentence(data.site)}.{' '}
-        {data.public ? 'Anyone' : 'Only players you approve'} may join.
+        {data.public ? 'Anyone' : 'Only players you approve'} may join. The
+        wagon is packed and ready: set out now, or change what you like first.
         <Box mt={0.5} bold color={data.left < 0 ? 'bad' : 'good'}>
-          {data.left} of {data.points} points left. Skills take{' '}
-          {data.skill_points} and supplies {data.supply_points}.
+          {data.left} of {data.points} points left to spend on skills and
+          supplies.
         </Box>
       </Section>
       <Tabs>

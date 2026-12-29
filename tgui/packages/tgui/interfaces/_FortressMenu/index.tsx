@@ -92,7 +92,7 @@ export const _FortressMenu = () => {
       place={hub.world || 'A new world'}
       placeText={
         hub.world
-          ? `${hub.running} of ${hub.most} fortress slots running`
+          ? `${hub.running} of ${hub.most} fortresses running`
           : 'It is still being made'
       }
       headButtons={

@@ -389,7 +389,7 @@ const AdminSection = (props: { id: string; roster: Roster }) => {
         text={
           updateRefusal(roster) ||
           (roster.status === 'parked'
-            ? 'Starts it on the latest build in a free slot, saves it and lets it sleep again.'
+            ? 'Starts it on the latest build when there is room, saves it and lets it sleep again.'
             : "Builds the latest version first. Then its players get the host's countdown, and it is saved and started again.")
         }
         buttons={

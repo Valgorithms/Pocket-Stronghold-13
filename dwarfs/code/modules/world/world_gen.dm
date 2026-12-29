@@ -671,6 +671,21 @@ GLOBAL_DATUM(fortress_world_in_making, /datum/fortress_world)
 			break
 	return best
 
+/// A good place for whoever doesn't want to choose: a river, woods, mild land and no enemy near.
+/// Asks for less where the world has no such place. Returns its index, or null when no place is free.
+/datum/fortress_world/proc/easy_site(list/occupied)
+	for(var/list/wants in list(
+		list("river", "wooded", "calm", "warm", "far_from_enemies"),
+		list("river", "wooded", "calm", "far_from_enemies"),
+		list("river", "wooded", "calm"),
+		list("river", "wooded"),
+		list("river"),
+		list()))
+		var/list/best = find_sites(wants, occupied, 1)
+		if(length(best))
+			return best[1]
+	return null
+
 /proc/cmp_world_site_score(list/a, list/b)
 	return b[2] - a[2]
 

@@ -29,6 +29,7 @@
 	run_wagon(store, leader)
 	run_rights(store, leader, guest)
 	run_adventure(store, guest)
+	run_quick_start(store, player("d:333333333333333333"))
 
 /datum/unit_test/fortress_menu/Destroy()
 	usr = old_usr
@@ -82,6 +83,10 @@
 /// A site is picked, the wagon packed and the fortress founded.
 /datum/unit_test/fortress_menu/proc/run_wagon(datum/fortress_store/store, mob/dead/new_player/leader)
 	var/datum/fortress_menu/menu = leader.fortress_menu
+	menu.show_page(leader, "world")
+	sent(leader)
+	UNTIL(menu.map.selected_x)
+	TEST_ASSERT(!made.embark_refusal(menu.map.selected_x, menu.map.selected_y), "the map opens on a place where a fortress can stand")
 	TEST_ASSERT(click(leader, "world", "find", list("wants" = list("river", "nonsense", 7))), "a site is looked for")
 	var/list/data = sent(leader)
 	if(!length(data["found"]))
@@ -131,6 +136,23 @@
 	TEST_ASSERT_EQUAL(data["fortresses"][1]["action"], "waiting", "and so does the fortress's line")
 	click(leader, "start", "stop_waiting", list("id" = record.id))
 	TEST_ASSERT(!length(record.waiting), "waiting can be given up")
+
+/// One press founds a fortress with the balanced wagon.
+/datum/unit_test/fortress_menu/proc/run_quick_start(datum/fortress_store/store, mob/dead/new_player/newcomer)
+	var/me = newcomer.account_key()
+	TEST_ASSERT(click(newcomer, "start", "quick_start"), "a newcomer starts at once")
+	var/list/owned = store.owned_by(me)
+	TEST_ASSERT_EQUAL(length(owned), 1, "which founds one fortress")
+	var/datum/fortress_record/record = owned[1]
+	TEST_ASSERT(me in record.waiting, "its founder waits for it")
+	TEST_ASSERT_EQUAL(length(record.embark["dwarves"]), 7, "seven dwarves are on the way")
+	TEST_ASSERT(record.embark["supplies"]["builder_hammer"], "with a packed wagon")
+	TEST_ASSERT(record.is_public(), "and anybody may join")
+	var/i = made.tile(record.tile[1], record.tile[2])
+	TEST_ASSERT(made.evil[i] < EVIL_LAND, "it isn't on evil land")
+	var/list/data = sent(newcomer)
+	TEST_ASSERT_EQUAL(length(data["hub"]["waiting"]), 1, "the menu says what they wait for")
+	TEST_ASSERT(isnull(data["hub"]["note"]), "and says it once")
 
 /// What the leader, a guest and nobody may do with a fortress.
 /datum/unit_test/fortress_menu/proc/run_rights(datum/fortress_store/store, mob/dead/new_player/leader, mob/dead/new_player/guest)

@@ -86,7 +86,7 @@
 		if(key != account_key())
 			tell_account(key, span_notice(html_encode(message)))
 	qdel(fortress_party_of(account_key()))
-	lobby_tell(message)
+	to_chat(src, span_notice(html_encode(message))) // their menu shows what they wait for as long as they do
 
 /// key is sent to this fortress when it starts.
 /datum/fortress_record/proc/wait_for(key)

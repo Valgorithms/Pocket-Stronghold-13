@@ -69,7 +69,7 @@ const BIOME_COLORS = {
 
 const RACE_COLORS = {
   dwarf: [224, 176, 64],
-  human: [240, 240, 240],
+  human: [244, 176, 150],
   elf: [96, 224, 96],
   goblin: [224, 48, 48],
   kobold: [176, 112, 48],
@@ -251,8 +251,8 @@ export const WorldCanvas = (props: CanvasProps) => {
       mark(site.x, site.y, siteColor(world, site), siteSize);
     }
     for (const fortress of fortresses) {
-      mark(fortress.x, fortress.y, [0, 0, 0], 1.8);
-      mark(fortress.x, fortress.y, [255, 255, 255], 1);
+      mark(fortress.x, fortress.y, [0, 0, 0], 2.8);
+      mark(fortress.x, fortress.y, [255, 255, 255], 1.8);
     }
     context.lineWidth = 1;
     context.strokeStyle = 'rgb(255, 230, 0)';

@@ -20,9 +20,10 @@ The code works once and lasts ten minutes. Never type a code someone else gave y
 
 ## The lobby
 
-You arrive in the Fortress Mode lobby, and the **Fortress Menu** opens. Its first page offers three ways to begin:
+You arrive in the Fortress Mode lobby, and the **Fortress Menu** opens. Its first page offers four ways to begin:
 
-- **Found a fortress**: pick a site on the world map and [pack the wagon](embark.md);
+- **Start a fortress now**: the game picks a good place and packs the wagon, and you arrive as one of seven dwarves;
+- **Plan a fortress**: pick a site on the world map and [pack the wagon](embark.md);
 - **Join a fortress**: look through the ones others have founded;
 - **Go on an adventure**: walk the world as an adventurer in [Adventure Mode](adventure.md).
 
