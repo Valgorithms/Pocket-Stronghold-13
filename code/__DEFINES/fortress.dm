@@ -300,4 +300,18 @@
 
 // Cross-storey dwarf AI pathfinding bounds (dwarf_movement.dm).
 #define DWARF_AI_PATH_RANGE 40
+/// The dwarf AI picks no more of a crop while the world has this many of it that aren't rotten.
+#define CROP_PLENTY 100
+/// A harvest gives no more seeds of a kind while there are this many of them, as in Dwarf Fortress.
+#define SEED_LIMIT 200
+/// Minutes of play until a rotten crop falls to dust.
+#define CROP_CRUMBLES 60
+/// A harvest gives nothing more of a crop while the world has this many of it that aren't rotten.
+#define CROP_LIMIT 500
+/// With this many things in the world the dwarf AI neither makes nor gathers anything new but crops.
+#define FORTRESS_ITEM_LIMIT 10000
+/// Of one crop or seeds lying on one tile of a saved world no more than this come back, and only CROP_HEAP_FEW
+/// once SEED_LIMIT of them are there (world_save.dm).
+#define CROP_HEAP 50
+#define CROP_HEAP_FEW 10
 #define DWARF_AI_MAX_STOREY_DELTA 4

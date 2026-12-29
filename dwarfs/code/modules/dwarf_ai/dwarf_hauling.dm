@@ -47,6 +47,9 @@
 		return TRUE
 	if(!child && can_work_labor(H, FORTRESS_LABOR_HAUL) && (dwarf_ai_pump(H, controller) || dwarf_ai_feed_millstone(H, controller)))
 		return TRUE
+	// With things without number about, all there is to do is to grow food, which has a limit of its own, and to clear up.
+	if(length(GLOB.world_items) >= FORTRESS_ITEM_LIMIT)
+		return (can_work_labor(H, FORTRESS_LABOR_FARM) && dwarf_ai_farm(H, controller, harvest_only = child)) || dwarf_ai_haul_goods(H, controller)
 	// Hunting comes first for a dwarf who was made a hunter, and after food nearer by for all others.
 	var/hunter = labor_given_by_name(H, FORTRESS_LABOR_HUNT)
 	if(hunter && (dwarf_ai_dress_game(H, controller) || dwarf_ai_go_hunting(H, controller)))
@@ -66,6 +69,14 @@
 
 	if(!length(fort.stockpiles))
 		return dwarf_ai_embark_upkeep(H, controller)
+	return dwarf_ai_haul_goods(H, controller) || dwarf_ai_embark_upkeep(H, controller)
+
+/// Carries goods to the stockpiles, for an order of the job board or to tidy up. Returns TRUE when it queued something.
+/proc/dwarf_ai_haul_goods(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/datum/stockpile/pile
+	if(!length(fort.stockpiles))
+		return FALSE
 
 	// Hauling a board order and tidying loose goods are two labors, so a fortress
 	// can keep a dwarf on orders without also setting it to sweep the halls.
@@ -112,8 +123,7 @@
 						controller.blackboard[BB_DWARF_HAUL_PILE] = pile
 						controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
 						return TRUE
-
-	return dwarf_ai_embark_upkeep(H, controller)
+	return FALSE
 
 /// Autonomous colony upkeep when no explicit designations, orders, or hauling jobs are active.
 /proc/dwarf_ai_embark_upkeep(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)

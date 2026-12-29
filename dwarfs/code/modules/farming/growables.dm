@@ -1,3 +1,6 @@
+/// Type of crop or seeds = how many there are in the world that haven't rotted.
+GLOBAL_LIST_INIT(growables_kept, alist())
+
 /obj/item/growable
 	name = "growable"
 	desc = "Plant produce it."
@@ -27,7 +30,34 @@
 	var/mood_duration = 2 MINUTES
 	/// Amount of biomass we get from composting this
 	var/biomass = 0
+	/// It counts in GLOB.growables_kept.
+	var/tmp/counted = FALSE
 
+/obj/item/growable/Destroy()
+	uncount()
+	GLOB.crumbling_crops -= src
+	return ..()
+
+/// It is gone, or no use to anybody any more.
+/obj/item/growable/proc/uncount()
+	if(!counted)
+		return
+	counted = FALSE
+	GLOB.growables_kept[type]--
+
+/// It rotted before the save.
+/obj/item/growable/world_save_loaded()
+	. = ..()
+	if(rotten)
+		GLOB.perishable_food -= src
+		uncount()
+		GLOB.crumbling_crops[src] = CROP_CRUMBLES
+
+/// A rotten crop lies there for a while and then falls to dust.
+/obj/item/growable/rot()
+	. = ..()
+	uncount()
+	GLOB.crumbling_crops[src] = CROP_CRUMBLES
 
 /obj/item/growable/proc/MakePressable()
 	return
@@ -47,6 +77,8 @@
 
 /obj/item/growable/Initialize()
 	. = ..()
+	counted = TRUE
+	GLOB.growables_kept[type]++
 	if(edible)
 		if(!food_reagents)
 			food_reagents = list(/datum/reagent/consumable/nutriment=5)

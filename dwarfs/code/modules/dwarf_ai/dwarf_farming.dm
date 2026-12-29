@@ -1,6 +1,7 @@
 // Dwarf AI phase 3, farming: dwarves the AI runs tend the farm plots and tilled fields in sight on
 // their storey, after designated digging and felling and before hauling:
-// 1. harvest a ripe crop (the produce and seeds fall at their feet for haulers);
+// 1. harvest a ripe crop (the produce and seeds fall at their feet for haulers), unless the
+//    fortress has plenty of it already;
 // 2. clear a dead plant from its plot;
 // 3. sow an empty plot (unless winter holds it) with seeds it may take: seeds it
 //    carries, or a bag lying in sight, fetched first.
@@ -23,6 +24,15 @@
 		return P.takes_seeds(seeds)
 	var/turf/open/floor/tilled/field = plot
 	return istype(field) && field.waterlevel && !istype(seeds, /obj/item/growable/seeds/tree) && initial(seeds.plant.surface) == !!SSmapping.level_trait(field.z, ZTRAIT_ABOVE_GROUND)
+
+/// TRUE when the fortress has so much of everything crop gives that no dwarf the AI runs picks more.
+/proc/dwarf_farm_plenty(obj/structure/plant/crop)
+	if(!length(crop.produced))
+		return FALSE
+	for(var/kind in crop.produced)
+		if(GLOB.growables_kept[kind] < CROP_PLENTY)
+			return FALSE
+	return TRUE
 
 /// Seeds H carries that fit plot, or null.
 /proc/dwarf_farm_carried_seeds(mob/living/carbon/human/H, atom/plot)
@@ -54,7 +64,7 @@
 			if(crop.dead)
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_clear, plot)
 				return TRUE
-			if(crop.harvestable && !controller.has_failed(crop))
+			if(crop.harvestable && !controller.has_failed(crop) && !dwarf_farm_plenty(crop))
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_harvest, crop)
 				return TRUE
 			continue

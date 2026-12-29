@@ -82,6 +82,8 @@ SUBSYSTEM_DEF(world_save)
 	var/loaded_cells = 0
 	/// Animals restored at boot.
 	var/loaded_animals = 0
+	/// Crops and seeds of old heaps left out at boot.
+	var/cleared_crops = 0
 	/// Dwarves restored at boot.
 	var/loaded_dwarves = 0
 	/// Set by the wipe verb: nothing more is saved this round.
@@ -507,6 +509,18 @@ SUBSYSTEM_DEF(world_save)
 	for(var/i in 1 to length(saved))
 		. += list(load_value(saved[i]))
 
+/// TRUE when record is a loose crop or seeds from a heap that the fortress has no use for: dwarves once picked
+/// without end, and tens of thousands lay about. Those in crates and the first few of each kind on a cell always
+/// stay. heaped counts them for the cell.
+/datum/controller/subsystem/world_save/proc/heap_leftover(list/record, list/heaped)
+	var/name = "[record["t"]]"
+	if(isnull(heaped[name]))
+		heaped[name] = ispath(text2path(name), /obj/item/growable) ? 0 : -INFINITY
+	var/count = ++heaped[name]
+	if(count <= CROP_HEAP_FEW)
+		return FALSE
+	return count > CROP_HEAP || record["v"]?["rotten"] || GLOB.growables_kept[text2path(name)] >= SEED_LIMIT
+
 /// Puts one saved cell back at T: clears what generation placed there,
 /// changes the turf and makes its contents.
 /datum/controller/subsystem/world_save/proc/load_cell(turf/T, list/cell)
@@ -542,7 +556,12 @@ SUBSYSTEM_DEF(world_save)
 				T.vars[name] = load_value(saved_vars[name])
 		T.world_save_loaded()
 		T.update_appearance()
-	for(var/list/record in cell["contents"])
+	var/list/contents = cell["contents"]
+	var/list/heaped = length(contents) > CROP_HEAP_FEW ? alist() : null
+	for(var/list/record in contents)
+		if(heaped && heap_leftover(record, heaped))
+			cleared_crops++
+			continue
 		load_atom(record, T)
 	GLOB.world_save_dirty[T] = TRUE
 	return T
@@ -601,6 +620,8 @@ SUBSYSTEM_DEF(world_save)
 	load_fortress(folder)
 	last_report = "loaded [loaded_cells] cell\s, [loaded_animals] animal\s, [loaded_dwarves] dwarf\s from [meta["saved_at"]] (seed [world_seed()])"
 	log_world("World save: [last_report]")
+	if(cleared_crops)
+		log_world("World save: left out [cleared_crops] crops and seeds of heaps")
 
 // ---- Admin verbs ----
 

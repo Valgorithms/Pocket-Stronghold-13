@@ -270,6 +270,8 @@
 	// spawn seeds separately, we don't want those in produced list
 	if(seed_type)
 		for(var/i in 1 to rand(1+min_mod, 1+max_mod))
+			if(GLOB.growables_kept[seed_type] >= SEED_LIMIT) // as in Dwarf Fortress
+				break
 			gathered_to(storey_new(seed_type, drop, own_storey))
 	// spawn all produced items
 	for(var/_P in produced)
@@ -277,6 +279,12 @@
 		var/harvested = rand(0+min_mod, produced[P]+max_mod)
 		if(growth_modifiers && growth_modifiers["fertilizer"] < 1 && growth_modifiers["fertilizer"] != 0) // it's fertilized
 			harvested += 3
+		var/room = max(CROP_LIMIT - GLOB.growables_kept[P], 0)
+		if(harvested > room)
+			harvested = room
+			if(!room)
+				to_chat(user, span_warning("There is far more [initial(P.name)] about than anybody can use. You leave the rest to wither."))
+				continue
 		if(harvested)
 			for(var/i in 1 to harvested)
 				gathered_to(storey_new(P, drop, own_storey))
