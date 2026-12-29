@@ -27,6 +27,12 @@
 	TEST_ASSERT(FREE_VIEW_TILT_PLANE in planes, "turned_planes includes FREE_VIEW_TILT_PLANE")
 	TEST_ASSERT_EQUAL(map_turn_fold(270), -90, "map_turn_fold folds 270 to -90")
 	TEST_ASSERT_EQUAL(map_turn_quarter(46), 90, "map_turn_quarter snaps 46 to 90")
+	TEST_ASSERT_EQUAL(map_turn_grown_view("40x30", null, TILT_SQUASH, MAP_TURN_SPARE, MAP_TURN_VIEW_MAX, MAP_TURN_VIEW_TILT_MAX, TRUE), "58x58", "map_turn_grown_view clamp_max preserves parity up to tilted cap")
+	TEST_ASSERT_EQUAL(free_view_move_dir_for(NORTH, 0, 0), NORTH, "move dir unchanged at 0 deg")
+	TEST_ASSERT_EQUAL(free_view_move_dir_for(NORTH, 45, 0), NORTHEAST, "move dir rotates +45 deg between quarters")
+	TEST_ASSERT_EQUAL(free_view_move_dir_for(EAST, 90, 90), EAST, "move dir unchanged at exact 90 deg quarter")
+	TEST_ASSERT_EQUAL(free_view_move_dir_for(EAST, 135, 90), SOUTHEAST, "move dir rotates +45 deg past 90 deg quarter")
+	TEST_ASSERT_EQUAL(free_view_move_dir_for(NORTH, 315, 0), NORTHWEST, "move dir rotates -45 deg at 315 deg")
 	qdel(MT)
 
 	var/datum/free_view/ps13/V = H.free_view_new_view(null)
