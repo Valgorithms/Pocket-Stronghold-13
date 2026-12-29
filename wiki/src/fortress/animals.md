@@ -13,6 +13,7 @@ The **Animals** page of the [Fortress window](fortress-window.md) keeps the anim
 | Pigs | Meat and a lot of tallow | Any food, fresh or rotten |
 | Horses | A mount or a pack animal, meat, hide | Grass, crops |
 | Dogs | [A guard and companion](#dogs) | Meat, sausages, bones |
+| Cats | Company | Meat, fish |
 
 You can [bring animals at the embark](../getting-started/embark.md#packing-the-wagon) or buy them from [caravans](../trade/caravans.md#caravans). Sheep also live wild on the surface.
 
@@ -24,7 +25,7 @@ You can [bring animals at the embark](../getting-started/embark.md#packing-the-w
 - **Companions**: a dwarf can have a tame animal, bred in the fortress or tamed from a cage trap, follow them, and tell it to stay. It comes along over stairs but not by ladders. Tame hostile animals fight for the fortress. A dwarf grieves when its companion dies.
 - **Eggs**: fertile eggs hatch only lying on the ground.
 
-Dwarves nobody plays who work on the farm look after the animals in your pastures. They milk goats and cows when there is a bucket, and empty it into a barrel that already holds milk. They give pigs and dogs rotten food, or fresh food when there is plenty.
+Dwarves nobody plays who work on the farm look after the animals in your pastures. They milk goats and cows when there is a bucket, and empty it into a barrel that already holds milk. They give pigs and dogs rotten food, or fresh food when there is plenty. Cats get meat and fish the same way wherever they roam, with or without a pasture. A cat never dies of hunger, but only a fed one has kittens.
 
 ## Dogs
 

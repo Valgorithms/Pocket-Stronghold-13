@@ -3,9 +3,10 @@
 // - Goats and cows with milk are milked into a bucket that is empty or has milk in it. A full bucket goes into a barrel
 //   that holds milk already.
 // - Pigs and dogs that have not eaten get what has gone bad, and what is over when there is plenty.
+// - Cats that have not eaten get the same wherever they roam: nobody pastures a cat.
 // - Dogs somebody asked to have trained for war (the Animals page) are trained.
 //
-// All of it is the labor FORTRESS_LABOR_FARM, and only in pastures and burrows H may go to.
+// All of it is the labor FORTRESS_LABOR_FARM, and only in pastures (cats: anywhere) and burrows H may go to.
 
 #define BB_DWARF_BUSY_UNTIL "dwarf_busy_until"
 #define DWARF_HERD_SIGHT 16
@@ -48,18 +49,20 @@
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, tool)
 	return TRUE
 
-/// TRUE for a living animal of the fortress that H may go to: kept in a pasture, or a dog to be trained.
+/// TRUE for a living animal of the fortress that H may go to: kept in a pasture, a cat, or a dog to be trained.
 /proc/dwarf_ai_may_tend(mob/living/carbon/human/H, mob/living/simple_animal/A)
-	if(QDELETED(A) || A.stat != CONSCIOUS || A.ckey || !A.tame || A.has_buckled_mobs() || !same_storey(H, A))
+	if(QDELETED(A) || A.stat != CONSCIOUS || A.ckey || !(A.tame || iscat(A)) || A.has_buckled_mobs() || !same_storey(H, A))
 		return FALSE
 	var/mob/living/simple_animal/hostile/dog/dog = A
-	return (A.pasture_name || (istype(dog) && dog.train_asked)) && GLOB.fortress?.burrow_allows_tile(H, get_turf(A), storey_of(A))
+	return (A.pasture_name || iscat(A) || (istype(dog) && dog.train_asked)) && GLOB.fortress?.burrow_allows_tile(H, get_turf(A), storey_of(A))
 
 /proc/dwarf_ai_wants_milking(mob/living/simple_animal/A)
 	return A.pasture_name && A.milk && A.milk_most && A.gender == FEMALE && !A.young
 
 /// Whatever grazes finds its own.
 /proc/dwarf_ai_wants_feeding(mob/living/simple_animal/A)
+	if(iscat(A))
+		return !A.fed && !istype(A, /mob/living/simple_animal/pet/cat/kitten) // kittens grow up without
 	return A.pasture_name && !A.fed && !A.young && !A.expecting && (istype(A, /mob/living/simple_animal/livestock/pig) || istype(A, /mob/living/simple_animal/hostile/dog))
 
 // ---- milking ----
@@ -148,7 +151,7 @@
 	if(!I || isstack(I) || !A.livestock_eats(I))
 		return FALSE
 	var/obj/item/food/food = I
-	return (istype(food) && food.rotten) || (plenty && (istype(I, /obj/item/growable) || istype(I, /obj/item/food/meat)))
+	return (istype(food) && food.rotten) || (plenty && (istype(I, /obj/item/growable) || istype(I, /obj/item/food/meat) || istype(I, /obj/item/food/slice/meat)))
 
 /datum/ai_behavior/dwarf_need/feed_animal/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, mob/living/simple_animal/A)
 	return dwarf_ai_may_tend(H, A) && dwarf_ai_wants_feeding(A)
