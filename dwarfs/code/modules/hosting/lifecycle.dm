@@ -77,8 +77,14 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle/ps13, host_lifecycle())
 		state["shutdown_in"] = max(round((shutdown_at - world.time) / 10), 0)
 
 /datum/host_lifecycle/ps13/world_ready()
+	if(last_error)
+		return FALSE
 	// A Fortress Mode lobby stays in the pregame lobby for good.
-	return SSticker.current_state == (fortress_lobby() ? GAME_STATE_PREGAME : GAME_STATE_PLAYING) && !last_error
+	if(fortress_lobby())
+		return SSticker.current_state == GAME_STATE_PREGAME
+	// A finished round can still be saved and stopped. The world stands still once its last
+	// player leaves, so a round that ended then never restarts, and the host must be able to close it.
+	return SSticker.current_state >= GAME_STATE_PLAYING
 
 /datum/host_lifecycle/ps13/held_elsewhere()
 	return SSworld_save.saving ? TRUE : FALSE

@@ -21,6 +21,14 @@
 	TEST_ASSERT(reply["ok"], "status answers")
 	TEST_ASSERT_EQUAL(reply["game"], "ps13", "status names the game")
 	TEST_ASSERT_EQUAL(reply["gamestate"], SSticker.current_state, "status gives the round's state")
+	var/round_state = SSticker.current_state
+	SSticker.current_state = GAME_STATE_FINISHED
+	var/ready_after_round = life.world_ready()
+	SSticker.current_state = GAME_STATE_SETTING_UP
+	var/ready_before_round = life.world_ready()
+	SSticker.current_state = round_state
+	TEST_ASSERT(ready_after_round, "the host can still save and stop a world whose round has ended")
+	TEST_ASSERT(!ready_before_round, "a world that is still setting up is not ready")
 	TEST_ASSERT_EQUAL(reply["persistence_mode"], CONFIG_GET(flag/persistent_world) ? 1 : 0, "status says whether the world saves")
 	TEST_ASSERT_EQUAL(reply["revision"], "abcdefabcdefabcdefabcdefabcdefabcdefabcd", "status gives the revision")
 	reply = json_decode(life.handle(list("nomads_lifecycle" = "1", "token" = token, "action" = "status", "extra" = "1"), "127.0.0.1:5000"))
