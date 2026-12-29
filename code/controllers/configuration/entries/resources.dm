@@ -29,6 +29,44 @@
 		str_var += "/"
 	return ..(str_var)
 
+/datum/config_entry/string/asset_cdn_base_url
+	protection = CONFIG_ENTRY_LOCKED
+	default = null
+
+/datum/config_entry/string/asset_cdn_base_url/ValidateAndSet(str_var)
+	if (!istext(str_var))
+		return FALSE
+	var/cleaned = trim(str_var)
+	if (!length(cleaned))
+		return FALSE
+	var/lower = lowertext(cleaned)
+	if (lower == "off" || lower == "disabled" || lower == "none")
+		return ..("off")
+	return ..(cleaned)
+
+/datum/config_entry/string/asset_manifest_path
+	protection = CONFIG_ENTRY_LOCKED
+	default = null
+
+/datum/config_entry/string/asset_manifest_path/ValidateAndSet(str_var)
+	if (!istext(str_var))
+		return FALSE
+	var/cleaned = trim(str_var)
+	if (!length(cleaned))
+		return FALSE
+	return ..(cleaned)
+
+/datum/config_entry/number/asset_preload_policy
+	default = -1
+	min_val = -1
+	max_val = 2
+
+/datum/config_entry/string/asset_ui_mode
+	default = null
+
+/datum/config_entry/string/asset_ui_mode/ValidateAndSet(str_val)
+	return (lowertext(str_val) in list("auto", "webroot", "browse_rsc")) && ..(lowertext(str_val))
+
 /datum/config_entry/string/asset_stream_cdn_url
 	protection = CONFIG_ENTRY_LOCKED
 	default = null

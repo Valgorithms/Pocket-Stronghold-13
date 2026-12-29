@@ -27,7 +27,11 @@ is_vendored="1"
 # If a bootstrapped Node is not present, search on $PATH.
 if [ "$(uname)" = "Linux" ] || [ ! -f "$NodeExe" ]; then
 	if [ "$TG_BOOTSTRAP_NODE_LINUX" ]; then
-		NodeFullVersion="node-v$NodeVersion-linux-x64"
+		case "$(uname -m)" in
+			aarch64|arm64) NodeLinuxArch="linux-arm64" ;;
+			*) NodeLinuxArch="linux-x64" ;;
+		esac
+		NodeFullVersion="node-v$NodeVersion-$NodeLinuxArch"
 		NodeDir="$Cache/$NodeFullVersion/bin"
 		NodeExe="$NodeDir/node"
 

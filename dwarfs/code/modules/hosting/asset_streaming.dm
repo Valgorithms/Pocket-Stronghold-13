@@ -20,7 +20,9 @@ SUBSYSTEM_DEF(asset_prefetch)
 /datum/core_hooks/ps13/asset_cdn_base_url()
 	if(!config)
 		return null
-	var/url = CONFIG_GET(string/asset_stream_cdn_url)
+	var/url = CONFIG_GET(string/asset_cdn_base_url)
+	if(!istext(url) || !length(url))
+		url = CONFIG_GET(string/asset_stream_cdn_url)
 	if(!istext(url) || !length(url))
 		return null
 	if(lowertext(url) == "off")
@@ -30,19 +32,25 @@ SUBSYSTEM_DEF(asset_prefetch)
 /datum/core_hooks/ps13/asset_manifest_path()
 	if(!config)
 		return null
-	var/path = CONFIG_GET(string/asset_stream_manifest)
+	var/path = CONFIG_GET(string/asset_manifest_path)
+	if(!istext(path) || !length(path))
+		path = CONFIG_GET(string/asset_stream_manifest)
 	return (istext(path) && length(path)) ? path : null
 
 /datum/core_hooks/ps13/asset_preload_policy()
 	if(config)
-		var/configured = CONFIG_GET(number/asset_stream_preload_policy)
+		var/configured = CONFIG_GET(number/asset_preload_policy)
+		if(!isnum(configured) || configured < ASSET_PRELOAD_NONE || configured > ASSET_PRELOAD_ALL)
+			configured = CONFIG_GET(number/asset_stream_preload_policy)
 		if(isnum(configured) && configured >= ASSET_PRELOAD_NONE && configured <= ASSET_PRELOAD_ALL)
 			return configured
 	return asset_preload_policy_normalize(PRELOAD_RSC)
 
 /datum/core_hooks/ps13/asset_ui_mode(client/C, group_id)
 	if(config)
-		var/mode = CONFIG_GET(string/asset_stream_ui_mode)
+		var/mode = CONFIG_GET(string/asset_ui_mode)
+		if(!istext(mode) || !length(mode))
+			mode = CONFIG_GET(string/asset_stream_ui_mode)
 		if(istext(mode) && length(mode))
 			return mode
 	return ASSET_UI_MODE_AUTO
@@ -121,13 +129,15 @@ SUBSYSTEM_DEF(asset_prefetch)
 		return TRUE
 	if(!config)
 		return FALSE
-	var/manifest_path = CONFIG_GET(string/asset_stream_manifest)
+	var/manifest_path = core_hooks().asset_manifest_path()
 	if(istext(manifest_path) && length(manifest_path))
 		return TRUE
-	var/cdn_url = CONFIG_GET(string/asset_stream_cdn_url)
-	if(istext(cdn_url) && length(cdn_url) && lowertext(cdn_url) != "off")
+	var/cdn_url = core_hooks().asset_cdn_base_url()
+	if(istext(cdn_url) && length(cdn_url))
 		return TRUE
-	var/policy = CONFIG_GET(number/asset_stream_preload_policy)
+	var/policy = CONFIG_GET(number/asset_preload_policy)
+	if(!isnum(policy) || policy < ASSET_PRELOAD_NONE || policy > ASSET_PRELOAD_ALL)
+		policy = CONFIG_GET(number/asset_stream_preload_policy)
 	if(isnum(policy) && policy >= ASSET_PRELOAD_NONE && policy <= ASSET_PRELOAD_ALL)
 		return TRUE
 	return FALSE
@@ -156,11 +166,11 @@ SUBSYSTEM_DEF(asset_prefetch)
 		return null
 	return ps13_asset_zone_for_area_and_storey(get_area(M), storey_of(M))
 
-/// Reloads the configured asset manifest on config load when ASSET_STREAM_MANIFEST is set.
+/// Reloads the configured asset manifest on config load when ASSET_MANIFEST_PATH is set.
 /proc/ps13_asset_reload_manifest()
 	if(!config)
 		return FALSE
-	var/path = CONFIG_GET(string/asset_stream_manifest)
+	var/path = core_hooks().asset_manifest_path()
 	if(!istext(path) || !length(path))
 		return FALSE
 	var/datum/asset_manifest/M = asset_manifest()
