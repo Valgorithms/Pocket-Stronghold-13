@@ -69,7 +69,7 @@
 	digger.ai_controller.blackboard["dwarf_first_work"] = "build"
 	TEST_ASSERT(!overseer.deep_digger(made), "nobody is set to dig while no hard rock is marked")
 	var/key = designation_key(base, -2)
-	var/datum/map_generator/kept_rock = SSmapping.storey_generators[STOREY_KEY(-2)]
+	var/list/kept_generators = SSmapping.storey_generators.Copy() // a key left behind would make this a storey map for the tests after it
 	var/datum/map_generator/rock = new(base.z)
 	rock.hardness_level = 2
 	SSmapping.storey_generators[STOREY_KEY(-2)] = rock
@@ -86,7 +86,7 @@
 	overseer.own_orders -= /obj/item/battleaxe
 	qdel(tongs)
 	fort.designations -= key
-	SSmapping.storey_generators[STOREY_KEY(-2)] = kept_rock
+	SSmapping.storey_generators = kept_generators
 	qdel(rock)
 	digger.ai_controller.blackboard["dwarf_first_work"] = null
 	qdel(pick)
