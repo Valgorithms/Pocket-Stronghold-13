@@ -39,12 +39,17 @@
 	var/list/queue = store.queue()
 	TEST_ASSERT_EQUAL(queue[1], first, "the queue is first come first served")
 	TEST_ASSERT_EQUAL(store.queue_place(second), 2, "the later fortress waits second")
+	first.store = store
+	second.store = store
+	TEST_ASSERT_EQUAL(first.state_text(), "about to start", "with room on the server nobody is told to wait for it")
+	TEST_ASSERT_EQUAL(second.state_text(), "waiting for room on the server (2 in line)", "past the limit they are")
 
 	TEST_ASSERT_EQUAL(store.slot_report(first.id, FORTRESS_STATE_RUNNING, null), "bad_port", "running needs a port")
 	TEST_ASSERT_EQUAL(store.slot_report("zzzzzzzz", FORTRESS_STATE_RUNNING, 4100), "unknown_fortress", "an unknown fortress is refused")
 	TEST_ASSERT(isnull(store.slot_report(first.id, FORTRESS_STATE_RUNNING, 4100)), "the host reports a running slot")
 	TEST_ASSERT_EQUAL(store.running_count(), 1, "one fortress runs")
 	TEST_ASSERT_EQUAL(store.queue()[1], second, "a running fortress leaves the queue")
+	TEST_ASSERT_EQUAL(second.state_text(), "waiting for room on the server (1 in line)", "a running fortress takes the room")
 	TEST_ASSERT(isnull(store.slot_report(first.id, FORTRESS_STATE_PARKED, null)), "the host parks it")
 	TEST_ASSERT(!first.slot, "a parked fortress has no slot")
 	TEST_ASSERT(store.wake(first), "a parked fortress is queued again")

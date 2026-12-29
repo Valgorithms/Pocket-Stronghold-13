@@ -27,7 +27,7 @@ The leader founds the fortress or begins the adventure for everyone, and every m
 
 ## Joining a fortress
 
-On the **Fortresses** page, **Go there** takes you to a fortress. If it is asleep, it wakes first. While it waits for room on the server, the menu shows its place in the line, and **Stop waiting** gives it up.
+On the **Fortresses** page, **Go there** takes you to a fortress. If it is asleep, it wakes first, which takes a minute or two. While it waits for room on the server, the menu shows its place in the line, and **Stop waiting** gives it up.
 
 A fortress is **public** (anyone may join) or **private** (only players its leader approves). The host decides whether private fortresses are allowed at all. For a private one, press **Ask to join**. The request shows up on the leader's Start page, and you hear back when they answer.
 
