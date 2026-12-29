@@ -220,7 +220,8 @@
 		if(QDELETED(I) || !I.z)
 			continue
 		if(istype(I, /obj/item/growable/seeds))
-			seeds++
+			if(istype(I, /obj/item/growable/seeds/plump_helmet))
+				seeds++ // the only ones that grow below ground into what can be eaten raw
 		else if(istype(I, /obj/item/food) || istype(I, /obj/item/growable))
 			food++
 		else if(istype(I, /obj/item/pickaxe))
@@ -242,7 +243,7 @@
 	if(!picks)
 		.["pickaxe"] = 2
 	if(!seeds)
-		.["seeds_plump_helmet"] = 5
+		.["seeds_plump_helmet"] = 10
 
 /datum/fortress_state/proc/liaison_save_record(list/record)
 	record["requests"] = requests.Copy()

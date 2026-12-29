@@ -15,6 +15,8 @@
 #define OVERSEER_LOAD 3
 /// So long before a caravan leaves, wares it had nothing for become a gift.
 #define OVERSEER_GIFT_TIME (4 MINUTES)
+/// With fewer seeds of plump helmets than this about, they buy some.
+#define OVERSEER_SEEDS_FEW 8
 /// How long petitions wait for a player's answer.
 #define OVERSEER_PETITION_WAIT 3
 
@@ -189,6 +191,9 @@
 	for(var/path in tools)
 		if(have[path] < tools[path][2])
 			.[tools[path][3]] = tools[path][2] - have[path]
+	// Without seeds of what can be eaten raw there is nothing to sow against hunger.
+	if(GLOB.growables_kept[/obj/item/growable/seeds/plump_helmet] < OVERSEER_SEEDS_FEW)
+		.["seeds_plump_helmet"] = OVERSEER_SEEDS_FEW
 	var/hungry = pop * 6 - stocks["food"]
 	if(hungry > 0)
 		for(var/id in list("plump_helmet", "potato", "turnip", "carrot", "sausage"))
@@ -370,4 +375,5 @@
 #undef OVERSEER_WORTH_IT
 #undef OVERSEER_LOAD
 #undef OVERSEER_GIFT_TIME
+#undef OVERSEER_SEEDS_FEW
 #undef OVERSEER_PETITION_WAIT
