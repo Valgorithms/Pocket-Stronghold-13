@@ -1520,7 +1520,8 @@
 		/obj/item/magicstaff,
 		/obj/item/kisser,
 	))
-	return !is_type_in_typecache(L.get_active_held_item(), from_afar)
+	var/obj/item/held = L.get_active_held_item()
+	return !is_type_in_typecache(held, from_afar)
 
 /datum/discord_activity/ps13/offers_walk_to(datum/discord_watch/W, mob/M, atom/A)
 	return A != M && (isturf(A) || isturf(A.loc)) && get_turf(A) != get_turf(M) && walks_off(M)
