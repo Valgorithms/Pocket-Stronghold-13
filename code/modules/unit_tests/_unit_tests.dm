@@ -190,6 +190,7 @@
 #include "strippable.dm"
 #include "subsystem_init.dm"
 #include "surgeries.dm"
+#include "taverns_sieges_wildlife.dm"
 #include "tgui_user_uis.dm"
 #include "things_move.dm"
 #include "timer_sanity.dm"

@@ -197,6 +197,8 @@
 	if(H.spar_partner && (threat || !training))
 		H.stop_sparring()
 	if(threat && duty)
+		if(istype(H.buckled, /obj/structure/chair))
+			H.buckled.unbuckle_mob(H)
 		if(!controller.has_failed(threat))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
@@ -215,6 +217,9 @@
 
 	if(dwarf_ai_resting(H))
 		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(istype(H.buckled, /obj/structure/chair) && world.time >= controller.blackboard["dwarf_tavern_until"])
+		H.buckled.unbuckle_mob(H)
 
 	if(world.time < controller.blackboard[BB_DWARF_NEXT_THINK])
 		return SUBTREE_RETURN_FINISH_PLANNING

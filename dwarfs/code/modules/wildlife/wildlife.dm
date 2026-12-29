@@ -284,5 +284,60 @@ SUBSYSTEM_DEF(wildlife)
 			left--
 			if(for_hunter)
 				apart++
+	nudge_herds()
 	last_report = "[length(wild)]/[cap] around [length(players)] player\s and [length(visitors) - length(players)] hunter\s, +[placed] -[removed]"
 	return placed
+
+/// Keeps peaceful wild herd animals loosely grouped with nearby same-species herd mates
+/// and steers them away from active fortress fires or embark/trade hubs.
+/datum/controller/subsystem/wildlife/proc/nudge_herds()
+	for(var/mob/living/simple_animal/A as anything in wild)
+		if(QDELETED(A) || A.stat != CONSCIOUS || A.client || A.pulledby || A.buckled || istype(A, /mob/living/simple_animal/hostile))
+			continue
+		var/turf/here = get_turf(A)
+		if(!here)
+			continue
+		var/s = storey_of(A)
+		var/atom/avoid_hazard
+		for(var/obj/effect/fortress_fire/F as anything in GLOB.fortress_fires)
+			if(!QDELETED(F) && F.z == here.z && same_storey(A, F) && get_dist(A, F) <= 5)
+				avoid_hazard = F
+				break
+		if(!avoid_hazard)
+			for(var/obj/structure/embark_wagon/W as anything in GLOB.embark_wagons)
+				if(!QDELETED(W) && W.z == here.z && same_storey(A, W) && get_dist(A, W) <= 4)
+					avoid_hazard = W
+					break
+		var/direction = 0
+		if(avoid_hazard)
+			direction = get_dir(avoid_hazard, A)
+		else
+			for(var/mob/living/simple_animal/mate as anything in wild)
+				if(mate == A || QDELETED(mate) || mate.type != A.type || mate.stat != CONSCIOUS || mate.z != here.z || !same_storey(A, mate))
+					continue
+				var/d = get_dist(A, mate)
+				if(d >= 3 && d <= 8)
+					direction = get_dir(A, mate)
+					break
+		if(!direction)
+			continue
+		var/turf/step_t = get_step(here, direction)
+		if(step_t && (avoid_hazard ? step_ok(A, step_t, s) : site_ok(step_t, s)))
+			A.Move(step_t, direction)
+
+/// TRUE when an already-spawned wild animal A can step onto T on storey when nudged away from a hazard.
+/datum/controller/subsystem/wildlife/proc/step_ok(mob/living/simple_animal/A, turf/T, storey = 0)
+	if(!T || liquid_covers(T, storey, 1))
+		return FALSE
+	if(storey)
+		if(T.is_blocked_turf(TRUE, A, storey = storey))
+			return FALSE
+		var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+		if(D?.fluid)
+			return FALSE
+		return storey_walkable(T, storey) && !storey_locate_at(/mob/living, T, storey)
+	if(!isopenturf(T) || T.is_blocked_turf(TRUE, A))
+		return FALSE
+	if(istype(T, /turf/open/water) || istype(T, /turf/open/lava) || istype(T, /turf/open/openspace))
+		return FALSE
+	return !storey_locate_at(/mob/living, T, 0)

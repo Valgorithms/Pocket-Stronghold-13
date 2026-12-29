@@ -6,7 +6,7 @@ Who attacks a fortress depends on where it stands on the world map. Threat timer
 
 ## Goblins
 
-Goblin raids and sieges come only from a goblin neighbour within raid range, and say where they come from. A nearer neighbour sends more raiders. Goblins do not raid in winter. From town, goblin sieges bring **siege trolls** that break through walls.
+Goblin raids and sieges come only from a goblin neighbour within raid range, and say where they come from. A nearer neighbour sends more raiders: armed raiders batter down shut fences, gates and locked doors blocking their march, while bowmen and crossbowmen loose shots from range before closing in. Goblins do not raid in winter. From town, goblin sieges bring **siege trolls** that break through walls.
 
 ## The dead
 

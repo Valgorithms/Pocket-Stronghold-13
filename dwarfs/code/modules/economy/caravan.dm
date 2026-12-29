@@ -111,6 +111,8 @@
 		else if(left <= CARAVAN_WARNING && !caravan.warned)
 			caravan.warned = TRUE
 			tell_dwarves(span_notice("The merchants from [caravan.civ_name] will leave in [DisplayTimeText(left, 1)]."))
+		else if(prob(35))
+			caravan_merchant_call()
 		return
 	// No caravan comes through an attack; it arrives once the attack is over.
 	if(!playing || siege)
@@ -328,6 +330,33 @@
 		return
 	var/obj/structure/trade_depot/D = GLOB.fortress.caravan?.depot_obj()
 	D?.ui_interact(user)
+
+/datum/fortress_state/proc/caravan_merchant_call()
+	if(!caravan)
+		return FALSE
+	var/obj/structure/caravan_wagon/W = caravan.wagon?.resolve()
+	var/obj/structure/trade_depot/D = caravan.depot_obj()
+	var/atom/anchor = W || D
+	if(!anchor || !isturf(anchor.loc))
+		return FALSE
+	var/listener_near = FALSE
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.stat == CONSCIOUS && H.z == anchor.z && same_storey(H, anchor) && get_dist(H, anchor) <= 7)
+			listener_near = TRUE
+			break
+	if(!listener_near)
+		return FALSE
+	if(caravan.mood <= -2)
+		anchor.visible_message(span_warning("A merchant by [anchor] mutters about thin margins and hard bargains."))
+		return TRUE
+	if(caravan.liaison && !caravan.signed)
+		anchor.visible_message(span_notice("An envoy by [anchor] waits to sign next year's supply agreement with the fortress leader."))
+		return TRUE
+	if(length(caravan.wants))
+		anchor.visible_message(span_notice("A merchant by [anchor] calls out that [caravan.civ_name] pays well for [english_list(caravan.wants)] this season."))
+		return TRUE
+	anchor.visible_message(span_notice("Merchants tend the pack animals beside [anchor], ready to trade at the depot."))
+	return TRUE
 
 /datum/fortress_state/proc/caravan_words()
 	if(caravan)
