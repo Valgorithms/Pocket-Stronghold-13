@@ -67,6 +67,12 @@ Press **/** and type a command, or choose **Command** beside the line under the 
 
 **Alt+1** to **Alt+9** open the tabs. **Settings** changes the size of the picture and has **Old page** to go back.
 
+### Where you are, in words
+
+On this page the chat tells you about each place you come to: its name, what it is, the ways on, who is about and what you see. The zones of the fortress, such as a tavern or somebody's bedroom, are places of their own. Every name is a link. Click a way on to walk there, or a person or thing for what you can do with it. A place you already know is told more briefly. Type `look` to read it all again, and `up` or `down` to take the stairs or a ladder.
+
+**Both**, **Picture** and **Story**, over the chat, choose what you see. In **Story** the place stands over the chat with how far away everything is, and the chat tells you when somebody comes into sight, so you can play by reading and typing alone.
+
 ## Async Discord Play
 
 When your BYOND account is linked to the community Discord (see [How to Play](how-to-play.md#linking-your-discord-account)), you can check on your fortress from Discord even when you are not logged into the game client:
