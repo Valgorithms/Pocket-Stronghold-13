@@ -13,8 +13,8 @@
 #define BB_DWARF_WORK_STOREY "dwarf_work_storey"
 #define BB_DWARF_BUSY_UNTIL "dwarf_busy_until"
 #define DWARF_TOOL_SIGHT 18
-#define DWARF_AUTO_WOOD_SIGHT 14
-#define DWARF_AUTO_WOOD_CAP 8
+#define DWARF_AUTO_WOOD_SIGHT 16
+#define DWARF_AUTO_WOOD_CAP 24
 
 /obj/effect/designation
 	name = "designation"
@@ -293,42 +293,60 @@
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/chop, designation_tree_at(job[2], job[3]))
 	return TRUE
 
-/// Autonomous woodcutting when no designations/orders exist and local timber is low.
+/// Autonomous woodcutting when no designations/orders exist and fortress timber reserves are low.
+/// Works from the surface or from connected underground storeys near the fortress entrance.
 /proc/dwarf_ai_auto_chop(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	if(!H || storey_of(H) != 0)
+	if(!H || abs(storey_of(H)) > DWARF_AI_MAX_STOREY_DELTA)
 		return FALSE
+	var/atom/surface_anchor = storey_of(H) == 0 ? H : null
+	if(!surface_anchor)
+		for(var/obj/structure/embark_wagon/W as anything in GLOB.embark_wagons)
+			if(!QDELETED(W) && isturf(W.loc) && W.z == H.z && get_dist(H, W) <= DWARF_AI_PATH_RANGE)
+				surface_anchor = W
+				break
+	if(!surface_anchor)
+		for(var/obj/structure/trade_depot/D as anything in GLOB.trade_depots)
+			if(!QDELETED(D) && isturf(D.loc) && D.z == H.z && get_dist(H, D) <= DWARF_AI_PATH_RANGE)
+				surface_anchor = D
+				break
+	if(!surface_anchor && GLOB.fortress?.fort_stair_turf && GLOB.fortress.fort_stair_turf.z == H.z && get_dist(H, GLOB.fortress.fort_stair_turf) <= DWARF_AI_PATH_RANGE)
+		surface_anchor = GLOB.fortress.fort_stair_turf
+	if(!surface_anchor)
+		return FALSE
+
 	var/wood_count = 0
-	var/obj/structure/plant/tree/best_tree
-	var/best_dist = INFINITY
-	for(var/atom/movable/AM in range(DWARF_AUTO_WOOD_SIGHT, H))
-		if(!same_storey(H, AM))
-			continue
+	for(var/atom/movable/AM as anything in dwarf_ai_supply_candidates(H, DWARF_AUTO_WOOD_SIGHT))
 		if(istype(AM, /obj/item/log))
-			wood_count++
+			wood_count += 4
 			continue
 		if(istype(AM, /obj/item/stack/sheet/planks))
 			var/obj/item/stack/sheet/planks/P = AM
 			wood_count += P.amount
 			continue
-		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
 			for(var/obj/item/inner in AM.contents)
 				if(istype(inner, /obj/item/log))
-					wood_count++
+					wood_count += 4
 				else if(istype(inner, /obj/item/stack/sheet/planks))
 					var/obj/item/stack/sheet/planks/P = inner
 					wood_count += P.amount
+	if(wood_count >= DWARF_AUTO_WOOD_CAP)
+		return FALSE
+
+	var/obj/structure/plant/tree/best_tree
+	var/best_dist = INFINITY
+	for(var/obj/structure/plant/tree/tree in range(DWARF_AUTO_WOOD_SIGHT, surface_anchor)) // any storey: checked for storey 0 below
+		if(storey_of(tree) != 0 || controller.has_failed(tree))
 			continue
-		if(istype(AM, /obj/structure/plant/tree))
-			var/obj/structure/plant/tree/tree = AM
-			if(controller.has_failed(tree))
-				continue
-			if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(tree), 0))
-				continue
-			var/dist = get_dist(H, tree)
-			if(dist < best_dist)
-				best_dist = dist
-				best_tree = tree
-	if(wood_count >= DWARF_AUTO_WOOD_CAP || !best_tree)
+		var/dist = get_dist(H, tree)
+		if(dist > DWARF_AI_PATH_RANGE)
+			continue
+		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(tree), 0))
+			continue
+		if(dist < best_dist)
+			best_dist = dist
+			best_tree = tree
+	if(!best_tree)
 		return FALSE
 	if(!dwarf_ai_tool(H, TOOL_AXE))
 		var/obj/item/axe = dwarf_ai_loose_tool(H, controller, TOOL_AXE)

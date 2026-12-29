@@ -77,6 +77,7 @@
 #include "dwarf_ai_feeding.dm"
 #include "dwarf_ai_homeward.dm"
 #include "dwarf_ai_smart.dm"
+#include "dwarf_fort_builder.dm"
 #include "elves.dm"
 #include "events_and_sustenance.dm"
 #include "embark_site.dm"

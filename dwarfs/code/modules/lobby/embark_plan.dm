@@ -417,9 +417,12 @@
 	var/list/spots = fortress_arrival_spots(arrival)
 	embark_unload_wagon(plan, arrival, spots)
 	for(var/list/dwarf in plan.dwarves)
-		embark_make_dwarf(dwarf, fortress_take_spot(spots, arrival))
+		var/mob/living/carbon/human/spawned = embark_make_dwarf(dwarf, fortress_take_spot(spots, arrival))
+		if(dwarf_ai_allowed(spawned))
+			dwarf_ai_take(spawned)
 	GLOB.fortress.add_chronicle("Seven dwarves arrived by wagon to [GLOB.fortress.reclaims ? "reclaim" : "found"] [site.fortress_name || "the fortress"].")
 	log_world("Embark: wagon arrived at [arrival.x],[arrival.y],[arrival.z] with [plan.supply_count()] supplies.")
+	GLOB.fortress.check_fort_plan()
 
 /// Spawns baseline autonomous AI embark dwarves (and an embark wagon with starter supplies if
 /// none is on the map) on single-round servers (FORTRESS_ROLE round) when fewer players started
@@ -489,6 +492,7 @@
 	if(spawned)
 		GLOB.fortress.add_chronicle("[spawned] companion [spawned == 1 ? "dwarf" : "dwarves"] arrived to help establish the stronghold.")
 		log_world("Round embark: spawned [spawned] autonomous companion dwarves at [arrival.x],[arrival.y],[arrival.z].")
+		GLOB.fortress.check_fort_plan()
 
 /// Packs the plan's supplies into wagon crates around the arrival point, one crate to a tile.
 /// Returns the wagon placed here, or null. Animals stand beside them. The tiles all of these take are removed
