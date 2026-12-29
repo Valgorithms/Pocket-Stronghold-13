@@ -64,10 +64,10 @@
 	TEST_ASSERT(ada_word_in("ada", "ADA!"), "Her name is heard in any case")
 	TEST_ASSERT(!ada_word_in("ada", "Canada is far"), "Her name inside a word is not hers")
 
-	TEST_ASSERT(isnull(ada_checked_order(list("do" = "build", "what" = "a casino"))), "A room nobody can build is no order")
-	TEST_ASSERT(isnull(ada_checked_order(list("do" = "burn", "what" = "hall"))), "Something nobody can do is no order")
-	TEST_ASSERT(isnull(ada_checked_order(list("do" = "focus", "what" = list("farm")))), "A list is no order")
-	var/list/order = ada_checked_order(list("do" = "build", "what" = "hall"))
+	TEST_ASSERT(isnull(ada_checked_order(list("do" = "build casino"))), "A room nobody can build is no order")
+	TEST_ASSERT(isnull(ada_checked_order(list("do" = "burn hall"))), "Something nobody can do is no order")
+	TEST_ASSERT(isnull(ada_checked_order(list("do" = list("focus farm")))), "A list is no order")
+	var/list/order = ada_checked_order(list("do" = "build hall"))
 	TEST_ASSERT_EQUAL(order?["what"], "hall", "A room there is")
 
 	TEST_ASSERT_EQUAL(ada_spoken("Well met, friend.", "Hello Ada"), "Well met, friend.", "A plain line is said")

@@ -19,6 +19,8 @@
 #define DWARF_GEAR_SIGHT 12
 /// How far an enemy may get before a soldier stops chasing it.
 #define DWARF_CHASE_RANGE 14
+/// How long a soldier leaves an enemy alone that they could not get at.
+#define DWARF_FIGHT_RETRY (2 SECONDS)
 /// Below this share of health a soldier leaves the fight.
 #define DWARF_SOLDIER_HURT 0.6
 /// Maximum range at which a ranged squad soldier fires before closing to melee.
@@ -222,6 +224,8 @@
 		return TRUE
 	if(controller.has_failed(spot))
 		return FALSE
+	if(get_dist(H, spot) > DWARF_AI_PATH_RANGE * 0.75) // too far for one walk
+		return dwarf_ai_head_for(H, controller, spot, S.order_storey)
 	controller.blackboard["dwarf_target_storey"] = S.order_storey
 	controller.queue_behavior(/datum/ai_behavior/dwarf_march, spot)
 	return TRUE
@@ -322,6 +326,8 @@
 	behavior_flags = AI_BEHAVIOR_REQUIRE_MOVEMENT | AI_BEHAVIOR_MOVE_AND_PERFORM
 	required_distance = 1
 	action_cooldown = 0.2 SECONDS
+	/// How long an enemy that could not be got at is left alone.
+	var/retry = DWARF_FIGHT_RETRY
 
 /datum/ai_behavior/dwarf_fight/setup(datum/ai_controller/controller, mob/living/target)
 	. = ..()
@@ -362,11 +368,13 @@
 		H.a_intent = INTENT_HELP
 	var/atom/target = controller.blackboard[BB_DWARF_TARGET]
 	controller.blackboard[BB_DWARF_TARGET] = null
+	// An enemy moves, and so do those crowding round it: a soldier who can't get at it tries again soon.
 	if(!succeeded && istype(controller))
-		controller.note_failed(target)
+		controller.note_failed(target, retry)
 	return ..()
 
 #undef BB_DWARF_TARGET
+#undef DWARF_FIGHT_RETRY
 #undef DWARF_STATION_RANGE
 #undef DWARF_GEAR_SIGHT
 #undef DWARF_CHASE_RANGE

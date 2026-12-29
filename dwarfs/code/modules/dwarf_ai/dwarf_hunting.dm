@@ -547,6 +547,9 @@
 		controller.note_failed(prey)
 	return ..()
 
+/datum/ai_behavior/dwarf_fight/hunt
+	retry = 30 SECONDS // game that got away is left for other game
+
 /// Fierce game it fights like a soldier would: it shoots, and strikes what comes near.
 /datum/ai_behavior/dwarf_fight/hunt/may_fight(mob/living/carbon/human/H)
 	return H.hunting_trip && H.health >= H.maxHealth * HUNT_HURT

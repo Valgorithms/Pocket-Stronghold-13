@@ -23,6 +23,10 @@
 	protection = CONFIG_ENTRY_HIDDEN | CONFIG_ENTRY_LOCKED
 
 /// Between two looks at the fortress.
+/// Fewer meals than this for each dwarf is hunger.
+#define ADA_HUNGRY 4
+/// So many rooms begun are too many.
+#define ADA_MANY_BEGUN 4
 #define ADA_EVERY (3 MINUTES)
 /// After a question that got no answer, longer each time up to the last.
 #define ADA_BACK_OFF (5 MINUTES)
@@ -214,20 +218,43 @@ Reply with one JSON object and nothing else:\n\
 room: the room to begin next. Only an id listed under ROOMS counts. none lets the dwarves finish what is begun first.\n\
 focus: the work more hands go to for a while. farm grows food, build puts up furniture, make has the workshops turn wood, stone and metal into planks, bricks, tools, arms and wares to sell, haul carries goods to the stores, dig hollows out rooms.\n\
 How to choose:\n\
-- Dwarves who starve do nothing else. With fewer than 4 meals for each dwarf, food comes first: farm, or a farm room if there is none.\n\
-- Then a bed for everybody, then the workshops that make everything else.\n\
-- Trouble has its room: wounded want a hospital, ghosts a tomb, unhappy dwarves a hall or a temple, a megabeast or an attack a barracks.\n\
-- When nothing is wrong, mend the lowest side of the SCORE.\n\
-- Many rooms begun and not finished: choose none and focus on build.\n"
+- What FIRST says goes before everything else, also before an attack or the wounded.\n\
+- Otherwise trouble has its room: wounded want a hospital, ghosts a tomb, unhappy dwarves a hall or a temple, a megabeast or an attack a barracks. A room that is begun already is not begun again.\n\
+- With no trouble, begin a room that helps the lowest side of the SCORE. Choose none only when no room listed helps it; then focus on the work that does.\n"
+
+/// What cannot wait, in one line. It goes by numbers, which a script reads better than a model.
+/proc/ada_first_text(list/facts)
+	var/heads = max(facts["dwarves"], 1)
+	var/list/stocks = facts["stocks"]
+	var/list/options = facts["options"]
+	if(stocks["food"] < heads * ADA_HUNGRY)
+		return "The dwarves go hungry. [("farm" in options) ? "Begin a farm." : "More hands to farm."]"
+	if(stocks["drink"] < heads && ("kitchen" in options))
+		return "The drink runs out. Begin a kitchen, it brews."
+	var/begun = 0
+	for(var/id in facts["begun"])
+		begun += facts["begun"][id]
+	if(begun >= ADA_MANY_BEGUN)
+		return "Too much is begun. Room none, focus build, until some of it is finished."
+	if(facts["beds"] < heads && ("dormitory" in options) && !facts["begun"]["dormitory"])
+		return "[heads - facts["beds"]] have no bed. Begin a dormitory."
+	return "nothing. Choose by TROUBLE, then by SCORE."
+
+/// The sides of the score a room helps.
+/proc/ada_room_helps(id)
+	var/static/list/helps = list("stores" = "craft", "larder" = "home", "dormitory" = "home", "hall" = "home", "temple" = "home", "hospital" = "home",
+		"tomb" = "home", "bedroom" = "home", "library" = "home", "workshop" = "craft", "farm" = "craft and living", "kitchen" = "craft and living", "smithy" = "craft and defence",
+		"crafts" = "craft and wealth", "tailor" = "craft and wealth", "barracks" = "defence", "wardrobe" = "defence")
+	return helps[id]
 
 /// The question about these facts.
 /proc/ada_plan_messages(list/facts)
 	return list(
 		list("role" = "system", "content" = ada_system_text()),
-		list("role" = "user", "content" = ada_state_text(facts) + "\nWhat comes next?"))
+		list("role" = "user", "content" = ada_state_text(facts, TRUE) + "\nWhat comes next?"))
 
 /// The facts as text.
-/proc/ada_state_text(list/facts)
+/proc/ada_state_text(list/facts, plan = FALSE)
 	var/list/lines = list()
 	var/heads = max(facts["dwarves"], 1)
 	var/list/stocks = facts["stocks"]
@@ -245,10 +272,14 @@ How to choose:\n\
 	lines += "TROUBLE: [length(troubles) ? troubles.Join(" ") : "none."]"
 	if(length(facts["last"]))
 		lines += "YOU LAST SAID: [facts["last"]]."
+	if(plan)
+		lines += "FIRST: [ada_first_text(facts)]"
+	if(!plan)
+		return lines.Join("\n")
 	lines += "ROOMS:"
 	var/list/plans = overseer_plans()
 	for(var/id in facts["options"])
-		lines += "- [id]: [plans[id]["name"]], [plans[id]["why"]]"
+		lines += "- [id]: [plans[id]["name"]], [plans[id]["why"]] (helps [ada_room_helps(id)])"
 	return lines.Join("\n")
 
 /proc/ada_count_text(list/counts)
@@ -273,3 +304,5 @@ How to choose:\n\
 #undef ADA_TIMEOUT
 #undef ADA_CONTEXT
 #undef ADA_KEEP_ALIVE
+#undef ADA_HUNGRY
+#undef ADA_MANY_BEGUN

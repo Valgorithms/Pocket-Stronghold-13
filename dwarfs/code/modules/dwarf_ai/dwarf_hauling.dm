@@ -232,8 +232,8 @@
 		var/dist = dwarf_ai_storey_dist(H, bp)
 		if(dist > DWARF_AI_PATH_RANGE || !GLOB.fortress.burrow_allows_tile(H, bp.loc, storey_of(bp)))
 			continue
-		// Beds eat planks: what makes things comes first.
-		near[bp] = istype(bp, /obj/structure/blueprint/bed) ? dist + DWARF_AI_PATH_RANGE : dist
+		// Beds eat planks: what makes things comes first, and the overseer's rooms one after another.
+		near[bp] = dist + (istype(bp, /obj/structure/blueprint/bed) ? DWARF_AI_PATH_RANGE : 0) + 8 * GLOB.fortress.overseer?.rooms_before(bp)
 	sortTim(near, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
 	for(var/obj/structure/blueprint/bp as anything in near)
 		if(dwarf_ai_work_on_blueprint(H, controller, bp))

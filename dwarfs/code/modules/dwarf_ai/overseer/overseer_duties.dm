@@ -62,6 +62,13 @@
 	var/list/duties = overseer_duties()
 	// Somebody always digs and does what comes along.
 	var/most = max(hands - 2, round(hands / 2))
+	// Only who has the builder's hammer can put things together, so they build while there is anything to.
+	for(var/mob/living/carbon/human/H as anything in free.Copy())
+		if(kept["build"] < wanted["build"] && most > 0 && dwarf_ai_tool(H, TOOL_BUILDER_HAMMER) && can_work_labor(H, duties["build"][1]))
+			H.ai_controller.blackboard["dwarf_first_work"] = "build"
+			kept["build"]++
+			most--
+			free -= H
 	// Whoever has a duty keeps it while it is wanted, so that nobody runs to and fro between two.
 	for(var/mob/living/carbon/human/H as anything in free.Copy())
 		var/duty = H.ai_controller.blackboard["dwarf_first_work"]

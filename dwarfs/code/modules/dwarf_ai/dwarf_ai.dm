@@ -166,11 +166,11 @@
 	RegisterSignal(pawn, COMSIG_MOB_LOGIN, PROC_REF(on_sentience_gained))
 
 /// Remembers target as out of reach for a while.
-/datum/ai_controller/dwarf/proc/note_failed(atom/target)
+/datum/ai_controller/dwarf/proc/note_failed(atom/target, time = DWARF_AI_FAIL_TIME)
 	if(!target)
 		return
 	var/list/failed = blackboard[BB_DWARF_FAILED]
-	failed[WEAKREF(target)] = world.time + DWARF_AI_FAIL_TIME
+	failed[WEAKREF(target)] = world.time + time
 
 /datum/ai_controller/dwarf/proc/has_failed(atom/target)
 	var/list/failed = blackboard[BB_DWARF_FAILED]
@@ -203,7 +203,7 @@
 	if(threat && duty)
 		if(istype(H.buckled, /obj/structure/chair))
 			H.buckled.unbuckle_mob(H)
-		if(!controller.has_failed(threat))
+		if(!controller.has_failed(threat) || (same_storey(H, threat) && get_dist(H, threat) <= 1))
 			controller.queue_behavior(/datum/ai_behavior/dwarf_fight, threat)
 			return SUBTREE_RETURN_FINISH_PLANNING
 	else if(threat && dwarf_ai_faces_game(H, controller, threat)) // fierce game it was told to hunt (dwarf_hunting.dm)

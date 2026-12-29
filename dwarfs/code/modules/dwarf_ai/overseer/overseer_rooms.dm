@@ -117,6 +117,21 @@
 	if(!length(.))
 		.["bedroom"] = 10
 
+/// How many rooms begun earlier still wait for their furniture, for a blueprint in one of the overseer's rooms.
+/datum/overseer/proc/rooms_before(obj/structure/blueprint/bp)
+	. = 0
+	if(isnull(x0))
+		return
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.stage != OVERSEER_FURNISHING)
+			continue
+		var/turf/one = room_spot(room, 0, 0)
+		var/turf/two = room_spot(room, 4, 4)
+		if(room.storey == storey_of(bp) && bp.x >= min(one.x, two.x) && bp.x <= max(one.x, two.x) && bp.y >= min(one.y, two.y) && bp.y <= max(one.y, two.y))
+			return
+		.++
+	return 0
+
 /// Marks out the zones of a dug room and lays its blueprints, and calls it done when all of it stands.
 /datum/overseer/proc/furnish_room(datum/overseer_room/room)
 	var/datum/fortress_state/fort = GLOB.fortress

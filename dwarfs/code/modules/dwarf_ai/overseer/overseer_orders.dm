@@ -54,7 +54,7 @@
 	return list(
 		/obj/item/pickaxe = list("pickaxe", 2 + round(hands / 5), "pickaxe"),
 		/obj/item/axe = list("axe", 1 + round(hands / 8), "axe"),
-		/obj/item/builder_hammer = list("builder's hammer", 1 + round(hands / 8), "builder_hammer"),
+		/obj/item/builder_hammer = list("builder's hammer", 1 + round(hands / 5), "builder_hammer"),
 		/obj/item/shovel = list("shovel", 1 + round(hands / 8), "shovel"),
 		/obj/item/chisel = list("chisel", 1 + round(hands / 8), "chisel"),
 		/obj/item/hoe = list("hoe", 1 + round(hands / 10), "hoe"),

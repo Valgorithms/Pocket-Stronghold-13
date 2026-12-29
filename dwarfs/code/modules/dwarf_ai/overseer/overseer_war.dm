@@ -2,13 +2,19 @@
 // they get arms and armour, has them train in the barracks, and calls them to arms when raiders or a great
 // beast come. Squads that a player raised are left alone.
 
-/// Dwarves for every soldier.
+/// Dwarves for every soldier, and while something attacks.
 #define OVERSEER_SOLDIER_SHARE 3
+#define OVERSEER_LEVY_SHARE 2
 /// A squad trains this long out of every so long.
 #define OVERSEER_TRAIN_TIME (8 MINUTES)
 #define OVERSEER_TRAIN_EVERY (24 MINUTES)
 /// Too few with weapons in hand do not go out to meet anybody: they guard the stairs.
 #define OVERSEER_FEWEST 3
+/// They go out together once this share of those who can fight stands at the stairs, so near.
+#define OVERSEER_GATHERED 0.7
+#define OVERSEER_GATHER_RANGE 8
+/// How often it looks at a fight.
+#define OVERSEER_WAR_TICK (4 SECONDS)
 /// How long the squads stay under arms when a player asks for them.
 #define OVERSEER_RALLY_TIME (6 MINUTES)
 
@@ -20,6 +26,10 @@
 	var/tmp/list/rally_at
 	/// Weak reference to that player.
 	var/tmp/datum/weakref/rally_by
+	/// TRUE while the squads are out to meet an enemy.
+	var/tmp/striking = FALSE
+	/// TRUE while the next look at a fight is due.
+	var/tmp/war_ticking = FALSE
 
 /// The unplayed dwarf who commands the squads, or null when a player does.
 /datum/overseer/proc/commander()
@@ -128,7 +138,7 @@
 			own_squads -= id
 	if(!count_rooms("barracks") && !length(own_squads) && world.time >= rally_until)
 		return
-	var/short = round(hands / OVERSEER_SOLDIER_SHARE) - length(soldiers())
+	var/short = round(hands / (enemy_here() ? OVERSEER_LEVY_SHARE : OVERSEER_SOLDIER_SHARE)) - length(soldiers())
 	while(short > 0)
 		var/datum/squad/S = squad_with_room(commander)
 		if(!S)
@@ -175,13 +185,36 @@
 			best = fit
 			. = H
 
+/// Looks at the fight again every few seconds while there is one.
+/datum/overseer/proc/watch_fight()
+	war_ticking = FALSE
+	var/mob/living/carbon/human/commander = commander()
+	if(enabled && commander && length(own_squads))
+		give_orders(commander)
+
+/// Whether the squads go out to enemy now: together or not at all.
+/datum/overseer/proc/goes_out(mob/living/enemy)
+	var/turf/stairs = locate(x0, y0, z0)
+	var/fit = 0
+	var/gathered = 0
+	for(var/mob/living/carbon/human/H as anything in soldiers())
+		if(H.stat != CONSCIOUS || H.health < H.maxHealth * 0.6 || !dwarf_ai_weapon(H))
+			continue
+		fit++
+		if(storey_of(H) == -1 && get_dist(H, stairs) <= OVERSEER_GATHER_RANGE)
+			gathered++
+	if(fit < OVERSEER_FEWEST)
+		return FALSE
+	// It is in among them, or they are all here.
+	return striking || gathered >= max(fit * OVERSEER_GATHERED, OVERSEER_FEWEST) || (storey_of(enemy) == -1 && get_dist(enemy, stairs) <= OVERSEER_GATHER_RANGE)
+
 /datum/overseer/proc/give_orders(mob/living/carbon/human/commander)
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/mob/living/enemy = enemy_here()
-	var/armed = 0
-	for(var/mob/living/carbon/human/H as anything in soldiers())
-		if(H.stat == CONSCIOUS && dwarf_ai_weapon(H))
-			armed++
+	striking = enemy && goes_out(enemy)
+	if(enemy && !war_ticking)
+		war_ticking = TRUE
+		addtimer(CALLBACK(src, PROC_REF(watch_fight)), OVERSEER_WAR_TICK)
 	var/number = 0
 	for(var/id in own_squads)
 		var/datum/squad/S = fort.squads[id]
@@ -191,20 +224,22 @@
 		var/list/spot
 		if(world.time < rally_until)
 			spot = rally_at
+		else if(striking)
+			if(S.order == SQUAD_ORDER_KILL && S.kill_target?.resolve() == enemy)
+				continue
+			// Whoever leads them points at it as soon as they see it.
+			var/mob/living/carbon/human/captain = fort.dwarf_by_key(S.captain_key)
+			var/pointed = FALSE
+			for(var/mob/living/carbon/human/H in list(commander, captain))
+				if(!pointed && (enemy in fort.squad_targets(H)))
+					pointed = fort.order_squad(H, S, SQUAD_ORDER_KILL, enemy)
+			if(pointed)
+				continue
+			spot = list(enemy.x, enemy.y, enemy.z, storey_of(enemy))
 		else if(enemy)
-			// Too few, or an enemy too far off: guard the foot of the stairs.
-			var/meet = armed >= OVERSEER_FEWEST && get_dist(enemy, locate(x0, y0, z0)) <= DWARF_AI_PATH_RANGE
-			spot = meet ? list(enemy.x, enemy.y, enemy.z, storey_of(enemy)) : list(x0, y0, z0, -1)
+			spot = list(x0, y0, z0, -1)
 		if(spot)
-			if(S.order != SQUAD_ORDER_ARMS)
-				fort.order_squad(commander, S, SQUAD_ORDER_ARMS)
-			if(S.order == SQUAD_ORDER_ARMS)
-				S.order_spot = spot.Copy(1, 4)
-				S.order_storey = spot[4]
-				for(var/key in S.members)
-					var/mob/living/M = fort.dwarf_by_key(key)
-					if(M)
-						fort.update_order_alert(M, S)
+			send_squad(commander, S, spot)
 			continue
 		// The squads take turns, so that the work goes on.
 		var/drill = count_done("barracks") && (world.time + number * OVERSEER_TRAIN_TIME) % OVERSEER_TRAIN_EVERY < OVERSEER_TRAIN_TIME && stocks["food"] >= fort.population() * 2
@@ -213,8 +248,24 @@
 		else if(!drill && S.order != SQUAD_ORDER_NONE)
 			fort.order_squad(commander, S, SQUAD_ORDER_NONE)
 
+/// Calls S to arms at spot, or moves it there when it is under arms.
+/datum/overseer/proc/send_squad(mob/living/carbon/human/commander, datum/squad/S, list/spot)
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(S.order != SQUAD_ORDER_ARMS && !fort.order_squad(commander, S, SQUAD_ORDER_ARMS))
+		return
+	S.order_spot = spot.Copy(1, 4)
+	S.order_storey = spot[4]
+	for(var/key in S.members)
+		var/mob/living/M = fort.dwarf_by_key(key)
+		if(M)
+			fort.update_order_alert(M, S)
+
 #undef OVERSEER_SOLDIER_SHARE
 #undef OVERSEER_TRAIN_TIME
 #undef OVERSEER_TRAIN_EVERY
 #undef OVERSEER_FEWEST
+#undef OVERSEER_LEVY_SHARE
+#undef OVERSEER_GATHERED
+#undef OVERSEER_GATHER_RANGE
+#undef OVERSEER_WAR_TICK
 #undef OVERSEER_RALLY_TIME

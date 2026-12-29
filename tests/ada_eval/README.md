@@ -12,7 +12,7 @@ Run the grader against an Ollama server:
     python3 tests/ada_eval/run.py --variant first --url http://127.0.0.1:11434 --model civ13-help-qwen3-8b
 
 - `--split train` is for tuning the prompts, `--split test` for the score to report.
-- `--reps 3` asks everything three times, `--only name` runs one case, `--show` prints the answers.
+- `--reps 3` asks everything three times, `--only name` runs one case, `--show` prints the prompts without asking.
 - `--regrade` grades the saved answers again without asking.
 - `--civ13 <checkout>` takes the address and the token's name from Civ13's Player Help settings.
 
