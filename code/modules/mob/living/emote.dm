@@ -131,7 +131,23 @@
 	key = "dance"
 	key_third_person = "dances"
 	message = "dances around rapidly."
+	message_param = "%t"
 	hands_use_check = TRUE
+
+/// "dance jig" dances that one, and anything else one of them at random.
+/datum/emote/living/dance/select_param(mob/user, params)
+	switch(lowertext(params))
+		if("sway")
+			return "sways to and fro."
+		if("clap")
+			return "dances and claps along."
+		if("heel tap")
+			return "dances, tapping [user.p_their()] heels."
+		if("cheer")
+			return "dances with [user.p_their()] arms in the air."
+		if("jig", "hornpipe", "highland", "polka")
+			return "dances a [lowertext(params) == "highland" ? "highland fling" : lowertext(params)]."
+	return message
 
 /datum/emote/living/deathgasp
 	key = "deathgasp"

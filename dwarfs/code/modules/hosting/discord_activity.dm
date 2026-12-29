@@ -226,6 +226,16 @@
 		limbs_told[id] = R.page_serial
 		.[id] = limb_row(R, since)
 
+/// Adds the masks of a kind of body to out when the page hasn't got them yet.
+/datum/discord_watch/ps13/proc/tell_masks(kind, list/out)
+	if(!kind || (kind in limb_masks_sent))
+		return FALSE
+	if(!length(limb_masks_sent))
+		out["limb_masks"] = PS13_DISCORD_LIMB_MASKS("dwarf") // for whoever has no set of their own
+	limb_masks_sent += kind
+	LAZYSET(out["mask_sets"], kind, PS13_DISCORD_LIMB_MASKS(kind))
+	return TRUE
+
 /datum/discord_watch/ps13/proc/limb_row(obj/effect/limb_rig/person/dweller/R, since)
 	. = list(
 		"spot" = list(R.pose["x"] || 0, R.pose["y"] || 0, R.pose["hop"] || 0),
@@ -799,9 +809,10 @@
 	var/turf/center = in_lobby ? null : get_turf(M)
 	var/cx = center ? center.x : 1
 	var/cy = center ? center.y : 1
-	var/x1 = max(1, cx - view_radius)
+	var/across = reach_across(W)
+	var/x1 = max(1, cx - across)
 	var/y1 = max(1, cy - view_radius)
-	var/x2 = min(world.maxx, cx + view_radius)
+	var/x2 = min(world.maxx, cx + across)
 	var/y2 = min(world.maxy, cy + view_radius)
 	var/z = center ? center.z : 1
 	var/s = center ? storey_of(M) : 0
@@ -827,7 +838,7 @@
 			PW.last_sky = sky_now
 			W.next_whole = 0
 		if(GLOB.outdoors.strength < 255)
-			outdoor_lit = storey_lit_turfs(storey_lights_near(center, s, view_radius), s)
+			outdoor_lit = storey_lit_turfs(storey_lights_near(center, s, across), s)
 
 	if(W.names_z != z || W.turf_names_told.len > 2000)
 		W.turf_names_told = alist()
@@ -845,9 +856,9 @@
 	if(center && s && GLOB.storey_pieces_count)
 		if(GLOB.storey_lazy_pending)
 			storey_lazy_ensure_rect(x1, y1, x2, y2, z, s)
-		storey_tiles = storey_view_tiles(center, s, view_radius, view_radius, storey_lights_near(center, s, view_radius))
+		storey_tiles = storey_view_tiles(center, s, across, view_radius, storey_lights_near(center, s, across))
 
-	var/list/tiles = (storey_tiles || storey_changed || force_whole_scan(W, M, center)) ? null : W.lively_tiles(M, center, see, view_radius)
+	var/list/tiles = (storey_tiles || storey_changed || force_whole_scan(W, M, center)) ? null : W.lively_tiles(M, center, see, view_span(W))
 	W.whole = !tiles
 	var/list/numbers = W.near || alist()
 	var/list/next_near = W.whole ? alist() : numbers
@@ -941,6 +952,8 @@
 		"asleep" = is_mob_asleep(M) ? 1 : 0,
 		"playing" = W.playing ? 1 : 0,
 	)
+	if(W.wide)
+		out["cols"] = across * 2 + 1
 	var/head_json = json_encode(out)
 	var/changed = first || new_masters || head_json != W.last_head
 	W.last_head = head_json
@@ -1007,17 +1020,14 @@
 			if(length(PW.limb_rows))
 				out["tracks"] = PW.limb_rows
 				PW.limb_rows = list()
-			if(!length(PW.limb_masks_sent))
-				out["limb_masks"] = PS13_DISCORD_LIMB_MASKS("dwarf") // for whoever has no set of their own
-			// The page gets the masks of a kind when it first sees one of them.
-			var/list/sets = list()
 			for(var/id in lnews)
-				var/kind = lnews[id] && lnews[id]["masks"]
-				if(kind && !(kind in PW.limb_masks_sent))
-					PW.limb_masks_sent += kind
-					sets[kind] = PS13_DISCORD_LIMB_MASKS(kind)
-			if(length(sets))
-				out["mask_sets"] = sets
+				PW.tell_masks(lnews[id] && lnews[id]["masks"], out)
+	// The side tabs show the player's own dances before they move.
+	if(PW && !isnull(W.panel) && ishuman(M))
+		var/mob/living/carbon/human/H = M
+		var/own_masks = H.dna?.species?.limb_masks
+		if(own_masks && PW.tell_masks(ps13_limb_mask_set_key(own_masks), out))
+			changed = TRUE
 
 	var/list/news = build_play_news(W, M)
 	if(news)
@@ -1088,6 +1098,29 @@
 	M.update_pull_hud_icon()
 	M.update_action_buttons(FALSE)
 
+/// Whether a side tab of the page, its gauges or its keys do what this part of the HUD does.
+/datum/discord_activity/ps13/proc/on_page_tab(atom/movable/screen/S)
+	var/static/list/on_tabs = typecacheof(list(
+		/atom/movable/screen/inventory,
+		/atom/movable/screen/human/toggle,
+		/atom/movable/screen/human/equip,
+		/atom/movable/screen/swap_hand,
+		/atom/movable/screen/act_intent,
+		/atom/movable/screen/mov_intent,
+		/atom/movable/screen/drop,
+		/atom/movable/screen/throw_catch,
+		/atom/movable/screen/resist,
+		/atom/movable/screen/rest,
+		/atom/movable/screen/pull,
+		/atom/movable/screen/zone_sel,
+		/atom/movable/screen/healths,
+		/atom/movable/screen/healthdoll,
+		/atom/movable/screen/stamina,
+		/atom/movable/screen/skills,
+		/atom/movable/screen/emote_button,
+	))
+	return is_type_in_typecache(S, on_tabs)
+
 /datum/discord_activity/ps13/collect_hud_objects(datum/discord_watch/W, mob/M)
 	. = list()
 	if(istype(M, /mob/dead/new_player/discord))
@@ -1103,19 +1136,27 @@
 	H.hidden_inventory_update(M)
 	H.reorganize_alerts(M)
 	M.update_action_buttons(FALSE)
+	// The page's side tabs show what is worn, held and set.
+	var/tabbed = !isnull(W.panel) && ishuman(M)
 	if(H.hud_shown)
 		for(var/atom/movable/screen/S in H.static_inventory)
+			if(tabbed && on_page_tab(S))
+				continue
 			if(S && S.screen_loc && S.invisibility <= M.see_invisible)
 				. += S
-		if(H.inventory_shown)
+		if(H.inventory_shown && !tabbed)
 			for(var/atom/movable/screen/S in H.toggleable_inventory)
 				if(S && S.screen_loc && S.invisibility <= M.see_invisible)
 					. += S
 		if(!H.hotkey_ui_hidden)
 			for(var/atom/movable/screen/S in H.hotkeybuttons)
+				if(tabbed && on_page_tab(S))
+					continue
 				if(S && S.screen_loc && S.invisibility <= M.see_invisible)
 					. += S
 		for(var/atom/movable/screen/S in H.infodisplay)
+			if(tabbed && on_page_tab(S))
+				continue
 			if(S && S.screen_loc && S.invisibility <= M.see_invisible)
 				. += S
 		for(var/alert_key in M.alerts)
@@ -1129,13 +1170,14 @@
 		if(H.hide_actions_toggle && H.hide_actions_toggle.screen_loc)
 			. |= H.hide_actions_toggle
 	var/mob/living/L = isliving(M) ? M : null
-	if(L)
-		for(var/obj/item/I in L.get_equipped_items(TRUE))
+	if(!tabbed)
+		if(L)
+			for(var/obj/item/I in L.get_equipped_items(TRUE))
+				if(I && I.screen_loc)
+					. |= I
+		for(var/obj/item/I in M.held_items)
 			if(I && I.screen_loc)
 				. |= I
-	for(var/obj/item/I in M.held_items)
-		if(I && I.screen_loc)
-			. |= I
 	var/datum/component/storage/ST = M.active_storage
 	if(ST)
 		var/atom/loc_atom = ST.real_location()
