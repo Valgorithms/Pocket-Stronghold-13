@@ -4,7 +4,7 @@ How to pick an embark site on the world map, prepare the first wagon and arrive 
 
 ## Picking a site
 
-The quickest way is **Start a fortress now** in the [Fortress Menu](lobby.md): it picks a calm place with a river and woods, packs a balanced wagon and sets out. Anyone may join that fortress.
+The quickest way is **Start a fortress now** in the [Fortress Menu](lobby.md): it picks the best free place, a calm one with a river and woods where the world has one, packs a balanced wagon and sets out. Anyone may join that fortress.
 
 To choose for yourself, press **Plan a fortress**. The map opens with a good place picked. It shows civilizations, settlements and megabeast lairs (see [Worlds and the World Designer](worlds.md)). Click another place to read about it, and press **More about this place** for its land and its neighbours. Or tick what you want under **Look for another place**, such as a river or woods, and pick from the places it lists. Where you settle matters:
 

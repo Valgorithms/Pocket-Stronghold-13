@@ -29,6 +29,8 @@
 		return "fighting"
 	if(ispath(type, /datum/ai_behavior/dwarf_flee))
 		return "running from danger"
+	if(ispath(type, /datum/ai_behavior/dwarf_march/homeward))
+		return "looking for food or drink"
 	if(ispath(type, /datum/ai_behavior/dwarf_march))
 		return "on squad duty"
 	if(!ispath(type, /datum/ai_behavior/dwarf_need))

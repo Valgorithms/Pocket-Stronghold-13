@@ -43,6 +43,8 @@ type Panel = Tile & {
   site?: string;
   fortress?: string;
   neighbours: Neighbour[];
+  /** The nearest hostile one, also when the list above is too short for it. */
+  enemy: Neighbour | null;
   home: string | null;
   told: string[];
   /** What evil land does to whoever settles there. */
@@ -197,14 +199,13 @@ const Settle = (props: { panel: Panel }) => {
 
 /** What matters most about a place, in a sentence or two. */
 const inShort = (panel: Panel) => {
-  const enemies = panel.neighbours.filter((n) => n.hostile);
   return [
     panel.river === 'none'
       ? 'No river runs here.'
       : `A ${panel.river} runs through it.`,
     panel.trees >= 30 ? 'Plenty of wood.' : 'Little wood.',
-    enemies.length
-      ? `${enemies[0].name}, ${enemies[0].distance} tiles away, may attack you.`
+    panel.enemy
+      ? `${panel.enemy.name}, ${panel.enemy.distance} tiles away, may attack you.`
       : 'No enemies live near.',
   ].join(' ');
 };

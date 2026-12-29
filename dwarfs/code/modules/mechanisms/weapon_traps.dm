@@ -68,7 +68,7 @@ GLOBAL_LIST_EMPTY(fortress_defences)
 	var/list/names = list()
 	for(var/obj/item/I as anything in weapons())
 		names += I.name
-	. += span_notice(length(names) ? "It holds [english_list(names)]." : "It is empty. It takes up to [WEAPON_TRAP_MAX] weapons.")
+	. += span_notice((length(names) ? "It holds [english_list(names)]." : "It is empty. It takes up to [WEAPON_TRAP_MAX] weapons."))
 	if(jammed)
 		. += span_warning("A body has jammed it. Clear it with an empty hand.")
 
@@ -210,7 +210,7 @@ GLOBAL_LIST_EMPTY(fortress_defences)
 
 /obj/structure/spike_trap/examine(mob/user)
 	. = ..()
-	. += span_notice(up ? "The spikes are up." : "The spikes are down.")
+	. += span_notice((up ? "The spikes are up." : "The spikes are down."))
 
 /obj/structure/spike_trap/cord_pulled(state)
 	var/want_up = isnull(state) ? !up : state
