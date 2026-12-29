@@ -123,7 +123,9 @@
 	return "mapwindow.map"
 
 /datum/map_turn/free_view/ps13/turned_planes()
-	return list(RENDER_PLANE_GAME, RENDER_PLANE_ABOVE_GAME, FREE_VIEW_TILT_PLANE)
+	. = list(RENDER_PLANE_GAME, RENDER_PLANE_ABOVE_GAME)
+	if(!owner || owner.view_squash != 1)
+		. += FREE_VIEW_TILT_PLANE
 
 /datum/map_turn/free_view/ps13/existing_plane_master(mob/M, plane_num)
 	return M?.hud_used?.plane_masters["[plane_num]"]
@@ -444,6 +446,19 @@ SUBSYSTEM_DEF(free_view)
 		free_view_tilt(TRUE)
 	var/datum/free_view/V = turned[2] ? free_view_get() : null
 	V?.turn_to(turned[2])
+
+/// Returns the world movement direction for BYOND-quarter-rotated direct on a view at bearing with quarter client.dir.
+/proc/free_view_move_dir_for(direct, bearing, quarter)
+	if(!direct)
+		return direct
+	var/off = round(map_turn_fold(bearing - quarter), 45)
+	return off ? angle2dir(map_turn_angle_norm(dir2angle(direct) + off)) : direct
+
+/// Remaps movement direction direct for this client's turned view between quarters.
+/client/proc/free_view_move_dir(direct)
+	if(!free_view || !direct)
+		return direct
+	return free_view_move_dir_for(direct, free_view.bearing_now(), free_view.quarter)
 
 /client/verb/toggle_tilted_view()
 	set name = "Toggle 2.5D Tilted View"

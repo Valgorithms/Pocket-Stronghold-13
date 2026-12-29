@@ -78,6 +78,13 @@
 		return FALSE
 	if(!n || !direct)
 		return FALSE
+	if(free_view)
+		var/mapped = free_view_move_dir(direct)
+		if(mapped && mapped != direct)
+			direct = mapped
+			n = get_step(mob, direct)
+			if(!n)
+				return FALSE
 	if(mob.notransform)
 		return FALSE	//This is sota the goto stop mobs from moving var
 	if(mob.control_object)
