@@ -57,6 +57,7 @@ GLOBAL_DATUM_INIT(host_lifecycle, /datum/host_lifecycle/ps13, host_lifecycle())
 /datum/host_lifecycle/ps13/status_extra(list/state)
 	state["game"] = "ps13"
 	state["map"] = SSmapping.config?.map_name
+	state["gamestate"] = SSticker.current_state // the host updates a round server between two rounds
 	state["maxx"] = world.maxx
 	state["maxy"] = world.maxy
 	state["maxz"] = world.maxz
