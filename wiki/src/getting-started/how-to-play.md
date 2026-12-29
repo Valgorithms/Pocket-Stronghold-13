@@ -35,7 +35,7 @@ The **Character** and **Settings** boards open the window for your dwarf's looks
 
 When you go to a fortress you take one of its unclaimed dwarves, matched to the profession you picked where one is free. On single-round Pocket Stronghold servers with a small party, autonomous companion dwarves and a starter wagon also arrive at round start so the stronghold has a full crew, and players joining late or observing with **Join Unclaimed Dwarf** (Ghost tab) can step straight into any unclaimed embark or migrant dwarf. In Fortress Mode your dwarf is saved with the fortress: log off and it is still there, with its skills, wounds and everything it carries, when you come back.
 
-While you are away, the dwarf AI can run your dwarf so it eats, drinks and works. You choose on the fortress's page in the lobby whether it works or sleeps while you are gone. See [Work Details and the Dwarf AI](../fortress/work-details.md).
+While you are away, the dwarf AI can run your dwarf so it eats, drinks and works. This goes on as long as somebody is in the fortress. Ten minutes after the last player leaves, the fortress is saved and [sleeps](lobby.md) until a member comes back. You choose on the fortress's page in the lobby whether it works or sleeps while you are gone. See [Work Details and the Dwarf AI](../fortress/work-details.md).
 
 ## Talking and the side panel
 
