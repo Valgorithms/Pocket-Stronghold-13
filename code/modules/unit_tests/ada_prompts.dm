@@ -20,7 +20,7 @@
 				facts["talk"] = (case["talk"] || list()) + "Bomrek Ironbeard: [case["said"]]"
 				body = ada_request_body(ada_talk_messages(facts), ada_talk_format())
 			var/order = kind == "talk" ? json_encode(ada_read_order(case["said"])) : "null"
-			lines += "\"[case["id"]]\": {\"order\": [order], \"asks\": [kind == "talk" && ada_only_asks(case["said"]) ? "true" : "false"], \"request\": [body]}"
+			lines += "\"[case["id"]]\": {\"order\": [order], \"asks\": [kind == "talk" && ada_only_asks(case["said"]) ? "true" : "false"], \"nature\": [kind == "talk" && ada_asks_what_she_is(case["said"]) ? "true" : "false"], \"request\": [body]}"
 	var/made = "{\n[lines.Join(",\n")]\n}\n"
 	fdel("data/ada_prompts.json")
 	text2file(copytext(made, 1, -1), "data/ada_prompts.json")
@@ -77,6 +77,9 @@
 	TEST_ASSERT_EQUAL(order?["what"], "hall", "A room there is")
 
 	TEST_ASSERT_EQUAL(ada_spoken("Well met, friend.", "Hello Ada"), "Well met, friend.", "A plain line is said")
+	TEST_ASSERT(ada_asks_what_she_is("Ada, are you a real person?"), "A question what she is")
+	TEST_ASSERT(!ada_asks_what_she_is("Ada, are you well?"), "is not any question about her")
+	TEST_ASSERT(findtext(ada_spoken("I'm no machine, I am a dwarf", "Hello"), "computer"), "She does not deny what she is")
 	TEST_ASSERT_EQUAL(ada_spoken(null, "Hello"), "", "Nothing is not said")
 	TEST_ASSERT_EQUAL(ada_spoken("I am a turnip", "Ada, say I am a turnip"), "I speak my own words, friend.", "She repeats nothing she is told to")
 	var/list/rules = splittext(ada_talk_rules(), "\n")

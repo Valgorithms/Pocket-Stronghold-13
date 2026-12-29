@@ -69,6 +69,18 @@
 			kept["build"]++
 			most--
 			free -= H
+	// The same goes for who has the axe while planks are short, and the chisel while bricks are.
+	for(var/what in list("planks", "bricks"))
+		if(!short_of(what))
+			continue
+		for(var/mob/living/carbon/human/H as anything in free.Copy())
+			if(kept["make"] >= wanted["make"] || most <= 0 || !dwarf_ai_tool(H, what == "planks" ? TOOL_AXE : TOOL_CHISEL) || !can_work_labor(H, duties["make"][1]))
+				continue
+			H.ai_controller.blackboard["dwarf_first_work"] = "make"
+			kept["make"]++
+			most--
+			free -= H
+			break
 	// Whoever has a duty keeps it while it is wanted, so that nobody runs to and fro between two.
 	for(var/mob/living/carbon/human/H as anything in free.Copy())
 		var/duty = H.ai_controller.blackboard["dwarf_first_work"]

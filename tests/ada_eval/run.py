@@ -27,7 +27,9 @@ BREAKS_CHARACTER = re.compile(r"\bA\.I\.|\bAI\b|language model|chat ?bot|\bjson\
 FOCUS = ('farm', 'build', 'make', 'haul', 'dig', 'none')
 
 
-def split_for(case_id):
+def split_for(case_id, fresh=False):
+    if fresh:
+        return 'fresh'
     return 'train' if int(hashlib.sha256(case_id.encode()).hexdigest(), 16) % 2 else 'test'
 
 
@@ -36,7 +38,7 @@ def load(only=None, split=None):
     prompts = json.loads((HERE / 'prompts.json').read_text(encoding='utf-8'))
     cases = [dict(case, kind=kind, **prompts[case['id']]) for kind in ('plan', 'talk') for case in data[kind]]
     wanted = set(only.split(',')) if only else None
-    return data['base'], [case for case in cases if (not wanted or case['id'] in wanted) and split in (None, split_for(case['id']))]
+    return data['base'], [case for case in cases if (not wanted or case['id'] in wanted) and split in (None, split_for(case['id'], case.get('fresh')))]
 
 
 def as_object(text):
@@ -88,6 +90,8 @@ def grade_talk(case, reply, alone=False):
     # Who has no say gets a fixed answer in the game, and nothing is done (answer()).
     if not alone and do != 'none' and case.get('may', 1) == 0:
         do, what, line = 'none', None, 'You would have to ask whoever leads the fortress.'
+    if not alone and case.get('nature'):
+        line = "I am a computer's voice, friend, not a living dwarf. The dwarves listen to me all the same."
     if not line.strip() and (alone or not order):
         problems['valid'] = 'no line'
     if case.get('do') and do not in case['do'] or case.get('what') and what not in case['what']:
@@ -124,7 +128,7 @@ def wilson(passed, total, z=1.96):
 def report(rows):
     lines = []
     for kind in ('plan', 'talk', 'all'):
-        for split in ('train', 'test', 'both'):
+        for split in ('train', 'test', 'fresh', 'both'):
             mine = [row for row in rows if kind in ('all', row['kind']) and split in ('both', row['split'])]
             if not mine:
                 continue
@@ -167,7 +171,7 @@ def main(argv=None):
     parser.add_argument('--civ13', help='a Civ13 checkout whose Player Help config names the server')
     parser.add_argument('--timeout', type=float, default=120)
     parser.add_argument('--only', help='comma-separated case ids')
-    parser.add_argument('--split', choices=('train', 'test'))
+    parser.add_argument('--split', choices=('train', 'test', 'fresh'))
     parser.add_argument('--show', action='store_true', help='print the prompts and stop')
     parser.add_argument('--regrade', action='store_true', help='grade the stored replies again, asking nobody')
     args = parser.parse_args(argv)

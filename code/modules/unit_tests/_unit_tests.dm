@@ -126,6 +126,7 @@
 #include "fortress_mode_audit.dm"
 #include "fortress_needs.dm"
 #include "fortress_neighbours.dm"
+#include "fortress_overseer.dm"
 #include "fortress_perf_compaction.dm"
 #include "fortress_personality.dm"
 #include "fortress_power.dm"

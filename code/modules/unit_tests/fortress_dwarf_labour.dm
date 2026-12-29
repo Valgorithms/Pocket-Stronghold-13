@@ -27,7 +27,7 @@
 	TEST_ASSERT(!fort.designate(locate(base.x + 1, base.y + 1, base.z), 0, "dig"), "open floor can't be marked for digging")
 	plan(controller)
 	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_need/dig) in controller.current_behaviors, "an AI miner goes to dig the marked rock")
-	TEST_ASSERT_EQUAL(controller.current_movement_target, rock, "it digs the marked tile")
+	TEST_ASSERT_EQUAL(controller.current_movement_target, dwarf_ai_stand_beside(dwarf, rock, 0), "it walks to the nearest side of the marked tile")
 	controller.CancelActions()
 
 	var/obj/structure/anvil/anvil = allocate(/obj/structure/anvil, locate(base.x + 1, base.y + 1, base.z))

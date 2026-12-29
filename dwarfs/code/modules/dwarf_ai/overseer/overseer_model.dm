@@ -244,6 +244,17 @@ How to choose:\n\
 		return list("[heads - facts["beds"]] dwarves have no bed.", "dormitory", "build")
 	return null
 
+/// The rooms on offer that answer what is wrong now: all of them when nothing is, or nothing on offer does. She chooses among these.
+/proc/ada_sound_rooms(list/facts)
+	var/static/list/answers = list("wounded" = list("hospital"), "ghosts" = list("tomb"), "attack" = list("barracks"), "megabeast" = list("barracks", "smithy"), "unhappy" = list("hall", "temple"))
+	var/list/options = facts["options"]
+	var/list/sound = list()
+	for(var/trouble in facts["troubles"])
+		for(var/word in answers)
+			if(findtext(trouble, word))
+				sound |= answers[word] & options
+	return length(sound) ? sound : options + "none"
+
 /// The sides of the score a room helps.
 /proc/ada_room_helps(id)
 	var/static/list/helps = list("stores" = "craft", "larder" = "home", "dormitory" = "home", "hall" = "home", "temple" = "home", "hospital" = "home",
@@ -280,7 +291,7 @@ How to choose:\n\
 		return lines.Join("\n")
 	lines += "ROOMS:"
 	var/list/plans = overseer_plans()
-	for(var/id in facts["options"])
+	for(var/id in ada_sound_rooms(facts) & facts["options"])
 		lines += "- [id]: [plans[id]["name"]], [plans[id]["why"]] (helps [ada_room_helps(id)])"
 	var/list/first = ada_first(facts)
 	if(first)
@@ -298,10 +309,9 @@ How to choose:\n\
 /// The shape the server holds the answer to.
 /proc/ada_plan_format(list/facts)
 	var/list/first = ada_first(facts)
-	var/list/options = facts["options"]
 	return list("type" = "object", "required" = list("why", "room", "focus"), "properties" = list(
 		"why" = list("type" = "string"),
-		"room" = list("enum" = first ? list(first[2]) : options + "none"),
+		"room" = list("enum" = first ? list(first[2]) : ada_sound_rooms(facts)),
 		"focus" = list("enum" = first ? list(first[3]) : list("farm", "build", "make", "haul", "dig", "none"))))
 
 #undef ADA_EVERY
