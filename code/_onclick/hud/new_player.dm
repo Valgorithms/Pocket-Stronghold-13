@@ -4,6 +4,9 @@
 // Which boards hang there depends on the world: lobby_boards(). A board does one thing,
 // board_click(), and knows its own words and picture, board_look(). The art is
 // dwarfs/icons/ui/lobby*.dmi, drawn by tools/sprites/create_lobby.py.
+//
+// The browser page has a narrower window and no title turf in it. Its players get the title picture
+// with the Play board under the sign, see browser_screen(); the other boards need a BYOND client.
 
 /// From the top of the window to the first board, and how much lower each next one hangs, in pixels.
 #define LOBBY_BOARDS_TOP 24
@@ -20,6 +23,9 @@
 	..()
 	if(owner?.client?.interviewee)
 		return
+	if(istype(owner, /mob/dead/new_player/discord))
+		browser_screen(owner)
+		return
 	var/from_top = LOBBY_BOARDS_TOP - LOBBY_BOARD_CHAIN
 	hang(new /atom/movable/screen/lobby/chains, "RIGHT:-2", 0)
 	for(var/board_type in lobby_boards())
@@ -35,6 +41,19 @@
 /datum/hud/new_player/Destroy()
 	notice = null
 	return ..()
+
+/// The lobby screen of the browser page, whose window is 480 pixels each way. The page places a picture
+/// by its lower left corner: the title, 608 wide, in the middle, and the Play board hanging from its sign.
+/datum/hud/new_player/proc/browser_screen(mob/owner)
+	var/atom/movable/screen/lobby/title/title = new
+	title.screen_loc = "1:-64,1"
+	title.hud = src
+	static_inventory += title
+	var/atom/movable/screen/lobby/button/play/board = new
+	board.owner = REF(owner)
+	board.screen_loc = "1:158,1:348"
+	board.hud = src
+	static_inventory += board
 
 /// Puts something on the lobby screen, its upper edge this far under the top of the window.
 /datum/hud/new_player/proc/hang(atom/movable/screen/lobby/thing, side, from_top)
@@ -66,6 +85,14 @@
 /atom/movable/screen/lobby/proc/come_down()
 	transform = matrix(1, 0, 0, 0, 1, LOBBY_BOARDS_LOWERED)
 	animate(src, transform = matrix(), time = 1.6 SECONDS, easing = CUBIC_EASING | EASE_OUT)
+
+/// The title picture behind the boards, for the browser page. Everybody else stands before the title turf.
+/// The page gets it as a file, since it is too big to be sent with a frame.
+/atom/movable/screen/lobby/title
+	name = "Pocket Stronghold 13"
+	icon = 'icons/runtime/default_title.dmi'
+	layer = LOBBY_BACKGROUND_LAYER
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
 /// The chains from the top of the window to the first board.
 /atom/movable/screen/lobby/chains
