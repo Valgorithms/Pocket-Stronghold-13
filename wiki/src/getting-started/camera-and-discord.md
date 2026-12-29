@@ -46,6 +46,7 @@ Press **/** and type a command, or choose **Command** beside the line under the 
 | `chop 2.oak` | You go for the second nearest oak. `chop oak with axe` takes the axe in hand first. |
 | `look urist` | You look closer at them. |
 | `give bread to urist`, `put rope in crate`, `throw stone at urist` | You use what you carry on somebody or something. |
+| `trade man` | You ask them to trade. |
 | `wear boots`, `take off boots`, `drop axe`, `stow axe` | You put on, take off, drop or put away what you carry. |
 | `north 3`, `sw`, `go to well` | You walk. Without a number you go up to 30 tiles, until something is in the way or you get hurt. |
 | `take stick; take flint` | You do up to five things, one after the other. |
@@ -76,6 +77,8 @@ On this page the chat tells you about each place you come to: its name, what it 
 **The round map** beside your health fills in with the ground you have seen, north at the top. Your character is the white square and people in sight are yellow. The **Map** tab shows more of it: drag it, zoom with the wheel or **+** and **-**, and click ground on it to walk there. Dark places stay blank until there is light. Rooms, stockpiles and other named zones you come to are listed there. Type a name into **Name this spot**, or `remember camp`, to add your own, `go to camp` to walk back from anywhere you know the way from, and `forget camp` to drop it. The walk only crosses ground you have seen, and it stops when you get hurt or press a key. The map is kept on your own device, so another computer or phone starts with an empty one.
 
 **The Rest tab** says what your character does while you are away, how tired they are and which bedroom is theirs, and has **Leave now**. **Go to bed** walks to your bedroom from ground you know, and **Sleep here** sleeps where you are. The page asks once more before you leave a character who is in danger, such as one who is bleeding, starving or has a foe close by. Come back later and the chat opens with what happened: how long you were away, the latest lines of the Chronicle, skills that grew, whether you are hurt, hungry or tired, and what you no longer have on you.
+
+**Trading with another player** works for everyone, also in BYOND. Stand next to them and choose **Trade** in their right-click menu, or type `trade` and their name. They answer the line in their chat or choose **Trade** on you, within a minute. Each of you then lays out things from your hands and bags, and both sides are shown next to each other. Nothing changes hands until you have both pressed **Agree**. When either side changes, both have to agree again, and **Agree** waits two seconds so you can look at it once more. A bag goes with what is in it, a stack goes whole, and what you wear has to be taken off first. What you get goes into your hands, then your bags, then to the ground at your feet. Walking away ends the trade and everybody keeps their things. On the page with side tabs the trade is a tab of its own, where you can also type `offer axe`, `take back axe`, `agree` and `end trade`.
 
 ## Async Discord Play
 

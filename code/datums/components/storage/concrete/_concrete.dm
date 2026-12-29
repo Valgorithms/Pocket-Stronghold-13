@@ -115,7 +115,7 @@
 	var/atom/parent = src.parent
 	var/list/seeing_mobs = can_see_contents()
 	for(var/mob/M in seeing_mobs)
-		M.client.screen -= AM
+		M.client?.screen -= AM // somebody who looks into it from the browser page has no client
 	if(isitem(AM))
 		var/obj/item/removed_item = AM
 		removed_item.item_flags &= ~IN_STORAGE

@@ -1399,10 +1399,10 @@
 	)
 	if(lowertext(id) in blocked)
 		return FALSE
-	// What someone carries can't be picked up again, and nobody pulls themselves.
+	// What someone carries can't be picked up again, and nobody pulls or trades with themselves.
 	if(id in list("verb_pickup", "move_to_top"))
 		return isturf(A.loc)
-	return !(id == "pulled" && A == M)
+	return !(A == M && (id == "pulled" || id == "trade_with"))
 
 /// The page sorts Civ13's commands by what they are for and puts the ones it doesn't know under "Other".
 /// This sorts Pocket Stronghold's own the same way.
