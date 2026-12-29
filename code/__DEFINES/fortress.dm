@@ -120,6 +120,8 @@
 #define OVERSEER_DONE 3
 /// The rooms along one corridor, both sides together.
 #define OVERSEER_SLOTS 12
+/// Levels it uses: a dwarf finds its way over no more storeys than these at once.
+#define OVERSEER_LEVELS DWARF_AI_MAX_STOREY_DELTA
 /// How long somebody who spoke to Ada waits for the model before a plain answer comes.
 #define ADA_TALK_TIMEOUT (40 SECONDS)
 

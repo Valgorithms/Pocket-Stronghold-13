@@ -1412,6 +1412,7 @@
 #include "dwarfs\code\modules\dwarf_ai\overseer\overseer_talk.dm"
 #include "dwarfs\code\modules\dwarf_ai\overseer\overseer_trade.dm"
 #include "dwarfs\code\modules\dwarf_ai\overseer\overseer_war.dm"
+#include "dwarfs\code\modules\dwarf_ai\overseer\overseer_wood.dm"
 #include "dwarfs\code\modules\dwarf_ai\overseer\overseer_work.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_benches.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_crafts.dm"

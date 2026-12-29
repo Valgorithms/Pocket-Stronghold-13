@@ -23,8 +23,6 @@
 /// How far from the wagon the stairs may be.
 #define OVERSEER_SITE_RANGE 16
 #define OVERSEER_SITE_MIN 5
-/// Levels it uses: a dwarf finds its way over no more storeys than these at once.
-#define OVERSEER_LEVELS DWARF_AI_MAX_STOREY_DELTA
 
 /// The tile dx along the corridors and dy up from the stairs' middle.
 /datum/overseer/proc/spot(dx, dy)
@@ -67,7 +65,7 @@
 	for(var/datum/overseer_room/room as anything in rooms)
 		taken["[room.storey] [room.slot]"] = TRUE
 	for(var/storey in -1 to -OVERSEER_LEVELS step -1)
-		if(storey < deepest && !level_open(storey))
+		if(!dwarf_ai_pick_bites(pick_hardness, storey) || (storey < deepest && !level_open(storey)))
 			return null
 		for(var/slot in 0 to OVERSEER_SLOTS - 1)
 			if(!taken["[storey] [slot]"] && slot_fits(storey, slot))
@@ -241,5 +239,4 @@
 
 #undef OVERSEER_SITE_RANGE
 #undef OVERSEER_SITE_MIN
-#undef OVERSEER_LEVELS
 #undef OVERSEER_ROW

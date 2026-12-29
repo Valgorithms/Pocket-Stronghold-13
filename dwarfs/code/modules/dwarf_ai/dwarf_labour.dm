@@ -233,6 +233,11 @@
 
 /// The tool H carries (held, worn or packed) for behaviour, or null.
 /proc/dwarf_ai_tool(mob/living/carbon/human/H, behaviour)
+	if(behaviour == TOOL_PICKAXE) // the hardest: a soft one can't dig deep rock
+		for(var/obj/item/I in H.GetAllContents())
+			if(I.tool_behaviour == behaviour && (!. || I.hardness > astype(., /obj/item).hardness))
+				. = I
+		return
 	for(var/obj/item/I in H.held_items)
 		if(I.tool_behaviour == behaviour)
 			return I
@@ -241,15 +246,34 @@
 			return I
 	return null
 
-/// A loose or crated tool for behaviour lying in sight on H's storey, or in a connected-storey supply area, or null.
-/proc/dwarf_ai_loose_tool(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, behaviour)
+/// TRUE when a pick of this hardness bites into storey's rock (storey_cell_attackby()).
+/proc/dwarf_ai_pick_bites(hardness, storey)
+	return !STOREY_IS_ROCK(storey) || storey_rock_hardness(storey) / max(hardness, 1) < MAX_HARDNESS_QUOTIENT
+
+/// The level whose rock a mark of kind on storey is cut out of: stairs and channels go down into the next.
+/proc/designation_rock_storey(kind, storey)
+	return (kind == DESIGNATE_STAIRS || kind == DESIGNATE_CHANNEL) ? storey - 1 : storey
+
+/// Hardness of the best pick H carries or could fetch.
+/proc/dwarf_ai_pick_hardness(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/obj/item/mine = dwarf_ai_tool(H, TOOL_PICKAXE)
+	. = mine?.hardness || 0
+	var/list/known = controller.blackboard["dwarf_loose_pick"] // list(hardness, until)
+	if(!known || world.time > known[2])
+		var/obj/item/loose = dwarf_ai_loose_tool(H, controller, TOOL_PICKAXE, . + 1)
+		known = list(loose?.hardness || 0, world.time + 30 SECONDS)
+		controller.blackboard["dwarf_loose_pick"] = known
+	return max(., known[1])
+
+/// A loose or crated tool for behaviour lying in sight on H's storey, or in a connected-storey supply area, or null. Never one softer than hardness.
+/proc/dwarf_ai_loose_tool(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, behaviour, hardness = 0)
 	var/best_dist = INFINITY
 	for(var/atom/movable/AM in oview(DWARF_TOOL_SIGHT, H))
 		if(!same_storey(H, AM))
 			continue
 		if(isitem(AM))
 			var/obj/item/I = AM
-			if(I.tool_behaviour != behaviour || I.anchored || !isturf(I.loc) || controller.has_failed(I))
+			if(I.tool_behaviour != behaviour || I.hardness < hardness || I.anchored || !isturf(I.loc) || controller.has_failed(I))
 				continue
 			var/dist = get_dist(H, I)
 			if(dist < best_dist)
@@ -261,7 +285,7 @@
 			if(dist >= best_dist)
 				continue
 			for(var/obj/item/inner in AM.contents)
-				if(inner.tool_behaviour == behaviour && !inner.anchored && !controller.has_failed(inner))
+				if(inner.tool_behaviour == behaviour && inner.hardness >= hardness && !inner.anchored && !controller.has_failed(inner))
 					best_dist = dist
 					. = inner
 					break
@@ -274,13 +298,13 @@
 			continue
 		if(isitem(AM))
 			var/obj/item/I = AM
-			if(I.tool_behaviour == behaviour && !I.anchored && isturf(I.loc) && !controller.has_failed(I))
+			if(I.tool_behaviour == behaviour && I.hardness >= hardness && !I.anchored && isturf(I.loc) && !controller.has_failed(I))
 				best_dist = dist
 				. = I
 			continue
 		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
 			for(var/obj/item/inner in AM.contents)
-				if(inner.tool_behaviour == behaviour && !inner.anchored && !controller.has_failed(inner))
+				if(inner.tool_behaviour == behaviour && inner.hardness >= hardness && !inner.anchored && !controller.has_failed(inner))
 					best_dist = dist
 					. = inner
 					break
@@ -293,6 +317,7 @@
 	var/best_same_dist = INFINITY
 	var/best_conn
 	var/best_conn_score = INFINITY
+	var/pick_hardness
 	for(var/key in fort.designations)
 		var/list/spot = fort.designation_spot_cached(key)
 		if(!spot)
@@ -317,6 +342,11 @@
 		var/kind = fort.designations[key]
 		if(!designation_open(kind, T, spot_storey) || fort.work_claimed(H, key))
 			continue
+		if(kind != DESIGNATE_CHOP)
+			if(isnull(pick_hardness))
+				pick_hardness = dwarf_ai_pick_hardness(H, controller)
+			if(!dwarf_ai_pick_bites(pick_hardness, designation_rock_storey(kind, spot_storey)))
+				continue
 		// Digging needs a dug or open neighbour to stand on.
 		if(kind != DESIGNATE_CHOP && !dwarf_ai_stand_beside(H, T, spot_storey))
 			continue
@@ -346,9 +376,12 @@
 	if(!job)
 		return FALSE
 	var/behaviour = job[4] == DESIGNATE_CHOP ? TOOL_AXE : TOOL_PICKAXE
-	if(!dwarf_ai_tool(H, behaviour))
-		var/obj/item/tool = dwarf_ai_loose_tool(H, controller, behaviour)
+	var/obj/item/mine = dwarf_ai_tool(H, behaviour)
+	var/soft = mine && behaviour == TOOL_PICKAXE && !dwarf_ai_pick_bites(mine.hardness, designation_rock_storey(job[4], job[3]))
+	if(!mine || soft)
+		var/obj/item/tool = dwarf_ai_loose_tool(H, controller, behaviour, soft ? mine.hardness + 1 : 0)
 		if(!tool)
+			controller.blackboard -= "dwarf_loose_pick"
 			return FALSE
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, tool)
 		return TRUE

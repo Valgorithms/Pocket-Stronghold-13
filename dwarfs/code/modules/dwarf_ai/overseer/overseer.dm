@@ -54,6 +54,10 @@
 	var/asked_for
 	/// TRUE when a player asked for it: then it is built whether the fortress needs it or not.
 	var/asked_firmly = FALSE
+	/// Hardness of the hardest pick on the site: it tells how deep the fortress can go.
+	var/tmp/pick_hardness = 1
+	/// The bar it keeps for a better pick, as a weak reference, or null.
+	var/tmp/datum/weakref/kept_ingot
 	/// What the last look at the stocks found, by name.
 	var/tmp/list/stocks = list()
 
@@ -156,6 +160,8 @@
 /datum/overseer/proc/take_stock()
 	stocks = list("planks" = 0, "logs" = 0, "bricks" = 0, "rocks" = 0, "bars" = 0, "ore" = 0, "food" = 0, "drink" = 0, "cloth" = 0)
 	wares = list()
+	var/hardest = 0
+	var/obj/item/ingot/best_bar
 	var/checked = 0
 	for(var/obj/item/I as anything in GLOB.world_items)
 		if(!(++checked % 500))
@@ -164,6 +170,10 @@
 			continue
 		if(I.for_merchants)
 			wares += WEAKREF(I)
+		if(I.tool_behaviour == TOOL_PICKAXE && I.hardness > hardest)
+			var/turf/site = get_turf(I)
+			if(site?.z == z0)
+				hardest = I.hardness
 		var/atom/place = I.loc
 		if(!isturf(place) && !istype(place, /obj/structure/closet/crate))
 			continue
@@ -187,11 +197,21 @@
 			stocks["logs"]++
 		else if(istype(I, /obj/item/ingot))
 			stocks["bars"]++
+			if(!best_bar || I.hardness > best_bar.hardness)
+				best_bar = I
 		else if(istype(I, /obj/item/reagent_containers))
 			if(dwarf_ai_is_drink_vessel(I))
 				stocks["drink"]++
 		else if((istype(I, /obj/item/food) || istype(I, /obj/item/growable)) && !istype(I, /obj/item/growable/seeds) && dwarf_ai_is_edible(I))
 			stocks["food"]++
+	pick_hardness = max(hardest, 1)
+	kept_ingot = null
+	if(best_bar?.hardness > pick_hardness && !dwarf_ai_pick_bites(pick_hardness, -OVERSEER_LEVELS))
+		kept_ingot = WEAKREF(best_bar)
+
+/// TRUE for the bar that is to become a better pick, unless somebody turned the overseer off.
+/datum/overseer/proc/keeps_ingot(obj/item/I)
+	return enabled && kept_ingot && istype(I, /obj/item/ingot) && kept_ingot.resolve() == I
 
 /// Marks trees near the stairs for felling while wood is short.
 /datum/overseer/proc/fell_trees()
@@ -213,6 +233,7 @@
 			short -= 12
 		if(short <= 0)
 			return
+	find_far_woods(OVERSEER_WOODS)
 
 /// TRUE when a dwarf the AI runs has, or could fetch, a tool for behaviour.
 /datum/overseer/proc/dwarf_tool_about(behaviour)

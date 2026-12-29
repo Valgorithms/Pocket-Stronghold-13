@@ -43,6 +43,7 @@
 /// A trait source when adding traits through unit tests
 #define TRAIT_SOURCE_UNIT_TESTS "unit_tests"
 
+#include "ada_prompts.dm"
 #include "adventure_camp.dm"
 #include "adventure_den.dm"
 #include "adventure_errands.dm"

@@ -728,25 +728,24 @@
 			var/obj/item/ingot/I = AM
 			if(!dwarf_bench_ingot_ok(I, R) || I.anchored || !isturf(I.loc) || controller.has_failed(I))
 				continue
-			var/dist = get_dist(H, I)
+			var/dist = get_dist(H, I) - I.hardness * 100 // the hardest metal, then the nearest
 			if(dist < best_dist)
 				best_dist = dist
 				. = I
 			continue
 		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
-			var/dist = get_dist(H, AM)
-			if(dist >= best_dist)
-				continue
-			for(var/obj/item/inner in AM.contents)
-				if(istype(inner, /obj/item/ingot) && dwarf_bench_ingot_ok(inner, R) && !inner.anchored && !controller.has_failed(inner))
+			for(var/obj/item/ingot/inner in AM.contents)
+				var/dist = get_dist(H, AM) - inner.hardness * 100
+				if(dist < best_dist && dwarf_bench_ingot_ok(inner, R) && !inner.anchored && !controller.has_failed(inner))
 					best_dist = dist
 					. = inner
-					break
 
 /proc/dwarf_bench_ingot_ok(obj/item/ingot/I, datum/smithing_recipe/R)
 	if(!istype(I) || !R)
 		return FALSE
 	if(I.recipe && I.recipe.type != R.type)
+		return FALSE
+	if(!ispath(R.result, /obj/item/partial/pickaxe) && GLOB.fortress?.overseer?.keeps_ingot(I))
 		return FALSE
 	if(R.whitelisted_materials && !(I.materials in R.whitelisted_materials))
 		return FALSE

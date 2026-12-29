@@ -538,7 +538,7 @@
 	return workshop.ready && !workshop.busy
 
 /datum/ai_behavior/dwarf_need/craft_assemble/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/crafter/workshop)
-	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 1 MINUTES
+	controller.blackboard[BB_DWARF_BUSY_UNTIL] = world.time + 4 MINUTES // a clumsy pair of hands takes three times as long, and is free again when it is done
 	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(dwarf_ai_assemble), H, controller, workshop)
 	return TRUE
 

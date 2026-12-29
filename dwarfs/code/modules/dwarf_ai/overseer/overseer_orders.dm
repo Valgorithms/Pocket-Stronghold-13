@@ -74,6 +74,8 @@
 			for(var/path in tools)
 				if(have[path] < tools[path][2])
 					.[path] = list(tools[path][1], tools[path][2] - have[path])
+			if(!.[/obj/item/pickaxe] && kept_ingot)
+				.[/obj/item/pickaxe] = list("pickaxe", 1)
 			for(var/path in arms)
 				if(have[path] < arms[path][2])
 					.[path] = list(arms[path][1], arms[path][2] - have[path])

@@ -107,16 +107,19 @@
 	var/token = CONFIG_GET(string/ada_model_token)
 	if(length(token))
 		headers["Authorization"] = "Bearer [token]"
-	var/list/ask = list(
+	var/text = core_http_client().request("POST", "[url]/api/chat", ada_request_body(messages, format), headers, timeout, "ada")
+	return ada_read_reply(text)
+
+/// What is sent to the server, as text.
+/proc/ada_request_body(list/messages, list/format)
+	return ada_json(list(
 		"model" = CONFIG_GET(string/ada_model),
 		"stream" = json_bool(FALSE),
 		"think" = json_bool(FALSE),
 		"keep_alive" = ADA_KEEP_ALIVE,
 		"format" = format,
 		"messages" = messages,
-		"options" = list("temperature" = 0.3, "num_ctx" = ADA_CONTEXT, "num_predict" = 200))
-	var/text = core_http_client().request("POST", "[url]/api/chat", ada_json(ask), headers, timeout, "ada")
-	return ada_read_reply(text)
+		"options" = list("temperature" = 0.3, "num_ctx" = ADA_CONTEXT, "num_predict" = 200)))
 
 /// The list inside an answer of the server's, or null.
 /proc/ada_read_reply(text)

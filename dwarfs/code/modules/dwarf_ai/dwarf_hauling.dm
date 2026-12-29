@@ -54,6 +54,8 @@
 	var/hunter = labor_given_by_name(H, FORTRESS_LABOR_HUNT)
 	if(hunter && (dwarf_ai_dress_game(H, controller) || dwarf_ai_go_hunting(H, controller)))
 		return TRUE
+	if(!child && can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_wood_trip(H, controller))
+		return TRUE
 	if(!child && dwarf_ai_sell(H, controller))
 		return TRUE
 	// Whoever was given one kind of work does that before the workshops, unless a mood has them.
@@ -324,7 +326,7 @@
 					break
 
 /proc/dwarf_ai_matches_blueprint_req(obj/item/I, obj/structure/blueprint/bp, req)
-	if(QDELETED(I) || !istype(I))
+	if(QDELETED(I) || !istype(I) || GLOB.fortress?.overseer?.keeps_ingot(I))
 		return FALSE
 	var/matched = bp.get_req(I)
 	if(isnull(matched) || matched != req)
