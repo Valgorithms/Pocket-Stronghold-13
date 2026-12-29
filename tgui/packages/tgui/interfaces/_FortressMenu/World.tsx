@@ -19,6 +19,7 @@ import {
   WorldCanvas,
   WorldData,
 } from '../common/WorldCanvas';
+import { Steps } from './Steps';
 
 type Neighbour = {
   name: string;
@@ -98,6 +99,10 @@ export const WorldPicture = (props: {
       />
       <Box mt={0.75}>
         <LayerButtons layer={layer} onLayer={setLayer} />
+        <Box color="label" style={{ maxWidth: '32rem' }}>
+          Large white squares are fortresses. Small dots are towns, lairs and
+          ruins, and the larger red ones volcanoes.
+        </Box>
       </Box>
     </Box>
   );
@@ -108,7 +113,7 @@ const FindSite = () => {
   const [wants, setWants] = useState<string[]>(data.wants);
   const { selected } = data;
   return (
-    <Section title="Find a site">
+    <Section title="Look for another place">
       <Box className="Choices">
         {WANTS.map(([key, label]) => (
           <Button.Checkbox
@@ -190,16 +195,29 @@ const Settle = (props: { panel: Panel }) => {
   );
 };
 
+/** What matters most about a place, in a sentence or two. */
+const inShort = (panel: Panel) => {
+  const enemies = panel.neighbours.filter((n) => n.hostile);
+  return [
+    panel.river === 'none'
+      ? 'No river runs here.'
+      : `A ${panel.river} runs through it.`,
+    panel.trees >= 30 ? 'Plenty of wood.' : 'Little wood.',
+    enemies.length
+      ? `${enemies[0].name}, ${enemies[0].distance} tiles away, may attack you.`
+      : 'No enemies live near.',
+  ].join(' ');
+};
+
 const SitePanel = () => {
   const { data } = useBackend<Data>();
+  const [more, setMore] = useState(false);
   const panel = data.selected;
   if (!panel) {
     return (
       <Section title="The site">
         <Nothing>
-          Click a place on the map, or say what you are looking for. White
-          squares are fortresses, coloured dots the homes of other peoples and
-          red squares volcanoes.
+          Click a place on the map, or say what you are looking for.
         </Nothing>
       </Section>
     );
@@ -209,66 +227,78 @@ const SitePanel = () => {
       <Section title={sentence(panel.description)}>
         {!!panel.site && <NoticeBox info>{panel.site}</NoticeBox>}
         {!!panel.fortress && <NoticeBox>{panel.fortress}</NoticeBox>}
+        <Box mb={1}>{inShort(panel)}</Box>
         <Settle key={data.suggestion} panel={panel} />
       </Section>
-      <Section title="The land">
-        <LabeledList>
-          <LabeledList.Item label="River">{panel.river}</LabeledList.Item>
-          <LabeledList.Item label="Trees">
-            {inWords(panel.trees)}
-          </LabeledList.Item>
-          <LabeledList.Item label="Height">
-            {inWords(panel.elevation)}
-          </LabeledList.Item>
-          <LabeledList.Item label="Rain">
-            {inWords(panel.rainfall)}
-          </LabeledList.Item>
-          <LabeledList.Item label="Warmth">
-            {inWords(panel.temperature)}
-          </LabeledList.Item>
-          <LabeledList.Item label="Drainage">
-            {inWords(panel.drainage)}
-          </LabeledList.Item>
-          <LabeledList.Item label="Savagery">
-            {inWords(panel.savagery)}
-          </LabeledList.Item>
-          <LabeledList.Item label="Evil">
-            {inWords(panel.evil)}
-          </LabeledList.Item>
-          {!!panel.home && (
-            <LabeledList.Item label="You come from">
-              {panel.home}
-            </LabeledList.Item>
+      <Button
+        icon={more ? 'chevron-up' : 'chevron-down'}
+        mb={1}
+        onClick={() => setMore(!more)}
+      >
+        {more ? 'Less about this place' : 'More about this place'}
+      </Button>
+      {!!more && (
+        <>
+          <Section title="The land">
+            <LabeledList>
+              <LabeledList.Item label="River">{panel.river}</LabeledList.Item>
+              <LabeledList.Item label="Trees">
+                {inWords(panel.trees)}
+              </LabeledList.Item>
+              <LabeledList.Item label="Height">
+                {inWords(panel.elevation)}
+              </LabeledList.Item>
+              <LabeledList.Item label="Rain">
+                {inWords(panel.rainfall)}
+              </LabeledList.Item>
+              <LabeledList.Item label="Warmth">
+                {inWords(panel.temperature)}
+              </LabeledList.Item>
+              <LabeledList.Item label="Drainage">
+                {inWords(panel.drainage)}
+              </LabeledList.Item>
+              <LabeledList.Item label="Savagery">
+                {inWords(panel.savagery)}
+              </LabeledList.Item>
+              <LabeledList.Item label="Evil">
+                {inWords(panel.evil)}
+              </LabeledList.Item>
+              {!!panel.home && (
+                <LabeledList.Item label="You come from">
+                  {panel.home}
+                </LabeledList.Item>
+              )}
+            </LabeledList>
+          </Section>
+          {!!panel.evil_land?.length && (
+            <Section title="Evil land">
+              {panel.evil_land.map((line) => (
+                <Line key={line} name={line} />
+              ))}
+            </Section>
           )}
-        </LabeledList>
-      </Section>
-      {!!panel.evil_land?.length && (
-        <Section title="Evil land">
-          {panel.evil_land.map((line) => (
-            <Line key={line} name={line} />
-          ))}
-        </Section>
-      )}
-      <Section title="Neighbours who may come to your gates">
-        {panel.neighbours.length === 0 && (
-          <Nothing>Nobody lives nearby.</Nothing>
-        )}
-        {panel.neighbours.map((n) => (
-          <Line
-            key={`${n.name} ${n.distance}`}
-            icon={n.hostile ? 'skull-crossbones' : 'home'}
-            iconColor={n.hostile ? 'bad' : undefined}
-            name={n.name}
-            text={`${sentence(n.type)}${n.civ ? ` of ${n.civ}` : ''}, ${n.distance} tiles away${n.hostile ? ', hostile' : ''}`}
-          />
-        ))}
-      </Section>
-      {panel.told.length > 0 && (
-        <Section title="What is told of this place">
-          {panel.told.map((line) => (
-            <Line key={line} name={line} />
-          ))}
-        </Section>
+          <Section title="Neighbours who may come to your gates">
+            {panel.neighbours.length === 0 && (
+              <Nothing>Nobody lives nearby.</Nothing>
+            )}
+            {panel.neighbours.map((n) => (
+              <Line
+                key={`${n.name} ${n.distance}`}
+                icon={n.hostile ? 'skull-crossbones' : 'home'}
+                iconColor={n.hostile ? 'bad' : undefined}
+                name={n.name}
+                text={`${sentence(n.type)}${n.civ ? ` of ${n.civ}` : ''}, ${n.distance} tiles away${n.hostile ? ', hostile' : ''}`}
+              />
+            ))}
+          </Section>
+          {panel.told.length > 0 && (
+            <Section title="What is told of this place">
+              {panel.told.map((line) => (
+                <Line key={line} name={line} />
+              ))}
+            </Section>
+          )}
+        </>
       )}
     </>
   );
@@ -287,43 +317,46 @@ export const WorldPage = () => {
   }
   const select = (x: number, y: number) => act('select', { x, y });
   return (
-    <Box className="Atlas">
-      <WorldPicture
-        map={map}
-        fortresses={data.fortresses}
-        marked={data.found}
-        selected={data.selected}
-        onSelect={select}
-      />
-      <Box className="Atlas__side">
-        <Tabs>
-          <Tabs.Tab selected={tab === 'site'} onClick={() => setTab('site')}>
-            Sites
-          </Tabs.Tab>
-          <Tabs.Tab
-            selected={tab === 'legends'}
-            onClick={() => setTab('legends')}
-          >
-            Legends
-          </Tabs.Tab>
-        </Tabs>
-        {tab === 'site' ? (
-          <>
-            <FindSite />
-            <SitePanel />
-          </>
-        ) : (
-          <Section title={`${map.years} years of ${map.name}`}>
-            <Legends
-              world={map}
-              onSelect={(x, y) => {
-                select(x, y);
-                setTab('site');
-              }}
-            />
-          </Section>
-        )}
+    <>
+      {tab === 'site' && !data.refusal && <Steps now={0} />}
+      <Box className="Atlas">
+        <WorldPicture
+          map={map}
+          fortresses={data.fortresses}
+          marked={data.found}
+          selected={data.selected}
+          onSelect={select}
+        />
+        <Box className="Atlas__side">
+          <Tabs>
+            <Tabs.Tab selected={tab === 'site'} onClick={() => setTab('site')}>
+              Sites
+            </Tabs.Tab>
+            <Tabs.Tab
+              selected={tab === 'legends'}
+              onClick={() => setTab('legends')}
+            >
+              Legends
+            </Tabs.Tab>
+          </Tabs>
+          {tab === 'site' ? (
+            <>
+              <SitePanel />
+              <FindSite />
+            </>
+          ) : (
+            <Section title={`${map.years} years of ${map.name}`}>
+              <Legends
+                world={map}
+                onSelect={(x, y) => {
+                  select(x, y);
+                  setTab('site');
+                }}
+              />
+            </Section>
+          )}
+        </Box>
       </Box>
-    </Box>
+    </>
   );
 };

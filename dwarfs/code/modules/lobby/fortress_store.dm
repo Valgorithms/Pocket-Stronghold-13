@@ -206,7 +206,7 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 	switch(state)
 		if(FORTRESS_STATE_QUEUED)
 			var/place = home().queue_place(src)
-			var/waits = update_run ? "waiting for a free slot to update" : "waiting for a free slot"
+			var/waits = update_run ? "waiting for room on the server to update" : "waiting for room on the server"
 			return place ? "[waits] ([place] in line)" : waits
 		if(FORTRESS_STATE_LOADING)
 			return update_run ? "starting up to update" : "starting up"

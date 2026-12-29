@@ -1707,3 +1707,41 @@
     order: -1;
   }
 }
+
+// How far a new fortress has come.
+.Steps {
+  display: flex;
+  gap: 1.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.Steps__step {
+  color: var(--dwarf-ink-dim);
+
+  &--now {
+    font-weight: bold;
+    color: var(--dwarf-brass-bright);
+  }
+
+  &--done {
+    color: var(--dwarf-ink);
+  }
+}
+
+.Steps__number {
+  display: inline-block;
+  width: 1.6rem;
+  margin-right: 0.5rem;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+// The quickest way in, across the whole page.
+.Way--first {
+  width: 100%;
+  margin-bottom: 0.8rem;
+  padding: 1.2rem 1rem;
+  border-color: var(--dwarf-brass);
+}

@@ -18,6 +18,8 @@
 	/// Tile indexes Find Site last returned.
 	var/list/found = list()
 	var/list/wants = list()
+	/// Whether a good place was looked for, so that the page never opens on nothing.
+	var/offered = FALSE
 	/// The name offered for a fortress here.
 	var/suggestion
 
@@ -119,11 +121,30 @@
 /datum/fortress_menu_page/world/page_static_data(datum/fortress_menu/window, mob/user)
 	return list("map" = window.terrain())
 
+/// Picks a good place to begin with, once. Looking through a large world takes a moment, so
+/// whoever picks a place of their own meanwhile keeps it.
+/datum/world_map_view/proc/offer_site()
+	set waitfor = FALSE
+	if(offered)
+		return
+	offered = TRUE
+	var/i = world_shown.easy_site(GLOB.fortress_store.occupied(world_shown))
+	if(!i || selected_x || QDELETED(src))
+		return
+	pick_index(i)
+
+/// Picks the tile with this index.
+/datum/world_map_view/proc/pick_index(i)
+	selected_x = (i - 1) % world_shown.width + 1
+	selected_y = round((i - 1) / world_shown.width) + 1
+
 /datum/fortress_menu_page/world/page_data(datum/fortress_menu/window, mob/dead/new_player/user)
 	window.check_terrain(user)
 	var/datum/world_map_view/map = window.world_map()
 	if(!map)
 		return list("making" = TRUE)
+	if(!map.selected_x)
+		map.offer_site()
 	var/datum/fortress_world/w = map.world_shown
 	var/list/occupied = GLOB.fortress_store.occupied(w)
 	var/list/found = list()
@@ -171,9 +192,7 @@
 			if(!length(map.found))
 				window.tell(user, "No free site in [w.name] has all of that. Ask for less.", FALSE)
 				return TRUE
-			var/first = map.found[1]
-			map.selected_x = (first - 1) % w.width + 1
-			map.selected_y = round((first - 1) / w.width) + 1
+			map.pick_index(map.found[1])
 			return TRUE
 		if("pack")
 			if(!map.selected_x)

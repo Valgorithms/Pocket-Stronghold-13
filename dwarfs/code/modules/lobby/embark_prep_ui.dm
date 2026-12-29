@@ -1,7 +1,8 @@
 // The Embark page of the Fortress Menu, there from the moment a site is chosen on the World
 // page until the wagon leaves. The party leader names the seven dwarves, picks each one's
 // profession and skills, fills the wagon with supplies within the embark points, keeps or
-// loads templates, then embarks. Play Now fills the balanced plan.
+// loads templates, then sets out. The plan starts as the balanced one. Start a fortress now on
+// the Start page does all of it at once (quick_start()).
 
 /// The wagon being packed for one site.
 /datum/embark_prep
@@ -158,9 +159,7 @@
 		if("another_site")
 			window.prep = null
 			return window.show_page(user, "world")
-		if("play_now", "embark")
-			if(action == "play_now")
-				plan.play_now()
+		if("embark")
 			var/error = user.fortress_found(prep.world_shown, prep.tile_x, prep.tile_y, prep.fortress_name, prep.open_to_all, plan)
 			if(error)
 				return window.report(user, error)

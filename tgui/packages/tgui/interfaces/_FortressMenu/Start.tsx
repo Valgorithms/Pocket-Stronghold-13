@@ -25,16 +25,19 @@ const Way = (props: {
   icon: string;
   name: string;
   text: string;
-  page: string;
+  page?: string;
+  action?: string;
   refusal?: string | null;
 }) => {
   const { act } = useBackend();
   return (
     <button
       type="button"
-      className="Way"
+      className={`Way${props.action ? ' Way--first' : ''}`}
       disabled={!!props.refusal}
-      onClick={() => act('hub_page', { page: props.page })}
+      onClick={() =>
+        props.action ? act(props.action) : act('hub_page', { page: props.page })
+      }
     >
       <Icon className="Way__icon" name={props.icon} />
       <span className="Way__name">{props.name}</span>
@@ -213,18 +216,26 @@ export const StartPage = () => {
   return (
     <>
       <Answers />
+      {!data.found_refusal && (
+        <Way
+          icon="play"
+          name="Start a fortress now"
+          text="We pick a calm place with a river and woods, and pack the wagon. You arrive as one of seven dwarves. The other six work on their own."
+          action="quick_start"
+        />
+      )}
       <Box className="Ways">
         <Way
           icon="mountain"
-          name="Found a fortress"
-          text="Pick a site on the map and pack the wagon."
+          name="Plan a fortress"
+          text="Choose the place, the dwarves and the supplies yourself."
           page="world"
           refusal={data.found_refusal}
         />
         <Way
           icon="door-open"
           name="Join a fortress"
-          text="Look through the fortresses others have founded."
+          text="Take a dwarf in one that somebody else has founded."
           page="fortresses"
         />
         <Way

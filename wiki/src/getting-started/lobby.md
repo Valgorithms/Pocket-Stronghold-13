@@ -6,11 +6,11 @@ How the Fortress Menu works: parties, public and private fortresses, join reques
 
 The menu opens when you arrive in the lobby. The **Play** board opens it again, and so does **Fortress Menu** in the Fortress tab.
 
-![The first page of the Fortress Menu, with three ways to begin, your fortresses and your party](../images/fortress-menu.png)
+![The first page of the Fortress Menu, with four ways to begin, your fortresses and your party](../images/fortress-menu.png)
 
 | Page | What is there |
 | --- | --- |
-| Start | Invites and requests that wait for your answer, your own fortresses and your party |
+| Start | The ways to begin, invites and requests that wait for your answer, your own fortresses and your party |
 | Fortresses | Every fortress and adventure of this world |
 | World | The map: pick a site for a new fortress, or read the world's history (see [Embarking](embark.md)) |
 | Adventure | Your adventurer, and where your party goes next (see [Adventure Mode](adventure.md)) |
@@ -27,7 +27,7 @@ The leader founds the fortress or begins the adventure for everyone, and every m
 
 ## Joining a fortress
 
-On the **Fortresses** page, **Go there** takes you to a fortress. If it is asleep, it wakes first. While it waits for a free slot, the menu shows its place in the line, and **Stop waiting** gives it up.
+On the **Fortresses** page, **Go there** takes you to a fortress. If it is asleep, it wakes first. While it waits for room on the server, the menu shows its place in the line, and **Stop waiting** gives it up.
 
 A fortress is **public** (anyone may join) or **private** (only players its leader approves). The host decides whether private fortresses are allowed at all. For a private one, press **Ask to join**. The request shows up on the leader's Start page, and you hear back when they answer.
 
@@ -48,7 +48,7 @@ Inside a fortress, **Return to Lobby** in the Fortress tab brings you back.
 
 ## Sleeping and waking
 
-A fortress nobody is in goes to sleep: it is saved to disk and stopped. Any member can wake it with **Go there**, and it starts again from its save. Fortresses wait in line for a free slot, first come first served.
+A fortress nobody is in goes to sleep: it is saved to disk and stopped. Any member can wake it with **Go there**, and it starts again from its save. Fortresses wait in line until the server has room, first come first served.
 
 ## Fallen fortresses
 
