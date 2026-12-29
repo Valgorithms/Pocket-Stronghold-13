@@ -260,7 +260,7 @@
 	if(QDELETED(src) || QDELETED(user))
 		return null
 	if(!site)
-		return "No free site is left in [world_now.name]. Join a fortress instead."
+		return "No good free site is left in [world_now.name]. Join a fortress, or choose a place yourself."
 	var/datum/embark_plan/plan = new
 	plan.budget = world_now.embark_points()
 	plan.play_now()

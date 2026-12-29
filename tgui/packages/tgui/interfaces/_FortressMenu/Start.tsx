@@ -220,7 +220,7 @@ export const StartPage = () => {
         <Way
           icon="play"
           name="Start a fortress now"
-          text="We pick a calm place with a river and woods, and pack the wagon. You arrive as one of seven dwarves. The other six work on their own."
+          text="We pick the best free place, by a river and woods where we can, and pack the wagon. You arrive as one of seven dwarves. The other six work on their own."
           action="quick_start"
         />
       )}

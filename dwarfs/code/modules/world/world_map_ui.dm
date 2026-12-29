@@ -250,6 +250,11 @@
 		near += list(list("name" = site["name"], "type" = site["type"] == "lair" ? "lair of [lair_beast_text(site)]" : site["type"], "distance" = d,
 			"civ" = civ ? civ["name"] : site["holder"], "hostile" = w.is_enemy_site(site) ? TRUE : FALSE))
 	sortTim(near, GLOBAL_PROC_REF(cmp_world_map_distance))
+	panel["enemy"] = null
+	for(var/list/neighbour in near) // before the list is cut short
+		if(neighbour["hostile"])
+			panel["enemy"] = neighbour
+			break
 	if(length(near) > 8)
 		near.Cut(9)
 	panel["neighbours"] = near

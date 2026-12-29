@@ -86,6 +86,7 @@
 		if(key != account_key())
 			tell_account(key, span_notice(html_encode(message)))
 	qdel(fortress_party_of(account_key()))
+	fortress_menu?.note = null // what went wrong before is over
 	to_chat(src, span_notice(html_encode(message))) // their menu shows what they wait for as long as they do
 
 /// key is sent to this fortress when it starts.
