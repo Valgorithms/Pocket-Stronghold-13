@@ -416,7 +416,7 @@
 		qdel(test_fort)
 		return "playsound must be captured into browser watch heard sounds"
 
-	var/trouble = check_walk_to(DA, W, embark_dwarf, T) || check_seat_speech_death(DA, W, embark_dwarf, T)
+	var/trouble = check_walk_to(DA, W, embark_dwarf, T) || check_side_tabs(DA, W, embark_dwarf) || check_seat_speech_death(DA, W, embark_dwarf, T)
 	if(trouble)
 		qdel(test_site)
 		qdel(test_fort)
@@ -477,6 +477,45 @@
 	if(!door.isSwitchingStates)
 		return "a player on the page should open doors by walking into them"
 	qdel(door)
+	return null
+
+/// The page with side tabs: what the tabs show, and that a choice on one is checked before it is done.
+/datum/unit_test/discord_activity/proc/check_side_tabs(datum/discord_activity/ps13/DA, datum/discord_watch/ps13/W, mob/living/carbon/human/dwarf)
+	DA.page_input(W, dwarf, list("do" = "panel", "panel" = "bag"))
+	var/list/state = list()
+	if(!DA.add_page_news(W, dwarf, state) || !length(state["frame"]?["tabs"]) || !length(state["panel"]?["blocks"]))
+		return "an open tab should be told with the frame (got [json_encode(state)])"
+	for(var/list/tab as anything in state["frame"]["tabs"])
+		if(!length(DA.page_panel(W, dwarf, tab["id"])))
+			return "the tab [tab["name"]] should show something"
+
+	DA.page_input(W, dwarf, list("do" = "set", "part" = "aim", "value" = BODY_ZONE_L_LEG))
+	DA.page_input(W, dwarf, list("do" = "set", "part" = "intent", "value" = INTENT_GRAB))
+	if(dwarf.zone_selected != BODY_ZONE_L_LEG || dwarf.a_intent != INTENT_GRAB)
+		return "the fight tab should set the aim and the intent"
+	if(DA.page_input(W, dwarf, list("do" = "set", "part" = "aim", "value" = "tail")) || DA.page_input(W, dwarf, list("do" = "set", "part" = "intent", "value" = "kill")) || DA.page_input(W, dwarf, list("do" = "set", "part" = "wear", "value" = "somewhere")))
+		return "a choice the page doesn't offer should be refused"
+	DA.page_input(W, dwarf, list("do" = "set", "part" = "intent", "value" = INTENT_HELP))
+
+	var/obj/item/clothing/shoes/leather_boots/shoes = new(dwarf)
+	dwarf.dropItemToGround(dwarf.shoes)
+	dwarf.drop_all_held_items()
+	dwarf.equip_to_slot_if_possible(shoes, ITEM_SLOT_FEET)
+	DA.page_input(W, dwarf, list("do" = "set", "part" = "wear", "value" = ITEM_SLOT_FEET))
+	if(dwarf.shoes || !(shoes in dwarf.held_items))
+		return "a click on worn boots should take them in hand"
+	DA.page_input(W, dwarf, list("do" = "set", "part" = "wear", "value" = ITEM_SLOT_FEET))
+	if(dwarf.shoes != shoes)
+		return "and a click on their empty place should put them on"
+	qdel(shoes)
+
+	for(var/list/group as anything in DA.page_dances(W, dwarf)["groups"])
+		for(var/dance in group[3])
+			if(!length(DA.page_dances(W, dwarf, dance)?["steps"]))
+				return "the dance [dance] should have steps for its preview"
+	if(DA.page_dances(W, dwarf, "no such dance"))
+		return "an unknown dance has no preview"
+	DA.page_input(W, dwarf, list("do" = "panel", "panel" = null))
 	return null
 
 /// Sitting down, plain characters in speech, and what a player can still do once their dwarf is dead.

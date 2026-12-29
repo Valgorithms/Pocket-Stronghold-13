@@ -71,10 +71,13 @@
 	. = ..()
 	if(.)
 		return
-	if(!usr || QDELETED(usr) || cooldown > world.time)
+	if(!usr || QDELETED(usr))
 		return FALSE
-	var/emote_key = action == "emote" ? params["key"] : action
-	if(!istext(emote_key))
+	return do_emote(usr, action == "emote" ? params["key"] : action)
+
+/// Does the emote of this key for user, if they can and not more than one a second.
+/atom/movable/screen/emote_button/proc/do_emote(mob/user, emote_key)
+	if(cooldown > world.time || !istext(emote_key))
 		return FALSE
 	emote_key = lowertext(emote_key)
 	var/list/candidates = GLOB.emote_list[emote_key]
@@ -82,11 +85,11 @@
 		return FALSE
 	var/allowed = FALSE
 	for(var/datum/emote/P in candidates)
-		if(P.can_run_emote(usr, status_check = FALSE, intentional = TRUE))
+		if(P.can_run_emote(user, status_check = FALSE, intentional = TRUE))
 			allowed = TRUE
 			break
 	if(!allowed)
 		return FALSE
 	cooldown = world.time + 1 SECONDS
-	usr.emote(emote_key)
+	user.emote(emote_key)
 	return TRUE

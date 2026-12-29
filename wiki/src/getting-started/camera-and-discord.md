@@ -36,6 +36,19 @@ The play page in Discord runs the whole of Fortress Mode without the BYOND clien
 
 If you have not linked a BYOND account, other players see you as "Discord player" and four digits.
 
+### The page with side tabs
+
+**New page** in the page's menu (Escape, or the ☰ button on the picture) shows the game with side tabs, on this device only. The picture is 21 tiles wide and 15 high, or 15 by 15.
+
+- **Bag** shows your hands and what you carry. **Worn** shows a figure with a slot for each thing you wear: click a thing to take it off, or, with something in hand, click where it goes.
+- **Fight** has the figure for aiming, your intent and what you can do in a fight.
+- **Body** shows your wounds, how you are and what you long for.
+- **Moves** has ways to sit and lie, gestures and the dances, with a moving preview of the dance you point at.
+- **Work** has your skills. **Fortress** opens the pages for running the fortress.
+- **Nearby** lists what is around you, and **Commands** holds every other command.
+
+**Alt+1** to **Alt+9** open the tabs. **Settings** changes the size of the picture and has **Old page** to go back.
+
 ## Async Discord Play
 
 When your BYOND account is linked to the community Discord (see [How to Play](how-to-play.md#linking-your-discord-account)), you can check on your fortress from Discord even when you are not logged into the game client:

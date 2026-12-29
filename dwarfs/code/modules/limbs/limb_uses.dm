@@ -12,6 +12,8 @@
 /// How long a beat of a dance is, and how long somebody dances of their own accord.
 #define LIMB_DANCE_BEAT 4
 #define LIMB_DANCE_TIME (10 SECONDS)
+/// How long somebody goes on with a dance they chose, unless they walk off or stop.
+#define LIMB_CHOSEN_DANCE_TIME (2 MINUTES)
 /// How long a note on an instrument is.
 #define LIMB_NOTE 2.5
 
@@ -274,11 +276,11 @@
 
 // ---- Gestures ----
 
-/// Shows an emote of this key.
-/mob/proc/limb_emote(key)
+/// Shows an emote of this key. params: what was written after it, for a dance its name.
+/mob/proc/limb_emote(key, params)
 	return FALSE
 
-/mob/living/carbon/human/limb_emote(key)
+/mob/living/carbon/human/limb_emote(key, params)
 	// Emotes whose movement goes by the same name in the core.
 	var/static/list/known = list("wave", "raise", "signal", "salute", "clap", "point", "bow", "nod", "shake", "shrug",
 		"laugh", "chuckle", "giggle", "cry", "whimper", "scream", "cough", "sneeze", "burp", "sniff", "gasp", "yawn", "shiver",
@@ -286,6 +288,8 @@
 	// And those that look like another.
 	var/static/list/like = list("look" = "look round", "stretch" = "roll shoulders", "sigh" = "breathe", "inhale" = "breathe", "exhale" = "breathe",
 		"sway" = "shift weight", "twitch" = "shiver", "twitch_s" = "shiver", "choke" = "gasp", "gag" = "cough")
+	if(key == "dance" && params && (lowertext(params) in limb_dance_names()))
+		return limbs_perform("dance [lowertext(params)]", LIMB_CHOSEN_DANCE_TIME)
 	if(key == "dance")
 		return limbs_perform("dance [pick(limb_dance_names())]", LIMB_DANCE_TIME)
 	return ((key in known) && limb_act(key, limb_left())) || (like[key] && limb_aside(like[key]))
@@ -297,6 +301,18 @@
 	if(islist(what))
 		return limbs_show(new /datum/limb_routine/show/acts(time, what), 1)
 	return limbs_show(new /datum/limb_routine/show/dance(time, copytext(what, length("dance ") + 1)), LIMB_DANCE_BEAT)
+
+/// The name of the dance this person is dancing, or null.
+/mob/living/carbon/human/proc/limb_dancing()
+	var/datum/limb_routine/show/dance/dance = limb_rig?.routine
+	return istype(dance) ? dance.name : null
+
+/// Stops dancing. Returns FALSE when they weren't.
+/mob/living/carbon/human/proc/limb_stop_dancing()
+	if(!limb_dancing())
+		return FALSE
+	limb_rig.rest(3)
+	return TRUE
 
 /// Plays an instrument from the hands for so long. lie is how far the long side of its picture is turned anticlockwise from lying with its far end to the right.
 /mob/living/carbon/human/proc/limbs_play(obj/item/instrument, kind, lie, time)
@@ -398,4 +414,5 @@
 
 #undef LIMB_DANCE_BEAT
 #undef LIMB_DANCE_TIME
+#undef LIMB_CHOSEN_DANCE_TIME
 #undef LIMB_NOTE
