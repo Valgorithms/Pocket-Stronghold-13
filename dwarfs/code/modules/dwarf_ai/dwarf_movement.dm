@@ -135,13 +135,14 @@
 		for(var/obj/O in T) // any storey: checked below
 			if(!O.density || !HAS_TRAIT(O, TRAIT_CLIMBABLE) || (GLOB.storey_pieces_count && !storey_shares(O, storey)))
 				continue
-			// One with the open beyond it is better than one that leads to the next crate.
-			if(length(dwarf_ai_pocket(H, T, storey) - pocket) > DWARF_POCKET / 2)
+			// One with the open beyond it is better than one that leads to the next crate, or that has somebody on it.
+			if(!storey_locate_at(/mob/living, T, storey) && length(dwarf_ai_pocket(H, T, storey) - pocket) > DWARF_POCKET / 2)
 				hurdle = O
 				break
-			hurdle ||= O
+			if(!hurdle || storey_locate_at(/mob/living, get_turf(hurdle), storey))
+				hurdle = O
 	if(hurdle)
-		H.ai_controller?.blackboard["dwarf_busy_until"] = world.time + 5 SECONDS
+		H.ai_controller?.blackboard["dwarf_busy_until"] = world.time + 7 SECONDS // a crate takes six
 		SEND_SIGNAL(hurdle, COMSIG_MOUSEDROPPED_ONTO, H, H)
 		return TRUE
 	pocket -= here
