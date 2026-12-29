@@ -319,7 +319,7 @@
 	var/datum/fortress_state/fort = GLOB.fortress
 	var/key = fortress_member_key(H)
 	var/datum/job_order/held = controller.blackboard[BB_DWARF_MAKE_ORDER]
-	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held) && (!held.standing || dwarf_ai_can_tailor(H, controller, held)) && !dwarf_ai_lacks_tongs(H, controller, held.make_path))
+	if(held && fort.orders[held.id] == held && held.state == JOB_ORDER_CLAIMED && held.claimant_key == key && !controller.has_failed(held) && !dwarf_ai_too_busy_for(H, held) && (!held.standing || dwarf_ai_can_tailor(H, controller, held)) && !dwarf_ai_lacks_tongs(H, controller, held.make_path))
 		return held
 	controller.blackboard[BB_DWARF_MAKE_ORDER] = null
 	// An order held while its conditions stopped holding goes back on the board,
@@ -337,7 +337,7 @@
 			ids += id
 	for(var/id in ids)
 		var/datum/job_order/order = fort.orders[id]
-		if(order.kind != JOB_ORDER_KIND_MAKE || controller.has_failed(order) || !order_conditions_met(order))
+		if(order.kind != JOB_ORDER_KIND_MAKE || controller.has_failed(order) || dwarf_ai_too_busy_for(H, order) || !order_conditions_met(order))
 			continue
 		if((order.state == JOB_ORDER_OPEN || order.claimant_key == key) && dwarf_ai_lacks_tongs(H, controller, order.make_path))
 			continue // the smith's

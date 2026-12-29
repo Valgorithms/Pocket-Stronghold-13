@@ -196,6 +196,22 @@
 			kept[duty]++
 			most--
 			free -= best
+	free_orders()
+
+/// TRUE for who has other work first than the overseer's orders.
+/proc/dwarf_ai_too_busy_for(mob/living/carbon/human/H, datum/job_order/order)
+	var/duty = H.ai_controller?.blackboard["dwarf_first_work"]
+	return duty && duty != "make" && order.poster_name == "the fortress" && !order.standing && GLOB.fortress.overseer?.enabled
+
+/// Orders of its own that somebody took up who has other work now go back on the board.
+/datum/overseer/proc/free_orders()
+	var/datum/fortress_state/fort = GLOB.fortress
+	for(var/path in own_orders)
+		var/datum/job_order/order = fort.orders[own_orders[path]]
+		var/mob/living/carbon/human/H = order?.state == JOB_ORDER_CLAIMED && fort.dwarf_by_key(order.claimant_key)
+		if(H && dwarf_ai_running(H) && dwarf_ai_too_busy_for(H, order))
+			fort.unclaim_order(H, order)
+
 
 /// Looks for work of the kind H was given. Returns TRUE when it queued something.
 /proc/dwarf_ai_first_work(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)

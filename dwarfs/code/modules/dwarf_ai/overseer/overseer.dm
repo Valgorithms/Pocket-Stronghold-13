@@ -33,6 +33,8 @@
 #define OVERSEER_WOODS 38
 /// Before the smithy stands, with no more bars of the anvil's metal than this none is spared for other rooms: an anvil takes five.
 #define OVERSEER_SMITHY_BARS 6
+/// After so many looks a blueprint whose wood or stone has run out is begun anew with another.
+#define OVERSEER_SHORT_ROUNDS 4
 
 /datum/fortress_state
 	/// Plans the fortress for the dwarves the AI runs.
@@ -61,6 +63,8 @@
 	var/tmp/pick_hardness = 1
 	/// The bar it keeps for a better pick, as a weak reference, or null.
 	var/tmp/datum/weakref/kept_ingot
+	/// Wood or stone = how many planks or bricks of it lie about.
+	var/tmp/list/sheets_of = list()
 	/// How many picks bite harder rock than a common one does.
 	var/tmp/hard_picks = 0
 	/// TRUE while there is a bar for another such pick.
@@ -133,6 +137,7 @@
 		else if(room.stage == OVERSEER_FURNISHING && room.rounds < OVERSEER_PATIENCE)
 			furnishing++
 		CHECK_TICK
+	change_kinds()
 	surface_works()
 	build_traps()
 	if(digging < OVERSEER_DIG_AT_ONCE && furnishing < OVERSEER_FURNISH_AT_ONCE && dwarf_tool_about(TOOL_PICKAXE))
@@ -185,6 +190,7 @@
 	stocks = list("planks" = 0, "logs" = 0, "bricks" = 0, "rocks" = 0, "bars" = 0, "ore" = 0, "food" = 0, "drink" = 0, "cloth" = 0)
 	wares = list()
 	bars_of = list()
+	sheets_of = list()
 	smith_tools = list()
 	hard_picks = 0
 	forging = FALSE
@@ -231,8 +237,12 @@
 			var/obj/item/stack/S = I
 			if(istype(S, /obj/item/stack/sheet/planks))
 				stocks["planks"] += S.amount
+				if(S.materials)
+					sheets_of[S.materials] += S.amount
 			else if(istype(S, /obj/item/stack/sheet/stone))
 				stocks["bricks"] += S.amount
+				if(S.materials)
+					sheets_of[S.materials] += S.amount
 			else if(istype(S, /obj/item/stack/ore/stone))
 				stocks["rocks"] += S.amount
 			else if(istype(S, /obj/item/stack/ore/smeltable) && !istype(S, /obj/item/stack/ore/smeltable/sand))
@@ -288,12 +298,48 @@
 		if(lacking > 0)
 			.[metal] += lacking
 
-/// TRUE when bar I may be the first in bp: there are enough of its metal for the whole of it.
-/datum/overseer/proc/metal_suffices(obj/item/I, obj/structure/blueprint/bp)
+/// TRUE when a bar, planks or bricks I may be the first in bp: there is enough of that metal, wood or stone for the whole of it, since it takes no other then.
+/datum/overseer/proc/kind_suffices(obj/item/I, obj/structure/blueprint/bp, req)
+	if(enabled && (istype(I, /obj/item/stack/sheet/planks) || istype(I, /obj/item/stack/sheet/stone)) && !(req in bp.req_materials))
+		return !I.materials || sheets_of[I.materials] >= bp.get_req_amount(req)
 	if(!enabled || !istype(I, /obj/item/ingot) || bp.req_materials[/obj/item/ingot])
 		return TRUE
 	var/needed = bp.get_req_amount(/obj/item/ingot)
 	return needed <= 1 || bars_of[I.materials] >= needed
+
+/// A room's blueprint begun with a wood or stone that has run out gives it back, once there is enough of another for the whole of it.
+/datum/overseer/proc/change_kinds()
+	for(var/obj/structure/blueprint/bp as anything in GLOB.fortress_blueprints)
+		if(!room_at(bp) && !istype(bp, /obj/structure/blueprint/trade_depot))
+			continue
+		var/short = FALSE
+		for(var/obj/item/stack/sheet/begun in bp.contents)
+			var/req = bp.get_req(begun)
+			var/lacking = req ? bp.get_req_amount(req) - bp.get_amount(req) : 0
+			if(lacking <= 0 || !begun.materials || sheets_of[begun.materials] >= lacking || !another_kind(begun, bp.get_req_amount(req)))
+				continue
+			short = TRUE
+			// Somebody may be carrying the rest there.
+			if(bp.rounds_short < OVERSEER_SHORT_ROUNDS)
+				continue
+			bp.req_materials -= req
+			begun.forceMove(get_turf(bp))
+			begun.set_storey(storey_of(bp))
+		bp.rounds_short = short ? bp.rounds_short + 1 : 0
+
+/// TRUE when there are count sheets like begun of one other wood or stone.
+/datum/overseer/proc/another_kind(obj/item/stack/sheet/begun, count)
+	var/wood = istype(begun, /obj/item/stack/sheet/planks)
+	if(!wood && !istype(begun, /obj/item/stack/sheet/stone))
+		return FALSE
+	for(var/kind in sheets_of)
+		if(kind != begun.materials && ispath(kind, /datum/material/wood) == wood && sheets_of[kind] >= count)
+			return TRUE
+	return FALSE
+
+/obj/structure/blueprint
+	/// How many times in a row the overseer found no more of the wood or stone it is begun with.
+	var/tmp/rounds_short = 0
 
 /// TRUE for the bar that is to become a better pick, unless somebody turned the overseer off. All the deeper levels hang on it.
 /// Until the smithy stands, the bars go into it and the workshop before any other of its rooms, for which it is bp.
@@ -425,3 +471,4 @@
 #undef OVERSEER_WOOD
 #undef OVERSEER_WOODS
 #undef OVERSEER_SMITHY_BARS
+#undef OVERSEER_SHORT_ROUNDS

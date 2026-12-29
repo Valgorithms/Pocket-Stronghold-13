@@ -291,11 +291,31 @@
 		TEST_ASSERT(overseer.keeps_planks(planks, oven), "the workshop gets the last planks")
 		overseer.stocks["planks"] = 100
 		TEST_ASSERT(!overseer.keeps_planks(planks, oven), "but not all of many")
+		check_wood(overseer, oven, planks)
 	overseer.stocks["bars"] = 3
 	var/datum/overseer_room/smithy = overseer.rooms[1]
 	smithy.stage = OVERSEER_DONE
 	TEST_ASSERT(!overseer.keeps_ingot(bar, oven), "with a smithy the kitchen gets them")
 	overseer.rooms = list()
+
+/// A blueprint takes one kind of wood. One begun with a kind that has run out gives it back.
+/datum/unit_test/fortress_alone/proc/check_wood(datum/overseer/overseer, obj/structure/blueprint/beside, obj/item/stack/sheet/planks/pine)
+	var/obj/structure/blueprint/bed/bed = allocate(/obj/structure/blueprint/bed, beside.loc)
+	var/wanted = bed.get_req_amount(/obj/item/stack/sheet/planks)
+	overseer.stocks["planks"] = 100
+	overseer.sheets_of = list()
+	overseer.sheets_of[pine.materials] = wanted - 1
+	TEST_ASSERT(!dwarf_ai_matches_blueprint_req(pine, bed, /obj/item/stack/sheet/planks), "a bed isn't begun with a wood too scarce for all of it")
+	overseer.sheets_of[pine.materials] = wanted
+	TEST_ASSERT(dwarf_ai_matches_blueprint_req(pine, bed, /obj/item/stack/sheet/planks), "with enough of that wood it is")
+	var/obj/item/stack/sheet/planks/begun = new(bed)
+	begun.apply_material(/datum/material/wood/towercap)
+	bed.req_materials[/obj/item/stack/sheet/planks] = begun.materials
+	for(var/i in 1 to 10)
+		overseer.change_kinds()
+	TEST_ASSERT(begun.loc != bed && !length(bed.req_materials), "a bed begun with a wood that ran out starts anew")
+	qdel(begun)
+	qdel(bed)
 
 /// Those who know nothing of farming leave rare crops to a farmer.
 /datum/unit_test/fortress_alone/proc/check_harvest(turf/base)
