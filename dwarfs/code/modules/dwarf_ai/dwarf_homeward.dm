@@ -71,6 +71,13 @@
 	var/atom/home = dwarf_ai_home(H)
 	return home && get_dist(H, home) > DWARF_AI_PATH_RANGE + HOMEWARD_THERE && dwarf_ai_head_for(H, controller, get_turf(home), storey_of(home))
 
+/// While the overseer's alarm is on, who is outside and doesn't fight goes down the stairs. TRUE when H is on the way.
+/proc/dwarf_ai_go_below(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/overseer/overseer = GLOB.fortress?.overseer
+	if(!overseer?.alarm || !overseer.enabled || storey_of(H) < 0 || !isturf(H.loc) || H.adventurer || !(H in GLOB.dwarf_list))
+		return FALSE
+	return dwarf_ai_head_for(H, controller, locate(overseer.x0, overseer.y0, overseer.z0), -1)
+
 /// Up to HOMEWARD_WATER_PLACES tiles of open water around home, nearest first.
 /datum/fortress_state/proc/water_near(turf/home)
 	if(home == home_water_around && world.time < home_water_until)

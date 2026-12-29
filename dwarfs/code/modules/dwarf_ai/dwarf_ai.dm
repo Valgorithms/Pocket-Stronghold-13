@@ -220,7 +220,7 @@
 		controller.queue_behavior(/datum/ai_behavior/dwarf_flee)
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	if(!duty && dwarf_ai_shelter(H, controller))
+	if(!duty && (dwarf_ai_shelter(H, controller) || dwarf_ai_go_below(H, controller)))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(dwarf_ai_resting(H))

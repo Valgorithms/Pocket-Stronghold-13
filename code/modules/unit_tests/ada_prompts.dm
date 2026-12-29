@@ -57,6 +57,8 @@
 		"Ada, stand down" = "rest",
 		"Ada, how is the hospital?" = "",
 		"Ada, what are you building" = "",
+		"Ada, I'll plan the rooms myself" = "stop",
+		"Ada, I will come myself" = "",
 		"Hello Ada" = "")
 	for(var/said in heard)
 		var/list/order = ada_read_order(said)

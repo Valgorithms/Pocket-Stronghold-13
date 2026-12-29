@@ -25,6 +25,8 @@
 #define DWARF_FIGHT_RETRY (2 SECONDS)
 /// Below this share of health a soldier leaves the fight.
 #define DWARF_SOLDIER_HURT 0.6
+/// The same with orders to kill: they see it through longer.
+#define DWARF_SOLDIER_SPENT 0.35
 /// Maximum range at which a ranged squad soldier fires before closing to melee.
 #define DWARF_RANGED_RANGE 8
 
@@ -34,7 +36,7 @@
 	var/datum/squad/S = GLOB.fortress?.squad_of(H)
 	if(!S || S.order == SQUAD_ORDER_NONE || !S.order_turf())
 		return null
-	if(H.health < H.maxHealth * DWARF_SOLDIER_HURT)
+	if(H.health < H.maxHealth * (S.order == SQUAD_ORDER_KILL ? DWARF_SOLDIER_SPENT : DWARF_SOLDIER_HURT))
 		return null
 	if(S.order == SQUAD_ORDER_MISSION && GLOB.fortress.mission_stays_home(H))
 		return null
@@ -401,4 +403,5 @@
 #undef DWARF_DRESS_LOOK
 #undef DWARF_CHASE_RANGE
 #undef DWARF_SOLDIER_HURT
+#undef DWARF_SOLDIER_SPENT
 #undef DWARF_RANGED_RANGE

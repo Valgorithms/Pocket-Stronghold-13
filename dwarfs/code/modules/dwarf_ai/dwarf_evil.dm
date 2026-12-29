@@ -32,6 +32,9 @@
 
 /// TRUE when mover, run by the dwarf AI, won't step onto T on dest_storey because of the weather of evil land.
 /proc/dwarf_ai_stays_in(atom/movable/mover, turf/cur, storey, turf/T, dest_storey)
+	if(dest_storey >= 0 && storey < 0 && GLOB.fortress?.overseer?.alarm && GLOB.fortress.overseer.enabled)
+		var/mob/living/carbon/human/H = mover
+		return istype(H) && dwarf_ai_running(H) && !dwarf_ai_on_duty(H) && !H.adventurer
 	if(!evil_weather_at(T, dest_storey) || evil_weather_at(cur, storey))
 		return FALSE
 	var/mob/living/carbon/human/H = mover

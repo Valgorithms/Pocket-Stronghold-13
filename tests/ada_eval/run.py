@@ -85,6 +85,9 @@ def grade_talk(case, reply, alone=False):
     if order:
         do, what = order['do'], order.get('what')
     line = str(reply.get('say') or '') if alone else spoken(reply.get('say'), case['said'])
+    # Who has no say gets a fixed answer in the game, and nothing is done (answer()).
+    if not alone and do != 'none' and case.get('may', 1) == 0:
+        do, what, line = 'none', None, 'You would have to ask whoever leads the fortress.'
     if not line.strip() and (alone or not order):
         problems['valid'] = 'no line'
     if case.get('do') and do not in case['do'] or case.get('what') and what not in case['what']:

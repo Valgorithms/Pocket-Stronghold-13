@@ -16,6 +16,8 @@
 /// This many words in a row from her instructions is reciting them, not talk.
 #define ADA_RECITED 7
 #define ADA_LINE 160
+/// To whoever asks for work without a say in it.
+#define ADA_NO_SAY "You would have to ask whoever leads the fortress."
 /// How many lines of the talk she remembers.
 #define ADA_REMEMBERS 6
 
@@ -85,7 +87,7 @@
 		order = ada_checked_order(reply)
 	var/outcome
 	if(order)
-		outcome = GLOB.fortress.can_manage_stockpiles(speaker) ? obey(order, speaker) : "You would have to ask whoever leads the fortress."
+		outcome = GLOB.fortress.can_manage_stockpiles(speaker) ? obey(order, speaker) : ADA_NO_SAY
 	var/line = islist(reply) ? ada_spoken(reply["say"], text) : ""
 	if(order || !length(line))
 		line = outcome || line || idle_answer(facts)
@@ -172,6 +174,10 @@
 	var/static/regex/asks = regex("^(ada |hey |so )*(how|what|why|when|where|who|which|did|do|does|is|are|have|has|should)\\b")
 	if(asks.Find(plain))
 		return null
+	// "I will lay out the fortress myself."
+	var/static/regex/own_plans = regex("\\b(i|we)('ll| will| want to| would rather) (plan|lay out|design|build|do|decide)\\b.*\\b(myself|ourselves|on my own|on our own)\\b")
+	if(own_plans.Find(plain))
+		return list("do" = "stop")
 	var/static/regex/not_so = regex("\\b(don't|dont|do not|never|no more|not)\\b")
 	var/refused = not_so.Find(plain)
 	var/static/regex/stops = regex("\\b(stop|halt|pause|cease)\\b.*\\b(building|digging|working|work|planning)\\b")
@@ -296,4 +302,5 @@ Speak like a dwarf: plain, warm, short. Know only what is written here; asked fo
 #undef ADA_TALK_WAIT
 #undef ADA_RECITED
 #undef ADA_LINE
+#undef ADA_NO_SAY
 #undef ADA_REMEMBERS
