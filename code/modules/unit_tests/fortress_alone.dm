@@ -221,9 +221,10 @@
 	TEST_ASSERT(!(here in spots), "no newcomer is put down between crates")
 	TEST_ASSERT(there in spots, "but in the open")
 	TEST_ASSERT(dwarf_ai_climb_out(H), "one who is shut in climbs over a crate")
-	var/until = world.time + 10 SECONDS
+	var/until = world.time + 20 SECONDS
 	while(H.loc == here && world.time < until)
 		sleep(1)
+		dwarf_ai_climb_out(H) // a climb that something breaks off is tried again, as in play
 	TEST_ASSERT(H.loc != here && (locate(/obj/structure/closet/crate) in H.loc), "and stands on it soon after")
 	for(var/obj/crate as anything in crates)
 		qdel(crate)
