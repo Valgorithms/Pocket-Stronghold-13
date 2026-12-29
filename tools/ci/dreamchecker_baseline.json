@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "release": "suite-1.12",
+  "environment": "tgstation.dme",
+  "head": null,
+  "total": 11,
+  "by_severity": {
+    "error": 11,
+    "warning": 0,
+    "hint": 0,
+    "info": 0,
+    "note": 0
+  },
+  "by_category": {
+    "error: invalid list access on /mob": 5,
+    "error: invalid list access on /datum": 2,
+    "error: /datum/component/storage/proc/preattack_intercept sets SpacemanDMM_should_not_sleep but calls blocking proc /proc/stoplag": 1,
+    "error: invalid list access on /datum/component": 1,
+    "error: invalid list access on /datum/greyscale_layer": 1,
+    "error: invalid list access on /datum/http_response": 1
+  },
+  "note": "Counts per dreamchecker message with numbers replaced by N. A count may only fall; regenerate with dreamchecker_lint.py check --receipt <receipt> --baseline <baseline> --write."
+}

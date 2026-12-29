@@ -31,7 +31,7 @@
         {"run": ["{python}", "-B", "tools/sprites/test_gait.py"]},
         {"run": ["{python}", "-B", "tools/json_verifier.py", "config/rigmesh.example.json"]},
         {"run": ["{python}", "-B", "core/tools/storeys/check_storey_lookups.py", "check", "--dme", "tgstation.dme", "--baseline", "tools/ci/storey_lookups_baseline.json"]},
-        {"run": ["{dreamchecker}"], "needs": ["dreamchecker"]}
+        {"run": ["{python}", "-B", "core/tools/dreamchecker/dreamchecker_lint.py", "lint", "--environment", "tgstation.dme", "--baseline", "tools/ci/dreamchecker_baseline.json", "--output", ".ci/lint"]}
       ]
     },
     {
