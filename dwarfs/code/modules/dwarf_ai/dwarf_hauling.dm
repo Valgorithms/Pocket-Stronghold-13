@@ -60,6 +60,8 @@
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_build_blueprint(H, controller))
 		return TRUE
+	if(!child && dwarf_ai_chores(H, controller))
+		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_FARM) && (dwarf_ai_farm(H, controller, harvest_only = child) || (!child && (dwarf_ai_shear(H, controller) || dwarf_ai_husbandry(H, controller) || dwarf_ai_keep_bees(H, controller)))))
 		return TRUE
 	if(dwarf_ai_fish(H, controller))
@@ -200,38 +202,47 @@
 	carrying.set_storey(storey_of(H))
 	return TRUE
 
-/// Finds a nearby blueprint on H's storey and either supplies a missing material or hammers it built.
+/// Supplies a blueprint near H, on its storey or a connected one, with something it lacks, or hammers it built.
 /proc/dwarf_ai_build_blueprint(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	var/obj/structure/blueprint/best
-	var/best_dist = INFINITY
-	for(var/obj/structure/blueprint/bp in range(DWARF_HAUL_SIGHT, H))
-		if(QDELETED(bp) || !isturf(bp.loc) || !same_storey(H, bp) || controller.has_failed(bp))
+	var/list/near = list()
+	for(var/obj/structure/blueprint/bp as anything in GLOB.fortress_blueprints)
+		if(QDELETED(bp) || !isturf(bp.loc) || bp.z != H.z || !dwarf_ai_storey_near(H, bp) || controller.has_failed(bp) || GLOB.fortress.work_claimed(H, bp))
 			continue
-		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, bp.loc, storey_of(bp)))
+		var/dist = dwarf_ai_storey_dist(H, bp)
+		if(dist > DWARF_AI_PATH_RANGE || !GLOB.fortress.burrow_allows_tile(H, bp.loc, storey_of(bp)))
 			continue
-		var/dist = get_dist(H, bp)
-		if(dist < best_dist)
-			best_dist = dist
-			best = bp
-	if(!best)
-		return FALSE
-	for(var/req in best.reqs)
-		var/missing = best.get_req_amount(req) - best.get_amount(req)
-		if(missing <= 0)
+		near[bp] = dist
+	sortTim(near, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
+	for(var/obj/structure/blueprint/bp as anything in near)
+		if(dwarf_ai_work_on_blueprint(H, controller, bp))
+			GLOB.fortress.claim_work(H, bp)
+			return TRUE
+		controller.note_failed(bp)
+	return FALSE
+
+/// One step towards building bp. Returns TRUE when it queued something.
+/proc/dwarf_ai_work_on_blueprint(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
+	var/list/lacking = list()
+	for(var/req in bp.reqs)
+		if(bp.get_req_amount(req) - bp.get_amount(req) <= 0)
 			continue
-		var/obj/item/mat = dwarf_ai_find_blueprint_mat(H, controller, best, req)
+		var/obj/item/mat = dwarf_ai_find_blueprint_mat(H, controller, bp, req)
 		if(!mat)
-			controller.note_failed(best)
-			return FALSE
+			lacking += list(req)
+			continue
 		if((mat in H.held_items) || dwarf_ai_is_stowed(H, mat))
 			controller.blackboard["dwarf_blueprint_item"] = WEAKREF(mat)
-			controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_add, best)
+			controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_add, bp)
 		else
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, mat)
 		return TRUE
-	var/atom/obstacle = best.in_the_way()
+	if(length(lacking))
+		for(var/req in lacking)
+			if(dwarf_ai_make_material(H, controller, bp, req))
+				return TRUE
+		return FALSE
+	var/atom/obstacle = bp.in_the_way()
 	if(obstacle && obstacle != H) // It steps off the place itself, and comes back later for anything else.
-		controller.note_failed(best)
 		return FALSE
 	if(!dwarf_ai_tool(H, TOOL_BUILDER_HAMMER))
 		var/obj/item/hammer = dwarf_ai_loose_tool(H, controller, TOOL_BUILDER_HAMMER)
@@ -239,7 +250,7 @@
 			return FALSE
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, hammer)
 		return TRUE
-	controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_build, best)
+	controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_build, bp)
 	return TRUE
 
 /// Finds a material held by H, stowed in belt/back storage, loose on turf, or inside an accessible crate that satisfies bp's req.
@@ -303,7 +314,7 @@
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/blueprint_add/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
-	return !QDELETED(bp) && same_storey(H, bp)
+	return !QDELETED(bp) && dwarf_ai_storey_near(H, bp)
 
 /datum/ai_behavior/dwarf_need/blueprint_add/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
 	var/datum/weakref/mat_ref = controller.blackboard["dwarf_blueprint_item"]
@@ -327,7 +338,7 @@
 	return bp.get_amount(I) > before || QDELETED(I)
 
 /datum/ai_behavior/dwarf_need/blueprint_build/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
-	return !QDELETED(bp) && same_storey(H, bp)
+	return !QDELETED(bp) && dwarf_ai_storey_near(H, bp)
 
 /datum/ai_behavior/dwarf_need/blueprint_build/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
 	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_BUILDER_HAMMER)

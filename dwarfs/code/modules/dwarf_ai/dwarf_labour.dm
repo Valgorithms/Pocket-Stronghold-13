@@ -25,13 +25,40 @@
 	anchored = TRUE
 
 /datum/fortress_state
-	/// "x,y,z,storey" = DESIGNATE_DIG, DESIGNATE_CHOP or DESIGNATE_CHANNEL.
+	/// "x,y,z,storey" = DESIGNATE_DIG, DESIGNATE_CHOP, DESIGNATE_CHANNEL or DESIGNATE_STAIRS.
 	var/list/designations = list()
 	/// "x,y,z,storey" = its marker.
 	var/list/designation_marks = list()
 	/// Cached parsed list(turf, storey) per designation key.
 	var/tmp/list/designation_spots = alist()
 	var/designations_drawn = FALSE
+	/// What a dwarf the AI runs is busy with, so that no other starts on it: a designation's key or a thing's ref = list(weakref of the dwarf, until).
+	var/tmp/list/work_claims = alist()
+
+/// H works on what for a while: a designation's key or a thing.
+/datum/fortress_state/proc/claim_work(mob/living/carbon/human/H, what, time = 1 MINUTES)
+	work_claims[istext(what) ? what : REF(what)] = list(WEAKREF(H), world.time + time)
+
+/// H is done with everything claimed so far.
+/datum/fortress_state/proc/leave_work(mob/living/carbon/human/H)
+	for(var/key in work_claims)
+		var/datum/weakref/worker = work_claims[key][1]
+		if(worker.resolve() == H)
+			work_claims -= key
+
+/// TRUE while somebody other than H works on what.
+/datum/fortress_state/proc/work_claimed(mob/living/carbon/human/H, what)
+	var/key = istext(what) ? what : REF(what)
+	var/list/claim = work_claims[key]
+	if(!claim)
+		return FALSE
+	var/datum/weakref/worker = claim[1]
+	if(world.time < claim[2])
+		var/mob/living/carbon/human/other = worker.resolve()
+		if(other && other != H && other.stat == CONSCIOUS && dwarf_ai_running(other))
+			return TRUE
+	work_claims -= key
+	return FALSE
 
 /datum/fortress_state/proc/designation_spot_cached(key)
 	var/list/spot = designation_spots[key]
@@ -74,7 +101,34 @@
 		return !!designation_tree_at(T, storey)
 	if(kind == DESIGNATE_CHANNEL)
 		return channel_room(T, storey)
+	if(kind == DESIGNATE_STAIRS)
+		return stairs_room(T, storey)
 	return FALSE
+
+/// TRUE when stairs down can be dug at T on storey.
+/proc/stairs_room(turf/T, storey)
+	var/below = storey - 1
+	if(!GLOB.storey_pieces_count || storey > 0 || !STOREY_VALID(below) || !istype(T))
+		return FALSE
+	if(storey_wall_at(T, storey) || storey_wall_at(T, below) || storey_piece_at(T, storey, /obj/structure/storey/stairs) || storey_piece_at(T, below, /obj/structure/storey/stairs))
+		return FALSE
+	var/obj/structure/storey/dug/D = storey_piece_at(T, below, /obj/structure/storey/dug)
+	if(D?.fluid)
+		return FALSE
+	if(!storey)
+		return istype(T, /turf/open/floor) && !T.is_blocked_turf(TRUE, storey = 0)
+	D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+	return D && !D.open && !D.fluid && !D.channel && storey_floor_at(T, storey)
+
+/// The side of T on storey somebody stands on to dig stairs down: the stairs climb that way.
+/proc/stairs_side(mob/living/carbon/human/H, turf/T, storey)
+	for(var/direction in list(GLOB.fortress.overseer?.stairs_side(T, storey), EAST, WEST, NORTH, SOUTH))
+		if(!direction)
+			continue
+		var/turf/side = get_step(T, direction)
+		if(side && storey_floor_at(side, storey) && !side.is_blocked_turf(TRUE, H, storey = storey) && !GLOB.fortress.work_claimed(H, "stand [designation_key(side, storey)]"))
+			return side
+	return null
 
 /datum/fortress_state/proc/can_designate(mob/user)
 	return can_manage_stockpiles(user)
@@ -116,6 +170,10 @@
 			mark.icon_state = "mark_dig"
 			mark.color = "#4090d0"
 			mark.name = "marked for a channel"
+		if(DESIGNATE_STAIRS)
+			mark.icon_state = "mark_dig"
+			mark.color = "#c070d0"
+			mark.name = "marked for stairs down"
 		else
 			mark.icon_state = "mark_chop"
 			mark.color = "#60c040"
@@ -144,7 +202,7 @@
 	for(var/key in saved)
 		if(length(designations) >= DESIGNATE_MAX)
 			break
-		var/list/spot = istext(key) && (saved[key] in list(DESIGNATE_DIG, DESIGNATE_CHOP, DESIGNATE_CHANNEL)) ? designation_spot(key) : null
+		var/list/spot = istext(key) && (saved[key] in list(DESIGNATE_DIG, DESIGNATE_CHOP, DESIGNATE_CHANNEL, DESIGNATE_STAIRS)) ? designation_spot(key) : null
 		if(spot)
 			designations[key] = saved[key]
 			designation_spots[key] = spot
@@ -251,7 +309,7 @@
 		if(delta > 0 && (best_same || conn_score >= best_conn_score))
 			continue
 		var/kind = fort.designations[key]
-		if(!designation_open(kind, T, spot_storey))
+		if(!designation_open(kind, T, spot_storey) || fort.work_claimed(H, key))
 			continue
 		// Digging needs a dug or open neighbour to stand on.
 		if(kind != DESIGNATE_CHOP && !dwarf_ai_stand_beside(H, T, spot_storey))
@@ -264,13 +322,17 @@
 			best_conn = list(key, T, spot_storey, kind)
 	return best_same || best_conn
 
-/// TRUE when some side of T on storey can be stood on.
+/// The nearest side of T on storey that H can stand on to work, and where nobody else works, or null.
 /proc/dwarf_ai_stand_beside(mob/living/carbon/human/H, turf/T, storey)
+	var/best_dist = INFINITY
 	for(var/direction in GLOB.cardinals)
 		var/turf/side = get_step(T, direction)
-		if(side && storey_floor_at(side, storey) && !side.is_blocked_turf(TRUE, H, storey = storey))
-			return TRUE
-	return FALSE
+		if(!side || !storey_floor_at(side, storey) || side.is_blocked_turf(TRUE, H, storey = storey))
+			continue
+		var/dist = get_dist(H, side)
+		if(dist < best_dist && !GLOB.fortress.work_claimed(H, "stand [designation_key(side, storey)]"))
+			best_dist = dist
+			. = side
 
 /// Chooses designated work for H. Returns TRUE when it queued something.
 /proc/dwarf_ai_labour(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
@@ -284,9 +346,12 @@
 			return FALSE
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, tool)
 		return TRUE
+	GLOB.fortress.claim_work(H, job[1])
 	controller.blackboard[BB_DWARF_WORK_STOREY] = job[3]
 	if(job[4] == DESIGNATE_DIG)
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/dig, job[2])
+	else if(job[4] == DESIGNATE_STAIRS)
+		controller.queue_behavior(/datum/ai_behavior/dwarf_need/dig/stairs, job[2])
 	else if(job[4] == DESIGNATE_CHANNEL)
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/dig/channel, job[2])
 	else
@@ -346,11 +411,31 @@
 /datum/ai_behavior/dwarf_need/fetch_tool/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/tool)
 	return dwarf_ai_take_item(H, tool, controller)
 
+/datum/ai_behavior/dwarf_need/dig
+	required_distance = 0
+
 /datum/ai_behavior/dwarf_need/dig/setup(datum/ai_controller/controller, turf/T)
 	. = ..()
 	if(!.)
 		return FALSE
-	controller.blackboard["dwarf_target_storey"] = controller.blackboard[BB_DWARF_WORK_STOREY]
+	var/storey = controller.blackboard[BB_DWARF_WORK_STOREY]
+	controller.blackboard["dwarf_target_storey"] = storey
+	// Undug rock can't be reached round a corner, so it goes right to a side of it.
+	var/turf/side = stand_side(controller.pawn, T, storey)
+	if(!side)
+		return FALSE
+	controller.current_movement_target = side
+	// Two on one tile would keep changing places, and neither would get anything done.
+	GLOB.fortress.claim_work(controller.pawn, "stand [designation_key(side, storey)]")
+
+/datum/ai_behavior/dwarf_need/dig/finish_action(datum/ai_controller/dwarf/controller, succeeded)
+	if(!succeeded)
+		GLOB.fortress.leave_work(controller.pawn)
+	return ..()
+
+/// The side of T that H is to dig from, or null.
+/datum/ai_behavior/dwarf_need/dig/proc/stand_side(mob/living/carbon/human/H, turf/T, storey)
+	return dwarf_ai_stand_beside(H, T, storey)
 
 /datum/ai_behavior/dwarf_need/dig/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T)
 	return designation_rock_at(T, controller.blackboard[BB_DWARF_WORK_STOREY])
@@ -367,6 +452,13 @@
 
 /datum/ai_behavior/dwarf_need/dig/channel/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T)
 	return channel_room(T, controller.blackboard[BB_DWARF_WORK_STOREY])
+
+/// The side of the tile that the stairs are to climb to.
+/datum/ai_behavior/dwarf_need/dig/stairs/stand_side(mob/living/carbon/human/H, turf/T, storey)
+	return stairs_side(H, T, storey)
+
+/datum/ai_behavior/dwarf_need/dig/stairs/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T)
+	return (get_dir(T, H) in GLOB.cardinals) && stairs_room(T, controller.blackboard[BB_DWARF_WORK_STOREY])
 
 /datum/ai_behavior/dwarf_need/chop/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/plant/tree/tree)
 	return !QDELETED(tree) && dwarf_ai_storey_near(H, tree)
@@ -401,7 +493,13 @@
 /// Digs T on storey with pick, the way a player's click would. Lets the planner go on after.
 /proc/dwarf_ai_dig(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, turf/T, storey, obj/item/pick)
 	H.face_atom(T)
-	if(!designation_rock_at(T, storey))
+	if(GLOB.fortress.designations[designation_key(T, storey)] == DESIGNATE_STAIRS)
+		if(storey)
+			storey_cell_attackby(T, storey, pick, H, TRUE)
+		else // earth comes away first, then the stairs
+			var/turf/open/floor/ground = T
+			ground.try_digdown(pick, H)
+	else if(!designation_rock_at(T, storey))
 		if(storey)
 			storey_cell_attackby(T, storey, pick, H, FALSE) // a channel
 		else if(channel_room(T, 0))
@@ -412,6 +510,7 @@
 	else
 		var/turf/rock = wake_if_dormant(T)
 		rock?.attackby(pick, H)
+	GLOB.fortress.leave_work(H)
 	if(!QDELETED(controller))
 		controller.blackboard[BB_DWARF_BUSY_UNTIL] = 0
 

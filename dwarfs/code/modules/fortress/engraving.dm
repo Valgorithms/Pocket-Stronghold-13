@@ -191,7 +191,7 @@
 	var/list/subjects = list()
 	for(var/told in fort.engraving_subjects())
 		subjects += list(pick_line(told, told, icon = "monument"))
-	var/subject = pick_one(user, "Engrave", "What will the picture show?", subjects)
+	var/subject = dwarf_ai_running(user) ? pick(fort.engraving_subjects()) : pick_one(user, "Engrave", "What will the picture show?", subjects)
 	if(!subject || QDELETED(user) || user.stat != CONSCIOUS || QDELETED(I) || !user.is_holding(I) || !user.Adjacent(T) || storey_of(user) != storey || !can_engrave(T, storey))
 		return TRUE
 	to_chat(user, span_notice("You start engraving [stone]..."))

@@ -1,0 +1,266 @@
+// The overseer (Fortress Mode): plans and grows the fortress while its dwarves have nobody to
+// tell them what to build.
+//
+// Dwarf Fortress has a player for this. Here every dwarf the AI runs does what is marked out,
+// and the overseer marks it out, by the same means as a player: designations, zones, blueprints
+// and orders. It never makes, moves or digs anything itself.
+//
+// - overseer_site.dm: where the fortress goes, and its layout: stairs down from near the
+//   wagon, and on each level a corridor with rooms on both sides.
+// - overseer_rooms.dm: the rooms it knows, and when the fortress wants one.
+// - overseer_work.dm: what dwarves do for it that nobody marks out: planks, bricks, farm plots.
+//
+// Every half minute it looks after the rooms begun, and when hands are free it begins the
+// room that is wanted most. It keeps out of rock and rooms that players use.
+// The leader turns it off and on again on the Labour page of the Fortress window.
+
+/// How many rooms may be dug at once, and how many wait for their furniture, before another is begun.
+#define OVERSEER_DIG_AT_ONCE 2
+#define OVERSEER_FURNISH_AT_ONCE 4
+/// A room that has waited this many of the overseer's rounds for its furniture no longer holds up the next.
+#define OVERSEER_PATIENCE 24
+/// It has trees felled when there are fewer planks than this about, a log counting for four.
+#define OVERSEER_WOOD 40
+
+/datum/fortress_state
+	/// Plans the fortress for the dwarves the AI runs.
+	var/datum/overseer/overseer = new
+
+/datum/overseer
+	/// FALSE when the leader wants to plan alone.
+	var/enabled = TRUE
+	/// The stairs down on the surface: x, y, z, and which way the corridors run from them (1 east, -1 west). Null until a place is found.
+	var/x0
+	var/y0
+	var/z0
+	var/way = 1
+	/// Every room begun, in order.
+	var/list/datum/overseer_room/rooms = list()
+	/// The deepest level it has begun on, 0 for none.
+	var/deepest = 0
+	/// Rounds until it looks for a place again after finding none.
+	var/tmp/look_again = 0
+	/// The id of the plan somebody asked for next (the coordinator, or a player through Ada), or null.
+	var/asked_for
+	/// What the last look at the stocks found, by name.
+	var/tmp/list/stocks = list()
+
+/// One room of the overseer's, begun or done.
+/datum/overseer_room
+	/// Which of overseer_plans() it follows.
+	var/plan
+	/// Its level, and which of the level's rooms it is: 0 is the first north of the corridor, 1 the first south, 2 the second north.
+	var/storey
+	var/slot
+	/// OVERSEER_DIGGING, OVERSEER_FURNISHING or OVERSEER_DONE.
+	var/stage = OVERSEER_DIGGING
+	/// Rounds it has been at this stage.
+	var/rounds = 0
+	/// The things of its plan somebody took away or that could never be built are not put back: their numbers.
+	var/list/built = list()
+
+/// Every half minute, from the fortress's own round.
+/datum/fortress_state/proc/check_overseer()
+	overseer?.tick()
+
+/// TRUE when there is anybody to work for it.
+/datum/overseer/proc/has_hands()
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.stat == CONSCIOUS && dwarf_ai_running(H) && !H.is_child())
+			return TRUE
+	return FALSE
+
+/datum/overseer/proc/tick()
+	if(!enabled || GLOB.adventure || !GLOB.storey_pieces_count || !has_hands())
+		return
+	var/datum/fortress_state/fort = GLOB.fortress
+	if(fort.fallen)
+		return
+	if(isnull(x0))
+		if(look_again > 0)
+			look_again--
+			return
+		look_again = 10
+		if(!find_site())
+			return
+	take_stock()
+	fell_trees()
+	var/digging = 0
+	var/furnishing = 0
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.stage == OVERSEER_DONE)
+			continue
+		room.rounds++
+		if(room.stage == OVERSEER_DIGGING)
+			dig_room(room)
+		if(room.stage == OVERSEER_FURNISHING)
+			furnish_room(room)
+		if(room.stage == OVERSEER_DIGGING)
+			digging++
+		else if(room.stage == OVERSEER_FURNISHING && room.rounds < OVERSEER_PATIENCE)
+			furnishing++
+		CHECK_TICK
+	surface_works()
+	if(digging < OVERSEER_DIG_AT_ONCE && furnishing < OVERSEER_FURNISH_AT_ONCE && dwarf_tool_about(TOOL_PICKAXE))
+		begin_next()
+	improve()
+
+/// Begins the room that is wanted most, or the one asked for. Returns it, or null.
+/datum/overseer/proc/begin_next()
+	var/id = asked_for
+	asked_for = null
+	var/list/wanted = wanted_plans()
+	if(!id || !(id in wanted))
+		id = wanted[1]
+		for(var/other in wanted)
+			if(wanted[other] > wanted[id])
+				id = other
+	return begin_room(id)
+
+/// Begins a room of plan id in the first place free for it.
+/datum/overseer/proc/begin_room(id)
+	var/list/place = free_slot()
+	if(!place || !overseer_plans()[id])
+		return null
+	var/datum/overseer_room/room = new
+	room.plan = id
+	room.storey = place[1]
+	room.slot = place[2]
+	rooms += room
+	deepest = min(deepest, room.storey)
+	dig_room(room)
+	return room
+
+/// Counts what lies about on the fortress's levels, for deciding what is wanted.
+/datum/overseer/proc/take_stock()
+	stocks = list("planks" = 0, "logs" = 0, "bricks" = 0, "rocks" = 0, "bars" = 0, "ore" = 0, "food" = 0, "drink" = 0, "cloth" = 0)
+	var/checked = 0
+	for(var/obj/item/I as anything in GLOB.world_items)
+		if(!(++checked % 500))
+			CHECK_TICK
+		if(QDELETED(I))
+			continue
+		var/atom/place = I.loc
+		if(!isturf(place) && !istype(place, /obj/structure/closet/crate))
+			continue
+		if(place.z != z0 || abs(place.x - x0) > DWARF_AI_PATH_RANGE || abs(place.y - y0) > DWARF_AI_PATH_RANGE)
+			continue
+		if(istype(I, /obj/item/stack))
+			var/obj/item/stack/S = I
+			if(istype(S, /obj/item/stack/sheet/planks))
+				stocks["planks"] += S.amount
+			else if(istype(S, /obj/item/stack/sheet/stone))
+				stocks["bricks"] += S.amount
+			else if(istype(S, /obj/item/stack/ore/stone))
+				stocks["rocks"] += S.amount
+			else if(istype(S, /obj/item/stack/ore/smeltable) && !istype(S, /obj/item/stack/ore/smeltable/sand))
+				stocks["ore"] += S.amount
+			else if(istype(S, /obj/item/stack/sheet/cloth))
+				stocks["cloth"] += S.amount
+		else if(istype(I, /obj/item/log/large))
+			stocks["logs"] += 3
+		else if(istype(I, /obj/item/log))
+			stocks["logs"]++
+		else if(istype(I, /obj/item/ingot))
+			stocks["bars"]++
+		else if(istype(I, /obj/item/reagent_containers))
+			if(dwarf_ai_is_drink_vessel(I))
+				stocks["drink"]++
+		else if((istype(I, /obj/item/food) || istype(I, /obj/item/growable)) && !istype(I, /obj/item/growable/seeds) && dwarf_ai_is_edible(I))
+			stocks["food"]++
+
+/// Marks trees near the stairs for felling while wood is short.
+/datum/overseer/proc/fell_trees()
+	var/datum/fortress_state/fort = GLOB.fortress
+	var/short = OVERSEER_WOOD - stocks["planks"] - stocks["logs"] * 4
+	for(var/key in fort.designations)
+		if(fort.designations[key] == DESIGNATE_CHOP)
+			short -= 12
+	if(short <= 0)
+		return
+	var/turf/centre = locate(x0, y0, z0)
+	var/list/trees = list()
+	for(var/obj/structure/plant/tree/tree in range(24, centre)) // any storey: checked below
+		if(!storey_of(tree) && !QDELETED(tree) && fort.may_plan_at(get_turf(tree), 0))
+			trees[tree] = get_dist(centre, tree)
+	sortTim(trees, GLOBAL_PROC_REF(cmp_numeric_asc), TRUE)
+	for(var/obj/structure/plant/tree/tree as anything in trees)
+		if(fort.designate(get_turf(tree), 0, DESIGNATE_CHOP))
+			short -= 12
+		if(short <= 0)
+			return
+
+/// TRUE when a dwarf the AI runs has, or could fetch, a tool for behaviour.
+/datum/overseer/proc/dwarf_tool_about(behaviour)
+	for(var/obj/item/I as anything in GLOB.world_items)
+		if(!QDELETED(I) && I.tool_behaviour == behaviour && I.z)
+			return TRUE
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(dwarf_ai_running(H) && dwarf_ai_tool(H, behaviour))
+			return TRUE
+	return FALSE
+
+/// How many rooms of plan id there are, begun ones too.
+/datum/overseer/proc/count_rooms(id)
+	. = 0
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.plan == id)
+			.++
+
+/// How many rooms are finished.
+/datum/overseer/proc/rooms_done()
+	. = 0
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.stage == OVERSEER_DONE)
+			.++
+
+/// TRUE when the overseer may mark out T on storey: no zone or burrow of the players is there.
+/datum/fortress_state/proc/may_plan_at(turf/T, storey)
+	return T && !stockpile_at(T, storey)
+
+// ---- saving ------------------------------------------------------------------------------
+
+/datum/fortress_state/proc/overseer_save_record(list/record)
+	record["overseer"] = overseer.to_list()
+
+/datum/fortress_state/proc/overseer_load_record(list/record)
+	overseer.from_list(record["overseer"])
+
+/datum/overseer/proc/to_list()
+	var/list/saved = list()
+	for(var/datum/overseer_room/room as anything in rooms)
+		saved += list(list("plan" = room.plan, "storey" = room.storey, "slot" = room.slot, "stage" = room.stage, "built" = room.built.Copy()))
+	return list("enabled" = enabled, "x" = x0, "y" = y0, "z" = z0, "way" = way, "rooms" = saved)
+
+/datum/overseer/proc/from_list(list/saved)
+	rooms = list()
+	deepest = 0
+	x0 = null
+	if(!islist(saved))
+		return
+	enabled = isnull(saved["enabled"]) || !!saved["enabled"]
+	if(!isnum(saved["x"]) || !isnum(saved["y"]) || !isnum(saved["z"]) || !locate(saved["x"], saved["y"], saved["z"]))
+		return
+	x0 = saved["x"]
+	y0 = saved["y"]
+	z0 = saved["z"]
+	way = saved["way"] == -1 ? -1 : 1
+	var/list/plans = overseer_plans()
+	for(var/list/entry in saved["rooms"])
+		if(!plans[entry["plan"]] || !isnum(entry["storey"]) || !isnum(entry["slot"]) || !STOREY_VALID(entry["storey"]) || !STOREY_IS_ROCK(entry["storey"]))
+			continue
+		var/datum/overseer_room/room = new
+		room.plan = entry["plan"]
+		room.storey = entry["storey"]
+		room.slot = clamp(round(entry["slot"]), 0, OVERSEER_SLOTS - 1)
+		room.stage = clamp(round(text2num("[entry["stage"]]")), OVERSEER_DIGGING, OVERSEER_DONE)
+		for(var/number in entry["built"])
+			if(isnum(number))
+				room.built |= number
+		rooms += room
+		deepest = min(deepest, room.storey)
+
+#undef OVERSEER_DIG_AT_ONCE
+#undef OVERSEER_FURNISH_AT_ONCE
+#undef OVERSEER_PATIENCE
+#undef OVERSEER_WOOD

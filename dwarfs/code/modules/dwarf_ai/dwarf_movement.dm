@@ -274,7 +274,9 @@
 
 /datum/ai_movement/dwarf/stop_moving_towards(datum/ai_controller/controller)
 	controller.movement_path = null
-	controller.blackboard["dwarf_target_storey"] = null
+	// Whoever has arrived still needs the storey for the work itself: it goes when the behavior is over.
+	if(!controller.current_movement_target)
+		controller.blackboard["dwarf_target_storey"] = null
 	pending_controllers -= controller
 	return ..()
 

@@ -108,10 +108,18 @@
 #define DESIGNATE_DIG "dig"
 #define DESIGNATE_CHOP "chop"
 #define DESIGNATE_CHANNEL "channel"
+#define DESIGNATE_STAIRS "stairs"
 /// The most tiles marked at once.
 #define DESIGNATE_MAX 400
 /// The most tiles one box of marks can be from side to side.
 #define DESIGNATE_MAX_SIDE 20
+
+// How far along a room of the overseer's is (dwarf_ai/overseer).
+#define OVERSEER_DIGGING 1
+#define OVERSEER_FURNISHING 2
+#define OVERSEER_DONE 3
+/// The rooms along one corridor, both sides together.
+#define OVERSEER_SLOTS 12
 
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"
