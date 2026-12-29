@@ -109,7 +109,7 @@
 	if(H.stat != CONSCIOUS || H.is_blind())
 		return list("id" = "blind", "name" = "", "text" = "You can't see where you are.", "unseen" = 1, "ways" = list())
 	var/storey = storey_of(H)
-	for(var/obj/structure/mineral_door/door in here)
+	for(var/obj/structure/mineral_door/door in here) // any storey: the storey is checked below
 		if(storey_of(door) == storey)
 			return FALSE // a doorway is part of neither room beside it
 	var/surface = is_on_surface(H)
