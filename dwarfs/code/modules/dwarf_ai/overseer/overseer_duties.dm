@@ -49,6 +49,18 @@
 	if(focus && world.time < focus_until)
 		.[focus] += 1 + round(hands / 4)
 
+/// The best farmer among those, or null when nobody is better at it than the rest.
+/datum/overseer/proc/best_grower(list/people)
+	RETURN_TYPE(/mob/living/carbon/human)
+	var/best = 0
+	for(var/mob/living/carbon/human/H as anything in people)
+		if(!can_work_labor(H, FORTRESS_LABOR_FARM))
+			continue
+		var/rank = H.get_skill_level(/datum/skill/farming) * 2 + (H.ai_controller.blackboard["dwarf_first_work"] == "farm")
+		if(rank > best)
+			best = rank
+			. = H
+
 /datum/overseer/proc/assign_duties()
 	var/list/free = list()
 	var/list/kept = list()
@@ -62,6 +74,19 @@
 	var/list/duties = overseer_duties()
 	// Somebody always digs and does what comes along.
 	var/most = max(hands - 2, round(hands / 2))
+	// Whoever knows most of farming farms: clumsy hands lose the seeds.
+	var/mob/living/carbon/human/grower = wanted["farm"] && most > 0 ? best_grower(free) : null
+	if(grower)
+		grower.ai_controller.blackboard["dwarf_first_work"] = "farm"
+		kept["farm"]++
+		most--
+		free -= grower
+		var/obj/item/hammer = length(free) ? dwarf_ai_tool(grower, TOOL_BUILDER_HAMMER) : null
+		if(hammer && wanted["build"])
+			if(dwarf_ai_is_stowed(grower, hammer))
+				dwarf_ai_withdraw_stowed(grower, hammer, grower.ai_controller)
+			if(hammer in grower.held_items)
+				grower.dropItemToGround(hammer)
 	// Only who has the builder's hammer can put things together, so they build while there is anything to.
 	for(var/mob/living/carbon/human/H as anything in free.Copy())
 		if(kept["build"] < wanted["build"] && most > 0 && dwarf_ai_tool(H, TOOL_BUILDER_HAMMER) && can_work_labor(H, duties["build"][1]))

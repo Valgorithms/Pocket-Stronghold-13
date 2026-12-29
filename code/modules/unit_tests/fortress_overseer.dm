@@ -46,6 +46,21 @@
 	overseer.assign_duties()
 	TEST_ASSERT_EQUAL(woodcutter.ai_controller.blackboard["dwarf_first_work"], "make", "who holds the axe makes planks while there are none")
 
+	// The one who knows farming farms, and leaves the hammer to others.
+	var/mob/living/carbon/human/farmer = made[5]
+	farmer.adjust_experience(/datum/skill/farming, 5000)
+	var/obj/item/builder_hammer/hammer = allocate(/obj/item/builder_hammer, get_turf(farmer))
+	farmer.put_in_hands(hammer)
+	var/datum/overseer_room/farm = new
+	farm.plan = "farm"
+	farm.stage = OVERSEER_DONE
+	overseer.rooms += farm
+	allocate(/obj/structure/blueprint/bed, base)
+	overseer.assign_duties()
+	TEST_ASSERT_EQUAL(farmer.ai_controller.blackboard["dwarf_first_work"], "farm", "the best farmer farms, hammer or not")
+	TEST_ASSERT(!overseer.open_blueprints() || !(hammer in farmer.held_items), "and puts the hammer down for a builder")
+	overseer.rooms -= farm
+
 	// Squads: half the hands, raised for a player's call without a barracks. A great beast an earlier test left would call up more.
 	for(var/mob/living/simple_animal/hostile/cave_dragon/megabeast/left in GLOB.mob_living_list)
 		qdel(left)

@@ -276,6 +276,9 @@
 	if(obstacle && obstacle != H) // It steps off the place itself, and comes back later for anything else.
 		return FALSE
 	if(!dwarf_ai_tool(H, TOOL_BUILDER_HAMMER))
+		// Who has it builds, and a farmer has other work.
+		if(controller.blackboard["dwarf_first_work"] == "farm")
+			return FALSE
 		var/obj/item/hammer = dwarf_ai_loose_tool(H, controller, TOOL_BUILDER_HAMMER)
 		if(!hammer)
 			return FALSE
