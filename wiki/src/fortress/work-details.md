@@ -14,10 +14,23 @@ Dwarves nobody is playing look after themselves with a scripted AI. In order, a 
 6. load and shoot the [siege engines](../defence/siege-engines.md) that have orders;
 7. go to bed when it is tired (see [Sleep and Rooms](../dwarf/sleep-rooms.md));
 8. change out of threadbare [clothes](clothes.md), or patch them;
-9. work: resetting [traps](mechanisms.md#traps) after an attack, its strange mood, mandates and workshop orders (including workbench, carpenter, stonecutter, tailor, brewery, press, demijohn, quern, stove, oven, loom, tanning rack, smelter, forge, anvil and butchering), mending old clothes, low-reserve brewing and cooking upkeep, [fishing](fishing.md) when food is short, [hunting](hunting.md) when meat or hides are, designated digging and felling, farming, looking after the [animals](animals.md#keeping-them), shearing [sheep](animals.md#wool), turning [screw pumps](water.md#screw-pumps) that are to be kept going and feeding [millstones](power.md#millstones) that are to be kept fed, then hauling orders and tidying goods into stockpiles;
+9. work: resetting [traps](mechanisms.md#traps) after an attack, its strange mood, mandates and workshop orders (including workbench, carpenter, stonecutter, tailor, brewery, press, demijohn, quern, stove, oven, loom, tanning rack, smelter, forge, anvil and butchering), mending old clothes, low-reserve brewing and cooking upkeep, [fishing](fishing.md) when food is short, [hunting](hunting.md) when meat or hides are, designated digging and felling, building blueprints (including walls, floors, doors, furniture and workshops), farming (laying muddy underground plots, sowing, weeding, fertilising and harvesting), processing raw materials (splitting logs into planks, chiseling rough stone into bricks, breaking up an emptied embark wagon, smelting ore, and smoothing or engraving halls and rooms), looking after the [animals](animals.md#keeping-them), shearing [sheep](animals.md#wool), turning [screw pumps](water.md#screw-pumps) that are to be kept going and feeding [millstones](power.md#millstones) that are to be kept fed, then hauling orders and tidying goods into stockpiles;
 10. otherwise go out: pray in a temple, sit in a tavern, or potter about. A dwarf that has worked too long goes out before working again.
 
 The AI runs unclaimed dwarves (unless the leader turns that off in the fortress's settings) and players' dwarves while their players are away (unless the player set their dwarf to rest). A dwarf the AI may not run sleeps where it stands. When its player comes back, or a new player claims it, the AI steps aside at once.
+
+### Autonomous fortress building and trade priority
+
+From arrival at the wagon, unplayed dwarves prioritise work that matches their embark profession, trained skills and assigned labors before falling back to general hauling and building: miners delve rock, woodcutters fell trees and saw logs into planks, masons and builders chisel rough rock into bricks, raise blueprints and smooth or engrave rooms, farmers gather soil to lay and weed muddy underground farm plots, cooks brew and prepare meals, and blacksmiths smelt ore and keep tools and cookware stocked.
+
+While autonomous fortress planning is on (the default), unplayed dwarves also lay out and expand an underground stronghold in stages from an entrance stairwell near the wagon (adopting an existing nearby staircase if a player already dug one, and steering clear of damp stone and cave-in spans):
+
+1. an airlock doorway, a three-tile-wide main corridor and separate stockpiles for food, drink, stone and wood, and general supplies so the surface wagon crates are unloaded underground;
+2. an underground muddy farm chamber and a workshop hall with a job board, carpenter's table, workbench and craftsdwarf's table;
+3. private bedrooms scaled to the population, a furnished tavern with tables, chairs and a drink barrel, and a temple;
+4. a brewery and kitchen wing (quern, brewery, barrels, stove and oven), a smithy (smelter, forge, anvil and quench barrel), a loom and tailor's table, a hospital bed, tombs for the fallen, and a surface trade depot.
+
+Once the wagon crates are unloaded into stockpiles, woodcutters break up the empty embark wagon for logs. Player designations, blueprints, work orders, work details and burrows always come first, and the leader or manager can pause or resume new autonomous plans with **Toggle Auto-Build** in the **Fortress** tab.
 
 ### Cross-storey navigation and burrows
 

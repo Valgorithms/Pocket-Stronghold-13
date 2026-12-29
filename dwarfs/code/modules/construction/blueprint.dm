@@ -23,8 +23,11 @@
 	///How much exp the blueprint will award
 	var/build_exp
 
+GLOBAL_LIST_EMPTY(fortress_blueprints)
+
 /obj/structure/blueprint/Initialize()
 	. = ..()
+	GLOB.fortress_blueprints += src
 	if(!display_structure)
 		display_structure = target_structure
 
@@ -42,6 +45,7 @@
 		. += "<br>[get_req_amount(req)-get_amount(req)] [get_req_name(req)]"
 
 /obj/structure/blueprint/Destroy()
+	GLOB.fortress_blueprints -= src
 	var/turf/drop = get_turf(src)
 	var/own_storey = storey_of(src)
 	for(var/obj/item/I in contents.Copy())

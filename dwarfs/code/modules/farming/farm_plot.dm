@@ -32,6 +32,13 @@
 	/// Active weed regrowth timer id.
 	var/weed_timerid
 
+/// Every laid farm plot across storeys.
+GLOBAL_LIST_EMPTY(farm_plots)
+
+/obj/structure/farm_plot/Initialize(mapload)
+	. = ..()
+	GLOB.farm_plots += src
+
 /// TRUE when seeds grow in this plot.
 /obj/structure/farm_plot/proc/takes_seeds(obj/item/growable/seeds/seeds)
 	return seeds.plant && (!length(allowed_species) || (initial(seeds.plant.species) in allowed_species))
@@ -135,6 +142,7 @@
 	// .+=water_text
 
 /obj/structure/farm_plot/Destroy()
+	GLOB.farm_plots -= src
 	if(weed_timerid)
 		deltimer(weed_timerid)
 		weed_timerid = null

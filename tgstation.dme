@@ -1390,6 +1390,7 @@
 #include "dwarfs\code\modules\dwarf_ai\dwarf_farming.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_feeding.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_fishing.dm"
+#include "dwarfs\code\modules\dwarf_ai\dwarf_fort_builder.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_hauling.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_homeward.dm"
 #include "dwarfs\code\modules\dwarf_ai\dwarf_hunting.dm"

@@ -54,13 +54,17 @@
 	var/hunter = labor_given_by_name(H, FORTRESS_LABOR_HUNT)
 	if(hunter && (dwarf_ai_dress_game(H, controller) || dwarf_ai_go_hunting(H, controller)))
 		return TRUE
+	if(!child && dwarf_ai_work_by_trade(H, controller))
+		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_craft(H, controller))
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_labour(H, controller))
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_build_blueprint(H, controller))
 		return TRUE
-	if(can_work_labor(H, FORTRESS_LABOR_FARM) && (dwarf_ai_farm(H, controller, harvest_only = child) || (!child && (dwarf_ai_shear(H, controller) || dwarf_ai_husbandry(H, controller) || dwarf_ai_keep_bees(H, controller)))))
+	if(can_work_labor(H, FORTRESS_LABOR_FARM) && (dwarf_ai_farm(H, controller, harvest_only = child) || (!child && (dwarf_ai_lay_farm_plots(H, controller) || dwarf_ai_shear(H, controller) || dwarf_ai_husbandry(H, controller) || dwarf_ai_keep_bees(H, controller)))))
+		return TRUE
+	if(!child && dwarf_ai_process_materials(H, controller))
 		return TRUE
 	if(dwarf_ai_fish(H, controller))
 		return TRUE
@@ -90,22 +94,20 @@
 				controller.blackboard[BB_DWARF_HAUL_PILE] = pile
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
 				return TRUE
-			// Nothing of its kind left in reach: done if on the stockpile's storey, else unclaim.
+			// Nothing of its kind left on this or connected storeys: done if near the stockpile, else unclaim.
 			controller.blackboard[BB_DWARF_HAUL_ORDER] = null
 			if(order.claimant_key == fortress_member_key(H))
-				if(pile && (!GLOB.storey_pieces_count || pile.storey == storey_of(H)))
+				if(pile_near)
 					fort.complete_order(order)
 				else
 					fort.unclaim_order(H, order)
 
 	if(can_work_labor(H, FORTRESS_LABOR_TIDY))
 		var/list/spot_cache = list()
-		for(var/atom/movable/AM in oview(DWARF_HAUL_SIGHT, H))
-			if(!same_storey(H, AM))
-				continue
+		for(var/atom/movable/AM as anything in dwarf_haul_candidates(H, DWARF_HAUL_SIGHT))
 			if(isitem(AM))
 				var/obj/item/goods = AM
-				if(!dwarf_haul_goods(H, controller, goods))
+				if(!dwarf_haul_goods(H, controller, goods, TRUE))
 					continue
 				pile = dwarf_haul_pile_for(H, goods, spot_cache)
 				if(pile)
@@ -113,10 +115,10 @@
 					controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
 					return TRUE
 				continue
-			// Unload unlocked wagon crates outside stockpiles into matching stockpiles.
-			if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM) && !fort.stockpile_at(AM.loc, storey_of(AM)))
+			// Unload unlocked wagon crates outside stockpiles into matching stockpiles (including across storeys).
+			if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE) && !fort.stockpile_at(AM.loc, storey_of(AM)))
 				for(var/obj/item/goods in AM.contents)
-					if(!dwarf_haul_goods(H, controller, goods))
+					if(!dwarf_haul_goods(H, controller, goods, TRUE))
 						continue
 					pile = dwarf_haul_pile_for(H, goods, spot_cache)
 					if(pile)
@@ -134,6 +136,8 @@
 	if(can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_auto_chop(H, controller))
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_survival_craft(H, controller))
+		return TRUE
+	if(!H.is_child() && dwarf_ai_fort_upkeep(H, controller))
 		return TRUE
 	return FALSE
 
@@ -200,35 +204,60 @@
 	carrying.set_storey(storey_of(H))
 	return TRUE
 
-/// Finds a nearby blueprint on H's storey and either supplies a missing material or hammers it built.
+/// Finds a nearby blueprint (same storey preferred, connected storeys fallback) and supplies a missing material or hammers it built.
 /proc/dwarf_ai_build_blueprint(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
-	var/obj/structure/blueprint/best
-	var/best_dist = INFINITY
-	for(var/obj/structure/blueprint/bp in range(DWARF_HAUL_SIGHT, H))
-		if(QDELETED(bp) || !isturf(bp.loc) || !same_storey(H, bp) || controller.has_failed(bp))
+	var/obj/structure/blueprint/best_same
+	var/best_same_dist = INFINITY
+	var/obj/structure/blueprint/best_conn
+	var/best_conn_score = INFINITY
+	for(var/obj/structure/blueprint/bp as anything in GLOB.fortress_blueprints)
+		if(QDELETED(bp) || !isturf(bp.loc) || bp.z != H.z || !dwarf_ai_storey_near(H, bp) || controller.has_failed(bp))
+			continue
+		var/dist = get_dist(H, bp)
+		if(dist > DWARF_AI_PATH_RANGE)
 			continue
 		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, bp.loc, storey_of(bp)))
 			continue
-		var/dist = get_dist(H, bp)
-		if(dist < best_dist)
-			best_dist = dist
-			best = bp
+		if(same_storey(H, bp))
+			if(dist < best_same_dist)
+				best_same_dist = dist
+				best_same = bp
+		else if(!best_same)
+			var/score = dwarf_ai_storey_dist(H, bp)
+			if(score < best_conn_score)
+				best_conn_score = score
+				best_conn = bp
+	var/obj/structure/blueprint/best = best_same || best_conn
 	if(!best)
 		return FALSE
-	for(var/req in best.reqs)
-		var/missing = best.get_req_amount(req) - best.get_amount(req)
-		if(missing <= 0)
-			continue
-		var/obj/item/mat = dwarf_ai_find_blueprint_mat(H, controller, best, req)
-		if(!mat)
-			controller.note_failed(best)
-			return FALSE
-		if((mat in H.held_items) || dwarf_ai_is_stowed(H, mat))
-			controller.blackboard["dwarf_blueprint_item"] = WEAKREF(mat)
-			controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_add, best)
-		else
-			controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, mat)
-		return TRUE
+	if(length(best.reqs))
+		for(var/req in best.reqs)
+			var/missing = best.get_req_amount(req) - best.get_amount(req)
+			if(missing <= 0)
+				continue
+			var/obj/item/mat = dwarf_ai_find_blueprint_mat(H, controller, best, req)
+			if(!mat)
+				controller.note_failed(best)
+				return FALSE
+			if((mat in H.held_items) || dwarf_ai_is_stowed(H, mat))
+				controller.blackboard["dwarf_blueprint_item"] = WEAKREF(mat)
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_add, best)
+			else
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, mat)
+			return TRUE
+	else if(istype(best, /obj/structure/blueprint/wall) || istype(best, /obj/structure/blueprint/floor))
+		var/have_amt = length(best.contents) ? best.get_amount(best.contents[1].type) : 0
+		if(have_amt < best.get_req_amount(null))
+			var/obj/item/mat = dwarf_ai_find_blueprint_mat(H, controller, best, null)
+			if(!mat)
+				controller.note_failed(best)
+				return FALSE
+			if((mat in H.held_items) || dwarf_ai_is_stowed(H, mat))
+				controller.blackboard["dwarf_blueprint_item"] = WEAKREF(mat)
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/blueprint_add, best)
+			else
+				controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, mat)
+			return TRUE
 	var/atom/obstacle = best.in_the_way()
 	if(obstacle && obstacle != H) // It steps off the place itself, and comes back later for anything else.
 		controller.note_failed(best)
@@ -292,9 +321,31 @@
 					. = inner
 					break
 
+/proc/dwarf_ai_wall_floor_mat_ok(obj/item/I, obj/structure/blueprint/bp)
+	if(!isstack(I) || !I.materials)
+		return FALSE
+	var/datum/material/M = get_material(I.materials)
+	if(!M)
+		return FALSE
+	if(istype(bp, /obj/structure/blueprint/wall))
+		var/obj/structure/blueprint/wall/W = bp
+		if(!M.wall_type || (W.material_type && I.materials != W.material_type))
+			return FALSE
+		return istype(I, /obj/item/stack/sheet/stone) || istype(I, /obj/item/stack/sheet/planks)
+	if(istype(bp, /obj/structure/blueprint/floor))
+		var/obj/structure/blueprint/floor/F = bp
+		if(F.material_type && I.materials != F.material_type)
+			return FALSE
+		if(istype(bp, /obj/structure/blueprint/floor/wooden))
+			return M.mat == MATERIAL_WOOD && istype(I, /obj/item/stack/sheet/planks)
+		return M.mat == MATERIAL_STONE && istype(I, /obj/item/stack/sheet/stone)
+	return FALSE
+
 /proc/dwarf_ai_matches_blueprint_req(obj/item/I, obj/structure/blueprint/bp, req)
 	if(QDELETED(I) || !istype(I))
 		return FALSE
+	if(isnull(req) && (istype(bp, /obj/structure/blueprint/wall) || istype(bp, /obj/structure/blueprint/floor)))
+		return dwarf_ai_wall_floor_mat_ok(I, bp)
 	var/matched = bp.get_req(I)
 	if(isnull(matched) || matched != req)
 		return FALSE
@@ -303,15 +354,17 @@
 	return TRUE
 
 /datum/ai_behavior/dwarf_need/blueprint_add/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
-	return !QDELETED(bp) && same_storey(H, bp)
+	return !QDELETED(bp) && dwarf_ai_storey_near(H, bp)
 
 /datum/ai_behavior/dwarf_need/blueprint_add/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
+	if(!same_storey(H, bp))
+		return FALSE
 	var/datum/weakref/mat_ref = controller.blackboard["dwarf_blueprint_item"]
 	controller.blackboard["dwarf_blueprint_item"] = null
 	var/obj/item/I = mat_ref?.resolve()
 	if(QDELETED(I) || (I.loc != H && !(I in H.held_items)))
 		for(var/obj/item/held in H.held_items)
-			if(bp.get_req(held) && (bp.get_req_amount(held) - bp.get_amount(held) > 0))
+			if((length(bp.reqs) ? (bp.get_req(held) && (bp.get_req_amount(held) - bp.get_amount(held) > 0)) : dwarf_ai_wall_floor_mat_ok(held, bp)))
 				I = held
 				break
 	if(QDELETED(I))
@@ -327,9 +380,11 @@
 	return bp.get_amount(I) > before || QDELETED(I)
 
 /datum/ai_behavior/dwarf_need/blueprint_build/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
-	return !QDELETED(bp) && same_storey(H, bp)
+	return !QDELETED(bp) && dwarf_ai_storey_near(H, bp)
 
 /datum/ai_behavior/dwarf_need/blueprint_build/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/structure/blueprint/bp)
+	if(!same_storey(H, bp))
+		return FALSE
 	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_BUILDER_HAMMER)
 	if(!hammer || !dwarf_ai_wield(H, hammer))
 		return FALSE
@@ -396,18 +451,50 @@
 			return order
 	return null
 
+/// Candidate loose items and wagon crates for hauling: H's own storey first, then connected storeys around H and embark wagons.
+/proc/dwarf_haul_candidates(mob/living/carbon/human/H, sight_range = DWARF_HAUL_SIGHT)
+	. = list()
+	if(!H || !isturf(H.loc))
+		return
+	var/list/seen = alist()
+	var/list/heaps = alist()
+	for(var/atom/movable/AM in oview(sight_range, H))
+		if(QDELETED(AM) || !same_storey(H, AM) || istype(AM, /obj/structure/storey) || seen[AM])
+			continue
+		if(istype(AM, /obj/item/growable) && dwarf_ai_enough_of_heap(heaps, AM))
+			continue
+		seen[AM] = TRUE
+		. += AM
+	var/list/anchors = list(H)
+	for(var/obj/structure/embark_wagon/W as anything in GLOB.embark_wagons)
+		if(!QDELETED(W) && isturf(W.loc) && W.z == H.z && get_dist(H, W) <= DWARF_AI_PATH_RANGE)
+			anchors |= W
+	for(var/atom/anchor as anything in anchors)
+		var/scan = anchor == H ? sight_range : 8
+		for(var/atom/movable/AM in range(scan, anchor)) // any storey: filtered by dwarf_ai_storey_near below
+			if(QDELETED(AM) || istype(AM, /obj/structure/storey) || seen[AM])
+				continue
+			if(!isitem(AM) && !istype(AM, /obj/structure/closet/crate))
+				continue
+			if(!dwarf_ai_storey_near(H, AM) || get_dist(H, AM) > DWARF_AI_PATH_RANGE)
+				continue
+			if(istype(AM, /obj/item/growable) && dwarf_ai_enough_of_heap(heaps, AM))
+				continue
+			seen[AM] = TRUE
+			. += AM
+
 /// TRUE when goods are loose or crated things a hauler should carry to a stockpile.
-/proc/dwarf_haul_goods(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/goods)
+/proc/dwarf_haul_goods(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/goods, allow_connected = FALSE)
 	if(QDELETED(goods) || goods.anchored || goods.w_class > WEIGHT_CLASS_BULKY || !trade_category(goods))
 		return FALSE
 	var/turf/T
 	if(isturf(goods.loc))
-		if(!same_storey(H, goods) || controller.has_failed(goods))
+		if((allow_connected ? !dwarf_ai_storey_near(H, goods) : !same_storey(H, goods)) || controller.has_failed(goods))
 			return FALSE
 		T = goods.loc
 	else if(istype(goods.loc, /obj/structure/closet/crate))
 		var/obj/structure/closet/crate/C = goods.loc
-		if(!dwarf_ai_crate_usable(H, controller, C) || controller.has_failed(goods))
+		if(!dwarf_ai_crate_usable(H, controller, C, allow_connected) || controller.has_failed(goods))
 			return FALSE
 		T = C.loc
 	else
@@ -423,34 +510,34 @@
 			return FALSE
 	return TRUE
 
-/// The closest loose or crated goods in sight that pile takes, or null.
+/// The closest loose or crated goods (same storey preferred, connected storeys fallback) that pile takes, or null.
 /proc/dwarf_haul_find(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/stockpile/pile)
-	var/best_dist = INFINITY
-	for(var/atom/movable/AM in oview(DWARF_HAUL_SIGHT, H))
-		if(!same_storey(H, AM))
+	var/best_score = INFINITY
+	for(var/atom/movable/AM as anything in dwarf_haul_candidates(H, DWARF_HAUL_SIGHT))
+		var/score = dwarf_ai_storey_dist(H, AM)
+		if(score >= best_score)
 			continue
 		if(isitem(AM))
 			var/obj/item/goods = AM
-			if(!pile.takes(goods) || !dwarf_haul_goods(H, controller, goods))
+			if(!pile.takes(goods) || !dwarf_haul_goods(H, controller, goods, TRUE))
 				continue
-			var/dist = get_dist(H, goods)
-			if(dist < best_dist)
-				best_dist = dist
-				. = goods
+			best_score = score
+			. = goods
 			continue
-		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM))
-			var/dist = get_dist(H, AM)
-			if(dist >= best_dist)
-				continue
+		if(istype(AM, /obj/structure/closet/crate) && dwarf_ai_crate_usable(H, controller, AM, TRUE))
 			for(var/obj/item/goods in AM.contents)
-				if(pile.takes(goods) && dwarf_haul_goods(H, controller, goods))
-					best_dist = dist
+				if(pile.takes(goods) && dwarf_haul_goods(H, controller, goods, TRUE))
+					best_score = score
 					. = goods
 					break
 
 /// The nearest stockpile (same storey preferred, connected storeys within DWARF_AI_MAX_STOREY_DELTA) that takes goods and has room, or null.
+/// Specific-category stockpiles take precedence over STOCKPILE_ANYTHING when within reasonable reach, as in Dwarf Fortress.
 /proc/dwarf_haul_pile_for(mob/living/carbon/human/H, obj/item/goods, list/spot_cache)
-	var/best_score = INFINITY
+	var/datum/stockpile/best_specific
+	var/best_specific_score = INFINITY
+	var/datum/stockpile/best_any
+	var/best_any_score = INFINITY
 	for(var/datum/stockpile/S as anything in GLOB.fortress.stockpiles)
 		if(stockpile_is_zone(S.kind) || S.z != H.z || !S.takes(goods))
 			continue
@@ -461,9 +548,17 @@
 		if(!spot || get_dist(H, spot) > DWARF_AI_PATH_RANGE)
 			continue
 		var/score = get_dist(H, spot) + delta * 8
-		if(score < best_score)
-			best_score = score
-			. = S
+		if(S.kind != STOCKPILE_ANYTHING)
+			if(score < best_specific_score)
+				best_specific_score = score
+				best_specific = S
+		else if(score < best_any_score)
+			best_any_score = score
+			best_any = S
+	// Keep stone and wood out of general stockpiles when a dedicated stone/wood pile exists, and prefer specific piles.
+	if(best_specific)
+		return best_specific
+	return best_any
 
 /// The stockpile tile nearest H with room for another thing, or null.
 /proc/dwarf_haul_spot(mob/living/carbon/human/H, datum/stockpile/pile, list/spot_cache)
@@ -471,13 +566,16 @@
 		return spot_cache[pile]
 	var/best_dist = INFINITY
 	for(var/turf/T as anything in pile.turfs())
-		if(!isopenturf(T) || T.is_blocked_turf(TRUE, storey = pile.storey))
+		if(!storey_walkable(T, pile.storey) || T.is_blocked_turf(TRUE, storey = pile.storey))
 			continue
 		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, T, pile.storey))
 			continue
+		var/obj/structure/storey/dug/D = pile.storey < 0 ? storey_piece_at(T, pile.storey, /obj/structure/storey/dug) : null
+		if(D?.fluid || liquid_covers(T, pile.storey, 1))
+			continue
 		var/things = 0
-		for(var/obj/item/I in T)
-			if(storey_of(I) == pile.storey)
+		for(var/atom/movable/AM as anything in storey_contents_at(T, pile.storey))
+			if(isitem(AM))
 				things++
 		if(things >= DWARF_HAUL_TILE_MAX)
 			continue
@@ -492,12 +590,13 @@
 /proc/dwarf_haul_drop_where_standing(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	var/obj/item/carried = controller.blackboard[BB_DWARF_HAUL_ITEM]
 	if(!QDELETED(carried) && (carried in H.held_items))
-		H.dropItemToGround(carried)
+		if(H.dropItemToGround(carried))
+			carried.set_storey(storey_of(H))
 	controller.blackboard[BB_DWARF_HAUL_ITEM] = null
 	controller.blackboard[BB_DWARF_HAUL_PILE] = null
 
 /datum/ai_behavior/dwarf_need/haul_pick/usable(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/goods)
-	return dwarf_haul_goods(H, controller, goods) && (can_work_labor(H, FORTRESS_LABOR_HAUL) || can_work_labor(H, FORTRESS_LABOR_TIDY))
+	return dwarf_haul_goods(H, controller, goods, TRUE) && (can_work_labor(H, FORTRESS_LABOR_HAUL) || can_work_labor(H, FORTRESS_LABOR_TIDY))
 
 /datum/ai_behavior/dwarf_need/haul_pick/use(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/goods)
 	if(!dwarf_haul_goods(H, controller, goods) || !dwarf_ai_take_item(H, goods, controller))

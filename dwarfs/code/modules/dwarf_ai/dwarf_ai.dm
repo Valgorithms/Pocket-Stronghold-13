@@ -70,6 +70,8 @@
 		if(H.stat == DEAD || H.client || H.adventurer || H.beast_form || H.snatched || H.marching || ps13_discord_mob_played(H))
 			continue
 		if(dwarf_ai_allowed(H))
+			if(!istype(H.ai_controller, /datum/ai_controller/dwarf) && LAZYLEN(H.do_afters) > (LAZYACCESS(H.do_afters, DOAFTER_SOURCE_GETTING_UP) ? 1 : 0))
+				continue
 			dwarf_ai_take(H)
 		else
 			dwarf_ai_release(H)
@@ -629,10 +631,12 @@
 			best = depot
 	if(best)
 		return best
-	if(my_storey == 0)
-		for(var/datum/stockpile/S as anything in GLOB.fortress?.stockpiles)
-			if(S.z == H.z && S.storey == my_storey && (S.kind == FORTRESS_TAVERN || S.kind == FORTRESS_TEMPLE))
-				return locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z)
+	for(var/datum/stockpile/S as anything in GLOB.fortress?.stockpiles)
+		if(S.z == H.z && S.storey == my_storey && (S.kind == FORTRESS_TAVERN || S.kind == FORTRESS_TEMPLE))
+			return locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z)
+	for(var/datum/stockpile/S as anything in GLOB.fortress?.stockpiles)
+		if(S.z == H.z && S.storey == my_storey && !stockpile_is_zone(S.kind))
+			return locate(round((S.x1 + S.x2) / 2), round((S.y1 + S.y2) / 2), S.z)
 	return null
 
 /// A hostile creature H can see on its storey within range, closest first, or null.
