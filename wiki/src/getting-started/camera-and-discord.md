@@ -29,12 +29,30 @@ The play page in Discord runs the whole of Fortress Mode without the BYOND clien
 
 - **Move** with WASD or the arrow keys, and walk onto stairs to change storeys. On a phone, use the walking buttons.
 - **Click** to use, take or mine, and **right-click** a tile for everything you can do there. Walking away breaks off work you have started.
-- **Click far ground** to walk there. Your dwarf goes round walls, opens doors and takes stairs and ladders. **Walk here** in the right-click menu, which a phone opens when you press and hold, walks to anything you can see. Any movement key takes over. To turn walking by a plain click off or on, press **Click to walk** in the page's menu (Escape, or the ☰ button on the picture).
+- **Click far ground** to walk there while you are on help intent. Your dwarf goes round walls, opens doors and takes stairs and ladders. A plain click doesn't walk while you are about to throw or hold a gun or a builder's hammer. **Walk here** in the right-click menu, which a phone opens when you press and hold, always works and walks to anything you can see. Any movement key takes over. To turn walking by a plain click off or on, press **Click to walk** in the page's menu (Escape, or the ☰ button on the picture).
 - **Tab** lists every command, **T** talks and **?** shows the keys. **B** sits you down on the seat you stand on, or gets you up.
 - **If your dwarf dies**, the page asks whether you want to play another dwarf, return to the lobby or stay with the body. You can also choose later under Commands. In an adventure you can return to the lobby or stay.
 - **Return to Lobby** under Commands leaves the fortress. Your dwarf rests or works while you are away, as set on the fortress's page.
 
 If you have not linked a BYOND account, other players see you as "Discord player" and four digits.
+
+### Typing what to do
+
+Press **/** and type a command, or choose **Command** beside the line under the chat. While you type, the line shows what is around you and where it is. Pick one with the arrow keys or Tab, and press Enter.
+
+| Type | What happens |
+| --- | --- |
+| `take axe` | You walk to the axe and pick it up, or take it out of your bag. |
+| `chop 2.oak` | You go for the second nearest oak. `chop oak with axe` takes the axe in hand first. |
+| `look urist` | You look closer at them. |
+| `give bread to urist`, `put rope in crate`, `throw stone at urist` | You use what you carry on somebody or something. |
+| `wear boots`, `take off boots`, `drop axe`, `stow axe` | You put on, take off, drop or put away what you carry. |
+| `north 3`, `sw`, `go to well` | You walk. Without a number you go up to 30 tiles, until something is in the way or you get hurt. |
+| `take stick; take flint` | You do up to five things, one after the other. |
+| `'hello` | You say hello. |
+| `rest` | Every command of your character works by its name. |
+
+`attack`, `use`, `open`, `eat`, `drink` and `climb` work too, and so does anything in a thing's right-click menu, such as `examine`. Any movement key, click or other button breaks off what is left of the line.
 
 ### The page with side tabs
 

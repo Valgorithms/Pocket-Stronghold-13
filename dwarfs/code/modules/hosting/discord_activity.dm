@@ -137,6 +137,8 @@
 	var/route_tries = 0
 	/// When the climb the way has come to must be over, or 0 when nobody climbs.
 	var/route_climb_until = 0
+	/// How well the watched body was when a typed walk began, or at its last step.
+	var/stride_health = 0
 	/// Fortress record ID this lobby watcher is waiting to start/wake.
 	var/waiting_fortress_id = null
 	/// REF of the dead body whose player was asked what to do next, so that they are asked once.
@@ -668,6 +670,8 @@
 /datum/discord_activity/ps13/on_watch_reaped(datum/discord_watch/W)
 	var/mob/M = W?.target_mob()
 	W.walk_dir = 0
+	W.stride = 0
+	W.end_route(src)
 	if(W.playing && !fortress_lobby())
 		LAZYSET(plays_on, W.discord_id, TRUE)
 	close_all_watch_uis(W)
@@ -1566,7 +1570,21 @@
 	return !is_type_in_typecache(held, from_afar)
 
 /datum/discord_activity/ps13/offers_walk_to(datum/discord_watch/W, mob/M, atom/A)
-	return A != M && (isturf(A) || isturf(A.loc)) && get_turf(A) != get_turf(M) && walks_off(M)
+	return A != M && (isturf(A) || isturf(A.loc)) && (get_turf(A) != get_turf(M) || !isturf(A) && storey_of(A) != storey_of(M)) && walks_off(M)
+
+/datum/discord_activity/ps13/is_working(datum/discord_watch/W, mob/M)
+	return length(M.progressbars) > 0
+
+/datum/discord_activity/ps13/stride_begins(datum/discord_watch/ps13/W, mob/living/M)
+	W.stride_health = isliving(M) ? M.health : 0
+
+/datum/discord_activity/ps13/stride_danger(datum/discord_watch/ps13/W, mob/living/M)
+	if(!isliving(M))
+		return null
+	if(M.health < W.stride_health - 0.5)
+		return span_warning("You stop walking: you are hurt.")
+	W.stride_health = M.health
+	return null
 
 /datum/discord_activity/ps13/walk_to_next(datum/discord_watch/ps13/W, mob/M)
 	if(!walks_off(M))
