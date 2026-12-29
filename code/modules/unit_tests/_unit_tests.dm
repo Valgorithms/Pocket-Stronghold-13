@@ -158,6 +158,7 @@
 #include "game_switch.dm"
 #include "gameplay_audit.dm"
 #include "home_civ.dm"
+#include "game_mode_choice.dm"
 #include "host_lifecycle.dm"
 #include "lobby_screen.dm"
 #include "making_windows.dm"

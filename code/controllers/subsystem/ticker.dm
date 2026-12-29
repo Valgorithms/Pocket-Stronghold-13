@@ -196,6 +196,14 @@ SUBSYSTEM_DEF(ticker)
 				Master.SetRunLevel(RUNLEVEL_POSTGAME)
 
 
+/// One of the runnable modes, or the fortress itself when none can be drawn: without a
+/// probability in the config nothing is runnable, and the round would never begin.
+/datum/controller/subsystem/ticker/proc/pick_runnable_mode(list/runnable_modes)
+	if(!length(runnable_modes))
+		log_game("No game mode can be drawn for '[GLOB.master_mode]', so the round starts as 'dwarfs'.")
+		return config.pick_mode("dwarfs")
+	return pickweight(runnable_modes) || pick(runnable_modes) // or too few roundtypes, all run too recently
+
 /datum/controller/subsystem/ticker/proc/setup()
 	to_chat(world, span_green(" -- Starting simulation... -- "))
 	var/init_start = world.timeofday
@@ -214,12 +222,7 @@ SUBSYSTEM_DEF(ticker)
 					mode = smode
 
 		if(!mode)
-			if(!runnable_modes.len)
-				to_chat(world, span_green("<B>Error setting up game!</B> Reverting to pre-game lobby."))
-				return FALSE
-			mode = pickweight(runnable_modes)
-			if(!mode)	//too few roundtypes all run too recently
-				mode = pick(runnable_modes)
+			mode = pick_runnable_mode(runnable_modes)
 
 	else
 		mode = config.pick_mode(GLOB.master_mode)
