@@ -2,6 +2,7 @@
 /// waves when no observer ghosts volunteer, and observer ghost takeover.
 /datum/unit_test/round_ai_dwarves
 	var/list/made = list()
+	var/list/old_dwarves
 	var/datum/fortress_state/old_fort
 	var/old_from_file
 	var/old_ai_work
@@ -10,6 +11,8 @@
 	old_fort = GLOB.fortress
 	var/datum/fortress_state/fort = new
 	GLOB.fortress = fort
+	old_dwarves = GLOB.dwarf_list.Copy()
+	GLOB.dwarf_list = list()
 
 	var/datum/embark_site/site = embark_site()
 	old_from_file = site.from_file
@@ -85,4 +88,9 @@
 	for(var/atom/movable/A as anything in made)
 		if(!QDELETED(A))
 			qdel(A)
+	if(islist(old_dwarves))
+		GLOB.dwarf_list = list()
+		for(var/mob/living/carbon/human/H as anything in old_dwarves)
+			if(!QDELETED(H))
+				GLOB.dwarf_list += H
 	return ..()
