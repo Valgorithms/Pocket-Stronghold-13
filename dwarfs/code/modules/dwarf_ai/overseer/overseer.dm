@@ -13,6 +13,9 @@
 // - overseer_model.dm: Ada, a language model that says what comes next.
 // - overseer_talk.dm: talking with the dwarves.
 // - overseer_work.dm: what dwarves do for it that nobody marks out: planks, bricks, farm plots.
+// - overseer_orders.dm: what the workshops are to make.
+// - overseer_trade.dm: caravans, the liaison, messengers, petitions and who holds which office.
+// - overseer_war.dm: squads, their arms and training, and the fight against what comes for the fortress.
 //
 // Every half minute it looks after the rooms begun, and when hands are free it begins the
 // room that is wanted most. It keeps out of rock and rooms that players use.
@@ -44,6 +47,7 @@
 	var/deepest = 0
 	/// Rounds until it looks for a place again after finding none.
 	var/tmp/look_again = 0
+	var/tmp/looked = 0
 	/// The id of the plan somebody asked for next (the coordinator, or a player through Ada), or null.
 	var/asked_for
 	/// TRUE when a player asked for it: then it is built whether the fortress needs it or not.
@@ -87,7 +91,8 @@
 		if(look_again > 0)
 			look_again--
 			return
-		look_again = 10
+		// Soon again at first: the wagon may still be on its way.
+		look_again = min(++looked, 10)
 		if(!find_site())
 			return
 	take_stock()
@@ -110,8 +115,11 @@
 	surface_works()
 	if(digging < OVERSEER_DIG_AT_ONCE && furnishing < OVERSEER_FURNISH_AT_ONCE && dwarf_tool_about(TOOL_PICKAXE))
 		begin_next()
+	keep_orders()
 	assign_duties()
 	improve()
+	do_business()
+	muster()
 	consider()
 
 /// Begins the room that is wanted most, or the one asked for. Returns it, or null.
@@ -145,12 +153,15 @@
 /// Counts what lies about on the fortress's levels, for deciding what is wanted.
 /datum/overseer/proc/take_stock()
 	stocks = list("planks" = 0, "logs" = 0, "bricks" = 0, "rocks" = 0, "bars" = 0, "ore" = 0, "food" = 0, "drink" = 0, "cloth" = 0)
+	wares = list()
 	var/checked = 0
 	for(var/obj/item/I as anything in GLOB.world_items)
 		if(!(++checked % 500))
 			CHECK_TICK
 		if(QDELETED(I))
 			continue
+		if(I.for_merchants)
+			wares += WEAKREF(I)
 		var/atom/place = I.loc
 		if(!isturf(place) && !istype(place, /obj/structure/closet/crate))
 			continue
@@ -241,7 +252,7 @@
 	var/list/saved = list()
 	for(var/datum/overseer_room/room as anything in rooms)
 		saved += list(list("plan" = room.plan, "storey" = room.storey, "slot" = room.slot, "stage" = room.stage, "built" = room.built.Copy()))
-	return list("enabled" = enabled, "x" = x0, "y" = y0, "z" = z0, "way" = way, "rooms" = saved)
+	return list("enabled" = enabled, "x" = x0, "y" = y0, "z" = z0, "way" = way, "rooms" = saved, "orders" = orders_to_list(), "squads" = own_squads.Copy())
 
 /datum/overseer/proc/from_list(list/saved)
 	rooms = list()
@@ -249,6 +260,11 @@
 	x0 = null
 	if(!islist(saved))
 		return
+	orders_from_list(saved["orders"])
+	own_squads = list()
+	for(var/id in saved["squads"])
+		if(istext(id))
+			own_squads |= id
 	enabled = isnull(saved["enabled"]) || !!saved["enabled"]
 	if(!isnum(saved["x"]) || !isnum(saved["y"]) || !isnum(saved["z"]) || !locate(saved["x"], saved["y"], saved["z"]))
 		return

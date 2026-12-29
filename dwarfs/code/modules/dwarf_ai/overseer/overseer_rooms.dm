@@ -99,7 +99,7 @@
 		"hall" = list(1 + round(pop / 16), 72),
 		"kitchen" = list(1 + round(pop / 20), 70),
 		"temple" = list(1 + round(pop / 40), 60),
-		"crafts" = list(1 + round(pop / 25), 58),
+		"crafts" = list(1 + round(pop / 25), 88),
 		"tailor" = list(1 + round(pop / 25), 55),
 		"wardrobe" = list(1 + round(pop / 20), 52),
 		"barracks" = list(pop >= 10 ? 1 + round(pop / 20) : 0, 56),

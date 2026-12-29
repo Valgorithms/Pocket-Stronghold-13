@@ -246,13 +246,13 @@
 
 /proc/dwarf_ai_run_work_up(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/I, obj/item/tool)
 	H.face_atom(I)
-	// A rock is a moment's work: it takes the next one beside it too.
+	// It takes the next one beside it too.
 	for(var/i in 1 to 10)
 		var/type = I.type
+		if(!QDELETED(controller))
+			controller.blackboard["dwarf_busy_until"] = world.time + 1 MINUTES
 		I.attackby(tool, H)
 		if(QDELETED(H) || QDELETED(tool) || !H.is_holding(tool) || H.incapacitated())
-			break
-		if(!istype(I, /obj/item/stack/ore/stone))
 			break
 		var/obj/item/next
 		if(!QDELETED(I))

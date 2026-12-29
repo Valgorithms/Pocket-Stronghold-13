@@ -227,7 +227,7 @@
 				var/obj/item/stack/inactive_stack = get_inactive_held_item()
 				if (istype(inactive_stack) && inactive_stack.can_merge(item_stack))
 					if (item_stack.merge(inactive_stack))
-						to_chat(usr, span_notice("[capitalize(active_stack.name)] now contains [inactive_stack.get_amount()] [inactive_stack.singular_name]."))
+						to_chat(usr, span_notice("[capitalize(inactive_stack.name)] now contains [inactive_stack.get_amount()] [inactive_stack.singular_name]."))
 						return TRUE
 
 	if(put_in_active_hand(I, forced))

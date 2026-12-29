@@ -54,9 +54,16 @@
 	var/hunter = labor_given_by_name(H, FORTRESS_LABOR_HUNT)
 	if(hunter && (dwarf_ai_dress_game(H, controller) || dwarf_ai_go_hunting(H, controller)))
 		return TRUE
+	if(!child && dwarf_ai_sell(H, controller))
+		return TRUE
+	// Whoever was given one kind of work does that before the workshops, unless a mood has them.
+	var/first = controller.blackboard["dwarf_first_work"]
+	var/in_mood = fort.mood && fort.mood.dwarf?.resolve() == H
+	if(!child && first && first != "make" && !in_mood && dwarf_ai_first_work(H, controller))
+		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_craft(H, controller))
 		return TRUE
-	if(!child && dwarf_ai_first_work(H, controller))
+	if(!child && first == "make" && dwarf_ai_first_work(H, controller))
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_labour(H, controller))
 		return TRUE
@@ -414,7 +421,7 @@
 
 /// TRUE when goods are loose or crated things a hauler should carry to a stockpile.
 /proc/dwarf_haul_goods(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/goods)
-	if(QDELETED(goods) || goods.anchored || goods.w_class > WEIGHT_CLASS_BULKY || !trade_category(goods) || GLOB.fortress?.work_claimed(H, goods))
+	if(QDELETED(goods) || goods.anchored || goods.for_merchants || goods.w_class > WEIGHT_CLASS_BULKY || !trade_category(goods) || GLOB.fortress?.work_claimed(H, goods))
 		return FALSE
 	var/turf/T
 	if(isturf(goods.loc))

@@ -29,7 +29,6 @@
 #define ADA_BACK_OFF_MOST (30 MINUTES)
 /// How long an answer may take, and one to somebody who waits for it.
 #define ADA_TIMEOUT (90 SECONDS)
-#define ADA_TALK_TIMEOUT (40 SECONDS)
 /// The same as Civ13's Ada and Player Help ask for: another size would load the model anew each time.
 #define ADA_CONTEXT 16384
 #define ADA_KEEP_ALIVE "30m"

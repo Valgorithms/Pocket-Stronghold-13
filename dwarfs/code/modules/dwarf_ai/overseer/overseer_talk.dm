@@ -266,4 +266,3 @@ Speak like a dwarf: plain, warm, short. Know only what is written here; asked fo
 #undef ADA_RECITED
 #undef ADA_LINE
 #undef ADA_REMEMBERS
-#undef ADA_TALK_TIMEOUT

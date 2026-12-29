@@ -120,6 +120,8 @@
 #define OVERSEER_DONE 3
 /// The rooms along one corridor, both sides together.
 #define OVERSEER_SLOTS 12
+/// How long somebody who spoke to Ada waits for the model before a plain answer comes.
+#define ADA_TALK_TIMEOUT (40 SECONDS)
 
 // Fortress Mode: a fortress record's state in the lobby's store (fortress_store.dm)
 #define FORTRESS_STATE_QUEUED "queued"
@@ -227,6 +229,8 @@
 #define WORK_DETAIL_MAX 16
 
 // Squad orders (dwarfs/code/modules/fortress/squads.dm), read by the dwarf AI too.
+/// The most dwarves in a squad.
+#define SQUAD_MAX_MEMBERS 10
 #define SQUAD_ORDER_NONE "none"
 #define SQUAD_ORDER_STATION "station"
 #define SQUAD_ORDER_ARMS "call to arms"

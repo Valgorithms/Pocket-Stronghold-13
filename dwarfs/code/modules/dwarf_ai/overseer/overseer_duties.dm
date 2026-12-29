@@ -14,7 +14,8 @@
 /proc/overseer_duties()
 	var/static/list/duties = list(
 		"farm" = list(FORTRESS_LABOR_FARM, list("Farmer", "Cook"), "growing food"),
-		"build" = list(FORTRESS_LABOR_WORKSHOP, list("Woodcutter", "Mason", "Blacksmith"), "building and furnishing"),
+		"build" = list(FORTRESS_LABOR_WORKSHOP, list("Blacksmith", "Woodcutter", "Mason"), "building and furnishing"),
+		"make" = list(FORTRESS_LABOR_WORKSHOP, list("Mason", "Woodcutter", "Blacksmith"), "the workshops"),
 		"haul" = list(FORTRESS_LABOR_TIDY, list("Cook", "Farmer"), "carrying goods to the stores"),
 		"dig" = list(FORTRESS_LABOR_MINE, list("Miner"), "digging"))
 	return duties
@@ -30,7 +31,7 @@
 
 /// How many hands each kind of work should have before the rest, of so many.
 /datum/overseer/proc/hands_wanted(hands)
-	. = list("farm" = 0, "build" = 0, "haul" = 0)
+	. = list("farm" = 0, "make" = 0, "build" = 0, "haul" = 0)
 	if(count_rooms("farm"))
 		.["farm"] = 1 + round(hands / 10)
 		if(stocks["food"] < hands * 6)
@@ -39,6 +40,8 @@
 			if(room.plan == "farm" && room.stage == OVERSEER_FURNISHING)
 				.["farm"]++
 				break
+	if(length(own_orders) || short_of("planks") || short_of("bricks"))
+		.["make"] = 1 + round(hands / 5)
 	if(open_blueprints())
 		.["build"] = 1 + round(hands / 5)
 	if(length(GLOB.fortress.stockpiles))
@@ -95,6 +98,8 @@
 	switch(duty)
 		if("farm")
 			return dwarf_ai_farm(H, controller) || dwarf_ai_lay_plots(H, controller, GLOB.fortress.overseer)
+		if("make") // The workshops' orders themselves come from dwarf_ai_craft().
+			return dwarf_ai_go_to_workshop(H, controller) || dwarf_ai_stock_up(H, controller)
 		if("build")
 			return dwarf_ai_build_blueprint(H, controller)
 		if("haul")
