@@ -12,6 +12,15 @@ Dwarves heal on their own only by drinking. Otherwise a hospital mends them.
 
 Badly hurt AI dwarves seek out a free hospital bed on their own storey or a nearby connected storey (within two storeys). AI doctors also seek out injured dwarves in hospital beds and tend them across nearby storeys.
 
+### Food and drink for those in need {#feeding}
+
+AI dwarves with nothing more urgent to do bring food and drink to fortress dwarves who need it, one helper for each:
+
+- Whoever lies in a hospital bed or on a surgery table, sits in chains, is knocked out or can't walk is fed as soon as they are hungry or thirsty.
+- Everybody else, players too, is fed when they are starving or parched and an AI dwarf sees them. Stand still while you are being fed.
+
+A dwarf who went to bed by themselves is left to sleep. Drink is brought in whatever holds some. Otherwise the helper fills an empty bucket, cup, flagon, flask, jug or waterskin from a barrel or open water, so keep a bucket or a few cups near the hospital. Children are never given alcohol.
+
 ## Broken bones
 
 A hard blow with a blunt weapon, or a fall, can break an arm or a leg. The more hurt the limb already is, the likelier it breaks. A broken limb is useless until the bone has knit.
