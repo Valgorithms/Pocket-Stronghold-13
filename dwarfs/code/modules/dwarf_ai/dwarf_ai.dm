@@ -171,12 +171,16 @@
 		return
 	var/list/failed = blackboard[BB_DWARF_FAILED]
 	failed[WEAKREF(target)] = world.time + time
+	if(istype(target, /obj/structure/plant))
+		var/obj/structure/plant/plant = target
+		plant.out_of_reach()
 
 /datum/ai_controller/dwarf/proc/has_failed(atom/target)
 	var/list/failed = blackboard[BB_DWARF_FAILED]
 	var/datum/weakref/ref = WEAKREF(target)
 	if(!(ref in failed))
-		return FALSE
+		var/obj/structure/plant/plant = target
+		return istype(plant) && world.time < plant.unreached_until
 	if(world.time < failed[ref])
 		return TRUE
 	failed -= ref
@@ -244,6 +248,9 @@
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(duty && !training && dwarf_ai_duty(H, controller, duty))
+		return SUBTREE_RETURN_FINISH_PLANNING
+
+	if(!duty && dwarf_ai_dress_for_squad(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	// Civilian alert / burrow restriction pulls non-squad civilians into their safe burrow.

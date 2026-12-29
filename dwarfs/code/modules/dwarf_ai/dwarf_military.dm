@@ -17,6 +17,8 @@
 #define DWARF_STATION_RANGE 1
 /// How far a soldier looks for loose uniform pieces and weapons.
 #define DWARF_GEAR_SIGHT 12
+/// How often somebody in a squad looks for gear off duty.
+#define DWARF_DRESS_LOOK (20 SECONDS)
 /// How far an enemy may get before a soldier stops chasing it.
 #define DWARF_CHASE_RANGE 14
 /// How long a soldier leaves an enemy alone that they could not get at.
@@ -230,10 +232,29 @@
 	controller.queue_behavior(/datum/ai_behavior/dwarf_march, spot)
 	return TRUE
 
+/// Whoever is in a squad wears its uniform and carries a weapon off duty too, so that a call to arms finds them ready.
+/// Returns TRUE when H went for a piece of it.
+/proc/dwarf_ai_dress_for_squad(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/datum/squad/S = GLOB.fortress?.squad_of(H)
+	if(!S || world.time < controller.blackboard["dwarf_next_dress"])
+		return FALSE
+	var/obj/item/gear = dwarf_ai_loose_gear(H, controller, S)
+	if(!gear)
+		controller.blackboard["dwarf_next_dress"] = world.time + DWARF_DRESS_LOOK
+		return FALSE
+	controller.queue_behavior(/datum/ai_behavior/dwarf_need/take_gear, gear)
+	return TRUE
+
 /// Puts on a uniform piece, or takes a weapon in hand. Returns TRUE when it worked.
 /proc/dwarf_ai_put_on(mob/living/carbon/human/H, obj/item/I)
 	if(trade_category(I) == "weapons")
-		return H.put_in_hands(I)
+		if(dwarf_ai_on_duty(H))
+			return H.put_in_hands(I)
+		// Off duty it hangs on the armour, on the back or on the belt, out of the way of work.
+		for(var/slot in list(ITEM_SLOT_SUITSTORE, ITEM_SLOT_BACK, ITEM_SLOT_BELT))
+			if((I.slot_flags & slot) && !H.get_item_by_slot(slot) && H.equip_to_slot_if_possible(I, slot, disable_warning = TRUE, bypass_equip_delay_self = TRUE))
+				return TRUE
+		return FALSE
 	var/datum/squad/S = GLOB.fortress.squad_of(H)
 	var/list/uniform = S?.uniform
 	for(var/slot in fortress_dress_order())
@@ -377,6 +398,7 @@
 #undef DWARF_FIGHT_RETRY
 #undef DWARF_STATION_RANGE
 #undef DWARF_GEAR_SIGHT
+#undef DWARF_DRESS_LOOK
 #undef DWARF_CHASE_RANGE
 #undef DWARF_SOLDIER_HURT
 #undef DWARF_RANGED_RANGE

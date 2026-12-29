@@ -174,3 +174,22 @@
 	return !!dwarf_farm_crop(plot)
 
 #undef DWARF_FARM_SIGHT
+
+/// Plants that this many dwarves in a row could not get at are left alone for a while, by everybody.
+#define PLANT_TRIES 3
+#define PLANT_LEFT_ALONE (15 MINUTES)
+
+/obj/structure/plant
+	/// How many dwarves failed to get at it lately, and until when nobody tries again.
+	var/tmp/tries_failed = 0
+	var/tmp/unreached_until = 0
+
+/// Another dwarf could not get at it.
+/obj/structure/plant/proc/out_of_reach()
+	if(++tries_failed < PLANT_TRIES)
+		return
+	tries_failed = 0
+	unreached_until = world.time + PLANT_LEFT_ALONE
+
+#undef PLANT_TRIES
+#undef PLANT_LEFT_ALONE

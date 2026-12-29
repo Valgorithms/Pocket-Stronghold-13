@@ -64,6 +64,13 @@
 			best = dist
 			. = place
 
+/// Whoever strayed further from home than one walk, after food or as a newcomer, goes back before looking for work.
+/proc/dwarf_ai_come_home(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	if(H.adventurer || !isturf(H.loc) || !(H in GLOB.dwarf_list) || controller.blackboard["dwarf_wood_trip"] || GLOB.fortress?.active_burrow_for(H))
+		return FALSE
+	var/atom/home = dwarf_ai_home(H)
+	return home && get_dist(H, home) > DWARF_AI_PATH_RANGE + HOMEWARD_THERE && dwarf_ai_head_for(H, controller, get_turf(home), storey_of(home))
+
 /// Up to HOMEWARD_WATER_PLACES tiles of open water around home, nearest first.
 /datum/fortress_state/proc/water_near(turf/home)
 	if(home == home_water_around && world.time < home_water_until)

@@ -56,6 +56,8 @@
 		return TRUE
 	if(!child && can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_wood_trip(H, controller))
 		return TRUE
+	if(dwarf_ai_come_home(H, controller))
+		return TRUE
 	if(!child && dwarf_ai_sell(H, controller))
 		return TRUE
 	// Whoever was given one kind of work does that before the workshops, unless a mood has them.

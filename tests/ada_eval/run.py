@@ -79,6 +79,9 @@ def grade_talk(case, reply, alone=False):
     # Plain orders are read from the player's own words before the model is heard.
     order = None if alone else case.get('order')
     do, what = (str(reply.get('do')).split(' ') + [None])[:2]
+    # Nor is a plain question an order (ada_only_asks()).
+    if not alone and not order and case.get('asks'):
+        do, what = 'none', None
     if order:
         do, what = order['do'], order.get('what')
     line = str(reply.get('say') or '') if alone else spoken(reply.get('say'), case['said'])

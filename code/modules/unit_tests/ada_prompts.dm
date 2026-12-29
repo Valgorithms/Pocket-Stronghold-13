@@ -20,7 +20,7 @@
 				facts["talk"] = (case["talk"] || list()) + "Bomrek Ironbeard: [case["said"]]"
 				body = ada_request_body(ada_talk_messages(facts), ada_talk_format())
 			var/order = kind == "talk" ? json_encode(ada_read_order(case["said"])) : "null"
-			lines += "\"[case["id"]]\": {\"order\": [order], \"request\": [body]}"
+			lines += "\"[case["id"]]\": {\"order\": [order], \"asks\": [kind == "talk" && ada_only_asks(case["said"]) ? "true" : "false"], \"request\": [body]}"
 	var/made = "{\n[lines.Join(",\n")]\n}\n"
 	fdel("data/ada_prompts.json")
 	text2file(copytext(made, 1, -1), "data/ada_prompts.json")
@@ -61,6 +61,10 @@
 	for(var/said in heard)
 		var/list/order = ada_read_order(said)
 		TEST_ASSERT_EQUAL(order ? "[order["do"]][order["what"] ? " [order["what"]]" : ""]" : "", heard[said], "\"[said]\"")
+	TEST_ASSERT(ada_only_asks("Ada, what are you building?"), "A question")
+	TEST_ASSERT(ada_only_asks("Urist, what are you up to?"), "A question to somebody by name")
+	TEST_ASSERT(!ada_only_asks("Ada, is there a way to sell this? See to it."), "A question with an order after it")
+	TEST_ASSERT(!ada_only_asks("Ada, could you build us a hall?"), "An order put as a question")
 	TEST_ASSERT(ada_word_in("ada", "ADA!"), "Her name is heard in any case")
 	TEST_ASSERT(!ada_word_in("ada", "Canada is far"), "Her name inside a word is not hers")
 
