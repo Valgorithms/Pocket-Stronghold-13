@@ -27,8 +27,10 @@
 
 	var/mob/living/carbon/human/dwarf = embark_make_dwarf(list("name" = "Urist Deep", "profession" = "Miner"), t0)
 	made += dwarf
+	GLOB.dwarf_list -= dwarf
 	dwarf.set_storey(-1)
 	dwarf_ai_take(dwarf)
+	dwarf.set_body_position(STANDING_UP)
 	var/datum/ai_controller/dwarf/controller = dwarf.ai_controller
 	TEST_ASSERT(istype(controller), "dwarf has AI controller on storey -1")
 	dwarf.set_nutrition(NUTRITION_LEVEL_FULL)
@@ -114,12 +116,16 @@
 	// 6. 1-tile corridor traffic yield nudges an idle unbuckled AI blocker onto an open side tile.
 	var/turf/yield_from = locate(base.x + 1, base.y + 2, base.z)
 	var/turf/yield_blocked = locate(base.x + 2, base.y + 2, base.z)
-	var/mob/living/carbon/human/blocker = embark_make_dwarf(list("name" = "Urist Blocker", "profession" = "Mason"), yield_blocked)
-	made += blocker
+	var/mob/living/carbon/human/blocker = allocate(/mob/living/carbon/human, yield_blocked)
+	blocker.set_species(/datum/species/dwarf)
+	GLOB.dwarf_list -= blocker
 	blocker.set_storey(0)
+	blocker.set_body_position(STANDING_UP)
 	dwarf_ai_take(blocker)
+	blocker.ai_controller.set_ai_status(AI_STATUS_OFF)
 	dwarf.forceMove(yield_from)
 	dwarf.set_storey(0)
+	dwarf.set_body_position(STANDING_UP)
 	TEST_ASSERT(dwarf_ai_yield_step(dwarf, yield_blocked, 0), "yield_step nudges idle blocker aside")
 	TEST_ASSERT(get_turf(blocker) != yield_blocked, "blocker moved off the blocked tile")
 
