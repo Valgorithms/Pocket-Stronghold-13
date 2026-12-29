@@ -205,7 +205,11 @@ GLOBAL_DATUM_INIT(fortress_store, /datum/fortress_store, new)
 /datum/fortress_record/proc/state_text()
 	switch(state)
 		if(FORTRESS_STATE_QUEUED)
-			var/place = home().queue_place(src)
+			var/datum/fortress_store/line = home()
+			var/place = line.queue_place(src)
+			// The host looks at the line about twice a minute, also when there is room.
+			if(place && line.running_count() + place <= line.max_running)
+				return update_run ? "about to start, to update" : "about to start"
 			var/waits = update_run ? "waiting for room on the server to update" : "waiting for room on the server"
 			return place ? "[waits] ([place] in line)" : waits
 		if(FORTRESS_STATE_LOADING)
