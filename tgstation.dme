@@ -1534,6 +1534,7 @@
 #include "dwarfs\code\modules\hosting\discord_map.dm"
 #include "dwarfs\code\modules\hosting\discord_place.dm"
 #include "dwarfs\code\modules\hosting\discord_play_agent.dm"
+#include "dwarfs\code\modules\hosting\discord_rest.dm"
 #include "dwarfs\code\modules\hosting\panel_operator.dm"
 #include "dwarfs\code\modules\hosting\game_switch.dm"
 #include "dwarfs\code\modules\hosting\lifecycle.dm"

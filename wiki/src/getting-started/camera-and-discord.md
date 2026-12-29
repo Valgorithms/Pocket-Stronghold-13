@@ -75,6 +75,8 @@ On this page the chat tells you about each place you come to: its name, what it 
 
 **The round map** beside your health fills in with the ground you have seen, north at the top. Your character is the white square and people in sight are yellow. The **Map** tab shows more of it: drag it, zoom with the wheel or **+** and **-**, and click ground on it to walk there. Dark places stay blank until there is light. Rooms, stockpiles and other named zones you come to are listed there. Type a name into **Name this spot**, or `remember camp`, to add your own, `go to camp` to walk back from anywhere you know the way from, and `forget camp` to drop it. The walk only crosses ground you have seen, and it stops when you get hurt or press a key. The map is kept on your own device, so another computer or phone starts with an empty one.
 
+**The Rest tab** says what your character does while you are away, how tired they are and which bedroom is theirs, and has **Leave now**. **Go to bed** walks to your bedroom from ground you know, and **Sleep here** sleeps where you are. The page asks once more before you leave a character who is in danger, such as one who is bleeding, starving or has a foe close by. Come back later and the chat opens with what happened: how long you were away, the latest lines of the Chronicle, skills that grew, whether you are hurt, hungry or tired, and what you no longer have on you.
+
 ## Async Discord Play
 
 When your BYOND account is linked to the community Discord (see [How to Play](how-to-play.md#linking-your-discord-account)), you can check on your fortress from Discord even when you are not logged into the game client:

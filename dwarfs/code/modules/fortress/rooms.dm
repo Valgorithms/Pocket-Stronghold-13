@@ -62,13 +62,17 @@
 			return /obj/structure/closet/crate/sarcophagus
 	return /obj/structure/bed
 
-/datum/stockpile/proc/room_furnished()
+/// The first piece in the room of what its kind needs, or null.
+/datum/stockpile/proc/room_piece()
 	var/wanted = room_furniture(kind)
 	for(var/turf/T as anything in turfs())
 		for(var/obj/structure/S in T) // any storey: checked below
 			if(istype(S, wanted) && storey_of(S) == storey && !istype(S, /obj/structure/bed/hospital))
-				return TRUE
-	return FALSE
+				return S
+	return null
+
+/datum/stockpile/proc/room_furnished()
+	return !!room_piece()
 
 /// TRUE when the room is H's, or a bedroom of H's spouse.
 /datum/stockpile/proc/belongs_to(mob/living/carbon/human/H)

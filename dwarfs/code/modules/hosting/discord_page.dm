@@ -61,6 +61,7 @@
 			list("id" = "moves", "name" = "Moves"),
 			list("id" = "work", "name" = "Work"),
 			list("id" = "fortress", "name" = "Fortress"),
+			list("id" = "rest", "name" = "Rest"),
 		),
 		"channels" = list(
 			list("Speech", list("say", "emote", "name")),
@@ -89,6 +90,8 @@
 			return page_work(H)
 		if("fortress")
 			return page_fortress(H)
+		if("rest")
+			return page_rest(W, H)
 	return null
 
 /// A thing as the page's boxes take it.
@@ -373,6 +376,8 @@
 				return FALSE
 			// Going from one dance to the next is not said again each time.
 			return H.limb_dancing() ? H.limb_emote("dance", value) : H.emote("dance [value]", intentional = TRUE)
+		if("sleep")
+			return H.fall_asleep(60 SECONDS)
 		if("fortress")
 			return (istext(value) && (value in fortress_pages())) ? open_fortress_window(H, value) : FALSE
 	return FALSE
