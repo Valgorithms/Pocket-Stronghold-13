@@ -21,7 +21,9 @@
 
 	var/mob/living/carbon/human/patron = embark_make_dwarf(list("name" = "Urist Patron", "profession" = "Miner"), base)
 	made += patron
+	GLOB.dwarf_list -= patron
 	dwarf_ai_take(patron)
+	patron.set_body_position(STANDING_UP)
 	var/datum/ai_controller/dwarf/ctrl = patron.ai_controller
 	TEST_ASSERT_EQUAL(dwarf_ai_spot_in(patron, ctrl, tavern), t1, "tavern spot lookup prefers unoccupied chair tile")
 	patron.forceMove(t1)
@@ -77,15 +79,15 @@
 	var/obj/item/ammo_casing/caseless/bow_arrow/arrow = allocate(/obj/item/ammo_casing/caseless/bow_arrow, archer.loc)
 	archer.put_in_active_hand(bow)
 	archer.put_in_inactive_hand(arrow)
-	var/mob/living/carbon/human/target_dwarf = allocate(/mob/living/carbon/human, locate(base.x + 5, base.y + 4, base.z))
+	var/mob/living/carbon/human/target_dwarf = allocate(/mob/living/carbon/human, locate(base.x + 4, base.y + 4, base.z))
 	archer.next_move = 0
 	TEST_ASSERT(goblin_try_ranged_attack(archer, target_dwarf), "goblin archer chambers arrow and fires at ranged target")
 
 	// 6. Wildlife herd nudge moves peaceful animals away from nearby fortress fires.
-	var/turf/goat_start = locate(base.x + 4, base.y + 2, base.z)
+	var/turf/goat_start = locate(base.x + 2, base.y + 2, base.z)
 	var/mob/living/simple_animal/goat/goat = allocate(/mob/living/simple_animal/goat, goat_start)
 	SSwildlife.adopt(goat)
-	var/obj/effect/fortress_fire/fire = allocate(/obj/effect/fortress_fire, locate(base.x + 3, base.y + 2, base.z))
+	var/obj/effect/fortress_fire/fire = allocate(/obj/effect/fortress_fire, locate(base.x + 1, base.y + 2, base.z))
 	SSwildlife.nudge_herds()
 	TEST_ASSERT(get_dist(goat, fire) > 1, "wild goat steps away from nearby fortress fire")
 	SSwildlife.release(goat)

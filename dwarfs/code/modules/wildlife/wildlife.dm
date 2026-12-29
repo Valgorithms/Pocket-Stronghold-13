@@ -322,5 +322,22 @@ SUBSYSTEM_DEF(wildlife)
 		if(!direction)
 			continue
 		var/turf/step_t = get_step(here, direction)
-		if(step_t && site_ok(step_t, s))
+		if(step_t && (avoid_hazard ? step_ok(A, step_t, s) : site_ok(step_t, s)))
 			A.Move(step_t, direction)
+
+/// TRUE when an already-spawned wild animal A can step onto T on storey when nudged away from a hazard.
+/datum/controller/subsystem/wildlife/proc/step_ok(mob/living/simple_animal/A, turf/T, storey = 0)
+	if(!T || liquid_covers(T, storey, 1))
+		return FALSE
+	if(storey)
+		if(T.is_blocked_turf(TRUE, A, storey = storey))
+			return FALSE
+		var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
+		if(D?.fluid)
+			return FALSE
+		return storey_walkable(T, storey) && !storey_locate_at(/mob/living, T, storey)
+	if(!isopenturf(T) || T.is_blocked_turf(TRUE, A))
+		return FALSE
+	if(istype(T, /turf/open/water) || istype(T, /turf/open/lava) || istype(T, /turf/open/openspace))
+		return FALSE
+	return !storey_locate_at(/mob/living, T, 0)

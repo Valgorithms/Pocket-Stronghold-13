@@ -90,7 +90,7 @@
 		if(target_obj)
 			break
 	if(!target_obj)
-		for(var/obj/structure/S as anything in storey_contents_at_or_tile(T, storey))
+		for(var/obj/structure/S in storey_contents_at_or_tile(T, storey))
 			if(S.density && !S.CanPass(walker, get_dir(T, walker)))
 				target_obj = S
 				break
@@ -109,7 +109,7 @@
 	walker.changeNext_move(W ? W.melee_cd : CLICK_CD_MELEE)
 	if(W && istype(H))
 		H.limb_use(target_obj, W)
-	target_obj.take_damage(W ? max(W.force, 12) : 12, BRUTE, "melee", TRUE)
+	target_obj.take_damage(W ? max(W.force, 12) : 12, BRUTE, BLUNT, TRUE)
 	walker.visible_message(span_danger("[walker] batters [target_obj][W ? " with [W]" : ""]!"))
 	return TRUE
 
