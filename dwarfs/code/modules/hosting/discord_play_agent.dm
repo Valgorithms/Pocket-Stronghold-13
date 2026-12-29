@@ -136,7 +136,7 @@
 	return list("discord_bridge", "discord_watch", "discord_play")
 
 /datum/agent_api/ps13/rate_limit_for(datum/agent_identity/A)
-	if(A && (("discord_watch" in A.scopes) || ("discord_play" in A.scopes)))
+	if(A && (A.has_scope("discord_watch") || A.has_scope("discord_play") || A.has_scope("observe")))
 		return 500
 	return ..()
 
