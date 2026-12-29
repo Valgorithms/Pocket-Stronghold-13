@@ -46,9 +46,8 @@
 		fort.next_migrant_wealth = wealth + max(1000, round(wealth / 2))
 		return SUCCESSFUL_SPAWN
 	var/list/candidates = get_candidates("Dwarf", null, FALSE)
-	if(!candidates.len)
-		return NOT_ENOUGH_PLAYERS
 	var/arrived = 0
+	var/ai_arrived = 0
 	while(spawns > 0 && candidates.len)
 		spawns--
 		var/mob/dead/observer/ghost = pick_n_take(candidates)
@@ -65,11 +64,38 @@
 		to_chat(migrant, span_announce("Tales of the fortress's riches reached your home. You have set out with a band of migrants to join it."))
 		spawned_mobs += migrant
 		arrived++
+	if(spawns > 0 && fortress_round_world() && embark_site().ai_work)
+		var/living_dwarves = 0
+		for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+			if(!QDELETED(H) && H.stat != DEAD)
+				living_dwarves++
+		var/pop_cap = max(12, CONFIG_GET(number/round_ai_dwarf_target) * 2)
+		var/ai_budget = max(0, min(spawns, pop_cap - living_dwarves))
+		if(ai_budget > 0)
+			var/list/spots = fortress_arrival_spots(spawn_turf)
+			var/list/profs = home_migrant_professions()
+			var/needs_builder = !(locate(/obj/item/builder_hammer) in GLOB.world_items)
+			var/wave_id = "wave-[world.time]"
+			for(var/i in 1 to ai_budget)
+				var/profession = needs_builder ? "Builder" : pick(profs)
+				needs_builder = FALSE
+				var/list/skills = list()
+				skills[profs[profession]] = SKILL_LEVEL_NOVICE
+				var/mob/living/carbon/human/ai_migrant = embark_make_dwarf(list("name" = "", "profession" = profession, "skills" = skills, "wave" = wave_id), fortress_take_spot(spots, spawn_turf))
+				if(dwarf_ai_allowed(ai_migrant))
+					dwarf_ai_take(ai_migrant)
+				spawned_mobs += ai_migrant
+				arrived++
+				ai_arrived++
 	if(!arrived)
 		return NOT_ENOUGH_PLAYERS
 	fort.next_migrant_wealth = wealth + max(1000, round(wealth / 2))
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.stat != DEAD && !(H in spawned_mobs))
 			to_chat(H, span_notice("A band of [arrived] migrant[arrived == 1 ? "" : "s"] has been seen heading for the fortress."))
+	if(ai_arrived)
+		for(var/client/C as anything in GLOB.clients)
+			if((isobserver(C.mob) || isnewplayer(C.mob)) && fortress_admitted(C.ckey, C))
+				to_chat(C, span_boldnotice("[ai_arrived] unclaimed migrant[ai_arrived == 1 ? "" : "s"] reached the fortress. Use Join Unclaimed Dwarf or join from the lobby to play one."))
 	fort.add_chronicle("[arrived] migrant[arrived == 1 ? "" : "s"] arrived.")
 	return SUCCESSFUL_SPAWN

@@ -49,8 +49,18 @@
 	min_val = 1
 	max_val = 20
 
+/// Baseline total dwarf headcount (players + autonomous AI companions) at round start on FORTRESS_ROLE round servers.
+/datum/config_entry/number/round_ai_dwarf_target
+	config_entry_value = 6
+	integer = TRUE
+	min_val = 0
+	max_val = 20
+
 /proc/fortress_role()
 	return CONFIG_GET(string/fortress_role) || "round"
+
+/proc/fortress_round_world()
+	return fortress_role() == "round"
 
 /proc/fortress_lobby()
 	return fortress_role() == "lobby"

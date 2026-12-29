@@ -166,6 +166,7 @@
 #include "reagent_mod_procs.dm"
 #include "reagent_recipe_collisions.dm"
 #include "resist.dm"
+#include "round_ai_dwarves.dm"
 #include "say.dm"
 #include "cooking.dm"
 #include "grades.dm"
