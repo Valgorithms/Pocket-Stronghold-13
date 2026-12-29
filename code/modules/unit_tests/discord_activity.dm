@@ -416,7 +416,7 @@
 		qdel(test_fort)
 		return "playsound must be captured into browser watch heard sounds"
 
-	var/trouble = check_seat_speech_death(DA, W, embark_dwarf, T)
+	var/trouble = check_walk_to(DA, W, embark_dwarf, T) || check_seat_speech_death(DA, W, embark_dwarf, T)
 	if(trouble)
 		qdel(test_site)
 		qdel(test_fort)
@@ -433,6 +433,50 @@
 	qdel(embark_dwarf) // its body would show its limbs to the next watcher
 	qdel(test_site)
 	qdel(test_fort)
+	return null
+
+/// Waits until the page's walk is over.
+/datum/unit_test/discord_activity/proc/walk_out(datum/discord_watch/ps13/W)
+	var/give_up = world.time + 15 SECONDS
+	while(W.walking && world.time < give_up)
+		sleep(world.tick_lag)
+
+/// Walking to a clicked place, round what is in the way, and the doors a player on the page opens.
+/datum/unit_test/discord_activity/proc/check_walk_to(datum/discord_activity/ps13/DA, datum/discord_watch/ps13/W, mob/living/carbon/human/dwarf, turf/T)
+	var/turf/far = locate(T.x + 3, T.y, T.z)
+	dwarf.a_intent = INTENT_HELP
+	dwarf.forceMove(T)
+	if(!DA.offers_walk_to(W, dwarf, far) || DA.offers_walk_to(W, dwarf, dwarf))
+		return "the menu should offer to walk to a tile, and not to oneself"
+	var/obj/structure/closet/crate/crate = allocate(/obj/structure/closet/crate, locate(T.x + 1, T.y, T.z))
+	DA.apply_play_input(W, dwarf, list("do" = "click", "button" = "left", "x" = far.x, "y" = far.y))
+	if(!W.walk_routed || !length(W.route))
+		return "a plain click on far ground should start a walk"
+	walk_out(W)
+	if(dwarf.loc != far || W.route || W.walk_routed)
+		return "the walk should go round a crate and end at the clicked tile (ended at [dwarf.x - T.x],[dwarf.y - T.y] of 3,0)"
+	qdel(crate)
+
+	DA.apply_play_input(W, dwarf, list("do" = "walkto", "x" = T.x, "y" = T.y))
+	W.steer(NORTH, DA)
+	if(W.walk_routed || W.route)
+		return "a held walking key should take over from a walk to a clicked tile"
+	W.steer(0, DA)
+	walk_out(W)
+
+	dwarf.forceMove(T)
+	dwarf.a_intent = INTENT_HARM
+	if(DA.click_walks(W, dwarf, far))
+		return "a click to fight should not walk"
+	dwarf.a_intent = INTENT_HELP
+	if(DA.click_walks(W, dwarf, locate(T.x + 1, T.y, T.z)))
+		return "a click on ground in reach should stay a click"
+
+	var/obj/structure/mineral_door/door = allocate(/obj/structure/mineral_door, locate(T.x + 1, T.y, T.z))
+	INVOKE_ASYNC(door, TYPE_PROC_REF(/obj/structure/mineral_door, TryToSwitchState), dwarf)
+	if(!door.isSwitchingStates)
+		return "a player on the page should open doors by walking into them"
+	qdel(door)
 	return null
 
 /// Sitting down, plain characters in speech, and what a player can still do once their dwarf is dead.
