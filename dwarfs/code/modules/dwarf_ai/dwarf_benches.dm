@@ -804,7 +804,23 @@
 			if(ispath(type, /obj/item/partial) && dwarf_smithing_recipe_for(type) && !dwarf_craft_find_part(H, controller, type))
 				forging = TRUE
 				break
-	return forging && !dwarf_craft_find_part(H, controller, /obj/item/tongs)
+	return forging && !dwarf_ai_smith_tool(H, controller, /obj/item/tongs)
+
+/// The tongs or smithing hammer H has or sees, else one lying anywhere about the fortress, or null.
+/proc/dwarf_ai_smith_tool(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, type)
+	RETURN_TYPE(/obj/item)
+	. = dwarf_craft_find_part(H, controller, type)
+	if(.)
+		return
+	var/best_dist = DWARF_AI_PATH_RANGE
+	for(var/datum/weakref/ref as anything in GLOB.fortress?.overseer?.smith_tools)
+		var/obj/item/tool = ref.resolve()
+		if(!istype(tool, type) || !isturf(tool.loc) || tool.z != H.z || !dwarf_ai_item_accessible(H, controller, tool, TRUE))
+			continue
+		var/dist = dwarf_ai_storey_dist(H, tool)
+		if(dist < best_dist)
+			best_dist = dist
+			. = tool
 
 /// Finds an ingot compatible with smithing recipe R.
 /proc/dwarf_bench_find_ingot(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, datum/smithing_recipe/R)
@@ -874,8 +890,8 @@
 	if(!quench_barrel)
 		return FALSE
 
-	var/obj/item/tongs/tongs = dwarf_craft_find_part(H, controller, /obj/item/tongs)
-	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_SMITHING_HAMMER) || dwarf_ai_loose_tool(H, controller, TOOL_SMITHING_HAMMER)
+	var/obj/item/tongs/tongs = dwarf_ai_smith_tool(H, controller, /obj/item/tongs)
+	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_SMITHING_HAMMER) || dwarf_ai_loose_tool(H, controller, TOOL_SMITHING_HAMMER) || dwarf_ai_smith_tool(H, controller, /obj/item/smithing_hammer)
 	if(!tongs || !hammer)
 		return FALSE
 	// The forge is lit first: afterwards both hands are needed for the bar. It is stoked for the walk to the stores and back.

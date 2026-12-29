@@ -61,6 +61,8 @@
 	var/tmp/pick_hardness = 1
 	/// The bar it keeps for a better pick, as a weak reference, or null.
 	var/tmp/datum/weakref/kept_ingot
+	/// Weak references to the tongs and smithing hammers that lie about.
+	var/tmp/list/smith_tools = list()
 	/// TRUE while a bar is in somebody's tongs or on an anvil, or a forged part lies about.
 	var/tmp/forging = FALSE
 	/// TRUE while one of those is to be a harder pick than there is.
@@ -179,6 +181,7 @@
 	stocks = list("planks" = 0, "logs" = 0, "bricks" = 0, "rocks" = 0, "bars" = 0, "ore" = 0, "food" = 0, "drink" = 0, "cloth" = 0)
 	wares = list()
 	bars_of = list()
+	smith_tools = list()
 	forging = FALSE
 	better_pick_begun = FALSE
 	var/hardest = 0
@@ -196,6 +199,9 @@
 			if(site?.z == z0)
 				hardest = I.hardness
 		var/atom/place = I.loc
+		if(isturf(place) && place.z == z0 && (istype(I, /obj/item/tongs) || istype(I, /obj/item/smithing_hammer)))
+			smith_tools += WEAKREF(I)
+			continue
 		// What the smith is at.
 		if((istype(I, /obj/item/ingot) && (istype(place, /obj/item/tongs) || istype(place, /obj/structure/anvil))) || istype(I, /obj/item/partial))
 			var/turf/site = get_turf(I)

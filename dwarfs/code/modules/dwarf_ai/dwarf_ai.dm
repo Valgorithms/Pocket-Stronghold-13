@@ -314,7 +314,7 @@
 	if(dwarf_ai_feed_others(H, controller))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
-	if(!duty && (dwarf_ai_wash(H, controller) || dwarf_ai_bury(H, controller)))
+	if(!duty && (dwarf_ai_wash(H, controller) || dwarf_ai_tools_of_dead(H, controller) || dwarf_ai_bury(H, controller)))
 		return SUBTREE_RETURN_FINISH_PLANNING
 
 	if(!duty && dwarf_ai_siege_engines(H, controller))

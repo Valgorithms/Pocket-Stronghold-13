@@ -77,6 +77,33 @@
 	qdel(job)
 	for(var/obj/item/I in range(5, base))
 		qdel(I)
+	check_far_tools(base, controller)
+
+/// Tongs out of sight are fetched, and those of a dead smith are taken off the body.
+/datum/unit_test/fortress_first_pick/proc/check_far_tools(turf/base, datum/ai_controller/dwarf/controller)
+	for(var/obj/item/tongs/worn in dwarf.GetAllContents())
+		qdel(worn)
+	dwarf.forceMove(base)
+	var/datum/overseer/overseer = GLOB.fortress.overseer || new /datum/overseer
+	GLOB.fortress.overseer = overseer
+	overseer.smith_tools = list()
+	var/obj/item/tongs/tongs = allocate(/obj/item/tongs, locate(base.x + 1, base.y + 1, base.z))
+	tongs.invisibility = INVISIBILITY_ABSTRACT // as good as behind a wall
+	TEST_ASSERT(!dwarf_ai_smith_tool(dwarf, controller, /obj/item/tongs), "tongs nobody sees or knows of aren't found")
+	overseer.smith_tools = list(WEAKREF(tongs))
+	TEST_ASSERT_EQUAL(dwarf_ai_smith_tool(dwarf, controller, /obj/item/tongs), tongs, "tongs known to lie in another room are")
+
+	var/mob/living/carbon/human/dead = embark_make_dwarf(list("name" = "Urist Late", "profession" = "Blacksmith"), locate(base.x + 1, base.y, base.z))
+	dead.death()
+	TEST_ASSERT(locate(/obj/item/tongs) in dwarf_ai_left_on(dead), "a dead smith still has the tongs")
+	TEST_ASSERT(dwarf_ai_tools_of_dead(dwarf, controller), "somebody goes to take them")
+	controller.CancelActions()
+	dwarf_ai_strip_tools(dwarf, controller, dead)
+	TEST_ASSERT(!length(dwarf_ai_left_on(dead)), "nothing useful stays on the body")
+	TEST_ASSERT(locate(/obj/item/tongs) in dead.loc, "the tongs lie beside it")
+	qdel(dead)
+	for(var/obj/item/I in range(5, base))
+		qdel(I)
 
 /datum/unit_test/fortress_first_pick/Destroy()
 	SSfortress.can_fire = TRUE
