@@ -180,6 +180,10 @@
 			if(site?.z == z0)
 				hardest = I.hardness
 		var/atom/place = I.loc
+		// The bar to keep may be on its way to the store.
+		if(istype(I, /obj/item/ingot) && ismob(place) && place.z == z0 && (!best_bar || dwarf_ai_bar_hardness(I) > dwarf_ai_bar_hardness(best_bar)))
+			best_bar = I
+			continue
 		if(!isturf(place) && !istype(place, /obj/structure/closet/crate))
 			continue
 		if(place.z != z0 || abs(place.x - x0) > DWARF_AI_PATH_RANGE || abs(place.y - y0) > DWARF_AI_PATH_RANGE)
@@ -227,6 +231,18 @@
 	var/datum/overseer_room/room = room_at(bp)
 	// Without goods to sell there is no more metal, and without a barrel nothing to drink in winter.
 	return room && !(room.plan in list("workshop", "crafts", "smithy")) && !(room.plan == "larder" && !length(water_barrels(list("larder"))))
+
+/// TRUE for planks that are to go into the workshop, which stands before beds and benches take them all: without it nobody makes tools.
+/datum/overseer/proc/keeps_planks(obj/item/I, obj/structure/blueprint/bp)
+	if(!enabled || !istype(I, /obj/item/stack/sheet/planks) || stocks["planks"] > OVERSEER_WORKSHOP_PLANKS || count_done("workshop"))
+		return FALSE
+	var/datum/overseer_room/room = room_at(bp)
+	if(!room || room.plan == "workshop")
+		return FALSE
+	for(var/datum/overseer_room/other as anything in rooms)
+		if(other.plan == "workshop" && other.stage == OVERSEER_FURNISHING)
+			return TRUE
+	return FALSE
 
 /// Marks trees near the stairs for felling while wood is short.
 /datum/overseer/proc/fell_trees()

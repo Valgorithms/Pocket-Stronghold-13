@@ -176,6 +176,18 @@
 		TEST_ASSERT(overseer.keeps_ingot(bar, oven), "the oven waits for the smithy")
 		overseer.stocks["bars"] = 20
 		TEST_ASSERT(!overseer.keeps_ingot(bar, oven), "unless there are plenty")
+		var/obj/item/stack/sheet/planks/planks = allocate(/obj/item/stack/sheet/planks, base)
+		overseer.stocks["planks"] = 5
+		TEST_ASSERT(!overseer.keeps_planks(planks, oven), "planks are for all while no workshop waits for them")
+		var/datum/overseer_room/workshop = new
+		workshop.plan = "workshop"
+		workshop.slot = 2
+		workshop.storey = 0
+		workshop.stage = OVERSEER_FURNISHING
+		overseer.rooms += workshop
+		TEST_ASSERT(overseer.keeps_planks(planks, oven), "the workshop gets the last planks")
+		overseer.stocks["planks"] = 100
+		TEST_ASSERT(!overseer.keeps_planks(planks, oven), "but not all of many")
 	overseer.stocks["bars"] = 3
 	var/datum/overseer_room/smithy = overseer.rooms[1]
 	smithy.stage = OVERSEER_DONE

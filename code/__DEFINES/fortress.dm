@@ -122,6 +122,8 @@
 #define OVERSEER_SLOTS 20
 /// Levels it uses: a dwarf finds its way over no more storeys than these at once.
 #define OVERSEER_LEVELS DWARF_AI_MAX_STOREY_DELTA
+/// With no more planks than this about, they go into the first workshop before any other room.
+#define OVERSEER_WORKSHOP_PLANKS 24
 /// How long somebody who spoke to Ada waits for the model before a plain answer comes.
 #define ADA_TALK_TIMEOUT (40 SECONDS)
 

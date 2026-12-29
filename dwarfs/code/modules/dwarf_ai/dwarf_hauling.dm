@@ -335,7 +335,7 @@
 					break
 
 /proc/dwarf_ai_matches_blueprint_req(obj/item/I, obj/structure/blueprint/bp, req)
-	if(QDELETED(I) || !istype(I) || GLOB.fortress?.overseer?.keeps_ingot(I, bp))
+	if(QDELETED(I) || !istype(I) || GLOB.fortress?.overseer?.keeps_ingot(I, bp) || GLOB.fortress?.overseer?.keeps_planks(I, bp))
 		return FALSE
 	var/matched = bp.get_req(I)
 	if(isnull(matched) || matched != req)
@@ -356,7 +356,7 @@
 			if(bp.get_req(held) && (bp.get_req_amount(held) - bp.get_amount(held) > 0))
 				I = held
 				break
-	if(QDELETED(I))
+	if(QDELETED(I) || GLOB.fortress?.overseer?.keeps_ingot(I, bp))
 		return FALSE
 	if(dwarf_ai_is_stowed(H, I))
 		if(!dwarf_ai_withdraw_stowed(H, I, controller))
