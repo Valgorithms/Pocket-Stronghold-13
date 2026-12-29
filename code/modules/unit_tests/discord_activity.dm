@@ -465,6 +465,20 @@
 	walk_out(W)
 
 	dwarf.forceMove(T)
+	DA.apply_play_input(W, dwarf, list("do" = "walk", "dir" = EAST, "steps" = 2))
+	if(!DA.is_occupied(W, dwarf))
+		return "a typed walk should be something the page can wait for"
+	walk_out(W)
+	if(dwarf.x != T.x + 2 || dwarf.y != T.y || DA.is_occupied(W, dwarf))
+		return "a typed walk should end after its steps (ended at [dwarf.x - T.x],[dwarf.y - T.y] of 2,0)"
+	W.steer(WEST, DA, 2)
+	dwarf.adjustBruteLoss(5)
+	walk_out(W)
+	if(dwarf.x == T.x)
+		return "a typed walk should end when the dwarf gets hurt"
+	dwarf.adjustBruteLoss(-5)
+
+	dwarf.forceMove(T)
 	dwarf.a_intent = INTENT_HARM
 	if(DA.click_walks(W, dwarf, far))
 		return "a click to fight should not walk"
@@ -508,6 +522,13 @@
 	if(dwarf.shoes != shoes)
 		return "and a click on their empty place should put them on"
 	qdel(shoes)
+
+	var/obj/item/kitchen/knife/knife = new(dwarf)
+	dwarf.put_in_active_hand(knife)
+	var/list/carried = DA.page_carried(W, dwarf)
+	if(carried["hands"][1] != W.menu_id(knife) || carried["hands"][2] || carried["things"][1][3] != "hand")
+		return "what is carried should start with the active hand (got [json_encode(carried)])"
+	qdel(knife)
 
 	for(var/list/group as anything in DA.page_dances(W, dwarf)["groups"])
 		for(var/dance in group[3])

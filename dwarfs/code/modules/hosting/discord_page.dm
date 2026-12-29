@@ -123,6 +123,24 @@
 			. += list(list("kind" = "act", "text" = "Put [active.name] in", "part" = "stow", "value" = W.menu_id(bag)))
 	. += list(list("kind" = "presses", "title" = "With your hands", "groups" = list("Hands")))
 
+/datum/discord_activity/ps13/page_carried(datum/discord_watch/W, mob/M)
+	var/mob/living/carbon/human/H = M
+	if(!istype(H))
+		return null
+	var/list/things = list()
+	var/obj/item/active = H.get_active_held_item()
+	var/obj/item/other = H.get_inactive_held_item()
+	for(var/obj/item/I in list(active, other))
+		things += list(list(W.menu_id(I), "[I.name]", "hand"))
+	for(var/obj/item/bag as anything in page_bags(H))
+		var/datum/component/storage/ST = bag.GetComponent(/datum/component/storage)
+		for(var/obj/item/I in ST.real_location())
+			if(I.invisibility <= H.see_invisible)
+				things += list(list(W.menu_id(I), "[I.name]", "bag"))
+	for(var/obj/item/I in H.get_equipped_items(TRUE))
+		things += list(list(W.menu_id(I), "[I.name]", "worn"))
+	return list("hands" = list(active ? W.menu_id(active) : 0, other ? W.menu_id(other) : 0), "things" = things)
+
 /datum/discord_activity/ps13/proc/page_worn(datum/discord_watch/W, mob/living/carbon/human/H)
 	. = list()
 	var/obj/item/active = H.get_active_held_item()
