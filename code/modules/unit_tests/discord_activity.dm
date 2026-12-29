@@ -360,10 +360,11 @@
 		return "play.status.fortress mismatch (got [status["fortress"]])"
 
 	// Lifecycle client count & lobby_stop_occupied count browser players (prevents premature parking).
-	var/list/lc_state = list("clients" = length(GLOB.clients))
+	// The 1 more is the host's own request, which the core counts and this game must not.
+	var/list/lc_state = list("clients" = length(GLOB.clients) + 1)
 	var/datum/host_lifecycle/ps13/LC = host_lifecycle()
 	LC.status_extra(lc_state)
-	if(lc_state["clients"] < length(GLOB.clients) + 1 || !LC.lobby_stop_occupied(TRUE))
+	if(lc_state["clients"] != length(GLOB.clients) + ps13_discord_playing_count() || lc_state["browser_clients"] < 1 || !LC.lobby_stop_occupied(TRUE))
 		qdel(test_site)
 		qdel(test_fort)
 		return "host_lifecycle must count active browser players in clients and lobby_stop_occupied"

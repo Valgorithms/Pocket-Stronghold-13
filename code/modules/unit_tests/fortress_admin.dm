@@ -242,6 +242,10 @@
 	TEST_ASSERT(!slot.busy && isnull(slot.stop_state), "a refused stop changes nothing")
 	if(!before)
 		TEST_ASSERT(!slot.lobby_stop_occupied(TRUE), "an empty fortress is not occupied")
+	// The core counts the host's own request as a client. The host pauses a fortress only once it reads 0.
+	var/list/state = list("clients" = before + 1)
+	slot.status_extra(state)
+	TEST_ASSERT_EQUAL(state["clients"], before + ps13_discord_playing_count(), "the host's own request is not counted as somebody here")
 
 	// Called off: the world is free again and the lobby hears why.
 	slot.busy = TRUE
