@@ -23,6 +23,11 @@ SUBSYSTEM_DEF(weather)
 			if(our_event.can_weather_act(act_on))
 				our_event.weather_act(act_on)
 
+#ifdef CORE_HAS_FOG_VIEW
+	for(var/client/C as anything in GLOB.clients)
+		fog_view_step_client(C)
+#endif
+
 	// start random weather on relevant levels
 	for(var/z in eligible_zlevels)
 		var/possible_weather = eligible_zlevels[z]

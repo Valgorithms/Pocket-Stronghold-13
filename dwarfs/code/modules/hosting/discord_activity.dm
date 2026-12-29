@@ -314,8 +314,6 @@
 	var/tmp/limb_serial = 0
 	/// Discord IDs that explicitly chose "Return to Lobby" on a fortress slot (discord_id -> TRUE).
 	var/tmp/list/returned_to_lobby = null
-	/// Discord ids whose view ended while they played, such as a page left in a hidden tab. They play on when it asks again.
-	var/tmp/list/plays_on = null
 	/// Short-lived lobby->slot transfers so waking retries re-emit elsewhere (discord_id -> list(dest, expires_at)).
 	var/tmp/list/pending_transfers = null
 	/// Scratch image reused for off-surface storey ground serialization.
@@ -636,8 +634,8 @@
 			if(istype(player))
 				player.fortress_lobby_login()
 		return
-	var/on = plays_on[W.discord_id]
-	plays_on -= W.discord_id
+	var/on = LAZYACCESS(plays_on, W.discord_id)
+	LAZYREMOVE(plays_on, W.discord_id)
 	if(M && !M.client && req && (on || req["transfer"] || req["new"]))
 		W.playing = TRUE
 		W.busy = TRUE
@@ -653,7 +651,7 @@
 	var/mob/M = W?.target_mob()
 	W.walk_dir = 0
 	if(W.playing && !fortress_lobby())
-		plays_on[W.discord_id] = TRUE
+		LAZYSET(plays_on, W.discord_id, TRUE)
 	close_all_watch_uis(W)
 	if(istype(M, /mob/dead/new_player/discord) && !M.client)
 		qdel(M)
