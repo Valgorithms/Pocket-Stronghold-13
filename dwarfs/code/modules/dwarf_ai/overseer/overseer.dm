@@ -153,6 +153,7 @@
 	room.slot = place[2]
 	rooms += room
 	deepest = min(deepest, room.storey)
+	tell_dwarves(span_notice("The dwarves begin [overseer_plans()[id]["name"]]."))
 	dig_room(room)
 	return room
 

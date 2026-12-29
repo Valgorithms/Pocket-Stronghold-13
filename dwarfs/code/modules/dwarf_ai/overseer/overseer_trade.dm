@@ -19,6 +19,8 @@
 /datum/overseer
 	/// When somebody may try the next deal.
 	var/tmp/next_deal = 0
+	/// Weak reference to the unplayed dwarf who speaks for the fortress while nobody leads it.
+	var/tmp/datum/weakref/acting_leader
 
 // ---- the leader ----------------------------------------------------------------------------
 
@@ -31,7 +33,14 @@
 	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
 		if(H.stat == CONSCIOUS && dwarf_ai_running(H) && fort.is_leader(H))
 			return H
-	return null
+	if(fort.leader_alive())
+		return null
+	// Nobody leads: the dwarf who knows most about trade speaks for them all.
+	acting_leader = null
+	var/mob/living/carbon/human/best = best_for_office(/datum/skill/appraisal)
+	if(best)
+		acting_leader = WEAKREF(best)
+	return best
 
 /// What each office asks of who holds it.
 /proc/overseer_offices()

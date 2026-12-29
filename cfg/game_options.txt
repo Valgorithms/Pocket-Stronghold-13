@@ -42,3 +42,11 @@ MAX_RUNNING_FORTRESSES 1
 ## Lobby: how many fortresses one player may lead at once (founded, reclaimed or
 ## handed over). A fallen fortress nobody has reclaimed doesn't count.
 FORTRESSES_PER_OWNER 1
+## Ada: address of the Ollama server whose model advises the dwarves nobody plays and answers
+## players who talk to them, such as http://127.0.0.1:11434. Without one they build by their
+## own order of wants and answer in set phrases.
+#ADA_MODEL_URL
+## The model's name there.
+#ADA_MODEL civ13-help-qwen3-8b
+## The token that server asks for, if it does.
+#ADA_MODEL_TOKEN

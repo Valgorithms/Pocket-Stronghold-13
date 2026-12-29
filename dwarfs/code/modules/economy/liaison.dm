@@ -118,7 +118,7 @@
 	if(!caravan)
 		return
 	caravan.wants = pick_n(trade_categories(), LIAISON_WANTS)
-	if(!leader_alive())
+	if(!leader_alive() && !(overseer?.enabled && overseer.leader()))
 		home_relations = clamp(home_relations - 2, 0, 100)
 		var/text = "The liaison of [home["name"]] found nobody leading the fortress and went home unhappy. There will be no trade agreement this year."
 		add_chronicle(text)

@@ -101,7 +101,12 @@
 		if(holds_position(M, FORTRESS_POSITION_MAYOR))
 			return TRUE
 		return fortress_position_is_npc(mayor) && is_expedition_leader(M)
-	return is_expedition_leader(M)
+	return is_expedition_leader(M) || is_acting_leader(M)
+
+/// TRUE for the unplayed dwarf who speaks for the others while nobody leads the fortress
+/// (dwarf_ai/overseer/overseer_trade.dm). It takes no right from players: leader_alive() stays FALSE.
+/datum/fortress_state/proc/is_acting_leader(mob/M)
+	return M && overseer?.acting_leader && overseer.acting_leader.resolve() == M && fortress_position_is_npc(M) && !leader_alive()
 
 /// TRUE when the fortress has a living leader.
 /datum/fortress_state/proc/leader_alive()

@@ -77,23 +77,32 @@
 			best = get_dist(L, centre)
 			. = L
 
+/// Who gives the squads the orders speaker asks for: a commander gives their own, and while no player leads or commands, the unplayed commander listens to anybody of the fortress. Null when speaker has no say.
+/datum/overseer/proc/orders_for(mob/living/carbon/human/speaker)
+	RETURN_TYPE(/mob/living/carbon/human)
+	if(GLOB.fortress.is_commander(speaker))
+		return speaker
+	return GLOB.fortress.leader_alive() ? null : commander()
+
 /// A player calls the squads to where they stand, through Ada. Returns what she says.
 /datum/overseer/proc/rally(mob/living/carbon/human/speaker)
-	if(!GLOB.fortress.is_commander(speaker))
+	var/mob/living/carbon/human/orders = orders_for(speaker)
+	if(!orders)
 		return "The squads listen to the commander alone."
 	var/turf/here = get_turf(speaker)
 	rally_until = world.time + OVERSEER_RALLY_TIME
-	rally_by = WEAKREF(speaker)
+	rally_by = WEAKREF(orders)
 	rally_at = list(here.x, here.y, here.z, storey_of(speaker))
-	muster(speaker)
+	muster(orders)
 	var/count = length(soldiers())
 	return count ? "To arms! [count] [count == 1 ? "comes" : "come"] to you." : "We have nobody who could fight."
 
 /datum/overseer/proc/stand_down(mob/living/carbon/human/speaker)
-	if(!GLOB.fortress.is_commander(speaker))
+	var/mob/living/carbon/human/orders = orders_for(speaker)
+	if(!orders)
 		return "The squads listen to the commander alone."
 	rally_until = 0
-	stand_all_down(speaker)
+	stand_all_down(orders)
 	return "The squads go back to their work."
 
 /datum/overseer/proc/stand_all_down(mob/living/carbon/human/speaker)

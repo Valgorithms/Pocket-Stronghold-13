@@ -416,6 +416,9 @@
 		for(var/type in parts)
 			if(dwarf_ai_makes_part(type) && !dwarf_craft_find_part(H, controller, type))
 				return dwarf_ai_make(H, controller, type, job)
+		if(dwarf_ai_go_to_workshop(H, controller))
+			return TRUE
+		controller.note_failed(job) // somebody nearer a workshop may do it
 		return FALSE
 	if(workshop.selected_recipe && workshop.check_ready())
 		var/fuelled = dwarf_ai_fuel_kiln(H, controller, workshop)

@@ -131,7 +131,7 @@
 /// Goes to the bench of an order of the overseer's when it is too far off to be seen. TRUE when H is on its way.
 /proc/dwarf_ai_go_to_workshop(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
 	var/datum/overseer/overseer = GLOB.fortress.overseer
-	var/list/wanted = length(overseer.own_orders) ? overseer.busy_rooms() : null
+	var/list/wanted = length(overseer?.own_orders) ? overseer.busy_rooms(H) : null
 	for(var/id in wanted)
 		for(var/datum/overseer_room/room as anything in overseer.rooms)
 			if(room.plan != id || room.stage != OVERSEER_DONE)
@@ -144,12 +144,12 @@
 			return TRUE
 	return FALSE
 
-/// The rooms the overseer's open orders are for.
-/datum/overseer/proc/busy_rooms()
+/// The rooms of the overseer's orders that H could work on.
+/datum/overseer/proc/busy_rooms(mob/living/carbon/human/H)
 	. = list()
 	for(var/path in own_orders)
 		var/datum/job_order/order = GLOB.fortress.orders[own_orders[path]]
-		if(order?.state == JOB_ORDER_OPEN)
+		if(order?.state == JOB_ORDER_OPEN || (order?.state == JOB_ORDER_CLAIMED && order.claimant_key == fortress_member_key(H)))
 			. |= ispath(path, /obj/item/statue) ? "crafts" : "smithy"
 
 /// Makes planks or bricks before somebody waits for them, whichever H has the tool for. Idle hands lay in more: times as much.

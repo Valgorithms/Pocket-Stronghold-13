@@ -89,6 +89,22 @@
 			if(thing[1] == /obj/structure/blueprint/bed && storey_locate_at(/obj/structure/bed, room_spot(room, thing[2], thing[3]), room.storey))
 				.++
 
+/// What the Labour page shows of Ada's work.
+/datum/overseer/proc/page_data()
+	var/list/sides = score_sides()
+	var/list/begun = list()
+	for(var/datum/overseer_room/room as anything in rooms)
+		if(room.stage != OVERSEER_DONE)
+			begun += overseer_plans()[room.plan]["name"]
+	return list(
+		"on" = !!enabled,
+		"score" = fortress_score_of(sides),
+		"weakest" = fortress_weakest_side(sides),
+		"begun" = begun,
+		"finished" = rooms_done(),
+		"advice" = last_advice,
+		"why" = last_reason || "")
+
 #undef SCORE_FLOOR
 #undef SCORE_MEALS
 #undef SCORE_DRINKS
