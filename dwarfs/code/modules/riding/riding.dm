@@ -90,6 +90,8 @@
 	stop_walking()
 	user.stop_pulling()
 	pulledby?.stop_pulling()
+	if(user.loc != loc && !user.Move(loc)) // another horse and its rider may stand on the same tile and be in the way
+		user.forceMove(loc)
 	buckle_mob(user, check_loc = FALSE)
 	if(user.buckled != src)
 		return FALSE
