@@ -45,11 +45,11 @@ A road leads in past the guardhouse to the market round the well. Every settleme
 
 The people work by day, go to the tavern in the evening and sleep in their own beds at night. A day takes about 20 minutes.
 
-- **Goods** on the stalls, on the smith's table and on the baker's are for sale. Examine one for its price, and pick it up to buy it.
+- **Goods** on the stalls, on the smith's table and on the baker's are for sale. Sellers call out to travellers browsing nearby; examine an item for its price, and pick it up to buy it.
 - **Bread and tools** are made while you watch: the smith forges new ones to sell and the baker bakes. A stall can run out until they do.
 - **News**: say something at the well, and people nearby leave their work to listen.
-- **The wanderer** sits in the tavern, their weapon on the table.
-- **Guards** walk from the gate to the hall and fight whoever threatens the place. Everybody else runs.
+- **The wanderer** sits in the tavern, their weapon on the table and bandages in their pocket.
+- **Guards** walk from the gate to the hall and fight monsters or anyone who attacks one of the settlement's people. Everybody else runs.
 - **Tools** people lay down are theirs, and you can't take them while they see you.
 
 The party shares one purse. **Adventure Log** in the Character tab shows the purse, renown, party, animals, quests and the foes left where you are. The **Story** chat tab keeps what happened to you.
@@ -116,8 +116,9 @@ Your companions sneak when the one they follow does, nearly as well as that one,
 ## Fights
 
 - Foes spread out: each goes for somebody of its own and comes from its own side. Stand in a doorway or a narrow passage, and only one can reach you.
-- Companions do the same, so you need not send them anywhere.
+- Companions do the same, so you need not send them anywhere, and they follow you up and down stairs and ladders across storeys.
 - A companion with a third of their health left calls out and falls back behind the rest of you. The others go for whoever is after them. They do that for you too when you are badly hurt.
+- Once a fight ends, companions carrying bandages bind bleeding or open wounds on themselves and nearby party members.
 
 ## Lairs
 
@@ -132,7 +133,7 @@ A lair is a great cave of bare rock with its beast asleep on a hoard at the far 
 Kobolds live in caves: a narrow way in, a chamber with a fire, a side cave with bedding and a chamber at the back where they heap what they stole. It is dark away from the fire, so bring a light.
 
 - They take turns to guard the way in, eat, sleep and sort the loot. A sleeping kobold notices only what comes right up to it.
-- A kobold that sees you shrieks, and all the others come running. If they lose you, they go back to what they were doing.
+- A kobold that sees you shrieks, any lookout outside pulls back into the cave mouth, and all the others come running. If they lose you, they go back to what they were doing.
 - What lies on the heaps is yours once you have cleared the cave.
 
 ## Ruins

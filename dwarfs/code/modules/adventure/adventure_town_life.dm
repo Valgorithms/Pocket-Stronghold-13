@@ -39,6 +39,10 @@
 	var/news_day = -1
 	/// Work goes on with nobody near to see it, for tests.
 	var/always_watched = FALSE
+	/// Outsiders who attacked a resident here: WEAKREF(attacker) = world.time expiry.
+	var/list/aggressors = list()
+	/// Next world.time a seller may pitch wares to an approaching shopper: WEAKREF(seller) = world.time.
+	var/list/greeted_until = list()
 
 /datum/town_life/New(datum/adventure_state/_state, list/plan)
 	spots = plan["spots"]
@@ -48,6 +52,8 @@
 	speaker = null
 	heard_at = null
 	ring = null
+	aggressors = null
+	greeted_until = null
 	return ..()
 
 /datum/town_life/set_part()
@@ -414,6 +420,108 @@
 /proc/adventure_sellers()
 	var/static/list/sellers = list("trader", "grocer", "outfitter", "smith", "bowyer", "baker")
 	return sellers
+
+/// TRUE while L is remembered for attacking one of the settlement's people.
+/datum/town_life/proc/is_aggressor(mob/living/L)
+	if(!istype(L) || !aggressors)
+		return FALSE
+	var/datum/weakref/ref = WEAKREF(L)
+	var/until = aggressors[ref]
+	if(!until)
+		return FALSE
+	if(world.time >= until || L.stat == DEAD)
+		aggressors -= ref
+		return FALSE
+	return TRUE
+
+/// Marks attacker as a threat to the settlement so guards come running and townsfolk scatter.
+/datum/town_life/proc/raise_alarm(mob/living/carbon/human/victim, mob/living/attacker)
+	if(!istype(attacker) || attacker.stat == DEAD || !aggressors)
+		return
+	var/fresh = !is_aggressor(attacker)
+	aggressors[WEAKREF(attacker)] = world.time + 45 SECONDS
+	for(var/mob/living/carbon/human/H in GLOB.human_list)
+		if(!H.adventure_role || H.z != attacker.z || get_dist(H, attacker) > TOWN_WATCH_RANGE)
+			continue
+		var/datum/ai_controller/dwarf/townsfolk/townsfolk = H.ai_controller
+		if(istype(townsfolk))
+			townsfolk.next_look = 0
+	if(fresh && istype(victim) && victim.stat == CONSCIOUS)
+		next_line = 0
+		line(victim, pick("Guards! Help!", "To arms! Help!", "Help! Guards!"), 6 SECONDS)
+
+/// Conscious aggressors watcher can see on the same storey within range.
+/datum/town_life/proc/aggressors_near(mob/living/carbon/human/watcher, range)
+	. = list()
+	if(!aggressors || !istype(watcher) || !isturf(watcher.loc))
+		return
+	var/turf/from_t = get_turf(watcher)
+	var/my_storey = storey_of(watcher)
+	for(var/datum/weakref/ref as anything in aggressors.Copy())
+		if(world.time >= aggressors[ref])
+			aggressors -= ref
+			continue
+		var/mob/living/attacker = ref.resolve()
+		if(QDELETED(attacker) || attacker.stat != CONSCIOUS)
+			if(!attacker || attacker.stat == DEAD)
+				aggressors -= ref
+			continue
+		if(attacker.z != watcher.z || !same_storey(watcher, attacker) || get_dist(watcher, attacker) > range)
+			continue
+		var/turf/to_t = get_turf(attacker)
+		if(to_t && storey_line_clear(from_t, to_t, my_storey, list()))
+			. += attacker
+
+/// Closest visible aggressor near watcher, or null.
+/datum/town_life/proc/active_aggressor_near(mob/living/carbon/human/watcher, range)
+	RETURN_TYPE(/mob/living)
+	var/best_dist = INFINITY
+	for(var/mob/living/attacker as anything in aggressors_near(watcher, range))
+		var/dist = get_dist(watcher, attacker)
+		if(dist < best_dist)
+			best_dist = dist
+			. = attacker
+
+/// Greets an approaching traveller browsing near seller's stall or table.
+/datum/town_life/proc/greet_customer(mob/living/carbon/human/seller)
+	if(part != TOWN_WORK || !istype(seller) || seller.stat != CONSCIOUS || !greeted_until)
+		return FALSE
+	var/role = seller.adventure_role?["role"]
+	if(!(role in adventure_sellers()))
+		return FALSE
+	var/datum/weakref/seller_ref = WEAKREF(seller)
+	if(world.time < greeted_until[seller_ref])
+		return FALSE
+	var/mob/living/carbon/human/shopper
+	var/best_dist = INFINITY
+	for(var/mob/living/carbon/human/other in GLOB.human_list)
+		if(other == seller || other.stat != CONSCIOUS || other.adventure_role || other.z != seller.z || !same_storey(seller, other))
+			continue
+		if(is_aggressor(other))
+			continue
+		var/dist = get_dist(seller, other)
+		if(dist <= 3 && dist < best_dist)
+			best_dist = dist
+			shopper = other
+	if(!shopper)
+		return FALSE
+	var/pitch
+	switch(role)
+		if("grocer")
+			pitch = pick("Fresh bread and provisions for the road!", "Step right up, everything on the stall is fresh.", "Hungry? Take what you need for the journey.")
+		if("outfitter")
+			pitch = pick("Boots, leather and bandages before you head out!", "Travelling far? Good gear keeps you breathing.", "Have a look - stout leather and clean bandages.")
+		if("smith")
+			pitch = pick("Freshly forged iron on the table, if you need steel.", "Need a sound blade or helm? Still warm from the forge.", "Take a look at the ironwork if you are armed light.")
+		if("baker")
+			pitch = pick("Warm loaves, straight out of the oven!", "Fresh bread on the table if you are buying.", "Hot bread, baked just now!")
+		else
+			pitch = pick("Good blades, tools and shields! Take a look.", "Looking to trade, traveller? Honest prices on the stall.", "See anything you like? Pick it up to buy, or talk to me to sell.")
+	seller.face_atom(shopper)
+	if(!line(seller, pitch, 10 SECONDS))
+		return FALSE
+	greeted_until[seller_ref] = world.time + 45 SECONDS
+	return TRUE
 
 /// Something for sale: whoever picks it up pays for it out of the party's purse, as long as
 /// one of the people who sell here sees it.

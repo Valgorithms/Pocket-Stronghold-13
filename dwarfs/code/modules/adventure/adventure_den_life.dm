@@ -35,6 +35,8 @@
 	/// Where somebody was last seen, and how long they go on looking.
 	var/turf/alarm_at
 	var/alarm_until = 0
+	/// Throttle on quiet den chatter while undisturbed.
+	var/next_chatter = 0
 
 /datum/den_life/New(datum/adventure_state/_state, list/plan)
 	state = _state
@@ -86,6 +88,7 @@
 	for(var/mob/living/simple_animal/hostile/retaliate/kobold/lair/other as anything in dwellers)
 		if(other.stat == DEAD)
 			continue
+		other.den_until = 0
 		other.wake()
 		other.enemies |= WEAKREF(intruder)
 		if(other.AIStatus == AI_IDLE)
@@ -100,7 +103,14 @@
 /datum/den_life/proc/live(mob/living/simple_animal/hostile/retaliate/kobold/lair/K)
 	if(world.time < alarm_until)
 		K.drop_load()
-		if(get_dist(K, alarm_at) > 2)
+		var/list/lookout = spot("den lookout")
+		var/list/choke = spot("den guard")
+		if(lookout && choke && K.loc == turf_at(lookout))
+			var/turf/inside = turf_at(choke)
+			if(inside && (!alarm_at || get_dist(alarm_at, inside) >= get_dist(K, inside)))
+				K.walk_over(inside)
+				return
+		if(alarm_at && get_dist(K, alarm_at) > 2)
 			K.walk_over(alarm_at)
 		return
 	if(!length(jobs))
@@ -148,10 +158,18 @@
 
 // ---- jobs ---------------------------------------------------------------------------
 
+/datum/den_life/proc/chatter(mob/living/simple_animal/hostile/retaliate/kobold/lair/K, text)
+	if(world.time < next_chatter || world.time < alarm_until)
+		return
+	next_chatter = world.time + rand(20, 35) SECONDS
+	K.visible_message(span_notice("[K] [text]"), vision_distance = 6)
+
 /datum/den_life/proc/guard(mob/living/simple_animal/hostile/retaliate/kobold/lair/K, n)
 	var/outside = world.time < K.den_until
 	if(!stands_on(K, spot(outside ? "den lookout" : "den guard", n)))
 		return
+	if(outside && prob(20))
+		chatter(K, "sniffs the air and peers down the track.")
 	// Only one of them steps out at a time, every half minute or so.
 	if(!outside && world.time > K.den_next)
 		K.den_next = world.time + rand(40, 70) SECONDS
@@ -216,6 +234,8 @@
 		playsound(K, 'sound/items/eatfood.ogg', 30, TRUE)
 		animate(K, pixel_y = K.base_pixel_y - 2, time = 2)
 		animate(pixel_y = K.base_pixel_y, time = 3)
+		if(prob(25))
+			chatter(K, pick("chitters over its meat by the fire.", "hisses softly and guards its scrap."))
 		if(++K.bites >= 6)
 			K.bites = 0
 			qdel(K.load)
