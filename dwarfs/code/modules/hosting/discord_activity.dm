@@ -487,6 +487,8 @@
 		unclaimed.fortress_reserved = null
 		GLOB.fortress?.rekey_fortress_member(old_key, account_key)
 		wake_for_browser(unclaimed, discord_id, account_key)
+		// Their page gets this chat once it watches the dwarf.
+		addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(fortress_tell_companions), unclaimed), 3 SECONDS)
 		return unclaimed
 	// 3. Spawn a fresh migrant dwarf at the embark site / map edge
 	var/turf/T = find_fortress_spawn_turf()

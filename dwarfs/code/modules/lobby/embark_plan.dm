@@ -8,8 +8,8 @@
 //
 // The plan is stored in the fortress record ("embark") and reaches the slot in
 // cfg/fortress.json. On the fortress's first start the wagon and the seven
-// dwarves arrive at the map edge. The dwarves sleep until a player claims one;
-// unclaimed dwarves stay asleep.
+// dwarves arrive at the map edge. A player who joins takes one of them, and the dwarf AI
+// runs the others, unless the fortress lets them sleep (ai_work, dwarf_ai.dm).
 //
 // Plan JSON:
 // {
@@ -386,14 +386,27 @@
 		spots += fortress_arrival_spots(arrival, 6)
 	return pick_n_take(spots)
 
+/// The plan of the wagon that comes to site, or null when none does. A lobby's fortress always
+/// gets one: the balanced wagon, when its own plan did not reach this world or can't be read.
+/proc/fortress_arrival_plan(datum/embark_site/site, lobby_fortress = fortress_slot_world())
+	RETURN_TYPE(/datum/embark_plan)
+	if(!site.from_file || (!islist(site.embark) && !lobby_fortress))
+		return null
+	var/datum/embark_plan/plan = new
+	var/error = islist(site.embark) ? plan.from_list(site.embark) : "fortress.json has no embark plan"
+	if(!error)
+		return plan
+	log_world("ERROR: Embark: [error].[lobby_fortress ? " The balanced wagon comes instead." : ""]")
+	return lobby_fortress ? plan.play_now() : null
+
 /// Brings the first wagon and its seven sleeping dwarves to the map edge when
 /// a fortress with an embark plan starts for the first time.
 /proc/fortress_embark_arrive()
 	var/datum/embark_site/site = embark_site()
-	if(GLOB.fortress.embarked || !site.from_file || !islist(site.embark))
+	if(GLOB.fortress.embarked)
 		return
-	var/datum/embark_plan/plan = new
-	if(plan.from_list(site.embark))
+	var/datum/embark_plan/plan = fortress_arrival_plan(site)
+	if(!plan)
 		return
 	var/obj/landmark = length(GLOB.start_landmarks_map_edge) ? pick(GLOB.start_landmarks_map_edge) : null
 	var/turf/arrival = get_turf(landmark)
@@ -605,6 +618,30 @@ GLOBAL_LIST_EMPTY(embark_wagons)
 	H.update_body_parts()
 	return H
 
+/// Who else is in the fortress that nobody plays, for a player who has just taken H. Null when there is nobody.
+/proc/fortress_companions_text(mob/living/carbon/human/H)
+	var/list/trades = list()
+	for(var/mob/living/carbon/human/other as anything in GLOB.dwarf_list)
+		if(other == H || QDELETED(other) || other.fortress_owner || !other.fortress_profession || !fortress_dwarf_free(other))
+			continue
+		trades += "a [lowertext(other.fortress_profession)]"
+	var/count = length(trades)
+	if(!count)
+		return null
+	if(count > EMBARK_DWARVES)
+		trades = null
+	var/who = "[count] more [count == 1 ? "dwarf" : "dwarves"] here [count == 1 ? "has" : "have"] no player[trades ? ": [english_list(trades)]" : ""]."
+	if(embark_site().ai_work)
+		return "[who] They work on their own. Open Fortress in the Fortress tab to say what you want done."
+	return "[who] They sleep until a player takes them. The leader can have them work instead, on the fortress's page in the lobby."
+
+/proc/fortress_tell_companions(mob/living/carbon/human/H)
+	if(QDELETED(H))
+		return
+	var/text = fortress_companions_text(H)
+	if(text)
+		to_chat(H, span_notice(text))
+
 /// Transfers observer ghost into an unclaimed embark or migrant dwarf H, releasing AI control.
 /proc/observer_claim_dwarf(mob/dead/observer/ghost, mob/living/carbon/human/H)
 	if(QDELETED(ghost) || !istype(ghost) || QDELETED(H) || !istype(H) || H.stat == DEAD)
@@ -638,6 +675,7 @@ GLOBAL_LIST_EMPTY(embark_wagons)
 		H.key = ghost.key
 	H.client?.init_verbs()
 	to_chat(H, span_notice("You are [H.real_name], a [lowertext(H.fortress_profession)] of the fortress.[was_asleep ? " You wake at the map edge." : " You take over where [H.p_they()] stood."]"))
+	fortress_tell_companions(H)
 	if(!QDELETED(ghost))
 		qdel(ghost)
 	return TRUE

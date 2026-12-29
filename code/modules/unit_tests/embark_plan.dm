@@ -40,6 +40,16 @@
 	var/datum/embark_site/site = new
 	TEST_ASSERT(isnull(site.load(json_decode(json_encode(record.slot_config())))), "the slot's site file takes the plan")
 	TEST_ASSERT(islist(site.embark), "the slot reads the plan")
+	site.from_file = TRUE
+	var/datum/embark_plan/sent = fortress_arrival_plan(site, TRUE)
+	TEST_ASSERT_EQUAL(sent.supply_count(), plan.supply_count(), "the wagon that comes is the one that was packed")
+	site.embark = null
+	TEST_ASSERT(!fortress_arrival_plan(site, FALSE), "a site of its own without a plan gets no wagon")
+	var/datum/embark_plan/instead = fortress_arrival_plan(site, TRUE)
+	TEST_ASSERT_EQUAL(length(instead?.dwarves), EMBARK_DWARVES, "a lobby's fortress whose plan got lost still gets seven dwarves")
+	site.embark = list("dwarves" = list())
+	instead = fortress_arrival_plan(site, TRUE)
+	TEST_ASSERT_EQUAL(length(instead?.dwarves), EMBARK_DWARVES, "so does one whose plan can't be read")
 
 	// The real arrival gives the party the tiles round the arrival point.
 	var/list/spots = list()
@@ -72,7 +82,16 @@
 	TEST_ASSERT(dwarf.get_skill_level(/datum/skill/masonry) >= SKILL_LEVEL_COMPETENT, "the dwarf has the skill paid for")
 	TEST_ASSERT(locate(/obj/item/chisel) in dwarf.GetAllContents(), "the dwarf arrives with the profession's tools")
 	TEST_ASSERT_EQUAL(fortress_unclaimed_dwarf("Mason"), dwarf, "an unclaimed dwarf is found for a mason")
+	var/list/everybody = GLOB.dwarf_list
+	GLOB.dwarf_list = list(dwarf)
+	var/told = fortress_companions_text(null)
 	dwarf.fortress_owner = "somekey"
+	var/told_later = fortress_companions_text(null)
+	dwarf.fortress_owner = null
+	GLOB.dwarf_list = everybody
+	TEST_ASSERT(findtext(told, "a mason"), "a player who joins hears of the dwarves nobody plays")
+	dwarf.fortress_owner = "somekey"
+	TEST_ASSERT(isnull(told_later), "a claimed dwarf is no longer among them")
 	TEST_ASSERT(fortress_unclaimed_dwarf("Mason") != dwarf, "a claimed dwarf is not offered again")
 
 /datum/unit_test/embark_plan/Destroy()

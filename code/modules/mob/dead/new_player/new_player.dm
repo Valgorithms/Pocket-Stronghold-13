@@ -230,6 +230,7 @@
 	H.fortress_reserved = null
 	. = return_to_dwarf(H, transfer_after)
 	to_chat(H, span_notice("You are [H.real_name], [H.fortress_profession ? "a [lowertext(H.fortress_profession)]" : "a dwarf"] who came to the fortress.[was_asleep ? " You wake at the map edge." : " You take over where [H.p_they()] stood."]"))
+	fortress_tell_companions(H)
 
 /mob/dead/new_player/proc/transfer_character()
 	. = new_character

@@ -29,4 +29,4 @@ The balanced plan includes a builder's hammer: use it in your hand to pick what 
 
 ## Arriving
 
-On the fortress's first start the wagon and the seven dwarves arrive at the map edge. Players claim them as they join. Until then the dwarf AI runs the unclaimed dwarves so the work starts at once; the leader can turn that off in the fortress's settings, and then unclaimed dwarves sleep until someone takes them.
+On the fortress's first start the wagon and the seven dwarves arrive at the map edge. All seven always come: you play one, and players who join later take others. When you take a dwarf, the chat tells you which ones have no player. Until somebody takes them the dwarf AI runs the unclaimed dwarves so the work starts at once; the leader can turn that off in the fortress's settings, and then unclaimed dwarves sleep until someone takes them.
