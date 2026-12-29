@@ -683,6 +683,12 @@
           "number": 268,
           "label": "Hunting",
           "state": "merged"
+        },
+        {
+          "repository": "Valgorithms/Pocket-Stronghold-13",
+          "number": 312,
+          "label": "Dwarves plan, build, trade and fight alone, with Ada to talk to",
+          "state": "merged"
         }
       ],
       "wiki": "fortress/work-details.html"
