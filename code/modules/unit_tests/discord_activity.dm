@@ -416,7 +416,7 @@
 		qdel(test_fort)
 		return "playsound must be captured into browser watch heard sounds"
 
-	var/trouble = check_walk_to(DA, W, embark_dwarf, T) || check_side_tabs(DA, W, embark_dwarf) || check_place(DA, W, embark_dwarf, T) || check_seat_speech_death(DA, W, embark_dwarf, T)
+	var/trouble = check_walk_to(DA, W, embark_dwarf, T) || check_side_tabs(DA, W, embark_dwarf) || check_place(DA, W, embark_dwarf, T) || check_rest(DA, W, embark_dwarf) || check_seat_speech_death(DA, W, embark_dwarf, T)
 	if(trouble)
 		qdel(test_site)
 		qdel(test_fort)
@@ -594,6 +594,41 @@
 	if(DA.page_dances(W, dwarf, "no such dance"))
 		return "an unknown dance has no preview"
 	DA.page_input(W, dwarf, list("do" = "panel", "panel" = null))
+	return null
+
+/// Leaving a dwarf and coming back: the note taken, what is told of it once, danger, and that a save keeps it.
+/datum/unit_test/discord_activity/proc/check_rest(datum/discord_activity/ps13/DA, datum/discord_watch/ps13/W, mob/living/carbon/human/dwarf)
+	var/datum/fortress_state/fort = GLOB.fortress
+	dwarf.note_leaving()
+	if(!islist(dwarf.left_as) || length(DA.page_recap(W, dwarf)))
+		return "somebody who comes straight back should be told nothing"
+	dwarf.note_leaving()
+	if(json_encode(SSworld_save.save_dwarf(dwarf)["left_as"]) != json_encode(dwarf.left_as))
+		return "a save should keep how the dwarf was left"
+	dwarf.left_as["at"] = world.realtime - 3 HOURS
+	dwarf.left_as["season"] = "no season"
+	dwarf.left_as["things"] += "lost ring"
+	for(var/i in 1 to 6)
+		fort.add_chronicle("Test event [i].")
+	var/list/told = DA.page_recap(W, dwarf)
+	var/words = jointext(told, " ")
+	if(!findtext(words, "about 3 hours") || !findtext(words, "It is [season_name(fort.calendar_season())] now.") || !findtext(words, "Not on you any more: lost ring."))
+		return "the story should open with what changed (got [json_encode(told)])"
+	if(!findtext(words, "Test event 6.") || findtext(words, "Test event 2.") || !findtext(words, "6 new lines"))
+		return "the latest lines of the chronicle should be told, and how many there are (got [json_encode(told)])"
+	if(dwarf.left_as || DA.page_recap(W, dwarf))
+		return "what happened should be told once"
+	if(DA.page_risk(W, dwarf))
+		return "a safe dwarf should be let go at once (got [DA.page_risk(W, dwarf)])"
+	var/fed = dwarf.nutrition
+	dwarf.nutrition = 1
+	if(!DA.page_risk(W, dwarf))
+		return "a starving dwarf's player should be warned before they leave"
+	dwarf.nutrition = fed
+	DA.page_input(W, dwarf, list("do" = "set", "part" = "sleep", "value" = 1))
+	if(!dwarf.IsSleeping())
+		return "the Rest tab should put the dwarf to sleep"
+	dwarf.SetSleeping(0)
 	return null
 
 /// Sitting down, plain characters in speech, and what a player can still do once their dwarf is dead.

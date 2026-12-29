@@ -78,6 +78,8 @@
 	if(H.fortress_citizen)
 		record["citizen"] = TRUE
 	record["uid"] = fortress_identity_key(H)
+	if(H.left_as)
+		record["left_as"] = H.left_as
 	if(H.awake_minutes > 0)
 		record["awake"] = round(H.awake_minutes, 0.1)
 	if(H.cave_adaptation > 0)
@@ -190,6 +192,8 @@
 		H.fortress_wave = record["wave"]
 	if(istext(record["uid"]))
 		H.fortress_uid = record["uid"]
+	if(islist(record["left_as"]))
+		H.left_as = record["left_as"]
 	// Asleep before anything goes in its hands: falling asleep drops what is held.
 	if(!record["dead"])
 		ADD_TRAIT(H, TRAIT_KNOCKEDOUT, FORTRESS_ASLEEP_TRAIT)

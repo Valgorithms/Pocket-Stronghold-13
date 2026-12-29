@@ -670,6 +670,19 @@
 	else if(W.playing && M && !M.client)
 		ensure_discord_hud(M)
 
+/// M's player let go of them: notes how they are, and hands a fortress's dwarf to the AI or to sleep.
+/datum/discord_activity/ps13/proc/leave_dwarf(mob/M)
+	var/mob/living/carbon/human/H = M
+	if(!istype(H) || H.client || QDELETED(H) || H.stat == DEAD || fortress_lobby())
+		return
+	H.note_leaving()
+	if(!fortress_slot_world())
+		return
+	if(dwarf_ai_allowed(H))
+		dwarf_ai_take(H)
+	else
+		dwarf_ai_release(H)
+
 /datum/discord_activity/ps13/on_watch_reaped(datum/discord_watch/W)
 	var/mob/M = W?.target_mob()
 	W.walk_dir = 0
@@ -681,12 +694,7 @@
 	if(istype(M, /mob/dead/new_player/discord) && !M.client)
 		qdel(M)
 		return
-	if(ishuman(M) && !M.client && !QDELETED(M) && M.stat != DEAD && fortress_slot_world())
-		var/mob/living/carbon/human/H = M
-		if(dwarf_ai_allowed(H))
-			dwarf_ai_take(H)
-		else
-			dwarf_ai_release(H)
+	leave_dwarf(M)
 
 /datum/discord_activity/ps13/reap_idle_watches()
 	if(!watches)
@@ -1323,12 +1331,7 @@
 	if(M && M.active_storage)
 		M.active_storage.hide_from(M)
 	close_all_watch_uis(W)
-	if(ishuman(M) && !M.client && !QDELETED(M) && M.stat != DEAD && fortress_slot_world())
-		var/mob/living/carbon/human/H = M
-		if(dwarf_ai_allowed(H))
-			dwarf_ai_take(H)
-		else
-			dwarf_ai_release(H)
+	leave_dwarf(M)
 
 /datum/discord_activity/ps13/build_menu_things(datum/discord_watch/W, mob/M, list/req)
 	if(fortress_lobby())
@@ -1954,6 +1957,7 @@
 	returned_to_lobby[W.discord_id] = TRUE
 	if(ishuman(M) && !M.client && M.stat != DEAD)
 		var/mob/living/carbon/human/H = M
+		H.note_leaving()
 		if(dwarf_ai_allowed(H))
 			dwarf_ai_take(H)
 		else
