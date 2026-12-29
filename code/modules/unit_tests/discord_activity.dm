@@ -373,6 +373,18 @@
 		qdel(test_fort)
 		return "ps13_discord_player_keys() must include active browser player"
 
+	// A page left in a hidden tab loses its view after a while. Its player isn't here then, and plays on once the page asks again.
+	var/datum/discord_watch/left = DA.watches[did]
+	left.last_seen = world.time - DA.idle_timeout - 1
+	var/gone = ps13_discord_playing_count()
+	var/list/lost = call_api(api, "web", token, "discord_watch", list("discord" = did, "watch" = watch_id))
+	var/list/again = watch_frame(api, token, list("discord" = did))
+	if(gone || lost["error"] != "watch_gone" || !again["frame"]?["playing"] || ps13_discord_playing_count() != 1 || HAS_TRAIT(embark_dwarf, TRAIT_KNOCKEDOUT))
+		qdel(test_site)
+		qdel(test_fort)
+		return "a page that comes back should play on (counted [gone] while away, got [json_encode(lost)], playing [again["frame"]?["playing"]])"
+	watch_id = again["watch"]
+
 	// Say, press, chat capture & sound capture work cleanly.
 	to_chat(embark_dwarf, span_notice("Strike the earth!"))
 	playsound(T, 'sound/effects/rustle1.ogg', 50, FALSE)
