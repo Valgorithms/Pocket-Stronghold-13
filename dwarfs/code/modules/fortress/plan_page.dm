@@ -110,6 +110,19 @@
 		if(thing.density)
 			. = PLAN_TILE_THING
 
+/// What a plan_tile() is for somebody on foot, as page_ground() of the browser page says it: "." ground, "#" in the way, "+" a door, "<" a way to another storey, or null for open air.
+/proc/plan_tile_walk(tile)
+	switch(tile)
+		if(PLAN_TILE_AIR)
+			return null
+		if(PLAN_TILE_FLOOR, PLAN_TILE_SOIL, PLAN_TILE_CHANNEL)
+			return "."
+		if(PLAN_TILE_DOOR)
+			return "+"
+		if(PLAN_TILE_STAIRS)
+			return "<"
+	return "#"
+
 /datum/fortress_page/plan
 	id = "plan"
 
