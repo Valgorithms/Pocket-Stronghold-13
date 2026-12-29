@@ -108,7 +108,7 @@
 	if(captive)
 		. += span_notice("[captive] is caught inside.")
 	else
-		. += span_notice(loaded ? "It is set." : "It is sprung and empty.")
+		. += span_notice((loaded ? "It is set." : "It is sprung and empty."))
 
 /// TRUE when the cage can catch L.
 /obj/structure/cage_trap/proc/catches(mob/living/L)

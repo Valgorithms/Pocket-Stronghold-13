@@ -395,7 +395,7 @@
 	var/turf/T = loc
 	var/on = storey_of(src)
 	if(!grave_ground(T, on))
-		to_chat(user, span_warning(storey_locate_at(/obj/structure/grave, T, on) ? "There is a grave here already." : "The ground here is too hard for a grave. Move [src] to open soil or grass."))
+		to_chat(user, span_warning((storey_locate_at(/obj/structure/grave, T, on) ? "There is a grave here already." : "The ground here is too hard for a grave. Move [src] to open soil or grass.")))
 		return null
 	user.visible_message(span_notice("[user] starts digging a grave for [src]."), span_notice("You start digging a grave for [src]..."))
 	user.limb_work_as("dig")

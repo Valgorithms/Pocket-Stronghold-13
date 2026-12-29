@@ -319,7 +319,7 @@
 		if(!STOREY_VALID(above) || !landing || storey_piece_at(T, storey, /obj/structure/storey/stairs) || storey_piece_at(T, above, /obj/structure/storey/stairs) || (STOREY_IS_ROCK(above) ? (storey_wall_at(landing, above) || above_dug?.fluid) : !storey_walkable(landing, above)))
 			to_chat(user, span_warning("You can't dig stairs up here; the landing above is blocked."))
 			return TRUE
-	to_chat(user, span_notice(right_click ? "You start carving stairs up out of the rock..." : "You start picking the rock..."))
+	to_chat(user, span_notice((right_click ? "You start carving stairs up out of the rock..." : "You start picking the rock...")))
 	if(!I.use_tool(T, user, right_click ? time * 2 : time, volume = 50, used_skill = /datum/skill/mining) || QDELETED(user) || user.storey != storey || !user.Adjacent(T) || storey_dug(T, storey))
 		return TRUE
 	if(right_click)

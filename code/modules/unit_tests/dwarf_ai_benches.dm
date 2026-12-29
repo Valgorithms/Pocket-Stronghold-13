@@ -173,6 +173,11 @@
 	dwarf.put_in_active_hand(knife)
 	TEST_ASSERT(dwarf_ai_butcher(dwarf, controller), "AI queues butchering dead goat with knife")
 	TEST_ASSERT(locate(/datum/ai_behavior/dwarf_need/bench_butcher) in controller.current_behaviors, "butcher behavior queued")
+	var/unhurt = dwarf.health
+	dwarf.a_intent = INTENT_HARM
+	dwarf_ai_run_butcher(dwarf, controller, knife, goat)
+	TEST_ASSERT(LAZYLEN(dwarf.do_afters), "the dwarf is at work on the goat")
+	TEST_ASSERT_EQUAL(dwarf.health, unhurt, "the dead goat doesn't cut the dwarf with its own knife")
 	controller.CancelActions()
 	dwarf.drop_all_held_items()
 	qdel(knife)

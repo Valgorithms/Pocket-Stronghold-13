@@ -1178,8 +1178,10 @@
 
 /proc/dwarf_ai_run_butcher(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/tool, mob/living/simple_animal/corpse)
 	if(!QDELETED(H) && !QDELETED(tool) && !QDELETED(corpse))
-		tool.melee_attack_chain(corpse, H)
+		tool.melee_attack_chain(H, corpse)
 		H.a_intent = INTENT_HELP
+		if(LAZYLEN(H.do_afters))
+			return // skinning or butchering goes on by itself, and the planner waits
 	if(!QDELETED(controller))
 		controller.blackboard[BB_DWARF_BUSY_UNTIL] = 0
 

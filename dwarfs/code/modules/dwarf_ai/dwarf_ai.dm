@@ -345,6 +345,8 @@
 		if(drink)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/drink, drink)
 			return TRUE
+		if(dwarf_ai_go_home_for(H, controller, "drink"))
+			return TRUE
 	if(H.nutrition < NUTRITION_LEVEL_HUNGRY)
 		var/obj/item/food = dwarf_ai_find_food(H, controller)
 		if(food)
@@ -354,6 +356,8 @@
 		var/obj/structure/plant/wild = dwarf_ai_find_wild_food(H, controller)
 		if(wild)
 			controller.queue_behavior(/datum/ai_behavior/dwarf_need/farm_harvest, wild)
+			return TRUE
+		if(dwarf_ai_go_home_for(H, controller, "food"))
 			return TRUE
 	return FALSE
 
