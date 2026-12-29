@@ -70,7 +70,8 @@ const DwarvesTab = () => {
           </button>
         ))}
         <Nothing>
-          Each dwarf sleeps beside the wagon until a player claims them.
+          All seven come along. You play one of them, players who join take
+          others, and the rest work on their own.
         </Nothing>
       </Section>
       <Section title={dwarf.name || 'A dwarf of any name'}>
