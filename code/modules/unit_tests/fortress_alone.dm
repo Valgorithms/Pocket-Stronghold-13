@@ -264,6 +264,9 @@
 	TEST_ASSERT(!dwarf_ai_matches_blueprint_req(bar, anvil, /obj/item/ingot), "but not before there are five of one metal")
 	overseer.bars_of[metal] = 5
 	TEST_ASSERT(dwarf_ai_matches_blueprint_req(bar, anvil, /obj/item/ingot), "five of one metal begin the anvil")
+	var/obj/structure/blueprint/barrel/barrel = allocate(/obj/structure/blueprint/barrel, overseer.spot(in_smithy[1], in_smithy[3]))
+	TEST_ASSERT(overseer.keeps_ingot(bar, barrel), "the smithy's barrel waits for its anvil")
+	qdel(barrel)
 	anvil.req_materials[/obj/item/ingot] = metal
 	if(overseer.room_at(anvil))
 		TEST_ASSERT_EQUAL(overseer.metals_awaited()[metal], 5, "a begun anvil waits for its own metal")

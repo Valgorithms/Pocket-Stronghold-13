@@ -286,7 +286,9 @@
 		return FALSE
 	var/datum/overseer_room/room = room_at(bp)
 	// Without goods to sell there is no more metal, and without a barrel nothing to drink in winter.
-	return room && !(room.plan in list("workshop", "crafts", "smithy")) && !(room.plan == "larder" && !length(water_barrels(list("larder"))))
+	if(room?.plan == "smithy") // its barrel waits for the anvil, which takes five
+		return !istype(bp, /obj/structure/blueprint/anvil)
+	return room && !(room.plan in list("workshop", "crafts")) && !(room.plan == "larder" && !length(water_barrels(list("larder"))))
 
 /// TRUE for planks that are to go into the workshop, which stands before beds and benches take them all: without it nobody makes tools.
 /datum/overseer/proc/keeps_planks(obj/item/I, obj/structure/blueprint/bp)

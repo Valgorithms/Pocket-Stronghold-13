@@ -36,7 +36,7 @@
 		"smithy" = list("name" = "a smithy", "why" = "smelts ore into bars and forges tools, weapons and armour",
 			"things" = list(
 				list(/obj/structure/blueprint/smelter, 0, 0, SOUTH), list(/obj/structure/blueprint/forge, 4, 0, SOUTH),
-				list(/obj/structure/blueprint/barrel, 4, 4, SOUTH), list(/obj/structure/blueprint/anvil, 4, 2, SOUTH))),
+				list(/obj/structure/blueprint/anvil, 4, 2, SOUTH), list(/obj/structure/blueprint/barrel, 4, 4, SOUTH))),
 		"farm" = list("name" = "a farm", "why" = "grows plump helmets and cave wheat all year",
 			"things" = list(list(/obj/structure/blueprint/composter, 1, 4, SOUTH)),
 			"plots" = list(list(0, 0), list(1, 0), list(3, 0), list(4, 0), list(0, 2), list(1, 2), list(3, 2), list(4, 2), list(0, 4), list(4, 4))),
