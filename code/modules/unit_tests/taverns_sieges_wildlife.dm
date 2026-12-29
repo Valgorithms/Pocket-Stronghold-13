@@ -52,7 +52,9 @@
 	var/datum/caravan/C = fort.caravan_arrive(list("copper" = 2), quiet = TRUE)
 	TEST_ASSERT(!isnull(C), "caravan parked at depot")
 	patron.forceMove(locate(base.x + 3, base.y, base.z))
+	GLOB.dwarf_list |= patron
 	TEST_ASSERT(fort.caravan_merchant_call(), "caravan merchants call out to nearby dwarf")
+	GLOB.dwarf_list -= patron
 	QDEL_NULL(fort.caravan)
 	qdel(depot)
 
