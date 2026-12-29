@@ -7,6 +7,8 @@
 
 #define BB_DWARF_BUSY_UNTIL "dwarf_busy_until"
 #define DWARF_BENCH_SIGHT 18
+/// Fuel a smith lights the forge with: it burns half of one a second.
+#define DWARF_FORGE_FUEL 200
 
 // ---- bench & supply lookups -----------------------------------------------------------
 
@@ -793,6 +795,8 @@
 
 /// TRUE when a thing at path still wants something forged for it and H has no tongs, nor sees any.
 /proc/dwarf_ai_lacks_tongs(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, path)
+	if(ispath(path, /obj/item/ingot)) // out of the smelter
+		return FALSE
 	var/recipe = dwarf_craft_recipe_for(path)
 	var/forging = !recipe && dwarf_smithing_recipe_for(path)
 	if(recipe)
@@ -874,9 +878,13 @@
 	var/obj/item/hammer = dwarf_ai_tool(H, TOOL_SMITHING_HAMMER) || dwarf_ai_loose_tool(H, controller, TOOL_SMITHING_HAMMER)
 	if(!tongs || !hammer)
 		return FALSE
-	// The forge is lit first: afterwards both hands are needed for the bar.
+	// The forge is lit first: afterwards both hands are needed for the bar. It is stoked for the walk to the stores and back.
 	if(!forge.working && !anvil.current_ingot && !length(tongs.contents) && dwarf_bench_find_ingot(H, controller, R))
-		return dwarf_bench_fuel_and_light(H, controller, forge, forge.fuel <= 0, forge.working)
+		var/more = !forge.fuel
+		if(!more && forge.fuel < DWARF_FORGE_FUEL)
+			var/obj/item/fuel = dwarf_bench_find_fuel(H, controller)
+			more = fuel && !istype(fuel, /obj/item/stack/sheet/planks) // those are for building
+		return dwarf_bench_fuel_and_light(H, controller, forge, more, forge.working)
 	if(!(tongs in H.held_items) && !dwarf_ai_is_stowed(H, tongs))
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, tongs)
 		return TRUE
@@ -1416,3 +1424,4 @@
 
 #undef BB_DWARF_BUSY_UNTIL
 #undef DWARF_BENCH_SIGHT
+#undef DWARF_FORGE_FUEL
