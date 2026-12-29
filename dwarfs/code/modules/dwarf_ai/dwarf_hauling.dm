@@ -56,6 +56,8 @@
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_craft(H, controller))
 		return TRUE
+	if(!child && dwarf_ai_first_work(H, controller))
+		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_MINE) && dwarf_ai_labour(H, controller))
 		return TRUE
 	if(can_work_labor(H, FORTRESS_LABOR_WORKSHOP) && dwarf_ai_build_blueprint(H, controller))
@@ -90,6 +92,7 @@
 			var/obj/item/goods = pile_near ? dwarf_haul_find(H, controller, pile) : null
 			if(goods)
 				controller.blackboard[BB_DWARF_HAUL_PILE] = pile
+				GLOB.fortress.claim_work(H, goods, 20 SECONDS)
 				controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
 				return TRUE
 			// Nothing of its kind left in reach: done if on the stockpile's storey, else unclaim.
@@ -112,6 +115,7 @@
 				pile = dwarf_haul_pile_for(H, goods, spot_cache)
 				if(pile)
 					controller.blackboard[BB_DWARF_HAUL_PILE] = pile
+					GLOB.fortress.claim_work(H, goods, 20 SECONDS)
 					controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
 					return TRUE
 				continue
@@ -123,6 +127,7 @@
 					pile = dwarf_haul_pile_for(H, goods, spot_cache)
 					if(pile)
 						controller.blackboard[BB_DWARF_HAUL_PILE] = pile
+						GLOB.fortress.claim_work(H, goods, 20 SECONDS)
 						controller.queue_behavior(/datum/ai_behavior/dwarf_need/haul_pick, goods)
 						return TRUE
 	return FALSE
@@ -409,7 +414,7 @@
 
 /// TRUE when goods are loose or crated things a hauler should carry to a stockpile.
 /proc/dwarf_haul_goods(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller, obj/item/goods)
-	if(QDELETED(goods) || goods.anchored || goods.w_class > WEIGHT_CLASS_BULKY || !trade_category(goods))
+	if(QDELETED(goods) || goods.anchored || goods.w_class > WEIGHT_CLASS_BULKY || !trade_category(goods) || GLOB.fortress?.work_claimed(H, goods))
 		return FALSE
 	var/turf/T
 	if(isturf(goods.loc))

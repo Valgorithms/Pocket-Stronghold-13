@@ -54,8 +54,12 @@
 	if(!storey_of(H))
 		for(var/turf/open/floor/tilled/field in RANGE_TURFS(DWARF_FARM_SIGHT, H))
 			plots += field
+	// The fortress's own farms are known to everybody, from the levels above and below too.
+	for(var/datum/overseer_room/room as anything in GLOB.fortress?.overseer?.rooms)
+		if(room.plan == "farm" && room.stage != OVERSEER_DIGGING)
+			plots |= GLOB.fortress.overseer.farm_plots(room)
 	for(var/atom/plot as anything in plots)
-		if(!same_storey(H, plot) || controller.has_failed(plot))
+		if(!dwarf_ai_storey_near(H, plot) || get_dist(H, plot) > DWARF_AI_PATH_RANGE || controller.has_failed(plot))
 			continue
 		if(GLOB.fortress && !GLOB.fortress.burrow_allows_tile(H, get_turf(plot), storey_of(plot)))
 			continue
@@ -71,7 +75,7 @@
 		var/turf/open/floor/tilled/field = plot
 		if(winter_holds(plot) || (istype(field) && !field.waterlevel))
 			continue
-		var/dist = get_dist(H, plot)
+		var/dist = dwarf_ai_storey_dist(H, plot)
 		if(dist < best_empty)
 			best_empty = dist
 			empty_plot = plot

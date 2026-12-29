@@ -39,6 +39,12 @@
 /datum/fortress_state/proc/claim_work(mob/living/carbon/human/H, what, time = 1 MINUTES)
 	work_claims[istext(what) ? what : REF(what)] = list(WEAKREF(H), world.time + time)
 
+/// Forgets the claims that have run out.
+/datum/fortress_state/proc/clear_claims()
+	for(var/key in work_claims)
+		if(world.time >= work_claims[key][2])
+			work_claims -= key
+
 /// H is done with everything claimed so far.
 /datum/fortress_state/proc/leave_work(mob/living/carbon/human/H)
 	for(var/key in work_claims)

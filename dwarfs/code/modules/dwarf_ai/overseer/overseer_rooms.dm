@@ -8,6 +8,8 @@
 #define OVERSEER_GIVE_UP 80
 /// Blueprints that lie about at once.
 #define OVERSEER_BLUEPRINTS 10
+/// Of those, in one room, so that six beds do not keep the first workbench waiting.
+#define OVERSEER_ROOM_BLUEPRINTS 3
 
 /// Id = list("name", "why" (for the coordinator), "things" = list(list(blueprint, dx, dy, dir)), "zones" = list(list(kind, dx1, dy1, dx2, dy2)), "plots" = list(list(dx, dy))).
 /proc/overseer_plans()
@@ -93,7 +95,7 @@
 		"workshop" = list(1 + round(pop / 20), 90),
 		"larder" = list(1 + round(pop / 12), 85),
 		"smithy" = list(1 + round(pop / 25), 82),
-		"farm" = list(CEILING(pop / 6, 1), 80),
+		"farm" = list(CEILING(pop / 6, 1), 98),
 		"hall" = list(1 + round(pop / 16), 72),
 		"kitchen" = list(1 + round(pop / 20), 70),
 		"temple" = list(1 + round(pop / 40), 60),
@@ -130,6 +132,7 @@
 			fort.add_stockpile(fort.free_zone_name(zone[1]), zone[1], west, south, z0, abs(one.x - two.x) + 1, abs(one.y - two.y) + 1, room.storey)
 	var/waiting = 0
 	var/number = 0
+	var/laid = 0
 	for(var/list/thing in plan["things"])
 		number++
 		if(number in room.built)
@@ -143,11 +146,13 @@
 			continue
 		waiting++
 		if(storey_locate_at(/obj/structure/blueprint, T, room.storey))
+			laid++
 			continue
 		if(room.rounds > OVERSEER_GIVE_UP)
 			room.built += number
 			continue
-		if(open_blueprints() < OVERSEER_BLUEPRINTS)
+		if(laid < OVERSEER_ROOM_BLUEPRINTS && open_blueprints() < OVERSEER_BLUEPRINTS)
+			laid++
 			lay_blueprint(sort, T, room.storey, room_dir(room, thing[4]))
 	if(!waiting && !length(plot_spots(room)))
 		room.stage = OVERSEER_DONE
@@ -161,6 +166,15 @@
 	if(room.slot % 2 && (dir & (NORTH|SOUTH)))
 		return REVERSE_DIR(dir)
 	return dir
+
+/// The plots of a farm.
+/datum/overseer/proc/farm_plots(datum/overseer_room/room)
+	. = list()
+	var/list/plan = overseer_plans()[room.plan]
+	for(var/list/place in plan["plots"])
+		var/obj/structure/farm_plot/plot = storey_locate_at(/obj/structure/farm_plot, room_spot(room, place[1], place[2]), room.storey)
+		if(plot)
+			. += plot
 
 /// The tiles of a farm that still want a plot.
 /datum/overseer/proc/plot_spots(datum/overseer_room/room)
@@ -218,3 +232,4 @@
 
 #undef OVERSEER_GIVE_UP
 #undef OVERSEER_BLUEPRINTS
+#undef OVERSEER_ROOM_BLUEPRINTS

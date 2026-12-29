@@ -82,7 +82,7 @@
 		return TRUE
 	// None about: dig some up outside.
 	if(!dwarf_ai_tool(H, TOOL_SHOVEL) && !dwarf_ai_tool(H, TOOL_PICKAXE))
-		var/obj/item/tool = dwarf_ai_loose_tool(H, controller, TOOL_SHOVEL)
+		var/obj/item/tool = dwarf_ai_loose_tool(H, controller, TOOL_SHOVEL) || dwarf_ai_spare_shovel(H)
 		if(!tool)
 			return FALSE
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, tool)
@@ -104,6 +104,18 @@
 	controller.blackboard["dwarf_work_storey"] = 0
 	controller.queue_behavior(/datum/ai_behavior/dwarf_need/dig_clay/dirt, ground)
 	return TRUE
+
+/// A miner who has a pickaxe puts the shovel down for H. Returns it, or null.
+/proc/dwarf_ai_spare_shovel(mob/living/carbon/human/H)
+	RETURN_TYPE(/obj/item)
+	for(var/mob/living/carbon/human/other as anything in GLOB.dwarf_list)
+		if(other == H || other.stat != CONSCIOUS || other.z != H.z || !dwarf_ai_running(other) || !dwarf_ai_storey_near(H, other) || length(other.do_afters))
+			continue
+		if(!dwarf_ai_tool(other, TOOL_PICKAXE) || !isturf(other.loc))
+			continue
+		var/obj/item/shovel = dwarf_ai_tool(other, TOOL_SHOVEL)
+		if(shovel && other.dropItemToGround(shovel))
+			return shovel
 
 /// The same digging as for clay, wherever the dwarf comes from.
 /datum/ai_behavior/dwarf_need/dig_clay/dirt/setup(datum/ai_controller/controller, turf/T)

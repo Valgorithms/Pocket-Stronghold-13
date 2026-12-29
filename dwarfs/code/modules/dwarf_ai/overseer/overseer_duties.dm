@@ -1,0 +1,106 @@
+// Who does what first. Left alone every dwarf takes the first work there is, which is digging,
+// so a fortress would starve beside its half-laid farm. The overseer gives some of them a duty:
+// work of one kind they look for before any other. Labors set by players still decide who may.
+
+/// How long the fortress leans on one kind of work after somebody asked for it.
+#define OVERSEER_FOCUS_TIME (12 MINUTES)
+
+/datum/overseer
+	/// The kind of work asked for lately (one of overseer_duties()), or null, and until when it counts.
+	var/tmp/focus
+	var/tmp/focus_until = 0
+
+/// Duty = list(the labor it takes, the professions it suits, what it is called).
+/proc/overseer_duties()
+	var/static/list/duties = list(
+		"farm" = list(FORTRESS_LABOR_FARM, list("Farmer", "Cook"), "growing food"),
+		"build" = list(FORTRESS_LABOR_WORKSHOP, list("Woodcutter", "Mason", "Blacksmith"), "building and furnishing"),
+		"haul" = list(FORTRESS_LABOR_TIDY, list("Cook", "Farmer"), "carrying goods to the stores"),
+		"dig" = list(FORTRESS_LABOR_MINE, list("Miner"), "digging"))
+	return duties
+
+/// Leans on work of this kind for a while. Returns TRUE when there is such work.
+/datum/overseer/proc/set_focus(duty)
+	if(!(duty in overseer_duties()))
+		return FALSE
+	focus = duty
+	focus_until = world.time + OVERSEER_FOCUS_TIME
+	assign_duties()
+	return TRUE
+
+/// How many hands each kind of work should have before the rest, of so many.
+/datum/overseer/proc/hands_wanted(hands)
+	. = list("farm" = 0, "build" = 0, "haul" = 0)
+	if(count_rooms("farm"))
+		.["farm"] = 1 + round(hands / 10)
+		if(stocks["food"] < hands * 6)
+			.["farm"]++
+		for(var/datum/overseer_room/room as anything in rooms)
+			if(room.plan == "farm" && room.stage == OVERSEER_FURNISHING)
+				.["farm"]++
+				break
+	if(open_blueprints())
+		.["build"] = 1 + round(hands / 5)
+	if(length(GLOB.fortress.stockpiles))
+		.["haul"] = round(hands / 8)
+	if(focus && world.time < focus_until)
+		.[focus] += 1 + round(hands / 4)
+
+/datum/overseer/proc/assign_duties()
+	var/list/free = list()
+	var/list/kept = list()
+	var/hands = 0
+	for(var/mob/living/carbon/human/H as anything in GLOB.dwarf_list)
+		if(H.stat == DEAD || H.is_child() || !dwarf_ai_running(H))
+			continue
+		hands++
+		free += H
+	var/list/wanted = hands_wanted(hands)
+	var/list/duties = overseer_duties()
+	// Somebody always digs and does what comes along.
+	var/most = max(hands - 2, round(hands / 2))
+	// Whoever has a duty keeps it while it is wanted, so that nobody runs to and fro between two.
+	for(var/mob/living/carbon/human/H as anything in free.Copy())
+		var/duty = H.ai_controller.blackboard["dwarf_first_work"]
+		if(duty && kept[duty] < wanted[duty] && can_work_labor(H, duties[duty][1]) && most > 0)
+			kept[duty]++
+			most--
+			free -= H
+		else
+			H.ai_controller.blackboard["dwarf_first_work"] = null
+	for(var/duty in wanted)
+		while(kept[duty] < wanted[duty] && most > 0)
+			// The profession that suits it best comes first, a miner last.
+			var/mob/living/carbon/human/best
+			var/best_rank = INFINITY
+			for(var/mob/living/carbon/human/H as anything in free)
+				if(!can_work_labor(H, duties[duty][1]))
+					continue
+				var/rank = duties[duty][2].Find(H.fortress_profession) || (H.fortress_profession == "Miner" ? 100 : 50)
+				if(rank < best_rank)
+					best_rank = rank
+					best = H
+			if(!best)
+				break
+			best.ai_controller.blackboard["dwarf_first_work"] = duty
+			kept[duty]++
+			most--
+			free -= best
+
+/// Looks for work of the kind H was given. Returns TRUE when it queued something.
+/proc/dwarf_ai_first_work(mob/living/carbon/human/H, datum/ai_controller/dwarf/controller)
+	var/duty = controller.blackboard["dwarf_first_work"]
+	if(!duty || !GLOB.fortress?.overseer?.enabled || !can_work_labor(H, overseer_duties()[duty][1]))
+		return FALSE
+	switch(duty)
+		if("farm")
+			return dwarf_ai_farm(H, controller) || dwarf_ai_lay_plots(H, controller, GLOB.fortress.overseer)
+		if("build")
+			return dwarf_ai_build_blueprint(H, controller)
+		if("haul")
+			return dwarf_ai_haul_goods(H, controller)
+		if("dig")
+			return dwarf_ai_labour(H, controller)
+	return FALSE
+
+#undef OVERSEER_FOCUS_TIME

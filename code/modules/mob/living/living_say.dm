@@ -217,6 +217,7 @@ GLOBAL_LIST_INIT(message_modes_stat_limits, list(
 
 	send_speech(message, message_range, src, bubble_type, spans, language, message_mods)
 	limb_speak(message, !!message_mods[WHISPER_MODE])
+	ada_hears(src, message)
 
 	if(succumbed)
 		succumb(1)

@@ -8,6 +8,10 @@
 // - overseer_site.dm: where the fortress goes, and its layout: stairs down from near the
 //   wagon, and on each level a corridor with rooms on both sides.
 // - overseer_rooms.dm: the rooms it knows, and when the fortress wants one.
+// - overseer_duties.dm: which dwarves look for which work first.
+// - overseer_score.dm: how well the fortress does.
+// - overseer_model.dm: Ada, a language model that says what comes next.
+// - overseer_talk.dm: talking with the dwarves.
 // - overseer_work.dm: what dwarves do for it that nobody marks out: planks, bricks, farm plots.
 //
 // Every half minute it looks after the rooms begun, and when hands are free it begins the
@@ -20,7 +24,7 @@
 /// A room that has waited this many of the overseer's rounds for its furniture no longer holds up the next.
 #define OVERSEER_PATIENCE 24
 /// It has trees felled when there are fewer planks than this about, a log counting for four.
-#define OVERSEER_WOOD 40
+#define OVERSEER_WOOD 90
 
 /datum/fortress_state
 	/// Plans the fortress for the dwarves the AI runs.
@@ -42,6 +46,8 @@
 	var/tmp/look_again = 0
 	/// The id of the plan somebody asked for next (the coordinator, or a player through Ada), or null.
 	var/asked_for
+	/// TRUE when a player asked for it: then it is built whether the fortress needs it or not.
+	var/asked_firmly = FALSE
 	/// What the last look at the stocks found, by name.
 	var/tmp/list/stocks = list()
 
@@ -61,6 +67,7 @@
 
 /// Every half minute, from the fortress's own round.
 /datum/fortress_state/proc/check_overseer()
+	clear_claims()
 	overseer?.tick()
 
 /// TRUE when there is anybody to work for it.
@@ -103,14 +110,18 @@
 	surface_works()
 	if(digging < OVERSEER_DIG_AT_ONCE && furnishing < OVERSEER_FURNISH_AT_ONCE && dwarf_tool_about(TOOL_PICKAXE))
 		begin_next()
+	assign_duties()
 	improve()
+	consider()
 
 /// Begins the room that is wanted most, or the one asked for. Returns it, or null.
 /datum/overseer/proc/begin_next()
 	var/id = asked_for
+	var/firmly = asked_firmly
 	asked_for = null
+	asked_firmly = FALSE
 	var/list/wanted = wanted_plans()
-	if(!id || !(id in wanted))
+	if(!id || (!firmly && !(id in wanted)))
 		id = wanted[1]
 		for(var/other in wanted)
 			if(wanted[other] > wanted[id])
