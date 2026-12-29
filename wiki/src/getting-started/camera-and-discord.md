@@ -25,7 +25,7 @@ People are shown at the angle you look from. So are the dragon, the hydra, the r
 
 ## Playing in the browser
 
-The play page in Discord runs the whole of Fortress Mode without the BYOND client. It opens in the fortress lobby with the same [Fortress Menu](lobby.md) everybody has, where you can found a fortress, join one or form a party, and it takes you into your fortress as soon as that is running.
+The play page in Discord runs the whole of Fortress Mode without the BYOND client. It opens in the fortress lobby with the same [Fortress Menu](lobby.md) everybody has, where you can found a fortress, join one or form a party, and it takes you into your fortress as soon as that is running. If you close the menu, the Play board under the sign opens it again.
 
 - **Move** with WASD or the arrow keys, and walk onto stairs to change storeys. On a phone, use the walking buttons.
 - **Click** to use, take or mine, and **right-click** a tile for everything you can do there. Walking away breaks off work you have started.

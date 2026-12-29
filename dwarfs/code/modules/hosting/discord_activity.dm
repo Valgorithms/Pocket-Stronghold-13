@@ -1077,6 +1077,10 @@
 
 /datum/discord_activity/ps13/collect_hud_objects(datum/discord_watch/W, mob/M)
 	. = list()
+	if(istype(M, /mob/dead/new_player/discord))
+		if(!M.hud_used)
+			M.hud_used = new M.hud_type(M)
+		return M.hud_used.static_inventory.Copy()
 	if(!M || isnewplayer(M))
 		return
 	var/datum/hud/H = M.hud_used

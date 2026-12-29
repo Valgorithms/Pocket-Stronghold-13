@@ -192,6 +192,14 @@
 	if(!istype(W) || W.account_key != key || !istype(player))
 		return "lobby watch should bind /mob/dead/new_player/discord with d:<id> account_key"
 
+	// Behind the menu is the lobby screen: the title picture and the Play board, inside the page's view.
+	var/list/screen = w1["frame"]["screen"]
+	var/datum/hud/new_player/lobby_hud = player.hud_used
+	var/atom/movable/screen/lobby/title/title = istype(lobby_hud) ? locate() in lobby_hud.static_inventory : null
+	var/atom/movable/screen/lobby/button/play/play = istype(lobby_hud) ? locate() in lobby_hud.static_inventory : null
+	if(!title || !play || length(screen) != 2)
+		return "lobby watch should show the title picture and the Play board (got [json_encode(screen)])"
+
 	// The Fortress Menu opens by itself, in a window the page can show.
 	var/wid
 	for(var/id in W.modern_uis)
@@ -207,6 +215,20 @@
 		return "virtual TGUI config.interface must be PS13 object {name, layout}"
 	if(!findtext(page[5], "location.hostname === ''") && !findtext(page[5], "react-root"))
 		return "virtual TGUI shell must be present"
+
+	// Closed, a click on the Play board opens it again.
+	var/datum/tgui/first_menu = W.modern_uis[wid]
+	first_menu.close(can_be_suspended = FALSE)
+	if(SStgui.get_open_ui(player, menu))
+		return "the Fortress Menu should close"
+	call_api(api, "web", token, "discord_play", list("discord" = did, "watch" = watch_id, "op" = "input", "inputs" = list(list("do" = "click", "id" = W.register_thing(play)))))
+	if(!SStgui.get_open_ui(player, menu))
+		return "a click on the Play board should open the Fortress Menu"
+	wid = null
+	for(var/id in W.modern_uis)
+		var/datum/tgui/tui = W.modern_uis[id]
+		if(tui?.interface == "_FortressMenu")
+			wid = id
 
 	// Inviting somebody makes a party; it can be left again.
 	var/friend_did = "444444444444444444"
