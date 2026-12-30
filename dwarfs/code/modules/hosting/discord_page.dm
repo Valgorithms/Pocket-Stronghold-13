@@ -79,7 +79,7 @@
 		if("bag")
 			return page_bag(W, H)
 		if("worn")
-			return list(list("kind" = "doll", "use" = "worn", "slots" = page_worn(W, H)), list("kind" = "note", "text" = "Click a thing to take it off. With something in hand, click where it goes."))
+			return list(list("kind" = "doll", "use" = "worn", "slots" = page_worn(W, H)), list("kind" = "note", "text" = "Click a thing to use what you hold on it. With an empty hand, the click opens it or takes it off. Click a slot marked Here to put on what you hold."))
 		if("fight")
 			return page_fight(H)
 		if("body")
@@ -121,7 +121,7 @@
 		for(var/obj/item/I in inside)
 			if(I.invisibility <= H.see_invisible)
 				items += list(page_thing(W, I))
-		. += list(list("kind" = "bag", "title" = "[bag.name]", "items" = items, "places" = ST.max_items))
+		. += list(list("kind" = "bag", "title" = "[bag.name]", "items" = items, "places" = ST.max_items, "id" = W.menu_id(bag)))
 		if(active && active != bag && ST.can_be_inserted(active, TRUE, H))
 			. += list(list("kind" = "act", "text" = "Put [active.name] in", "part" = "stow", "value" = W.menu_id(bag)))
 	. += list(list("kind" = "presses", "title" = "With your hands", "groups" = list("Hands")))
@@ -150,11 +150,12 @@
 	for(var/list/row as anything in ps13_page_slots())
 		var/slot = row[1]
 		var/obj/item/I = H.get_item_by_slot(slot)
-		. += list(list(slot, row[2], row[3], row[4], I ? page_thing(W, I) : null, (!I && active?.mob_can_equip(H, null, slot, TRUE)) ? 1 : 0))
+		. += list(list(slot, row[2], row[3], row[4], I ? page_thing(W, I) : null, (!I && active?.mob_can_equip(H, null, slot, TRUE)) ? 1 : 0, 0, 0))
 	for(var/side in list("right", "left"))
 		var/index = side == "right" ? 2 : 1
 		var/obj/item/I = H.held_items[index]
-		. += list(list("[side] hand", "[capitalize(side)] hand", list(side == "right" ? 4 : 256, 148), null, I ? page_thing(W, I, index == H.active_hand_index) : null, 0))
+		var/atom/movable/screen/place = H.hud_used?.hand_slots["[index]"]
+		. += list(list("[side] hand", "[capitalize(side)] hand", list(side == "right" ? 4 : 256, 148), null, I ? page_thing(W, I, index == H.active_hand_index) : null, 0, index == H.active_hand_index ? 2 : 1, place ? W.menu_id(place) : 0))
 
 /datum/discord_activity/ps13/proc/page_fight(mob/living/carbon/human/H)
 	var/static/list/intents = list(
