@@ -59,7 +59,7 @@ Press **/** and type a command, or choose **Command** beside the line under the 
 
 **New page** in the page's menu (Escape, or the ☰ button on the picture) shows the game with side tabs, on this device only. The picture is 21 tiles wide and 15 high, or 15 by 15.
 
-- **Bag** shows your hands and what you carry. **Worn** shows a figure with a slot for each hand and each thing you wear. Click a thing in either tab to use what you hold on it. With an empty hand, the click opens a bag and takes off anything else. To put something on, hold it and click a slot marked **Here**. Shift+click examines, and the right-click menu has **Interact**, which does the same as a click, and **Take off**.
+- **Bag** shows your hands and what you carry. **Worn** shows a figure with a slot for each hand and each thing you wear. Click a thing in either tab to use what you hold on it. With an empty hand, the click opens a bag and takes off anything else. To put something on, hold it and click a slot marked **Here**. Shift+click examines, and the right-click menu has **Interact**, which does the same as a click, and **Take off**. You can drag worn clothes, or a bag, onto an empty hand, and drag what you hold into a bag. On a touch screen, drag with a finger; if the tab scrolls, rest the finger on the thing for a moment first.
 - **Fight** has the figure for aiming, your intent and what you can do in a fight.
 - **Body** shows your wounds, how you are and what you long for.
 - **Moves** has ways to sit and lie, gestures and the dances, with a moving preview of the dance you point at.

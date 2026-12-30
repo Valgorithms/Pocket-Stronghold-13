@@ -578,6 +578,13 @@
 	DA.page_input(W, dwarf, list("do" = "set", "part" = "wear", "value" = ITEM_SLOT_FEET))
 	if(dwarf.shoes != shoes)
 		return "and a click on their empty place should put them on"
+	var/list/free = DA.page_bag(W, dwarf)[1]["free"]
+	if(length(free) != 2)
+		return "the bag tab should name both empty hands (got [json_encode(free)])"
+	DA.apply_play_input(W, dwarf, list("do" = "drag", "id" = W.menu_id(shoes), "to" = free[2]))
+	if(dwarf.shoes || dwarf.held_items[2] != shoes || length(DA.page_bag(W, dwarf)[1]["free"]) != 1)
+		return "a drag of worn boots onto an empty hand should take them into it"
+	DA.page_input(W, dwarf, list("do" = "set", "part" = "wear", "value" = ITEM_SLOT_FEET))
 
 	// A click on a worn thing uses what is in hand on it, and its menu and Shift reach it too.
 	var/obj/item/storage/satchel/satchel = new(dwarf)
@@ -586,10 +593,13 @@
 	var/obj/item/kitchen/knife/tucked = new(dwarf)
 	dwarf.put_in_active_hand(tucked)
 	var/hands = 0
+	var/on_back
 	for(var/list/row as anything in DA.page_worn(W, dwarf))
-		if(row[1] == ITEM_SLOT_BACK && row[5]?[1] != W.menu_id(satchel))
-			return "the slot of a worn satchel should name it for clicks (got [json_encode(row)])"
+		if(row[1] == ITEM_SLOT_BACK)
+			on_back = row[5]?[1]
 		hands += row[7]
+	if(on_back != W.menu_id(satchel))
+		return "the slot of a worn satchel should name it for clicks (got [on_back])"
 	if(hands != 3)
 		return "the worn tab should tell the hands from the slots, and which one is in use"
 	var/list/menu = DA.build_menu_things(W, dwarf, list("id" = W.menu_id(satchel)))
@@ -598,7 +608,7 @@
 	dwarf.next_click = 0
 	dwarf.next_move = 0
 	DA.apply_play_input(W, dwarf, list("do" = "click", "id" = W.menu_id(satchel), "button" = "left"))
-	if(tucked.loc == dwarf)
+	if(tucked.loc != satchel)
 		return "a click on a worn satchel with a knife in hand should put the knife in"
 	dwarf.next_click = 0
 	var/lines = W.serial
