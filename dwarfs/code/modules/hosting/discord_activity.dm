@@ -1367,7 +1367,7 @@
 			break
 		if(ismovable(A))
 			var/atom/movable/AM = A
-			if(AM.screen_loc)
+			if(AM.screen_loc && !AM.loc) // a part of the HUD: what somebody holds or wears has a place on it too
 				continue
 		var/list/commands = atom_menu_commands(W, M, A)
 		commands += verbs_of(W, M, A)
@@ -1878,7 +1878,7 @@
 			_discord_looc_async(W, M)
 			return TRUE
 		if("discord_help")
-			W.push_line(span_notice("<b>Controls:</b> WASD/arrows move (walk onto stairs to change storeys), left-click interacts/mines, right-click opens menu, Tab opens commands, ? shows keys, T talks."))
+			W.push_line(span_notice("<b>Controls:</b> WASD/arrows move (walk onto stairs to change storeys), left-click interacts/mines with what you hold, Shift+click examines, right-click opens menu, Tab opens commands, ? shows keys, T talks."))
 			return TRUE
 		if("examinate", "examine")
 			if(target)
@@ -1895,8 +1895,7 @@
 				return TRUE
 		if("interact")
 			if(target && within_reach(M, target, 1) && M.Adjacent(target))
-				if(!target.attack_hand(M))
-					target.ui_interact(M)
+				M.ClickOn(target, "icon-x=16;icon-y=16;left=1;button=left") // with what is in hand, as a click
 				return TRUE
 	return ..()
 
