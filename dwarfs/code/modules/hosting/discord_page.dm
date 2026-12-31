@@ -111,9 +111,15 @@
 	. = list()
 	var/obj/item/active = H.get_active_held_item()
 	var/list/hands = list()
-	for(var/obj/item/I in H.held_items)
-		hands += list(page_thing(W, I, I == active))
-	. += list(list("kind" = "bag", "title" = "Hands", "items" = hands, "places" = length(H.held_items)))
+	var/list/free = list() // the empty hands, so that a thing can be dragged onto their places
+	for(var/index in 1 to length(H.held_items))
+		var/obj/item/I = H.held_items[index]
+		var/atom/movable/screen/place = H.hud_used?.hand_slots["[index]"]
+		if(I)
+			hands += list(page_thing(W, I, I == active))
+		else if(place)
+			free += W.menu_id(place)
+	. += list(list("kind" = "bag", "title" = "Hands", "items" = hands, "places" = length(H.held_items), "free" = free))
 	for(var/obj/item/bag as anything in page_bags(H))
 		var/datum/component/storage/ST = bag.GetComponent(/datum/component/storage)
 		var/atom/inside = ST.real_location()
