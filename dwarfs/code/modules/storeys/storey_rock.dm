@@ -88,7 +88,7 @@
 	return AM
 
 /// Digs the undug rock of storey at T out, dropping its stone and ore and waking its troll. Returns the dug cell.
-/proc/storey_dig_rock(turf/T, storey, mob/user)
+/proc/storey_dig_rock(turf/T, storey, mob/user, datum/coop_mining_crew/crew = null)
 	if(!STOREY_IS_ROCK(storey) || storey_dug(T, storey))
 		return storey_piece_at(T, storey, /obj/structure/storey/dug)
 	var/layer = storey_rock_layer(T, storey) || "e"
@@ -97,11 +97,12 @@
 	var/key = "[T.x],[T.y]"
 	var/list/ore = LAZYACCESS(G?.buried_ore, key)
 	var/mined = 0
+	var/mob/yield_user = crew?.best_miner || user
 	if(ore)
 		LAZYREMOVE(G.buried_ore, key)
 		var/amount = ore[2]
-		if(user)
-			amount = rand(amount + user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MIN_MODIFIER), amount + user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MAX_MODIFIER))
+		if(yield_user)
+			amount = rand(amount + yield_user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MIN_MODIFIER), amount + yield_user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MAX_MODIFIER))
 		if(amount > 0)
 			var/obj/item/stack/S = storey_new(ore[1], T, storey)
 			S.amount = amount
@@ -116,10 +117,13 @@
 		if(user)
 			to_chat(user, span_userdanger("THIS ROCK APPEARS TO BE ESPECIALLY SOFT!"))
 		storey_new(/mob/living/simple_animal/hostile/troll, T, storey)
-	if(ishuman(user))
+	var/obj/item/stack/ore/mined_type = ore?[1]
+	var/exp_gain = mined ? initial(mined_type.mine_experience) * mined : 0.8
+	if(crew)
+		crew.award_experience(/datum/skill/mining, exp_gain)
+	else if(ishuman(user))
 		var/mob/living/carbon/human/H = user
-		var/obj/item/stack/ore/mined_type = ore?[1]
-		H.adjust_experience(/datum/skill/mining, mined ? initial(mined_type.mine_experience) * mined : 0.8)
+		H.adjust_experience(/datum/skill/mining, exp_gain)
 	// The first dig into the deepest storey wakes the deep (deep_threats.dm).
 	if(user && !GLOB.deep_breach_turf && G && istype(G, /datum/map_generator/caves/bottom) && (user in GLOB.dwarf_list))
 		GLOB.deep_breach_turf = T
@@ -132,7 +136,7 @@
 	return D
 
 /// Digs stairs at T from storey down to storey - 1: the cell below is dug out and the stairs climb towards user.
-/proc/storey_dig_stairs_down(turf/T, storey, mob/user)
+/proc/storey_dig_stairs_down(turf/T, storey, mob/user, datum/coop_mining_crew/crew = null)
 	var/below = storey - 1
 	if(!STOREY_VALID(below) || !STOREY_IS_ROCK(below))
 		return null
@@ -145,7 +149,7 @@
 		if(user)
 			to_chat(user, span_warning("You can't dig down into [below_dug.fluid]."))
 		return null
-	storey_dig_rock(T, below, user)
+	storey_dig_rock(T, below, user, crew)
 	// The cell on storey becomes the stairwell: open, so it is only entered down the stairs.
 	var/obj/structure/storey/dug/D = storey_piece_at(T, storey, /obj/structure/storey/dug)
 	if(D)
@@ -161,7 +165,7 @@
 	return S
 
 /// Digs stairs at T on storey up to storey + 1, climbing the way user faces: T and the landing beyond are dug out.
-/proc/storey_dig_stairs_up(turf/T, storey, mob/user)
+/proc/storey_dig_stairs_up(turf/T, storey, mob/user, datum/coop_mining_crew/crew = null)
 	var/above = storey + 1
 	if(!STOREY_VALID(above))
 		return null
@@ -185,9 +189,9 @@
 		if(user)
 			to_chat(user, span_warning("You can't dig stairs up here; the landing above is blocked."))
 		return null
-	storey_dig_rock(T, storey, user)
+	storey_dig_rock(T, storey, user, crew)
 	if(STOREY_IS_ROCK(above))
-		storey_dig_rock(landing, above, user)
+		storey_dig_rock(landing, above, user, crew)
 	var/obj/structure/storey/stairs/S = new(T, above, storey)
 	S.setDir(dir)
 	liquid_ground_changed(T, above)
@@ -297,9 +301,14 @@
 		if(D?.fluid)
 			to_chat(user, span_warning("You can't dig down here."))
 			return TRUE
+		var/down_key = coop_mining_site_key(T, storey, "storey_stairs_down")
+		if(coop_mining_user_busy(user, down_key))
+			return TRUE
 		to_chat(user, span_notice("You start digging stairs down..."))
 		liquid_warn_digger(T, storey, user)
-		if(!I.use_tool(T, user, time * 2, volume = 50, used_skill = /datum/skill/mining))
+		var/datum/callback/down_check = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(coop_check_storey_stairs_down), T, storey, user)
+		var/datum/coop_mining_crew/down_crew = I.use_coop_mining_tool(T, user, time * 2, down_key, volume = 50, extra_checks = down_check, used_skill = /datum/skill/mining)
+		if(!down_crew)
 			return TRUE
 		below_dug = STOREY_VALID(below) ? storey_piece_at(T, below, /obj/structure/storey/dug) : null
 		if(QDELETED(user) || user.storey != storey || !user.Adjacent(T) || !storey_dug(T, storey) || !STOREY_VALID(below) || storey_wall_at(T, storey) || storey_piece_at(T, storey, /obj/structure/storey/stairs) || !storey_floor_at(T, storey) || storey_wall_at(T, below) || storey_piece_at(T, below, /obj/structure/storey/stairs) || below_dug?.fluid)
@@ -307,12 +316,14 @@
 		D = storey_piece_at(T, storey, /obj/structure/storey/dug)
 		if(D?.fluid)
 			return TRUE
-		if(storey_dig_stairs_down(T, storey, user))
+		if(storey_dig_stairs_down(T, storey, user, down_crew))
 			to_chat(user, span_notice("You finish the stairs down."))
+			down_crew.notify_helpers(span_notice("Together you finish the stairs down."))
 		return TRUE
+	var/up_dir = NORTH
 	if(right_click)
 		var/above = storey + 1
-		var/up_dir = get_dir(user, T)
+		up_dir = get_dir(user, T)
 		if(!(up_dir in GLOB.cardinals))
 			up_dir = user.dir || NORTH
 		var/turf/landing = get_step(T, up_dir)
@@ -320,13 +331,20 @@
 		if(!STOREY_VALID(above) || !landing || storey_piece_at(T, storey, /obj/structure/storey/stairs) || storey_piece_at(T, above, /obj/structure/storey/stairs) || (STOREY_IS_ROCK(above) ? (storey_wall_at(landing, above) || above_dug?.fluid) : !storey_walkable(landing, above)))
 			to_chat(user, span_warning("You can't dig stairs up here; the landing above is blocked."))
 			return TRUE
+	var/rock_key = coop_mining_site_key(T, storey, right_click ? "storey_stairs_up:[up_dir]" : "storey_rock")
+	if(coop_mining_user_busy(user, rock_key))
+		return TRUE
 	to_chat(user, span_notice((right_click ? "You start carving stairs up out of the rock..." : "You start picking the rock...")))
-	if(!I.use_tool(T, user, right_click ? time * 2 : time, volume = 50, used_skill = /datum/skill/mining) || QDELETED(user) || user.storey != storey || !user.Adjacent(T) || storey_dug(T, storey))
+	var/datum/callback/rock_check = right_click ? CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(coop_check_storey_stairs_up), T, storey, up_dir, user) : CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(coop_check_storey_undug), T, storey, user)
+	var/datum/coop_mining_crew/rock_crew = I.use_coop_mining_tool(T, user, right_click ? time * 2 : time, rock_key, volume = 50, extra_checks = rock_check, used_skill = /datum/skill/mining)
+	if(!rock_crew || QDELETED(user) || user.storey != storey || !user.Adjacent(T) || storey_dug(T, storey))
 		return TRUE
 	if(right_click)
-		if(storey_dig_stairs_up(T, storey, user))
+		if(storey_dig_stairs_up(T, storey, user, rock_crew))
 			to_chat(user, span_notice("You finish the stairs up."))
+			rock_crew.notify_helpers(span_notice("Together you finish the stairs up."))
 		return TRUE
-	storey_dig_rock(T, storey, user)
+	storey_dig_rock(T, storey, user, rock_crew)
 	to_chat(user, span_notice("You finish cutting into the rock."))
+	rock_crew.notify_helpers(span_notice("Together you finish cutting into the rock."))
 	return TRUE

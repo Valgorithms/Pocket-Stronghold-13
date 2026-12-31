@@ -5,6 +5,10 @@ The fortress map is one wide level with **storeys** stacked on it, rather than s
 - **Rock storeys** lie under the surface. Undug rock is solid; mining a tile opens it into cave floor on that storey. Cave levels are generated with the world and their caverns hold their own creatures.
 - **Sky storeys** rise above the surface where the land has hills.
 
+## Digging together
+
+Two or more miners can swing at the same rock wall, cave cell, hill face, stairwell or [channel](water.md#channels) from different sides to cut through it faster. Their progress bars move together at their combined pace, mining experience is shared by work done, and ore yield uses the most skilled miner on the tile so a learner pitching in never spoils a rich vein. Idle AI miners also lend a hand from a free side when every marked dig tile already has a miner on it.
+
 ## Moving between storeys
 
 Stairs and ladders take you up and down. You can dig down from the surface into the rock below and dig up from a cave towards the surface. Blueprints build floors, walls and stairs on any storey, and something standing over open air falls. AI dwarves also climb stairs and ladders between storeys for work, hauling, hospital care and squad orders.

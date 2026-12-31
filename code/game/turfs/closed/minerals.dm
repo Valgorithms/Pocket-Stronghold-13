@@ -50,23 +50,23 @@
 		var/turf/T = user.loc
 		if (!isturf(T))
 			return
-		var/obj/item/pickaxe/pick = I
-		var/hardness_mod = hardness / pick.hardness
+		var/hardness_mod = hardness / max(I.hardness, 1)
 		if(hardness_mod >= MAX_HARDNESS_QUOTIENT)
 			playsound(src, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
-			to_chat(user, span_warning("\The [pick] is too soft to mine [src]."))
+			to_chat(user, span_warning("\The [I] is too soft to mine [src]."))
 			return
 		var/time = 3 SECONDS * hardness_mod
-		if(last_act + time > world.time)//prevents message spam
+		var/site_key = coop_mining_site_key(src, 0, "mineral_drill")
+		if(coop_mining_user_busy(user, site_key))
 			return
-		last_act = world.time
 		to_chat(user, span_notice("You start picking [src]..."))
 
-		if(I.use_tool(src, user, time, volume=50, used_skill=/datum/skill/mining))
-			if(ismineralturf(src))
-				to_chat(user, span_notice("You finish cutting into the rock."))
-				gets_drilled(user, TRUE)
-				SSblackbox.record_feedback("tally", "pick_used_mining", 1, I.type)
+		var/datum/coop_mining_crew/crew = I.use_coop_mining_tool(src, user, time, site_key, volume = 50, used_skill = /datum/skill/mining)
+		if(crew && ismineralturf(src))
+			to_chat(user, span_notice("You finish cutting into the rock."))
+			crew.notify_helpers(span_notice("Together you finish cutting into the rock."))
+			gets_drilled(user, TRUE, crew)
+			crew.record_tool_feedback("pick_used_mining")
 	else if(I.tool_behaviour == TOOL_CHISEL)
 		to_chat(user, span_notice("You start carving stone wall..."))
 		if(I.use_tool(src, user, 5 SECONDS, volume=50, used_skill=/datum/skill/masonry))
@@ -80,52 +80,63 @@
 
 /turf/closed/mineral/attackby_secondary(obj/item/I, mob/user, params)
 	if(I.tool_behaviour == TOOL_PICKAXE)
-		var/hardness_mod = hardness / I.hardness
-		var/time = 3 SECONDS * hardness_mod
-		if(last_act + time > world.time)//prevents message spam
+		if(!ISADVANCEDTOOLUSER(user))
+			to_chat(user, span_warning("You don't have the dexterity to do this!"))
 			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
-		last_act = world.time
+		var/hardness_mod = hardness / max(I.hardness, 1)
+		if(hardness_mod >= MAX_HARDNESS_QUOTIENT)
+			playsound(src, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
+			to_chat(user, span_warning("\The [I] is too soft to mine [src]."))
+			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
+		var/time = 3 SECONDS * hardness_mod
+		var/climb_dir = user.dir || NORTH
+		var/site_key = coop_mining_site_key(src, 0, "mineral_stairs:[climb_dir]")
+		if(coop_mining_user_busy(user, site_key))
+			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 		to_chat(user, span_notice("You start carving stairs out of [src]..."))
-		if(I.use_tool(src, user, time, volume=50, used_skill=/datum/skill/mining))
+		var/datum/coop_mining_crew/crew = I.use_coop_mining_tool(src, user, time, site_key, volume = 50, used_skill = /datum/skill/mining)
+		if(crew)
 			if(ismineralturf(src) && storey_map())
 				// Stairs up the rock to the storey over the surface (storey_build.dm).
 				to_chat(user, span_notice("You finish cutting into the rock."))
-				var/climb = user.dir
+				crew.notify_helpers(span_notice("Together you finish cutting into the rock."))
 				var/turf/here = locate(x, y, z)
-				gets_drilled(user, TRUE)
-				storey_build_stairs(here, 0, climb)
+				gets_drilled(user, TRUE, crew)
+				storey_build_stairs(here, 0, climb_dir)
 			else if(ismineralturf(src))
 				to_chat(user, span_notice("You finish cutting into the rock."))
+				crew.notify_helpers(span_notice("Together you finish cutting into the rock."))
 				var/obj/structure/stairs/S = new(src)
-				S.dir = user.dir
+				S.dir = climb_dir
 				S.apply_material(materials)
-				gets_drilled(user, TRUE)
+				gets_drilled(user, TRUE, crew)
 		return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 	else
 		. = ..()
 
-/turf/closed/mineral/proc/gets_drilled(mob/user, give_exp = FALSE)
-	var/to_spawn
-	if(user)
-		var/min_mod = user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MIN_MODIFIER)
-		var/max_mod = user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MAX_MODIFIER)
-		to_spawn = rand(mineralAmt+min_mod, mineralAmt+max_mod)
+/turf/closed/mineral/proc/gets_drilled(mob/user, give_exp = FALSE, datum/coop_mining_crew/crew = null)
+	var/to_spawn = 0
+	var/mob/yield_user = crew?.best_miner || user
+	if(yield_user)
+		var/min_mod = yield_user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MIN_MODIFIER)
+		var/max_mod = yield_user.get_skill_modifier(/datum/skill/mining, SKILL_AMOUNT_MAX_MODIFIER)
+		to_spawn = rand(mineralAmt + min_mod, mineralAmt + max_mod)
 		if (mineralType && (mineralAmt > 0) && ispath(mineralType, /obj/item/stack))
 			if(to_spawn > 1)
 				new mineralType(src, mineralAmt)
 				SSblackbox.record_feedback("tally", "ore_mined", mineralAmt, mineralType)
-			else
+			else if(user)
 				to_chat(user, span_warning("You failed to collect any ore from [src]!"))
 	else// if no human caused this
 		if (mineralType && (mineralAmt > 0) && ispath(mineralType, /obj/item/stack))
 			new mineralType(src, mineralAmt)
-	if(ishuman(user))
-		var/mob/living/carbon/human/H = user
-		if(give_exp)
-			if (mineralType && (mineralAmt > 0))
-				H.adjust_experience(/datum/skill/mining, initial(mineralType.mine_experience) * to_spawn)
-			else
-				H.adjust_experience(/datum/skill/mining, 0.8)
+	if(give_exp)
+		var/exp_gain = (mineralType && (mineralAmt > 0)) ? (initial(mineralType.mine_experience) * max(to_spawn, 0)) : 0.8
+		if(crew)
+			crew.award_experience(/datum/skill/mining, exp_gain)
+		else if(ishuman(user))
+			var/mob/living/carbon/human/H = user
+			H.adjust_experience(/datum/skill/mining, exp_gain)
 
 	deep_dig_effects(user)
 	raise_dust(src, 0, "dig_dust")

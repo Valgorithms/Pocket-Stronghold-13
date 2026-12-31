@@ -83,15 +83,20 @@
 		playsound(T, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
 		to_chat(user, span_warning("\The [I] is too soft to mine this rock."))
 		return TRUE
+	var/site_key = coop_mining_site_key(T, storey, "hill_rock")
+	if(coop_mining_user_busy(user, site_key))
+		return TRUE
 	to_chat(user, span_notice("You start picking the rock..."))
-	if(!I.use_tool(T, user, 3 SECONDS * hardness_mod, volume = 50, used_skill = /datum/skill/mining) || QDELETED(W) || QDELETED(user) || user.storey != storey || !user.Adjacent(T))
+	var/datum/callback/hill_check = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(coop_check_hill_rock), T, storey, W, user)
+	var/datum/coop_mining_crew/crew = I.use_coop_mining_tool(T, user, 3 SECONDS * hardness_mod, site_key, volume = 50, extra_checks = hill_check, used_skill = /datum/skill/mining)
+	if(!crew || QDELETED(W) || QDELETED(user) || user.storey != storey || !user.Adjacent(T))
 		return TRUE
 	qdel(W)
 	if(prob(40))
 		for(var/i in 1 to rand(1, 4))
 			storey_new(/obj/item/stack/ore/stone/stone, T, storey)
-	if(ishuman(user))
-		user.adjust_experience(/datum/skill/mining, 0.8)
+	crew.award_experience(/datum/skill/mining, 0.8)
+	crew.notify_helpers(span_notice("Together you finish cutting into the rock."))
 	raise_dust(T, storey, "dig_dust")
 	playsound(T, 'sound/effects/break_stone.ogg', 50, TRUE)
 	return TRUE

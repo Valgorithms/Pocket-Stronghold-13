@@ -1591,6 +1591,7 @@
 #include "dwarfs\code\modules\mechanisms\plank_bridge.dm"
 #include "dwarfs\code\modules\mechanisms\siege_engines.dm"
 #include "dwarfs\code\modules\mechanisms\weapon_traps.dm"
+#include "dwarfs\code\modules\mining\cooperative_mining.dm"
 #include "dwarfs\code\modules\motion\brushed.dm"
 #include "dwarfs\code\modules\motion\cut_plants.dm"
 #include "dwarfs\code\modules\motion\falling_trees.dm"

@@ -60,17 +60,24 @@
 	else
 		. = ..()
 
+/turf/open/floor/rock/coop_check_digged_state(expected_dug_up)
+	return !QDELETED(src) && digged_up == expected_dug_up
+
 /turf/open/floor/rock/try_digdown(obj/item/I, mob/user)
-	var/obj/item/pickaxe/pick = I
-	var/hardness_mod = hardness / max(pick.hardness, 1)
+	var/hardness_mod = hardness / max(I.hardness, 1)
 	if(hardness_mod >= MAX_HARDNESS_QUOTIENT)
 		playsound(src, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
-		to_chat(user, span_warning("\The [pick] is too soft to mine [src]."))
+		to_chat(user, span_warning("\The [I] is too soft to mine [src]."))
 		return
 	var/time = 3 SECONDS * hardness_mod
+	var/was_dug_up = digged_up
+	var/site_key = coop_mining_site_key(src, 0, "floor_dig:[type]:[was_dug_up]")
+	if(coop_mining_user_busy(user, site_key))
+		return
 	to_chat(user, span_notice("You start digging [src]..."))
-	if(I.use_tool(src, user, time, volume=50, used_skill=/datum/skill/mining))
-		if(QDELETED(src))
+	var/datum/callback/dig_check = CALLBACK(src, PROC_REF(coop_check_digged_state), was_dug_up)
+	if(I.use_coop_mining_tool(src, user, time, site_key, volume = 50, extra_checks = dig_check, used_skill = /datum/skill/mining))
+		if(QDELETED(src) || digged_up != was_dug_up)
 			return
 		if(digged_up)
 			digdown(user)
@@ -93,12 +100,20 @@
 	debris_type = /obj/structure/debris/rock
 	var/digged_up = FALSE
 
+/turf/open/floor/sand/coop_check_digged_state(expected_dug_up)
+	return !QDELETED(src) && digged_up == expected_dug_up
+
 /turf/open/floor/sand/try_digdown(obj/item/I, mob/user)
+	var/was_dug_up = digged_up
+	var/site_key = coop_mining_site_key(src, 0, "floor_dig:[type]:[was_dug_up]")
+	if(coop_mining_user_busy(user, site_key))
+		return
 	to_chat(user, span_notice("You start digging [src]..."))
 	var/hardness_mod = hardness / max(I.hardness, 1)
 	var/dig_time = I.tool_behaviour == TOOL_SHOVEL ? 3 SECONDS : 10 SECONDS
-	if(I.use_tool(src, user, dig_time * hardness_mod, volume=50, used_skill=/datum/skill/mining))
-		if(QDELETED(src) || QDELETED(user))
+	var/datum/callback/dig_check = CALLBACK(src, PROC_REF(coop_check_digged_state), was_dug_up)
+	if(I.use_coop_mining_tool(src, user, dig_time * hardness_mod, site_key, volume = 50, extra_checks = dig_check, used_skill = /datum/skill/mining))
+		if(QDELETED(src) || QDELETED(user) || digged_up != was_dug_up)
 			return
 		if(digged_up)
 			digdown(user)
@@ -137,10 +152,20 @@
 	liquid_border_material = /datum/material/dirt
 	var/digged_up = FALSE
 
+/turf/open/floor/dirt/coop_check_digged_state(expected_dug_up)
+	return !QDELETED(src) && digged_up == expected_dug_up
+
 /turf/open/floor/dirt/try_digdown(obj/item/I, mob/user)
+	var/was_dug_up = digged_up
+	var/site_key = coop_mining_site_key(src, 0, "floor_dig:[type]:[was_dug_up]")
+	if(coop_mining_user_busy(user, site_key))
+		return
 	to_chat(user, span_notice("You start digging [src]..."))
 	var/dig_time = I.tool_behaviour == TOOL_SHOVEL ? 5 SECONDS : 10 SECONDS
-	if(I.use_tool(src, user, dig_time, volume=50))
+	var/datum/callback/dig_check = CALLBACK(src, PROC_REF(coop_check_digged_state), was_dug_up)
+	if(I.use_coop_mining_tool(src, user, dig_time, site_key, volume = 50, extra_checks = dig_check, used_skill = null))
+		if(QDELETED(src) || digged_up != was_dug_up)
+			return
 		if(digged_up)
 			digdown(user)
 		else

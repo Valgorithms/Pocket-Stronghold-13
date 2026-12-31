@@ -111,26 +111,41 @@
 	if(!checking.zPassIn(climber, UP, get_turf(src)))
 		if(ismineralturf(checking))
 			if(ishuman(climber))
+				var/turf/closed/mineral/M = checking
 				var/mob/living/carbon/human/H = climber
 				var/obj/item/tool = H.is_holding_tool(TOOL_PICKAXE)
 				if(!tool)
 					return
-				var/hardness_mod = hardness / tool.hardness
+				var/hardness_mod = M.hardness / max(tool.hardness, 1)
+				if(hardness_mod >= MAX_HARDNESS_QUOTIENT)
+					playsound(M, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
+					to_chat(H, span_warning("\The [tool] is too soft to mine [M]."))
+					return
 				var/time = 3 SECONDS * hardness_mod
+				var/site_key = coop_mining_site_key(M, 0, "mineral_drill")
+				if(coop_mining_user_busy(H, site_key))
+					return
 				to_chat(climber, span_notice("You start mining your way up..."))
-				if(tool.use_tool(H, H, time, used_skill=/datum/skill/mining))
-					var/turf/closed/mineral/M = checking
-					M.gets_drilled(H, TRUE)
+				var/datum/callback/ceil_check = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(coop_check_turf_type), M, /turf/closed/mineral)
+				var/datum/coop_mining_crew/crew = tool.use_coop_mining_tool(H, H, time, site_key, extra_checks = ceil_check, used_skill = /datum/skill/mining)
+				if(crew && ismineralturf(M))
+					crew.notify_helpers(span_notice("Together you finish cutting into the rock."))
+					M.gets_drilled(H, TRUE, crew)
+					crew.record_tool_feedback("pick_used_mining")
 		else if(isfloorturf(checking))
 			if(ishuman(climber))
 				var/mob/living/carbon/human/H = climber
 				var/obj/item/tool = H.is_holding_tool(TOOL_PICKAXE)
 				if(!tool)
 					return
-				var/hardness_mod = hardness / tool.hardness
+				var/hardness_mod = checking.hardness / max(tool.hardness, 1)
 				var/time = 3 SECONDS * hardness_mod
+				var/site_key = coop_mining_site_key(checking, 0, "stair_open_ceiling")
+				if(coop_mining_user_busy(H, site_key))
+					return
 				to_chat(climber, span_notice("You start mining your way up..."))
-				if(tool.use_tool(H, H, time, used_skill=/datum/skill/mining))
+				var/datum/callback/floor_check = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(coop_check_turf_type), checking, /turf/open/floor)
+				if(tool.use_coop_mining_tool(H, H, time, site_key, extra_checks = floor_check, used_skill = /datum/skill/mining) && isfloorturf(checking))
 					checking.ChangeTurf(/turf/open/openspace)
 		return
 	var/turf/target = wake_if_dormant(get_step_multiz(get_turf(src), (dir|UP)))
@@ -143,11 +158,22 @@
 					var/obj/item/tool = H.is_holding_tool(TOOL_PICKAXE)
 					if(!tool)
 						return
-					var/hardness_mod = hardness / tool.hardness
+					var/hardness_mod = M.hardness / max(tool.hardness, 1)
+					if(hardness_mod >= MAX_HARDNESS_QUOTIENT)
+						playsound(M, pick('sound/effects/pickaxe_bounce1.ogg', 'sound/effects/pickaxe_bounce2.ogg'), 40, TRUE)
+						to_chat(H, span_warning("\The [tool] is too soft to mine [M]."))
+						return
 					var/time = 3 SECONDS * hardness_mod
+					var/site_key = coop_mining_site_key(M, 0, "mineral_drill")
+					if(coop_mining_user_busy(H, site_key))
+						return
 					to_chat(climber, span_notice("You start mining your way up..."))
-					if(tool.use_tool(H, H, time, used_skill=/datum/skill/mining))
-						M.gets_drilled(H, TRUE)
+					var/datum/callback/top_check = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(coop_check_turf_type), M, /turf/closed/mineral)
+					var/datum/coop_mining_crew/crew = tool.use_coop_mining_tool(H, H, time, site_key, extra_checks = top_check, used_skill = /datum/skill/mining)
+					if(crew && ismineralturf(M))
+						crew.notify_helpers(span_notice("Together you finish cutting into the rock."))
+						M.gets_drilled(H, TRUE, crew)
+						crew.record_tool_feedback("pick_used_mining")
 			return
 		climber.zMove(target = target, z_move_flags = ZMOVE_STAIRS_FLAGS)
 		/// Moves anything that's being dragged by src or anything buckled to it to the stairs turf.

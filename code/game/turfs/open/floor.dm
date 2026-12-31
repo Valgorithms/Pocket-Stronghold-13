@@ -36,10 +36,16 @@
 /turf/open/floor/proc/get_burnt_states()
 	return list()
 
+/turf/open/floor/proc/coop_check_digged_state(expected_dug_up)
+	return !QDELETED(src)
+
 /turf/open/floor/proc/try_digdown(obj/item/I, mob/user)
 	var/dig_time = digging_tools[I.tool_behaviour]
+	var/site_key = coop_mining_site_key(src, 0, "floor_dig:[type]:1")
+	if(coop_mining_user_busy(user, site_key))
+		return
 	to_chat(user, span_notice("You start digging [src]..."))
-	if(I.use_tool(src, user, dig_time, volume=50))
+	if(I.use_coop_mining_tool(src, user, dig_time, site_key, volume = 50, used_skill = null))
 		digdown(user)
 
 /turf/open/floor/proc/digdown(mob/user)
