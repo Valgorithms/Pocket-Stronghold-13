@@ -1,0 +1,285 @@
+<!DOCTYPE HTML>
+<html lang="en" class="coal sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Ballistas and Catapults - Pocket Stronghold 13 Wiki</title>
+
+
+        <!-- Custom HTML head -->
+        <link rel="canonical" href="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/defence/siege-engines.html">
+    <meta name="description" content="How to build, load, aim and crew the fortress&#x27;s siege engines, use those of the enemy, and lay plank bridges.">
+    <meta property="og:title" content="Ballistas and Catapults - Pocket Stronghold 13 Wiki">
+    <meta property="og:description" content="How to build, load, aim and crew the fortress&#x27;s siege engines, use those of the enemy, and lay plank bridges.">
+    <meta property="og:url" content="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/defence/siege-engines.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pocket Stronghold 13">
+    <meta property="og:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta property="og:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <meta property="og:image:width" content="192">
+    <meta property="og:image:height" content="192">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Ballistas and Catapults - Pocket Stronghold 13 Wiki">
+    <meta name="twitter:description" content="How to build, load, aim and crew the fortress&#x27;s siege engines, use those of the enemy, and lay plank bridges.">
+    <meta name="twitter:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta name="twitter:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <script id="discord:component-embed" type="application/json">{"component":{"type":17,"components":[{"type":10,"content":"## Ballistas and Catapults - Pocket Stronghold 13 Wiki"},{"type":10,"content":"How to build, load, aim and crew the fortress's siege engines, use those of the enemy, and lay plank bridges."},{"type":12,"items":[{"media":{"url":"https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png"},"description":"Pocket Stronghold 13 pickaxe"}]},{"type":1,"components":[{"type":2,"style":5,"label":"Read this guide","url":"https://valgorithms.github.io/Pocket-Stronghold-13/wiki/defence/siege-engines.html"},{"type":2,"style":5,"label":"Community","url":"https://civ13.com/discord"}]}]}}</script>
+        <meta name="theme-color" content="#14110e">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/ps13.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('coal')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Pocket Stronghold 13 Wiki</h1>
+
+                    <div class="right-buttons">
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/tree/master/wiki" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/edit/master/wiki/src/defence/siege-engines.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="ballistas-and-catapults"><a class="header" href="#ballistas-and-catapults">Ballistas and Catapults</a></h1>
+<p>How to build, load, aim and crew the fortress's siege engines, use those of the enemy, and lay plank bridges.</p>
+<p>Ballista and catapult are blueprints. An engine faces the way you do when you place it, and shoots only in a narrow angle ahead. Click it with an empty hand to turn it, loose it, unload it or change its orders.</p>
+<div class="table-wrapper"><table><thead><tr><th></th><th>Ballista</th><th>Catapult</th></tr></thead><tbody>
+<tr><td>Takes</td><td>A ballista bolt</td><td>A rock</td></tr>
+<tr><td>Reach</td><td>2 to 24 tiles</td><td>6 to 22 tiles</td></tr>
+<tr><td>Shot</td><td>Straight, through everybody on the line</td><td>Over walls and heads, onto one spot</td></tr>
+<tr><td>Needs</td><td>A clear line</td><td>Open sky, and a dwarf who can see the enemy</td></tr>
+</tbody></table>
+</div>
+<ul>
+<li><strong>Ballista bolts</strong> are made of planks at the carpenter's table. A bolt with a spear head, made at the workbench, hits harder and goes through armour.</li>
+<li>A ballista bolt also goes through <strong>your own dwarves</strong> if they stand in its way.</li>
+<li>The <strong>rock</strong> bursts where it lands. It hurts whoever is under it badly, those beside it less, and it breaks what stands there. It cracks a wall, and five of them bring a stone wall down. On a roof it stops there and spares those below. With no enemy in sight you choose how far to throw.</li>
+<li>Bolts and rocks are lost when they are shot.</li>
+</ul>
+<p>Loading and shooting teach the <strong>Siege Engines</strong> skill. A skilled operator loads faster and misses less. You can also buy the skill for a founder when you prepare to embark.</p>
+<h2 id="orders"><a class="header" href="#orders">Orders</a></h2>
+<p>Each engine has a standing order for the dwarves nobody is playing:</p>
+<ul>
+<li><strong>Leave it alone</strong> (at first).</li>
+<li><strong>Keep it loaded</strong>: a dwarf fetches a bolt or rock from nearby and loads it.</li>
+<li><strong>Fire at enemies</strong>: during an attack one dwarf stands by the engine, shoots at any enemy in its angle and loads it again. It holds its fire while one of yours is in the way, and runs when the enemy comes close.</li>
+</ul>
+<p>Keep a few bolts or rocks within sight of the engine. <a href="../fortress/work-details.html">Work Details</a> decides who works the engines; soldiers on orders don't.</p>
+<h2 id="captured-engines"><a class="header" href="#captured-engines">Captured engines</a></h2>
+<p><a href="threats.html#what-an-army-brings">Armies</a> leave their engines behind when they flee or die. Drag one home like a crate.</p>
+<ul>
+<li>A <strong>field catapult</strong> works like your own, orders included, and stands on wheels. The stones its crew had left lie beside it.</li>
+<li>A <strong>battering ram</strong> strikes what is on the tile ahead: walls, gates, doors and whoever stands there. Click it with an empty hand to swing or turn it. Up to four people beside and behind it swing together, and each makes the blow harder.</li>
+</ul>
+<p>Both burn, and a wrecked one leaves some planks and iron.</p>
+<h2 id="plank-bridges"><a class="header" href="#plank-bridges">Plank bridges</a></h2>
+<p>A carpenter makes two lengths of <strong>bridge planks</strong> from 3 planks at the carpenter's table. Stand at the edge of water, a channel or a hole and click the tile next to you with them. Go on from there, up to six tiles from firm ground or a lowered drawbridge. Whoever walks on planks stays dry, and siege engines roll over them.</p>
+<p>Click a length with an empty hand to take it up again. When one is taken, burned or broken, those that rested on it go down with whoever stands there.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../defence/evil-lands.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../defence/justice.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../defence/evil-lands.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../defence/justice.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../theme/nav.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

@@ -1,0 +1,328 @@
+<!DOCTYPE HTML>
+<html lang="en" class="coal sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>2.5D View and Discord Play - Pocket Stronghold 13 Wiki</title>
+
+
+        <!-- Custom HTML head -->
+        <link rel="canonical" href="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/getting-started/camera-and-discord.html">
+    <meta name="description" content="How to tilt and rotate the camera with the 2.5D view renderer, how to play in the browser, and how to check on your fortress or post job board orders from Discord while you are away.">
+    <meta property="og:title" content="2.5D View and Discord Play - Pocket Stronghold 13 Wiki">
+    <meta property="og:description" content="How to tilt and rotate the camera with the 2.5D view renderer, how to play in the browser, and how to check on your fortress or post job board orders from Discord while you are away.">
+    <meta property="og:url" content="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/getting-started/camera-and-discord.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pocket Stronghold 13">
+    <meta property="og:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta property="og:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <meta property="og:image:width" content="192">
+    <meta property="og:image:height" content="192">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="2.5D View and Discord Play - Pocket Stronghold 13 Wiki">
+    <meta name="twitter:description" content="How to tilt and rotate the camera with the 2.5D view renderer, how to play in the browser, and how to check on your fortress or post job board orders from Discord while you are away.">
+    <meta name="twitter:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta name="twitter:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <script id="discord:component-embed" type="application/json">{"component":{"type":17,"components":[{"type":10,"content":"## 2.5D View and Discord Play - Pocket Stronghold 13 Wiki"},{"type":10,"content":"How to tilt and rotate the camera with the 2.5D view renderer, how to play in the browser, and how to check on your fortress or post job board orders from Discord while you are away."},{"type":12,"items":[{"media":{"url":"https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png"},"description":"Pocket Stronghold 13 pickaxe"}]},{"type":1,"components":[{"type":2,"style":5,"label":"Read this guide","url":"https://valgorithms.github.io/Pocket-Stronghold-13/wiki/getting-started/camera-and-discord.html"},{"type":2,"style":5,"label":"Community","url":"https://civ13.com/discord"}]}]}}</script>
+        <meta name="theme-color" content="#14110e">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/ps13.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('coal')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Pocket Stronghold 13 Wiki</h1>
+
+                    <div class="right-buttons">
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/tree/master/wiki" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/edit/master/wiki/src/getting-started/camera-and-discord.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="25d-view-and-discord-play"><a class="header" href="#25d-view-and-discord-play">2.5D View and Discord Play</a></h1>
+<p>How to tilt and rotate the camera with the 2.5D view renderer, how to play in the browser, and how to check on your fortress or post job board orders from Discord while you are away.</p>
+<h2 id="25d-tilted-view"><a class="header" href="#25d-tilted-view">2.5D tilted view</a></h2>
+<p>Pocket Stronghold 13 includes the shared <strong>2.5D tilted view</strong> renderer. It lifts walls, mineral doors, tables, chairs, beds, closets, stairs and ladders into a raised perspective with dynamic lighting and depth-ordered moving limbs, and works across multi-storey fortresses. Stairs that lead down from the surface show as an opening in the ground, with the steps going down inside it. Anyone who walks down them sinks behind the edge of the opening, step by step. Fences and gates turn with the map, so a row of them joins up from every side.</p>
+<p>Use these commands in the <strong>View</strong> tab to control the camera:</p>
+<div class="table-wrapper"><table><thead><tr><th>Verb</th><th>What it does</th></tr></thead><tbody>
+<tr><td><strong>Toggle 2.5D Tilted View</strong></td><td>Switches between the flat top-down view and the 2.5D tilted perspective.</td></tr>
+<tr><td><strong>Turn View Left</strong></td><td>Rotates the camera 45 degrees counter-clockwise.</td></tr>
+<tr><td><strong>Turn View Right</strong></td><td>Rotates the camera 45 degrees clockwise.</td></tr>
+<tr><td><strong>Reset View North</strong></td><td>Squares the camera back to north.</td></tr>
+</tbody></table>
+</div>
+<p>Under the surface the rock round a hall stands up as walls, and those between you and the hall are cut low so that you can see in. Through a shaft or a stairwell you see the storey below, with its floor, its people and the staircase that leads down to it. The edge of a floor shows how thick it is where it ends at a shaft, a hole or a drop, and a big beast right under a hole shows through it.</p>
+<p>Clicks on tiles, doors, furniture and creatures are remapped automatically while the view is tilted or rotated, so you can mine, build, fight and open containers normally from any angle.</p>
+<p>People are shown at the angle you look from. So are the dragon, the hydra, the roc, the bronze colossus, the titan and the horned forgotten beast, which have pictures from their diagonals. Other animals and beasts show whichever of their four sides is nearest.</p>
+<blockquote>
+<p><strong>Tip:</strong> If a corridor or staircase feels hard to read from one angle, turn the view 45 degrees left or right to look around walls and pillars, then use <strong>Reset View North</strong> whenever you want standard orientation back.</p>
+</blockquote>
+<h2 id="playing-in-the-browser"><a class="header" href="#playing-in-the-browser">Playing in the browser</a></h2>
+<p>The play page in Discord runs the whole of Fortress Mode without the BYOND client. It opens in the fortress lobby with the same <a href="lobby.html">Fortress Menu</a> everybody has, where you can found a fortress, join one or form a party, and it takes you into your fortress as soon as that is running. If you close the menu, the Play board under the sign opens it again.</p>
+<ul>
+<li><strong>Move</strong> with WASD or the arrow keys, and walk onto stairs to change storeys. On a phone, use the walking buttons.</li>
+<li><strong>Click</strong> to use, take or mine, and <strong>right-click</strong> a tile for everything you can do there. Walking away breaks off work you have started.</li>
+<li><strong>Click far ground</strong> to walk there while you are on help intent. Your dwarf goes round walls, opens doors and takes stairs and ladders. A plain click doesn't walk while you are about to throw or hold a gun or a builder's hammer. <strong>Walk here</strong> in the right-click menu, which a phone opens when you press and hold, always works and walks to anything you can see. Any movement key takes over. To turn walking by a plain click off or on, press <strong>Click to walk</strong> in the page's menu (Escape, or the ☰ button on the picture).</li>
+<li><strong>Tab</strong> lists every command, <strong>T</strong> talks and <strong>?</strong> shows the keys. <strong>B</strong> sits you down on the seat you stand on, or gets you up.</li>
+<li><strong>If your dwarf dies</strong>, the page asks whether you want to play another dwarf, return to the lobby or stay with the body. You can also choose later under Commands. In an adventure you can return to the lobby or stay.</li>
+<li><strong>Return to Lobby</strong> under Commands leaves the fortress. Your dwarf rests or works while you are away, as set on the fortress's page.</li>
+</ul>
+<p>If you have not linked a BYOND account, other players see you as "Discord player" and four digits.</p>
+<h3 id="typing-what-to-do"><a class="header" href="#typing-what-to-do">Typing what to do</a></h3>
+<p>Press <strong>/</strong> and type a command, or choose <strong>Command</strong> beside the line under the chat. While you type, the line shows what is around you and where it is. Pick one with the arrow keys or Tab, and press Enter.</p>
+<div class="table-wrapper"><table><thead><tr><th>Type</th><th>What happens</th></tr></thead><tbody>
+<tr><td><code>take axe</code></td><td>You walk to the axe and pick it up, or take it out of your bag.</td></tr>
+<tr><td><code>chop 2.oak</code></td><td>You go for the second nearest oak. <code>chop oak with axe</code> takes the axe in hand first.</td></tr>
+<tr><td><code>look urist</code></td><td>You look closer at them.</td></tr>
+<tr><td><code>give bread to urist</code>, <code>put rope in crate</code>, <code>throw stone at urist</code></td><td>You use what you carry on somebody or something.</td></tr>
+<tr><td><code>trade man</code></td><td>You ask them to trade.</td></tr>
+<tr><td><code>wear boots</code>, <code>take off boots</code>, <code>drop axe</code>, <code>stow axe</code></td><td>You put on, take off, drop or put away what you carry.</td></tr>
+<tr><td><code>north 3</code>, <code>sw</code>, <code>go to well</code></td><td>You walk. Without a number you go up to 30 tiles, until something is in the way or you get hurt.</td></tr>
+<tr><td><code>take stick; take flint</code></td><td>You do up to five things, one after the other.</td></tr>
+<tr><td><code>'hello</code></td><td>You say hello.</td></tr>
+<tr><td><code>rest</code></td><td>Every command of your character works by its name.</td></tr>
+</tbody></table>
+</div>
+<p><code>attack</code>, <code>use</code>, <code>open</code>, <code>eat</code>, <code>drink</code> and <code>climb</code> work too, and so does anything in a thing's right-click menu, such as <code>examine</code>. Any movement key, click or other button breaks off what is left of the line.</p>
+<h3 id="the-page-with-side-tabs"><a class="header" href="#the-page-with-side-tabs">The page with side tabs</a></h3>
+<p><strong>New page</strong> in the page's menu (Escape, or the ☰ button on the picture) shows the game with side tabs, on this device only. The picture is 21 tiles wide and 15 high, or 15 by 15.</p>
+<ul>
+<li><strong>Bag</strong> shows your hands and what you carry. <strong>Worn</strong> shows a figure with a slot for each hand and each thing you wear. Click a thing in either tab to use what you hold on it. With an empty hand, the click opens a bag and takes off anything else. To put something on, hold it and click a slot marked <strong>Here</strong>. Shift+click examines, and the right-click menu has <strong>Interact</strong>, which does the same as a click, and <strong>Take off</strong>. You can drag worn clothes, or a bag, onto an empty hand, and drag what you hold into a bag. On a touch screen, drag with a finger; if the tab scrolls, rest the finger on the thing for a moment first.</li>
+<li><strong>Fight</strong> has the figure for aiming, your intent and what you can do in a fight.</li>
+<li><strong>Body</strong> shows your wounds, how you are and what you long for.</li>
+<li><strong>Moves</strong> has ways to sit and lie, gestures and the dances, with a moving preview of the dance you point at.</li>
+<li><strong>Work</strong> has your skills. <strong>Fortress</strong> opens the pages for running the fortress.</li>
+<li><strong>Nearby</strong> lists what is around you, and <strong>Commands</strong> holds every other command.</li>
+</ul>
+<p><strong>Alt+1</strong> to <strong>Alt+9</strong> open the tabs. <strong>Settings</strong> changes the size of the picture and has <strong>Old page</strong> to go back.</p>
+<h3 id="where-you-are-in-words"><a class="header" href="#where-you-are-in-words">Where you are, in words</a></h3>
+<p>On this page the chat tells you about each place you come to: its name, what it is, the ways on, who is about and what you see. The zones of the fortress, such as a tavern or somebody's bedroom, are places of their own. Every name is a link. Click a way on to walk there, or a person or thing for what you can do with it. A place you already know is told more briefly. Type <code>look</code> to read it all again, and <code>up</code> or <code>down</code> to take the stairs or a ladder.</p>
+<p><strong>Both</strong>, <strong>Picture</strong> and <strong>Story</strong>, over the chat, choose what you see. In <strong>Story</strong> the place stands over the chat with how far away everything is, and the chat tells you when somebody comes into sight, so you can play by reading and typing alone.</p>
+<p><strong>The round map</strong> beside your health fills in with the ground you have seen, north at the top. Your character is the white square and people in sight are yellow. The <strong>Map</strong> tab shows more of it: drag it, zoom with the wheel or <strong>+</strong> and <strong>-</strong>, and click ground on it to walk there. Dark places stay blank until there is light. Rooms, stockpiles and other named zones you come to are listed there. Type a name into <strong>Name this spot</strong>, or <code>remember camp</code>, to add your own, <code>go to camp</code> to walk back from anywhere you know the way from, and <code>forget camp</code> to drop it. The walk only crosses ground you have seen, and it stops when you get hurt or press a key. The map is kept on your own device, so another computer or phone starts with an empty one.</p>
+<p><strong>The Rest tab</strong> says what your character does while you are away, how tired they are and which bedroom is theirs, and has <strong>Leave now</strong>. <strong>Go to bed</strong> walks to your bedroom from ground you know, and <strong>Sleep here</strong> sleeps where you are. The page asks once more before you leave a character who is in danger, such as one who is bleeding, starving or has a foe close by. Come back later and the chat opens with what happened: how long you were away, the latest lines of the Chronicle, skills that grew, whether you are hurt, hungry or tired, and what you no longer have on you.</p>
+<p><strong>Trading with another player</strong> works for everyone, also in BYOND. Stand next to them and choose <strong>Trade</strong> in their right-click menu, or type <code>trade</code> and their name. They answer the line in their chat or choose <strong>Trade</strong> on you, within a minute. Each of you then lays out things from your hands and bags, and both sides are shown next to each other. Nothing changes hands until you have both pressed <strong>Agree</strong>. When either side changes, both have to agree again, and <strong>Agree</strong> waits two seconds so you can look at it once more. A bag goes with what is in it, a stack goes whole, and what you wear has to be taken off first. What you get goes into your hands, then your bags, then to the ground at your feet. Walking away ends the trade and everybody keeps their things. On the page with side tabs the trade is a tab of its own, where you can also type <code>offer axe</code>, <code>take back axe</code>, <code>agree</code> and <code>end trade</code>.</p>
+<h2 id="async-discord-play"><a class="header" href="#async-discord-play">Async Discord Play</a></h2>
+<p>When your BYOND account is linked to the community Discord (see <a href="how-to-play.html#linking-your-discord-account">How to Play</a>), you can check on your fortress from Discord even when you are not logged into the game client:</p>
+<ul>
+<li><strong>Fortress summary</strong>: read live status for your stronghold, including title, population, wealth and active threats.</li>
+<li><strong>Map snapshots</strong>: view a storey-aware 15x15 snapshot of the area around your dwarf, rendered from the live fortress.</li>
+<li><strong>Job board orders</strong>: list open orders on your fortress's job board, post new orders (if you are authorized to post orders), or cancel orders you posted (or any order if you are the leader or manager).</li>
+</ul>
+<h2 id="discord-player-notices"><a class="header" href="#discord-player-notices">Discord player notices</a></h2>
+<p>While you are away from the game, the server can send you Discord notices when major events happen to your dwarf or your fortress:</p>
+<ul>
+<li><strong>Your dwarf</strong>: when your dwarf is <strong>hurt</strong> or has <strong>died</strong>.</li>
+<li><strong>Fortress events</strong>: when a <strong>siege</strong> begins, a <strong>megabeast</strong> arrives, a <strong>caravan</strong> reaches the depot, a job board <strong>order is filled</strong>, or the server <strong>restarts</strong>.</li>
+</ul>
+<blockquote>
+<p><strong>Note:</strong> OOC chat, fortress chronicle entries and adminhelps are also bridged with the community Discord while Fortress Mode is running.</p>
+</blockquote>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../getting-started/adventure.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../fortress/fortress-window.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../getting-started/adventure.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../fortress/fortress-window.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../theme/nav.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

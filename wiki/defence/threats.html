@@ -1,0 +1,316 @@
+<!DOCTYPE HTML>
+<html lang="en" class="coal sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Raids, Sieges and Beasts - Pocket Stronghold 13 Wiki</title>
+
+
+        <!-- Custom HTML head -->
+        <link rel="canonical" href="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/defence/threats.html">
+    <meta name="description" content="What attacks a fortress, from raids and sieges to thieves, snatchers, werebeasts, vampires, megabeasts, fire and ghosts.">
+    <meta property="og:title" content="Raids, Sieges and Beasts - Pocket Stronghold 13 Wiki">
+    <meta property="og:description" content="What attacks a fortress, from raids and sieges to thieves, snatchers, werebeasts, vampires, megabeasts, fire and ghosts.">
+    <meta property="og:url" content="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/defence/threats.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pocket Stronghold 13">
+    <meta property="og:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta property="og:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <meta property="og:image:width" content="192">
+    <meta property="og:image:height" content="192">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Raids, Sieges and Beasts - Pocket Stronghold 13 Wiki">
+    <meta name="twitter:description" content="What attacks a fortress, from raids and sieges to thieves, snatchers, werebeasts, vampires, megabeasts, fire and ghosts.">
+    <meta name="twitter:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta name="twitter:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <script id="discord:component-embed" type="application/json">{"component":{"type":17,"components":[{"type":10,"content":"## Raids, Sieges and Beasts - Pocket Stronghold 13 Wiki"},{"type":10,"content":"What attacks a fortress, from raids and sieges to thieves, snatchers, werebeasts, vampires, megabeasts, fire and ghosts."},{"type":12,"items":[{"media":{"url":"https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png"},"description":"Pocket Stronghold 13 pickaxe"}]},{"type":1,"components":[{"type":2,"style":5,"label":"Read this guide","url":"https://valgorithms.github.io/Pocket-Stronghold-13/wiki/defence/threats.html"},{"type":2,"style":5,"label":"Community","url":"https://civ13.com/discord"}]}]}}</script>
+        <meta name="theme-color" content="#14110e">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        
+
+        <link rel="icon" href="../favicon.svg">
+        <link rel="shortcut icon" href="../favicon.png">
+        <link rel="stylesheet" href="../css/variables.css">
+        <link rel="stylesheet" href="../css/general.css">
+        <link rel="stylesheet" href="../css/chrome.css">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="../fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="../highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="../tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="../ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/ps13.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "../searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('coal')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Pocket Stronghold 13 Wiki</h1>
+
+                    <div class="right-buttons">
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/tree/master/wiki" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/edit/master/wiki/src/defence/threats.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="raids-sieges-and-beasts"><a class="header" href="#raids-sieges-and-beasts">Raids, Sieges and Beasts</a></h1>
+<p>What attacks a fortress, from raids and sieges to thieves, snatchers, werebeasts, vampires, megabeasts, fire and ghosts.</p>
+<p>Who attacks a fortress depends on where it stands on the world map. Threat timers count from the fortress's own age in play time, and the pause between two attacks is saved with the fortress. Waking a saved fortress neither skips a pause nor starts it again.</p>
+<h2 id="goblins"><a class="header" href="#goblins">Goblins</a></h2>
+<p>Goblin raids and sieges come only from a goblin neighbour within raid range, and say where they come from. A nearer neighbour sends more raiders: armed raiders batter down shut fences, gates and locked doors blocking their march, while bowmen and crossbowmen loose shots from range before closing in. Goblins do not raid in winter. From town, goblin sieges bring <strong>siege trolls</strong> that break through walls.</p>
+<h2 id="the-dead"><a class="header" href="#the-dead">The dead</a></h2>
+<p>A necromancer tower in range sends sieges of the dead once the fortress is a village: more of them the bigger the fortress, sooner the nearer the tower.</p>
+<h2 id="war"><a class="header" href="#war">War</a></h2>
+<p>A civilization you are at war with marches on the fortress once a year once it is a village: humans or rival dwarves with iron weapons, or elves with wooden ones. Elves are taller and slimmer than the rest, with pointed ears.</p>
+<h2 id="what-an-army-brings"><a class="header" href="#what-an-army-brings">What an army brings</a></h2>
+<p>Sieges of goblins, humans and dwarves bring what it takes to open a fortress that is shut, and you are told when they arrive. Raids, elves and the dead bring none of it.</p>
+<div class="table-wrapper"><table><thead><tr><th></th><th>Comes</th><th>Crew</th><th>Does</th></tr></thead><tbody>
+<tr><td>Carriers</td><td>With every such siege, two bands of them against a city or greater</td><td>3</td><td>Lay planks over water, channels and holes, or fill channels with earth</td></tr>
+<tr><td>Battering ram</td><td>Against a town or greater</td><td>4</td><td>Breaks gates, raised drawbridges and walls on the surface</td></tr>
+<tr><td>Catapult</td><td>In summer and autumn, against a city or greater. Dwarves bring one against a town, and a metropolis faces two</td><td>2</td><td>Throws stones at your siege engines, at the wall in the way and at defenders the army can see</td></tr>
+</tbody></table>
+</div>
+<p>The army looks for the way that costs it least, so a gate is rammed before a stone wall. While the crews open it, the others wait near by. Nobody wades into a moat. Water more than six tiles wide is too much for their planks.</p>
+<ul>
+<li><strong>Crews</strong> stick to their work until an enemy is within two tiles. Soldiers near by take the place of the fallen. Archers, ballistas and catapults that dwarves nobody plays work shoot at crews first.</li>
+<li><strong>Fire</strong>: hold a burning torch to an engine or to planks with harm intent. Planks that rest on burned ones go down too.</li>
+<li><strong>Walls</strong> crack before they fall. Use a brick on a stone wall or planks on a wooden one to mend it.</li>
+<li>An engine whose crew is dead, or has fled, stays where it is. You can <a href="siege-engines.html#captured-engines">use it yourself</a>.</li>
+<li>Dwarves nobody plays take up the enemy's planks once the attack is over, if <a href="../fortress/work-details.html">Work Details</a> let them see to traps.</li>
+</ul>
+<h2 id="how-sieges-end"><a class="header" href="#how-sieges-end">How sieges end</a></h2>
+<p>No caravan arrives while the fortress is under attack. Once half the attackers have fallen, or after twenty minutes, the rest retreat to the map edge. The chronicle records how it ended.</p>
+<h2 id="hidden-enemies"><a class="header" href="#hidden-enemies">Hidden enemies</a></h2>
+<p>Thieves, snatchers and ambushes come in from the map edge unseen. Nobody is told that they are there. A dwarf who is awake may notice one within seven tiles on the same storey, with nothing in the way, and always does within two. Tame animals within five tiles notice them too, and <a href="../fortress/animals.html#dogs">dogs</a> within nine. Once somebody has noticed one, everybody can see it.</p>
+<p>Doors do not stop thieves and snatchers. A lock takes them a few seconds to pick.</p>
+<h3 id="kobold-thieves"><a class="header" href="#kobold-thieves">Kobold thieves</a></h3>
+<p>Where kobolds live in raid range, up to three at a time come for something valuable that lies about the fortress or is <a href="../fortress/statues-museums.html#pedestals-and-display-cases">on show</a>. A thief that is spotted runs for the map edge with what it has. Kill it and it drops it. Kobolds that have stolen a lot come in a band now and then and attack. A <a href="squads.html#missions">squad</a> can fetch back what they took.</p>
+<h3 id="goblin-snatchers"><a class="header" href="#goblin-snatchers">Goblin snatchers</a></h3>
+<p>A goblin with a sack looks for a <a href="../dwarf/families.html">child</a>, awake or asleep, puts it in the sack and carries it off. Where there is none it takes a grown dwarf who is asleep, but only one nobody plays or has played. Snatchers come only to fortresses of eight or more. When the goblin drops the sack or dies, the dwarf climbs out. A dwarf who was carried off may escape and come home after an hour or more, or a <a href="squads.html#missions">squad</a> can go and free them.</p>
+<h3 id="ambushes"><a class="header" href="#ambushes">Ambushes</a></h3>
+<p>A band of goblins creeps up on the nearest dwarf. When one goblin is spotted, all of them attack, and it goes on like a raid.</p>
+<h2 id="werebeasts"><a class="header" href="#werebeasts">Werebeasts</a></h2>
+<p>The moon is full once a season, on its <a href="../fortress/seasons-food.html#day-and-night">first night</a>, for four minutes. A stranger may come then in the shape of a <strong>werebear</strong>, which kills what it sees and breaks down doors. Walls hold it. When the moon wanes it turns back and runs away.</p>
+<ul>
+<li>A bite that draws blood may pass on the curse. Examining a dwarf shows such a bite. There is no cure.</li>
+<li>A cursed dwarf turns into a werebear at every full moon and back afterwards. Both ways heal all wounds and grow back lost limbs.</li>
+<li>You stay in charge of your own dwarf as a werebear, and are warned two minutes ahead. A dwarf nobody plays attacks everybody. Chain them up or wall them in before the full moon.</li>
+<li>Most metals do a werebear half the harm. One of silver, copper, bronze or iron does it four times as much, and it howls when that one strikes it. The metal differs from curse to curse.</li>
+<li>Killing a werebear kills the dwarf. It does not count as murder.</li>
+</ul>
+<h2 id="vampires"><a class="header" href="#vampires">Vampires</a></h2>
+<p>One of a band of migrants may be a vampire once the fortress is an hour old and has ten dwarves. It works like everybody else, but never eats, drinks or sleeps. Every twenty minutes or so it drinks the blood of somebody asleep when nobody awake is in sight. Your own dwarf can be bitten while asleep, but a vampire is never a player's dwarf.</p>
+<p>The victim wakes pale and weak, with two small marks on the neck, and recovers. Somebody who is still weak from blood loss may die of it.</p>
+<p>There are three ways to find a vampire: somebody sees it drink, which opens a case against it; you notice who never sleeps or eats; or it confesses when it is questioned (see <a href="justice.html">Justice</a>). Sleeping in company keeps it away.</p>
+<h2 id="megabeasts"><a class="header" href="#megabeasts">Megabeasts</a></h2>
+<p>Named megabeasts have lairs on the world map. Once the fortress is a village, the nearest living beast in range comes for it, at most once a year.</p>
+<ul>
+<li><strong>Dragon</strong>: breathes fire on whatever it bites.</li>
+<li><strong>Hydra</strong>: its seven heads strike at once, and its wounds close while it lives.</li>
+<li><strong>Roc</strong>: fast, and its blows throw dwarves to the ground.</li>
+<li><strong>Bronze colossus</strong>: slow and very hard to bring down.</li>
+<li><strong>Titan</strong>: its long arms fling whoever they hit.</li>
+</ul>
+<p>A slain beast stays dead: the chronicle names who killed it, every dwarf takes heart, and its lair is marked slain on the world map for every fortress. Cut a <a href="../fortress/statues-museums.html#trophies">trophy</a> off its body.</p>
+<h2 id="forgotten-beasts-and-cave-ins"><a class="header" href="#forgotten-beasts-and-cave-ins">Forgotten beasts and cave-ins</a></h2>
+<p>Once dwarves dig on the deepest storey and the fortress is rich, an ancient forgotten beast wakes there and heads for the breach. No two need look alike: it may be a giant spider, a one-eyed blob in a spiral shell, or an eyeless horned brute with its ribs on the outside. Mining out wide spaces under solid rock can bring the ceiling down (see <a href="../fortress/storeys.html">Storeys</a>).</p>
+<p>Trolls and other cave beasts wake where you dig. They notice you only when no solid rock is between you.</p>
+<h2 id="fire"><a class="header" href="#fire">Fire</a></h2>
+<p>Iron, steel and other metal armour doesn't burn. Fire burns wood, cloth, leather, plants and anything flammable on its tile, sets people on fire, burns grass to dirt and spreads to neighbouring tiles with something to burn. A splashed bucket of water puts it out, and rain and snow put out fires outdoors. Dragon breath and burning objects start fires.</p>
+<h2 id="ghosts"><a class="header" href="#ghosts">Ghosts</a></h2>
+<p>A dead dwarf left unburied for ten minutes rises as a ghost that frightens the dwarves who see it. Left alone another twenty minutes it turns angry: worse fright, and it shoves dwarves. Lay it to rest by putting the body in a closed <strong>sarcophagus</strong>, by <a href="evil-lands.html#burying-and-burning">burying or burning it</a>, or engraving its name on a <strong>memorial slab</strong> when the body is lost. Dwarves who walk past a memorial may stop at it for a moment, and friends of the dead always do.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../defence/squads.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="../defence/evil-lands.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../defence/squads.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="../defence/evil-lands.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr.min.js"></script>
+        <script src="../mark.min.js"></script>
+        <script src="../searcher.js"></script>
+
+        <script src="../clipboard.min.js"></script>
+        <script src="../highlight.js"></script>
+        <script src="../book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../theme/nav.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

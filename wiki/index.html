@@ -1,0 +1,340 @@
+<!DOCTYPE HTML>
+<html lang="en" class="coal sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Welcome - Pocket Stronghold 13 Wiki</title>
+
+
+        <!-- Custom HTML head -->
+        <link rel="canonical" href="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/">
+    <meta name="description" content="Pocket Stronghold 13 is a multiplayer fortress and adventure game in BYOND, after Dwarf Fortress. Embark with your friends on a generated world, dig a multi-storey stronghold into the rock, and keep it alive against hunger, goblins, beasts from the deep and your own dwarves&#x27; tempers.">
+    <meta property="og:title" content="Welcome - Pocket Stronghold 13 Wiki">
+    <meta property="og:description" content="Pocket Stronghold 13 is a multiplayer fortress and adventure game in BYOND, after Dwarf Fortress. Embark with your friends on a generated world, dig a multi-storey stronghold into the rock, and keep it alive against hunger, goblins, beasts from the deep and your own dwarves&#x27; tempers.">
+    <meta property="og:url" content="https://valgorithms.github.io/Pocket-Stronghold-13/wiki/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Pocket Stronghold 13">
+    <meta property="og:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta property="og:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <meta property="og:image:width" content="192">
+    <meta property="og:image:height" content="192">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Welcome - Pocket Stronghold 13 Wiki">
+    <meta name="twitter:description" content="Pocket Stronghold 13 is a multiplayer fortress and adventure game in BYOND, after Dwarf Fortress. Embark with your friends on a generated world, dig a multi-storey stronghold into the rock, and keep it alive against hunger, goblins, beasts from the deep and your own dwarves&#x27; tempers.">
+    <meta name="twitter:image" content="https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png">
+    <meta name="twitter:image:alt" content="Pocket Stronghold 13 pickaxe">
+    <script id="discord:component-embed" type="application/json">{"component":{"type":17,"components":[{"type":10,"content":"## Welcome - Pocket Stronghold 13 Wiki"},{"type":10,"content":"Pocket Stronghold 13 is a multiplayer fortress and adventure game in BYOND, after Dwarf Fortress. Embark with your friends on a generated world, dig a multi-storey stronghold into the rock, and keep it alive against hunger, goblins, beasts from the deep and your own dwarves' tempers."},{"type":12,"items":[{"media":{"url":"https://valgorithms.github.io/Pocket-Stronghold-13/assets/pickaxe.png"},"description":"Pocket Stronghold 13 pickaxe"}]},{"type":1,"components":[{"type":2,"style":5,"label":"Read this guide","url":"https://valgorithms.github.io/Pocket-Stronghold-13/wiki/"},{"type":2,"style":5,"label":"Community","url":"https://civ13.com/discord"}]}]}}</script>
+        <meta name="theme-color" content="#14110e">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/ps13.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "coal";
+            const default_dark_theme = "coal";
+            window.path_to_searchindex_js = "searchindex.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('coal')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </label>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                        <button id="search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Pocket Stronghold 13 Wiki</h1>
+
+                    <div class="right-buttons">
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/tree/master/wiki" title="Git repository" aria-label="Git repository">
+                            <i id="git-repository-button" class="fa fa-github"></i>
+                        </a>
+                        <a href="https://github.com/Valgorithms/Pocket-Stronghold-13/edit/master/wiki/src/index.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <i id="git-edit-button" class="fa fa-edit"></i>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <i class="fa fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <section class="ps13-hero">
+  <div class="ps13-kicker">Player Handbook</div>
+  <h1 id="pocket-stronghold-13-wiki"><a class="header" href="#pocket-stronghold-13-wiki">Pocket Stronghold 13 Wiki</a></h1>
+  <p>Pocket Stronghold 13 is a multiplayer fortress and adventure game in BYOND, after Dwarf Fortress. Embark with your friends on a generated world, dig a multi-storey stronghold into the rock, and keep it alive against hunger, goblins, beasts from the deep and your own dwarves' tempers.</p>
+  <div class="ps13-actions">
+    <a class="ps13-button" href="getting-started/how-to-play.html">Start Playing</a>
+    <a class="ps13-button ps13-button-quiet" href="getting-started/adventure.html">Adventure Mode</a>
+    <a class="ps13-button ps13-button-quiet" href="../roadmap.html">Roadmap</a>
+    <a class="ps13-button ps13-button-quiet" href="../index.html">Main Website</a>
+  </div>
+</section>
+<form class="ps13-search" action="index.html" method="get" role="search">
+  <label for="ps13-home-search">Search the wiki</label>
+  <input id="ps13-home-search" name="search" type="search" placeholder="Search guides (e.g. burrows, 2.5D view, caravans, strange moods)...">
+  <button type="submit">Search</button>
+</form>
+<h2 id="first-steps-in-the-mountain"><a class="header" href="#first-steps-in-the-mountain">First steps in the mountain</a></h2>
+<ol class="ps13-steps">
+  <li>
+    <strong>Join &amp; Embark</strong>
+    <p>Form a party in the <a href="getting-started/lobby.html">lobby</a>, design or pick a <a href="getting-started/worlds.html">world</a>, and load your <a href="getting-started/embark.html">embark wagon</a>.</p>
+  </li>
+  <li>
+    <strong>Dig &amp; Organise</strong>
+    <p>Carve halls across <a href="fortress/storeys.html">rock and sky storeys</a>, mark <a href="fortress/stockpiles.html">stockpiles</a>, and set <a href="fortress/work-details.html">work details</a> for the dwarf AI.</p>
+  </li>
+  <li>
+    <strong>Grow &amp; Defend</strong>
+    <p>Trade with <a href="trade/caravans.html">caravans</a>, raise <a href="defence/squads.html">squads</a>, set <a href="fortress/burrows-alerts.html">burrows and alerts</a>, and hold the gates.</p>
+  </li>
+</ol>
+<h2 id="browse-by-topic"><a class="header" href="#browse-by-topic">Browse by topic</a></h2>
+<div class="ps13-topic-grid">
+  <section class="ps13-topic">
+    <h3 id="getting-started"><a class="header" href="#getting-started">Getting Started</a></h3>
+    <p>Join the server, manage parties, generate worlds, set out in Adventure Mode, or tilt into 2.5D view.</p>
+    <ul>
+      <li><a href="getting-started/how-to-play.html">How to Play</a></li>
+      <li><a href="getting-started/lobby.html">Lobby &amp; Fortress</a></li>
+      <li><a href="getting-started/worlds.html">Worlds</a></li>
+      <li><a href="getting-started/embark.html">Embarking</a></li>
+      <li><a href="getting-started/adventure.html">Adventure Mode</a></li>
+      <li><a href="getting-started/camera-and-discord.html">2.5D View &amp; Discord</a></li>
+    </ul>
+  </section>
+  <section class="ps13-topic ps13-topic-fortress">
+    <h3 id="the-fortress"><a class="header" href="#the-fortress">The Fortress</a></h3>
+    <p>Run the stronghold: titles, noble offices, burrows, work orders, dwarf AI, storeys, food and machines.</p>
+    <ul>
+      <li><a href="fortress/fortress-window.html">The Fortress Window</a></li>
+      <li><a href="fortress/titles-wealth.html">Titles &amp; Wealth</a></li>
+      <li><a href="fortress/positions.html">Positions &amp; Mayor</a></li>
+      <li><a href="fortress/burrows-alerts.html">Burrows &amp; Alerts</a></li>
+      <li><a href="fortress/job-board.html">Job Board</a></li>
+      <li><a href="fortress/work-details.html">Work Details &amp; AI</a></li>
+      <li><a href="fortress/stockpiles.html">Stockpiles &amp; Zones</a></li>
+      <li><a href="fortress/seasons-food.html">Seasons &amp; Food</a></li>
+      <li><a href="fortress/storeys.html">Storeys</a></li>
+      <li><a href="fortress/mechanisms.html">Mechanisms</a></li>
+      <li><a href="fortress/animals.html">Animals</a></li>
+    </ul>
+  </section>
+  <section class="ps13-topic ps13-topic-dwarf">
+    <h3 id="your-dwarf"><a class="header" href="#your-dwarf">Your Dwarf</a></h3>
+    <p>Master skills and item quality, balance needs and stress, form bonds, and mend wounds in the hospital.</p>
+    <ul>
+      <li><a href="dwarf/skills-quality.html">Skills &amp; Quality</a></li>
+      <li><a href="dwarf/needs-focus.html">Needs &amp; Focus</a></li>
+      <li><a href="dwarf/stress-moods.html">Stress &amp; Moods</a></li>
+      <li><a href="dwarf/relationships.html">Relationships</a></li>
+      <li><a href="dwarf/health.html">Health &amp; Healing</a></li>
+    </ul>
+  </section>
+  <section class="ps13-topic ps13-topic-defence">
+    <h3 id="defence--danger"><a class="header" href="#defence--danger">Defence &amp; Danger</a></h3>
+    <p>Equip melee and ranged squads, survive goblin sieges and forgotten beasts, and uncover tavern plots.</p>
+    <ul>
+      <li><a href="defence/squads.html">Squads</a></li>
+      <li><a href="defence/threats.html">Raids &amp; Beasts</a></li>
+      <li><a href="defence/siege-engines.html">Ballistas &amp; Catapults</a></li>
+      <li><a href="defence/justice.html">Justice &amp; Plots</a></li>
+    </ul>
+  </section>
+  <section class="ps13-topic ps13-topic-trade">
+    <h3 id="trade--community"><a class="header" href="#trade--community">Trade &amp; Community</a></h3>
+    <p>Haggle with caravans, negotiate liaison agreements, demand tribute, or help expand these guides.</p>
+    <ul>
+      <li><a href="trade/caravans.html">Caravans &amp; Trade</a></li>
+      <li><a href="contributing.html">Editing the Wiki</a></li>
+    </ul>
+  </section>
+</div>
+<blockquote>
+<p><strong>Tip:</strong> <strong>Fortress</strong> in the <strong>Fortress</strong> tab opens <a href="fortress/fortress-window.html">one window</a> with everything about your fortress. <strong>Pray</strong>, <strong>Sleep</strong> and <strong>Spar</strong> are in the <strong>Character</strong> tab. Camera controls (<strong>Toggle 2.5D Tilted View</strong>, <strong>Turn View Left</strong>, <strong>Turn View Right</strong>, <strong>Reset View North</strong>) are in the <strong>View</strong> tab.</p>
+</blockquote>
+<p>Pocket Stronghold is a game mode of the Civ13 community; the <a href="https://civ13.github.io/Civ13/wiki/">Civ13 wiki</a> covers Civ13 and its other modes. Back to the <a href="../index.html">website</a> or the <a href="../roadmap.html">roadmap</a>.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+                            <a rel="next prefetch" href="getting-started/how-to-play.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+                    <a rel="next prefetch" href="getting-started/how-to-play.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/nav.js"></script>
+
+
+
+    </div>
+    </body>
+</html>
