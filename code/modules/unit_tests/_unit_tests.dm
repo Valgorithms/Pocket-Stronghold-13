@@ -67,6 +67,7 @@
 #include "combat.dm"
 #include "component_tests.dm"
 #include "connect_loc.dm"
+#include "cooperative_mining.dm"
 // #include "create_and_destroy.dm"
 // Disabled due to being very inconsistent with random atoms getting false positives(?) Likely due to some kind of race conditions
 #include "discord_activity.dm"

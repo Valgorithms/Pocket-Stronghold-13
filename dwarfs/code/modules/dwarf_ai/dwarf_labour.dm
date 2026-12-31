@@ -322,6 +322,10 @@
 	var/best_same_dist = INFINITY
 	var/best_conn
 	var/best_conn_score = INFINITY
+	var/best_assist_same
+	var/best_assist_same_dist = INFINITY
+	var/best_assist_conn
+	var/best_assist_conn_score = INFINITY
 	var/pick_hardness
 	for(var/key in fort.designations)
 		var/list/spot = fort.designation_spot_cached(key)
@@ -339,14 +343,25 @@
 		var/dist = get_dist(H, T)
 		if(dist > DWARF_AI_PATH_RANGE)
 			continue
-		if(delta == 0 && dist >= best_same_dist)
+		var/kind = fort.designations[key]
+		if(!designation_open(kind, T, spot_storey))
+			continue
+		var/claimed = fort.work_claimed(H, key)
+		if(claimed && kind != DESIGNATE_DIG && kind != DESIGNATE_CHANNEL)
 			continue
 		var/conn_score = dist + delta * 8
-		if(delta > 0 && (best_same || conn_score >= best_conn_score))
-			continue
-		var/kind = fort.designations[key]
-		if(!designation_open(kind, T, spot_storey) || fort.work_claimed(H, key))
-			continue
+		if(!claimed)
+			if(delta == 0 && dist >= best_same_dist)
+				continue
+			if(delta > 0 && (best_same || conn_score >= best_conn_score))
+				continue
+		else
+			if(best_same || best_conn)
+				continue
+			if(delta == 0 && dist >= best_assist_same_dist)
+				continue
+			if(delta > 0 && (best_assist_same || conn_score >= best_assist_conn_score))
+				continue
 		if(kind != DESIGNATE_CHOP)
 			if(isnull(pick_hardness))
 				pick_hardness = dwarf_ai_pick_hardness(H, controller)
@@ -355,13 +370,21 @@
 		// Digging needs a dug or open neighbour to stand on.
 		if(kind != DESIGNATE_CHOP && !dwarf_ai_stand_beside(H, T, spot_storey))
 			continue
-		if(delta == 0)
-			best_same_dist = dist
-			best_same = list(key, T, spot_storey, kind)
+		if(!claimed)
+			if(delta == 0)
+				best_same_dist = dist
+				best_same = list(key, T, spot_storey, kind)
+			else
+				best_conn_score = conn_score
+				best_conn = list(key, T, spot_storey, kind)
 		else
-			best_conn_score = conn_score
-			best_conn = list(key, T, spot_storey, kind)
-	return best_same || best_conn
+			if(delta == 0)
+				best_assist_same_dist = dist
+				best_assist_same = list(key, T, spot_storey, kind)
+			else
+				best_assist_conn_score = conn_score
+				best_assist_conn = list(key, T, spot_storey, kind)
+	return best_same || best_conn || best_assist_same || best_assist_conn
 
 /// The nearest side of T on storey that H can stand on to work, and where nobody else works, or null.
 /proc/dwarf_ai_stand_beside(mob/living/carbon/human/H, turf/T, storey)
@@ -393,7 +416,8 @@
 			return FALSE
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/fetch_tool, tool)
 		return TRUE
-	GLOB.fortress.claim_work(H, job[1])
+	if(!GLOB.fortress.work_claimed(H, job[1]))
+		GLOB.fortress.claim_work(H, job[1])
 	controller.blackboard[BB_DWARF_WORK_STOREY] = job[3]
 	if(job[4] == DESIGNATE_DIG)
 		controller.queue_behavior(/datum/ai_behavior/dwarf_need/dig, job[2])
@@ -478,7 +502,10 @@
 /datum/ai_behavior/dwarf_need/dig/finish_action(datum/ai_controller/dwarf/controller, succeeded)
 	if(!succeeded)
 		GLOB.fortress.leave_work(controller.pawn)
-	return ..()
+		var/turf/T = controller.blackboard["dwarf_target"]
+		if(isturf(T) && !usable(controller.pawn, controller, T))
+			succeeded = TRUE
+	return ..(controller, succeeded)
 
 /// The side of T that H is to dig from, or null.
 /datum/ai_behavior/dwarf_need/dig/proc/stand_side(mob/living/carbon/human/H, turf/T, storey)

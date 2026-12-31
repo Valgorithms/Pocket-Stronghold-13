@@ -5,7 +5,7 @@
 	materials = /datum/material/stone
 	var/has_troll = FALSE
 
-/turf/closed/mineral/stone/gets_drilled(mob/user, give_exp)
+/turf/closed/mineral/stone/gets_drilled(mob/user, give_exp = FALSE, datum/coop_mining_crew/crew = null)
 	if(prob(40))
 		for(var/i in 1 to rand(1, 4))
 			var/obj/O = new /obj/item/stack/ore/stone/stone(src)
@@ -26,7 +26,7 @@
 	icon_state = "rockwall-0"
 	materials = /datum/material/sandstone
 
-/turf/closed/mineral/sand/gets_drilled(user, give_exp)
+/turf/closed/mineral/sand/gets_drilled(mob/user, give_exp = FALSE, datum/coop_mining_crew/crew = null)
 	for(var/i in 1 to rand(1, 4))
 		var/obj/O = new /obj/item/stack/ore/stone/sand(src)
 		O.apply_material(materials)

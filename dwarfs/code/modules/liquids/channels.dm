@@ -96,9 +96,14 @@
 /proc/storey_channel_by_hand(turf/T, storey, obj/item/tool, mob/living/user, time)
 	if(!channel_room(T, storey))
 		return FALSE
+	var/site_key = coop_mining_site_key(T, storey, "storey_channel")
+	if(coop_mining_user_busy(user, site_key))
+		return FALSE
 	to_chat(user, span_notice("You start digging a channel..."))
 	liquid_warn_digger(T, storey, user)
-	if(!tool.use_tool(T, user, time, volume=50, used_skill = /datum/skill/mining) || QDELETED(user) || user.storey != storey || !user.Adjacent(T))
+	var/datum/callback/chan_check = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(coop_check_storey_channel), T, storey, user)
+	var/datum/coop_mining_crew/crew = tool.use_coop_mining_tool(T, user, time, site_key, volume = 50, extra_checks = chan_check, used_skill = /datum/skill/mining)
+	if(!crew || QDELETED(user) || user.storey != storey || !user.Adjacent(T))
 		return FALSE
 	if(!storey_dig_channel(T, storey))
 		return FALSE
