@@ -162,6 +162,19 @@
 	TEST_ASSERT(miner_exp(m1) > s_exp1 && miner_exp(m2) > s_exp2, "both underground miners earned XP")
 	var/obj/structure/storey/dug/dug_c = storey_piece_at(center, -1, /obj/structure/storey/dug)
 
+	// Solo baseline on the underground rock storey (its dig time differs from the mineral wall's solo time above).
+	var/turf/sw = get_step(south, WEST)
+	var/obj/structure/storey/dug/dug_sw = allocate(/obj/structure/storey/dug, sw, -1)
+	m2.forceMove(sw)
+	TEST_ASSERT(!storey_dug(south, -1), "south rock storey cell starts undug")
+	var/list/done_solo_storey = list(0, 0)
+	t0 = world.time
+	INVOKE_ASYNC(src, PROC_REF(async_storey_dig), south, -1, pick2, m2, done_solo_storey, 2)
+	while(!done_solo_storey[2] && (world.time - t0) < 120)
+		stoplag(1)
+	var/solo_storey_elapsed = done_solo_storey[2] - t0
+	TEST_ASSERT(storey_dug(south, -1), "solo miner dug underground rock cell")
+
 	// Lead miner walks away mid-swing on north rock cell; remaining miner keeps progress and finishes faster than solo.
 	m1.forceMove(center)
 	var/turf/nw = get_step(north, WEST)
@@ -174,11 +187,11 @@
 	INVOKE_ASYNC(src, PROC_REF(async_storey_dig), north, -1, pick2, m2, done_leave, 2)
 	stoplag(3)
 	m1.forceMove(west) // m1 steps away mid-dig, aborting m1's wait
-	while((!done_leave[1] || !done_leave[2]) && (world.time - t0) < 60)
+	while((!done_leave[1] || !done_leave[2]) && (world.time - t0) < 120)
 		stoplag(1)
 	var/leave_elapsed = done_leave[2] - t0
 	TEST_ASSERT(storey_dug(north, -1), "remaining miner finished underground rock cell after lead stepped away")
-	TEST_ASSERT(leave_elapsed < solo_elapsed, "chipped progress from departing lead reduced remaining time ([leave_elapsed] < [solo_elapsed] ds)")
+	TEST_ASSERT(leave_elapsed < solo_storey_elapsed, "chipped progress from departing lead reduced remaining time ([leave_elapsed] < [solo_storey_elapsed] ds)")
 	var/obj/structure/storey/dug/dug_n = storey_piece_at(north, -1, /obj/structure/storey/dug)
 
 	m1.set_storey(0)
@@ -186,6 +199,7 @@
 	qdel(dug_w)
 	qdel(dug_e)
 	qdel(dug_nw)
+	qdel(dug_sw)
 	if(dug_c)
 		qdel(dug_c)
 	if(dug_n)
